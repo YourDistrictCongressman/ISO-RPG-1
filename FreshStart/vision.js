@@ -1,0 +1,253 @@
+'use strict';
+function unitRange(u){return u.role==='butler'?1.26:u.tank?16:u.role==='bazooka'?15:u.role==='scout'?(u.watch&&u.prone?19.5:15):u.role==='engineer'?10:machineGun(u)?13.4:u.role==='medic'?7:10.7}
+function visionRange(u){return u.role==='scout'?26:u.tank?22.5:17.5}
+function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&clear(sight(u),p,.01,true)&&(!v||clearArmor(u,v))}
+function inTeamSight(friends,p){return clearFog||friends.some(u=>canSee(u,p))}
+let fogObject=()=>{};
+function installVision(){
+ const mask=document.createElement('canvas'),size=harbor||ambush||creek||fieldId==='ranch'||fieldId==='radar'?512:256,span=harbor?232:ambush?272:creek?160:fieldId==='ranch'?110:fieldId==='radar'?120:80;
+ mask.width=mask.height=size;
+ const c=mask.getContext('2d'),texture=new T.CanvasTexture(mask);
+ texture.flipY=false;texture.minFilter=T.LinearFilter;texture.generateMipmaps=false;
+ const materials=new WeakMap();
+ fogObject=root=>root.traverse(m=>{
+  if(m.userData.selfLitInSight||!m.material?.isMeshStandardMaterial)return;
+  if(!materials.has(m.material)){
+   const source=m.material,mat=source.clone();
+   materials.set(source,mat);materials.set(mat,mat);
+   // Preserve skinned blood marks on casualties and detached pieces.
+   const key=source.customProgramCacheKey()+'-fog';
+   mat.customProgramCacheKey=()=>key;
+   mat.onBeforeCompile=(shader,renderer)=>{
+    source.onBeforeCompile.call(mat,shader,renderer);
+    shader.uniforms.sightMap={value:texture};
+    shader.vertexShader='varying vec2 mapSight;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      vec4 sightPoint = vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+       sightPoint = instanceMatrix * sightPoint;
+      #endif
+      mapSight = (modelMatrix*sightPoint).xz / ${span}.0 + .5;`);
+    shader.fragmentShader='uniform sampler2D sightMap; varying vec2 mapSight;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+      float seen = texture2D(sightMap,mapSight).r;
+      vec3 shade = vec3(.17,.25,.36)*mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.5,.2))),.43);
+      gl_FragColor.rgb = mix(shade,gl_FragColor.rgb,seen);
+      #include <tonemapping_fragment>`)
+   }
+  }
+  m.material=materials.get(m.material)
+ });
+ fogObject(scene);
+ // Later deployments must use the same fog-aware cloth as map sandbags.
+ for(let i=0;i<sackCloth.length;i++)sackCloth[i]=materials.get(sackCloth[i])||sackCloth[i];
+ let next=-1,signature='';
+ return ()=>{
+  if(clearFog||insert||operation?.cinematic){
+   if(signature!=='clear'){
+    c.fillStyle='white';c.fillRect(0,0,size,size);texture.needsUpdate=true;
+    signature='clear';next=-1
+   }
+   return
+  }
+  if(clock<next)return;
+  next=clock+.12;
+  const observers=team();
+  const key=sceneryVersion+':'+observers.map(u=>[Math.round(sight(u).x*5),Math.round(sight(u).z*5),visionRange(u)].join(',')).join('|');
+  if(key===signature)return;signature=key;
+  c.fillStyle='black';c.fillRect(0,0,size,size);
+  c.save();c.translate(size/2,size/2);c.scale(size/span,size/span);
+  c.fillStyle='white';c.shadowColor='white';c.shadowBlur=size/span*1.45;
+  for(const u of observers){
+   const a=sight(u),radius=visionRange(u);
+   c.beginPath();
+   const nearby=blocks.filter(b=>!b.destroyed&&b.h>1.25&&Math.abs(b.x-a.x)<radius+b.w/2&&Math.abs(b.z-a.z)<radius+b.d/2);
+   for(let i=0;i<144;i++){
+    const x=Math.cos(i*Math.PI/72),z=Math.sin(i*Math.PI/72);
+    let r=radius;
+    for(const b of nearby){
+     const tx=(b.x-a.x)/(x||1e-9),tz=(b.z-a.z)/(z||1e-9);
+     const hx=(b.w*.5+.01)/Math.abs(x||1e-9),hz=(b.d*.5+.01)/Math.abs(z||1e-9);
+     const enter=Math.max(tx-hx,tz-hz);
+     if(enter>0&&enter<r&&enter<=Math.min(tx+hx,tz+hz))r=enter+.1
+    }
+    if(ambush&&Math.abs(a.z+44)<radius+8)for(let d=.4;d<r;d+=.4){
+     if(heightAt(a.x+x*d,a.z+z*d)>a.y+1.36){r=d;break}
+    }
+    c.lineTo(a.x+x*r,a.z+z*r)
+   }
+   c.closePath();c.fill()
+  }
+  c.restore();texture.needsUpdate=true
+ }
+}
+
+// Debug outlines use world-space samples so camera motion and facing
+// changes don't invalidate them. Contact lines still use combat sight.
+const visionSamples=new WeakMap(),visionRays=Array.from({length:96},(_,i)=>{
+ const a=i*Math.PI/48,x=Math.sin(a)||1e-10,z=Math.cos(a)||1e-10;
+ return {x,z,ix:1/x,iz:1/z}
+});
+let visionCursor=0;
+const visionProjection=new THREE.Matrix4();
+function sampleVision(u,state,tanks){
+ const a=sight(u),radius=visionRange(u);
+ if(!state.job){
+  // Only include armor that can actually occlude this observer's rays.
+  let armor='';
+  for(const t of tanks)if(t!==u&&t.station===u.station&&D(a,t.p)<radius+2.5)
+   armor+=t.root.id+':'+[t.p.x,t.p.z,t.root.rotation.y,t.turret.rotation.y,t.turret.position.y].map(v=>Math.round(v*12)).join(',')+';';
+  if(state.version===sceneryVersion&&state.armor===armor&&state.origin.distanceToSquared(a)<.0225)return true;
+  const nearby=[];
+  for(const b of blocks){
+   if(b.destroyed||b.h<=1.25)continue;
+   const x=b.x-a.x,z=b.z-a.z,w=b.w*.5+.01,d=b.d*.5+.01;
+   if(Math.abs(x)<=radius+w&&Math.abs(z)<=radius+d)nearby.push({x,z,w,d})
+  }
+  state.job={a:a.clone(),center:u.p.clone(),nearby,armor,version:sceneryVersion,index:0}
+ }
+ const job=state.job,o=job.a,ox=o.x-job.center.x,oz=o.z-job.center.z;
+ const eye=o.clone().addScaledVector(Y,u.tank?1.42:1.22+u.model.position.y+.35*(u.kneel||0));
+ const end=job.index+12;
+ for(;job.index<end;job.index++){
+  const {x,z,ix,iz}=visionRays[job.index],p=state.back[job.index];
+  const dot=ox*x+oz*z;
+  let r=Math.sqrt(radius*radius-ox*ox-oz*oz+dot*dot)-dot;
+  // Intersect tall walls analytically instead of repeatedly walking
+  // the whole ray through the collision grid during a binary search.
+  for(const b of job.nearby){
+   const tx=b.x*ix,tz=b.z*iz,hx=b.w*Math.abs(ix),hz=b.d*Math.abs(iz);
+   const enter=Math.max(tx-hx,tz-hz);
+   if(enter<r&&Math.min(tx+hx,tz+hz)>=Math.max(0,enter))r=Math.max(0,enter)
+  }
+  p.set(o.x+x*r,0,o.z+z*r);
+  if(ambush&&Math.min(o.z,p.z)<ridge.foot&&Math.max(o.z,p.z)>ridge.crest&&!mountainSight(o,p)){
+   let lo=0,hi=r;
+   for(let k=0;k<7;k++){
+    const mid=(lo+hi)*.5;
+    p.set(o.x+x*mid,0,o.z+z*mid);
+    if(mountainSight(o,p))lo=mid;else hi=mid
+   }
+   p.set(o.x+x*lo,0,o.z+z*lo)
+  }
+  p.y=heightAt(p.x,p.z);
+  if(job.armor){
+   const hit=armorHit(eye,p.clone().addScaledVector(Y,1.22),u);
+   if(hit)p.set(hit.point.x,heightAt(hit.point.x,hit.point.z),hit.point.z)
+  }
+ }
+ if(end<visionRays.length)return false;
+ state.origin=o;state.armor=job.armor;state.version=job.version;
+ const old=state.points;state.points=state.back;state.back=old;state.job=null;
+ return true
+}
+function drawEnemyVision(){
+ const selected=chosen(),visible=[],tanks=[];
+ for(const u of units){
+  if(u.tank&&!u.lost)tanks.push(u);
+  if(!u.enemy||!alive(u)||!u.root.visible||u.dummy||u.rangeBlue)continue;
+  if(practice&&activeDrill&&u.station!==activeDrill)continue;
+  const [x,y]=at(sight(u)),margin=(visionRange(u)+5)*height/zoom;
+  if(x< -margin||x>width+margin||y< -margin||y>height+margin)continue;
+  visible.push(u)
+ }
+ if(!visible.length)return;
+ // Never expire every enemy at once. Finish a small batch, then yield
+ // to the next frame if the overlay has used its CPU budget.
+ const deadline=performance.now()+1.5;
+ for(let n=0;n<visible.length;){
+  visionCursor%=visible.length;
+  const u=visible[visionCursor];
+  let state=visionSamples.get(u);
+  if(!state){
+   state={points:visionRays.map(()=>V(0,0)),back:visionRays.map(()=>V(0,0))};
+   visionSamples.set(u,state)
+  }
+  if(sampleVision(u,state,tanks)){visionCursor++;n++}
+  if(performance.now()>=deadline)break
+ }
+ const m=visionProjection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements;
+ ctx.save();ctx.lineJoin='round';
+ for(const u of visible){
+  const a=sight(u),[x,y]=at(a),state=visionSamples.get(u);
+  if(state?.origin){
+   ctx.beginPath();
+   for(const p of state.points)ctx.lineTo(
+    (1+m[0]*p.x+m[4]*p.y+m[8]*p.z+m[12])*width*.5,
+    (1-m[1]*p.x-m[5]*p.y-m[9]*p.z-m[13])*height*.5);
+   ctx.closePath();ctx.fillStyle='rgba(255,110,40,.052)';ctx.fill();
+   ctx.strokeStyle='#ffac4be0';ctx.lineWidth=1.6;ctx.stroke()
+  }
+  ctx.setLineDash([5,5]);ctx.strokeStyle='#ff793d';
+  for(const v of selected){
+   if(v.station!==u.station||!canSee(u,sight(v),v))continue;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(...at(sight(v)));ctx.stroke()
+  }
+  ctx.setLineDash([]);
+  const yaw=u.root.rotation.y+(u.tank?u.turret.rotation.y:.59);
+  const length=u.tank?3.1:1.45;
+  ctx.beginPath();
+  for(const k of [-1,0,1]){
+   const d=length*(k?.71:1),angle=yaw+k*.26;
+   ctx.lineTo(...at(V(a.x+d*Math.sin(angle),a.z+d*Math.cos(angle),a.y+.04)))
+  }
+  ctx.lineWidth=4;ctx.strokeStyle='#351f12';ctx.stroke();
+  ctx.lineWidth=2;ctx.strokeStyle='#ffe187';ctx.stroke()
+ }
+ ctx.restore()
+}
+
+ // Use the main depth buffer. Mark visible body pixels first so the far arm
+ // doesn't tint the chest, then blend each obscured pixel at most once.
+function unitSilhouettes(){
+ // Ground and droplets can cover the soles but never count as cover. Draw
+ // them after opaque scenery so only depth-tested, visible pixels get marked.
+ for(const m of scene.children)if(m===ground||m.userData.terrain){
+  m.renderOrder=1;
+  Object.assign(m.material,{stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp})
+ }
+ const layer=new THREE.Scene(),cache=new WeakMap();
+ layer.autoUpdate=false;
+ const styles=[false,true].map(skinning=>{
+  const base={skinning,side:THREE.DoubleSide,depthWrite:false,stencilWrite:true};
+  const mask=new THREE.MeshBasicMaterial({...base,colorWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp});
+  const shade=[0xff6752,0x54b6ff].map(color=>new THREE.MeshBasicMaterial({...base,
+   color:new THREE.Color(color).convertSRGBToLinear(),transparent:true,opacity:.66,
+   depthFunc:THREE.GreaterDepth,stencilFunc:THREE.EqualStencilFunc,stencilZPass:THREE.IncrementStencilOp}));
+  return {mask,shade}
+ });
+ function include(m,enemy){
+  let pair=cache.get(m);
+  if(!pair){
+   const {mask,shade}=styles[m.isSkinnedMesh?1:0];
+   // Tread links and small attachments occlude the hull, but never
+   // generate a second silhouette of their own.
+   const shadeBody=!m.isInstancedMesh&&m.material.isMeshStandardMaterial;
+   pair=(shadeBody?[mask,shade[+enemy]]:[mask]).map(mat=>{
+    const copy=m.isInstancedMesh?new THREE.InstancedMesh(m.geometry,mat,0):m.isSkinnedMesh?new THREE.SkinnedMesh(m.geometry,mat):new THREE.Mesh(m.geometry,mat);
+    if(m.isSkinnedMesh){
+     copy.skeleton=m.skeleton;copy.bindMatrix=m.bindMatrix;copy.bindMatrixInverse=m.bindMatrixInverse
+    }
+    copy.matrixWorld=m.matrixWorld;copy.frustumCulled=false;
+    return copy
+   });
+   cache.set(m,pair)
+  }
+  for(const p of pair){
+   if(m.isInstancedMesh){p.instanceMatrix=m.instanceMatrix;p.count=m.count}
+   p.geometry=m.geometry;layer.add(p)
+  }
+ }
+ return ()=>{
+  for(const u of units){
+   if(!alive(u)||!u.root.visible||u.dummy||!u.model.visible)continue;
+   const [x,y]=at(u.p,1),margin=(u.tank?6:1.6)*height/zoom;
+   if(x< -margin||y< -margin||x>width+margin||y>height+margin)continue;
+   u.root.traverseVisible(m=>{
+    if(m.isMesh&&m.material.depthWrite&&!m.material.transparent)include(m,!!u.enemy)
+   })
+  }
+  if(!layer.children.length)return;
+  renderer.autoClear=false;
+  renderer.render(layer,cam);
+  renderer.autoClear=true;layer.clear()
+ }
+}

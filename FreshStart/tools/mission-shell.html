@@ -1,0 +1,80 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orange Alarm • Dry Creekbed</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#271f19;color:#fff2ce;font:14px 'Segoe UI',sans-serif;user-select:none}
+#world,#overlay{position:fixed;inset:0}#overlay{pointer-events:none}
+.panel{position:fixed;background:#191d1cf2;border:1px solid #eed0a443;box-shadow:0 4px 19px #24160555;border-radius:5px;padding:14px 18px}
+#brief{left:20px;top:18px;border-left:4px solid #ff692c;max-width:min(50vw,420px)}small{font:bold 11px Consolas,monospace;letter-spacing:2px;color:#ffad62}
+h1,h2{font:900 25px 'Arial Black',sans-serif;letter-spacing:-1px;margin:4px 0}#goal{line-height:1.4}
+#top{right:20px;top:18px;padding:6px}button{font:bold 13px 'Segoe UI';color:#fff2ce;background:#363932;padding:10px 13px;border:none;cursor:pointer;border-radius:3px}button:hover,.active{color:#27190e;background:#ffae54}
+i{height:4px;display:block;background:#89b96b;margin-top:6px}.active i{background:#34472f}
+#dialog{max-height:94vh;overflow-y:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:min(460px,95vw);line-height:1.7;padding:28px;border-top:4px solid #ff792f}#dialog h2{font-size:33px}#dialog button{margin:8px 8px 0 0}
+[hidden]{display:none!important}@media(max-width:800px){#brief{font-size:12px}}
+#brief{width:355px;pointer-events:none}#repair{border-top:1px solid #ffffff35;margin-top:13px;padding-top:11px}#repair strong{font-size:17px;color:#ffcc68}#percent{float:right;font:bold 18px Consolas;color:#fff}#progress{width:100%;height:17px;display:block;margin:9px 0 6px;appearance:none;background:#080b08;border:1px solid #87836e}#progress::-webkit-progress-bar{background:#080b08}#progress::-webkit-progress-value{background:#ffb039}#progress::-moz-progress-bar{background:#ffb039}#detail{font-size:13px;color:#f8dfac}
+#fps{z-index:3;position:fixed;right:21px;top:83px;font:bold 14px Consolas;color:#94ffcd;background:#0c1918db;padding:6px 10px;pointer-events:none}
+#top{display:flex;align-items:center;gap:4px}#pace{display:flex;align-items:center;gap:6px}input{accent-color:#ff862c}#speed{width:102px}#speedText{width:46px;font:bold 14px Consolas}#dialog{max-height:94vh;overflow:auto}#dialog label{display:flex;align-items:center;justify-content:space-between;margin:14px 0}
+@media(max-width:800px){#speed{width:64px}#top{right:6px;top:8px}#top button{min-width:26px;padding:6px}#brief{left:6px;top:8px;width:41%;padding:8px}}
+#escapeGame{color:#ffbe78;font-weight:bold;padding:7px;text-decoration:none}#escapeGame:hover{background:#67350d}#top{z-index:5}#dialog{z-index:6}@media(max-width:960px){#top{flex-wrap:wrap;top:8px;max-width:54vw;justify-content:end}}
+#recover{color:#ffce80;border:1px solid #ae8343}#recover:disabled{color:#d0c5af;border-color:#655f52;cursor:default}.practice{--map:124px}.pickup #brief,.pickup #map,.pickup #top,.pickup #roster,.pickup #commands,.pickup #overlay{display:none}
+.pickup:after{content:"EXTRACTION   /   SPACE TO SKIP";position:fixed;bottom:18px;right:20px;letter-spacing:2px;font: bold 12px Consolas;color:white;background:#191d23bd;padding:8px;pointer-events:none}
+.pickup:has(#dialog:not([hidden])):after{display:none}
+:root{--map:clamp(140px,15vw,210px);--edge:16px}
+#map{bottom:var(--edge);left:var(--edge);width:var(--map);height:var(--map);padding:4px;cursor:crosshair}
+#roster,#abilities,#rangeTools{display:flex;gap:5px;flex-wrap:wrap;padding:6px;overflow:auto;max-height:24vh}
+#roster{left:var(--edge);bottom:calc(var(--edge) + var(--map) + 6px);width:var(--map)}
+#roster button{flex:auto;padding:6px;font-size:12px}
+#roster>button:first-child{flex-basis:100%;position:sticky;top:0;z-index:1}
+#roster.squads{gap:3px;max-height:34vh;width:max(var(--map),184px);scrollbar-color:#e7ad54 #242821}
+#roster.squads div{display:flex;align-items:center;gap:3px;width:100%;font:bold 12px Consolas;color:#ffbf58}
+#roster.squads div button{padding:3px 2px;min-width:24px;font-size:11px}
+#roster.squads i{margin-top:3px}
+#commands{position:fixed;bottom:var(--edge);left:50%;transform:translateX(-50%);width:calc(100% - 2 * var(--map) - 48px);display:grid;justify-items:center;gap:6px;pointer-events:none}
+#commands .panel{position:static;justify-content:center;pointer-events:auto;max-width:100%;min-width:0}
+#commands button{padding:8px 11px}
+#abilities{border-bottom:2px solid #ff9c46}
+#commands #rangeTools button{font-size:12px;padding:5px 5px}
+#hint{background:#1b1c17de;padding:7px 11px;border-radius:3px;text-align:center}
+#roster:empty,#commands .panel:empty,#hint:empty{display:none}
+@media(max-width:960px){:root{--map:112px;--edge:8px}#hint,#commands button{font-size:11px;padding:5px}}
+@media(max-width:640px){#commands{left:calc(var(--map) + 16px);right:8px;width:auto;transform:none}}
+.sceneEnd #commands,.sceneEnd #top,.sceneEnd #brief,.sceneEnd #map,.sceneEnd #roster,.sceneEnd #overlay{display:none}
+#sergeant{position:fixed;transform:translate(-50%,-100%);width:min(348px,80vw);display:flex;flex-direction:column;gap:3px;text-align:center;pointer-events:none;z-index:3}
+#sergeant:empty{display:none}
+#sergeant:not(.docked):after{content:'';position:absolute;top:100%;left:calc(50% - 8px + var(--arrow));border:8px solid transparent;border-top-color:#191d1c}
+#sergeant div{background:#191d1cf2;border-left:3px solid #ffb249;padding:8px 12px;line-height:1.35;animation:dispatch .18s ease-out}
+#sergeant div:not(:last-child){color:#dfd4b9;background:#191d1cef}
+#sergeant.docked{transform:translateX(-50%)}
+@media(max-height:700px){#sergeant div{font-size:12px;padding:4px 8px}}
+@keyframes dispatch{from{transform:translateY(6px);opacity:0}}
+#logPanel,.objectives{font:600 13px/1.45 "Segoe UI",sans-serif}
+#logPanel{border-top:1px solid #ffffff35;margin-top:9px;padding-top:6px}
+#logPanel summary,.objectives strong{color:#ffbf65;font:bold 12px/1.7 Consolas,monospace;text-transform:uppercase;letter-spacing:1px}
+#logPanel summary{cursor:pointer;pointer-events:auto;width:fit-content}
+.objectives strong{display:block;margin-top:4px}
+.objectives .done{color:#b5d399}.objectives .missed{color:#deb19a}
+#dialog .objectives{padding:6px 12px 10px;background:#0003;margin:10px 0;text-align:left}
+@media(max-height:720px){#missionLog{max-height:21vh;overflow:auto;pointer-events:auto;font-size:12px}}
+@media(max-height:840px){
+ .ambush #brief{padding:8px 12px;max-height:calc(100vh - var(--map) - 231px);overflow:auto;pointer-events:auto}
+ .ambush #logPanel,.ambush .objectives{line-height:1.25;font-size:12px}
+ .ambush #repair{padding-top:5px;margin-top:5px}
+ .ambush #progress{margin:4px 0;height:10px}
+ .ambush #roster.squads{padding:4px;gap:2px}
+ .ambush #roster.squads div button{padding:2px}
+}
+</style><div id="fps" hidden>FPS ...</div>
+<canvas id="world"></canvas><canvas id="overlay"></canvas>
+<div class="panel" id="brief"><small>ORANGE ALARM &nbsp; / &nbsp; 01</small><h1>Dry Creekbed</h1><div id="goal">Deploying rifle section…</div><details id="logPanel" open hidden><summary>Mission log</summary><div class="objectives" id="missionLog"></div></details><div id="repair" hidden><span id="percent"></span><strong id="repairLabel"></strong><progress id="progress" aria-label="Radio repair" max="6" value="0"></progress><div id="detail"></div></div></div>
+<div class="panel" id="top"><a id="escapeGame" href="index.html">Main menu</a><button id="left" title="Rotate left 45° (Q)">Q &#8630;</button> <button id="right" title="Rotate right 45° (E)">E &#8631;</button> <label id="pace"><input id="speed" type="range" min="0" max="5" step="1" value="2" aria-label="Game speed"><output id="speedText">1x</output></label> <button id="help">Controls</button> <button id="pause">Ⅱ</button></div>
+<canvas class="panel" width="300" height="300" id="map"></canvas>
+<div id="sergeant" role="log"></div><div id="commands"><div id="hint">Drag to select • Right-click to move or target • Scroll to zoom</div><div class="panel" id="rangeTools"></div><div class="panel" id="abilities"></div></div><div class="panel" id="roster"></div>
+<div class="panel" id="dialog" hidden></div>
+<script>
+function reportFailure(reason){
+ const msg=reason&&reason.message||String(reason);
+ document.getElementById('goal').textContent='Game stopped. '+msg;
+ document.getElementById('hint').textContent='Use Main menu to return or reload this page to retry.';
+}
+window.onerror=(msg,file,line,col,err)=>reportFailure((err?.message||msg)+' ('+(file||'mission').split('/').pop()+' '+line+')');
+window.onunhandledrejection=e=>reportFailure(e.reason);
+</script>
+<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script><script src="gun.js"></script><script src="models/embedded.js"></script><script src="vision.js"></script><script src="behemoth.js"></script><script src="interaction.js"></script><script src="effects.js"></script><script src="ambush.js"></script><script src="settings.js"></script><script src="tools/convoy.js"></script><script src="editor.js"></script><script src="campaign.js"></script><script src="missions.js"></script><script src="ranch.js"></script><script src="rail.js"></script><script src="base.js"></script><script src="airfield.js"></script><script src="radar.js"></script><script src="game.js"></script></html>

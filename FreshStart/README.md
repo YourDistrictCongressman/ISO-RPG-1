@@ -1,0 +1,199 @@
+# Orange Alarm / Texans campaign v0.80
+
+## Campaign route checks
+
+Run `node tools/build.cjs` after changing a campaign map. The build checks all ten maps before replacing the mission page and skips the checks when simulation sources are unchanged. Run `node tools/path-scan.cjs 91` to try another scenery seed. Failures print the map, unit, origin, destination and stopping position.
+
+The checks simulate individual movement on sampled routes, including a dense grid around the Dry Creekbed opening. They assume successful vaults and a lowered Twin Falls bridge. Use the mission walkthroughs for squad movement and scripted events.
+
+## Level Editor
+
+Open Level Editor in the main menu. Dry Creekbed and Ambush keep their terrain, buildings, objectives, story actors and scripted events. Edit the defenders and roadside cover or start a blank skirmish and add at least one Texan and one Blue unit. The editor uses a fixed scenery seed.
+
+Expand a category to browse vegetation, buildings, vehicles, wildlife and other scenery. Campaign set pieces placed as scenery have no mission scripts or unit production.
+
+Pick a tool and click to place copies. Esc returns to selection. Drag an editable model to move it. Use R to rotate, Shift+D to copy, Delete to remove, Ctrl+Z / Ctrl+Y to undo or redo. Use WASD or right drag to pan, Q/E to turn, and the wheel to zoom. Red outlines warn of overlap. Machine gunners can start with their sandbags deployed.
+
+Playtest opens a separate tab with the current layout. The original campaign stays unchanged. One draft per map saves locally when permitted. Export JSON (Ctrl+S) to keep versions or share a layout and import it on the matching template. A layout stores placements for up to 400 objects. Check access to objectives in playtests, since the editor cannot guarantee every route stays open.
+
+The 70s sedan, covered SUV and roof-down wreck are stationary, destructible cover. Snake spawn places an occupied rock den. Rotate its opening with R and leave about 3 metres free in front. Each den has one rattlesnake that returns to shelter between trips. A killed snake stays dead. Rock den remains an empty shelter.
+
+Select, move, rotate or delete individual drums, including the ones beside the Dry Creekbed gas station. Bright red fuel barrels with flame diamonds explode when shot or destroyed by a blast. The blast can set off nearby fuel barrels and hurt friendly units. Teal drums provide ordinary low cover.
+
+## Playing the campaign
+
+In campaign and skirmish, use Shift + 1-4 to save a selection and the number alone to recall it and center the camera. Ctrl works too if the browser does not reserve it for tabs. In Ambush, unassigned numbers still select recovered squads. Select the Commander and toggle Stay back to favor the rear on subsequent group moves. Direct orders still take priority.
+
+Press G and aim. The preview follows the nearest eligible thrower in the selection. Click to commit. If nobody is in range, the nearest eligible soldier advances to throw.
+
+Click Mission Log to expand or collapse the current, completed and optional objectives.
+
+Extract the complete folder and open index.html in a desktop browser with WebGL. Choose Campaign → Texans → New campaign. Continue opens the latest mission checkpoint in this browser. Winning unlocks the next checkpoint immediately. A new campaign replaces the checkpoint. Blue and Green campaigns are coming soon. Mission Select opens all ten Texans missions, the Test Range and the test battle without changing campaign progress.
+
+Dry Creekbed, Ambush, Last Bus at Copper Ranch and Dead Freight report Easter Eggs Found after each mission. Units already visible to your side show a faction-colored silhouette through obstructions.
+
+Tutorial opens an eleven-step course. The Commander reports to each sergeant along the central trail. Practice targets are on the left, with a side path to the snake pens. Select the Commander. In the fenced lane to the right, right-click the gold square, the bullseye and the green exit in order, or hold Shift and queue all three right-clicks. At the green exit press C to heal the wounded Commander. You can move on as soon as healing starts. Gold dashes show movement and red dashes show the shot. Report within four tiles of the next instructor. Only when the Commander enters the wrong instructor’s zone while due to report, the camera briefly shows who called you and returns. Follow the fenced trail to cover, grenades, crossfire, overwatch, extraction, bounding, armor and breaching. Instructions stack until the next sergeant starts teaching. Click Reset on the pen label to restore the current drill. In the armor lesson, select each rifleman and right-click the tank. Once all three are in cover, move the tank to gold. In Protecting mode the tank slows to match the slowest escort. Its guns stay silent during this lesson so you can watch the outside pair return fire. Test Range keeps free access to the drills. If Quit cannot close the browser tab, use Ctrl + W.
+
+Settings controls sound, shadows, starting speed, the FPS counter and Kid's Mode. The counter updates every half second and measures browser animation frames independently of game speed. Press Esc and choose Settings to change these in a mission. Both sides use water blasters and balloons. Blue splashes and seated naps with floating Zs replace combat impacts and falls. Smoking is disabled. The menu stores preferences locally when the browser permits it. Always launch from index.html so preferences reach the mission. The separate rifleman.html is a development viewer for the original armed model and standard animation clips.
+
+The standard menu renders the squad, windmill and rattlesnake live at up to 30 FPS. It pauses in hidden tabs. Kid’s Mode keeps its water-blaster artwork. The live scene fades in from black after the first render. Reduced motion holds that frame. To inspect it, open mission.html?mission=range&portrait=1 in the browser. Capture at 1536 x 1536 for art/dry-creek.png. Append &strip=1 and capture at 4096 x 3072 for art/rattler.png, or append &live=1 for the live preview. Edit tools/convoy.js and run node tools/build.cjs to rebuild.
+
+The instructors share the rifleman’s skeleton, cloth atlas and idle movements. Their campaign hats follow their gaze and the folded sleeves move with the torso.
+
+## Texans campaign
+
+| Mission | Orders |
+| --- | --- |
+| 03 · Last Bus at Copper Ranch | Reach both pickup points and cover the last bus. |
+| 04 · Dead Freight | Retake the yard and get the Commander aboard Train 404. |
+| 05 · Fort Switchback | Train reinforcements, upgrade the squad and defend the uplink against four waves. |
+| 06 · Twin Falls | Lower the bridge and escort the Behemoth to the north road exit. Losing the tank ends the mission. A second pump offers a safer crossing. |
+| 07 · Porch Lights | Send an engineer to any two substations, then defend the clinic. Losing all engineers before the second repair ends the mission. The third substation reveals patrols. The squad clears Main Street automatically for the ambulance. |
+| 08 · Last Flight Out | Free the pilot, fuel the courier plane and protect the launch crew. Hold the northwest relay for 5 seconds before turning the fuel valve. Your squad sends a false all-clear to Blue and calls a Texan tank. Otherwise the fuel alarm summons Blue armor. Everyone clears the runway before takeoff. |
+| 09 · Dead Air | Send an engineer inside the LARK and KITE control rooms in either order. Each takes 4 seconds. Green lights confirm control. Avoid detonating the fuel drums, then transmit with the Commander. |
+| 10 · Last Tide | At Port Isabel, shoot the red drums to destroy both mobile guns. Move out of shell circles and hold the pier for the relief fleet. |
+
+Space skips short camera cutaways, including the arrival of Train 404. Mission clocks pause during these shots. Keep the Commander alive. Use C to heal and Esc for a briefing. Scout (SC) has 85 HP, sees 26 metres and fires at 15. Press Z for Prone to tighten spread and extend range to 19.5 metres. Move to stand up. His five-round DMR doubles rifle damage and the interval between shots. Explicit attack orders pursue moving targets while visible. Engineer (EN) repairs up to 155 HP per nearby tank and restores a grenade per eligible carrier within four metres with Service, available every 24 seconds. Their five-shell pump shotgun is strongest up close and reloads one shell at a time. Engineers also accelerate pump and transformer repairs. Bazooka troops (AT) fire one rocket every 3.6 seconds at up to 15 metres, dealing 155 damage to front armor. Train one at Fort Switchback for five credits. One joins the Dead Air squad and another arrives with port security in Last Tide. All three specialists are available in the editor and in Test Range → Specialists. Neighbors shows the noncombatants.
+
+Right-click the gate on the east fence of the cattle pen to open or close it. Cattle are vulnerable to gunfire and explosions. On Copper Ranch, enter the open barn to release three ranch hands and rescue the fourth at the windpump to the east. Keep the ranch hands alive through boarding and hold the bus for 21 seconds against three waves. Each has 100 HP. Clear firing lanes before sending them back to the bus. Hay bales stop fire until a blast breaks them apart. The barn roof fades as soon as your squad sees someone inside. There are two Easter eggs on the ranch. The whole crop pattern appears when any part comes into sight and counts as discovered within 7.5 tiles. Losing sight hides the pattern again without resetting discovery. The crop circle plays a quiet one-time cue from [Alien Arrival](https://www.youtube.com/watch?v=dZipOstSTsg). Dry Creekbed’s nest of five grenades counts as discovered even if nobody can carry them.
+
+On Dead Freight, the first available soldier in each clear ring operates the switch or retrieves the manifest. Medical cases here and at Fort Switchback restore up to 35 HP per squad member. Black cases with yellow stripes also refill grenades. Open cases stay empty.
+
+At Fort Switchback, the training buttons work with any selection. You can queue three recruits. Collect teal supply caches before they get destroyed. Large cases give three supplies. Fallen infantry have a 25% chance to drop a small case worth one. Red exclamation marks warn of incoming waves. Flak jackets add 30 HP to all current and future troops. Keep a defender inside the ring if Blue breaks through.
+
+Run `node tools/sim.cjs locks 43` for a scripted bridge crossing. Substitute ranch, rail, base, porch, airfield, radar or harbor for the other missions. Use --lane on airfield to block departure with a tank and --loss on radar to check engineer loss. For all three transformers use --all on porch. For alternate routes append --east on ranch or airfield and --west on rail, radar or harbor. Use --armor, --idle or --withdraw on base to check upgrades and loss conditions.
+
+## Movement and awareness
+Infantry accelerate into turns and brake to aim. Order a move across a low fence or chest-high wall with a clear landing to climb it. Full-height walls require a detour. Boulders and cactuses block travel until destroyed. A group move reserves space for the tank and soldiers. Infantry can settle nearby if another unit occupies the destination.
+
+Settings → Clear fog of war reveals the map and units without changing combat sight. Auto-contact separated units gives you control without changing your selection. In Ambush this happens after the opening fight. Both debug options default to off. Disabling auto-contact leaves recovered units under your control.
+
+Settings → Enemy vision (debug) shows where visible enemies can see. Spotting covers 360 degrees within 17.5 m for infantry or 22.5 m for tanks. The chevron shows facing. The overlay reuses stationary outlines and spreads updates over several frames. Dashed contact lines use current combat visibility. Tall obstacles, armor and terrain can cut off sight. Shots still require aiming and a clear line of fire.
+
+During missions, up to two free enemy infantry can investigate sounds outside sight. Pistols carry 19 m, carbines 20.5 m, machine guns 21.5 m, grenades 22.5 m, cannons 23.5 m and shell impacts 24.5 m. Overwatch and posted guards stay in place. Sounds provide a location, never a moving target. The setting for sound volume does not affect detection.
+
+The Ambush map has a wooded margin, rocky plains and an eroded plateau rim outside the playable diamond.
+
+## Fighting tanks
+Press X or click Spread out to toggle 2.6 m infantry spacing. Idle infantry fan out immediately where clear. Moving units use the new spacing on their next group move. Explicit cover and escort positions take priority. Press X again to use compact spacing on the next move.
+
+Texan Behemoths have 460 HP and Blue Behemoths have 350 HP. Turrets traverse at 1.3 radians per second. For three seconds after firing, an idle turret holds its bearing even when the hull turns. A new target takes priority immediately. Both fire twin salvos six seconds apart. Against infantry the stronger hit counts once per soldier. A paired salvo deals up to 120 HP to the intended target and up to 25 HP to bystanders on the incoming side. Lateral splash rises by 15%. A 60° cone continuing past impact doubles splash for the first metre, tapering to normal by two metres. Survivors stagger briefly. Damage falls off between 0.65 m and 2.5 m. Grenades retain their 1.2 m core and 3.3 m radius. Bullets and grenades against hull sides deal 1.5 times base damage and rear hits deal double, rounded to whole HP. Each direct Behemoth shell deals 80 HP to armor. Three full volleys destroy either tank.
+
+## Field details
+B starts a short sandbag stacking animation for the machine gunner. Idle field medics sometimes holster their pistol to check the radio. A move order starts walking during the stow animation.
+
+In standard mode infantry eject brass, with shorter cases for the pistol. Fallen helmets roll separately and reveal crew cuts. Bodies, fragments, dried blood, magazines, brass, spent cigars and cigarettes and fallen snakes stay for the session. Treatment clears stains on living soldiers. Station resets, mode changes and leaving the map can clear remains. Long range sessions can use more memory as objects accumulate.
+
+## Gunplay
+Small-arms hits on infantry use the current pose. Head hits deal 1.2x damage, torso hits 1x and limb hits 0.8x. Damage rounds to whole HP before cover adjustments. Helmets stay on until death. Rockets, explosives and vehicle armor use their own damage rules.
+
+Firearm flashes and both tank muzzle jets follow the barrel sockets through recoil. Infantry shots leave short jets of smoke, with a lingering curl after each machine-gun burst. Water blasters keep their splash effects.
+Press R to reload selected infantry after firing. Empty weapons reload automatically. Infantry top up partial magazines after 7 to 10 quiet seconds. Visible enemies delay this except on the range. Returning threats cancel an automatic reload until the old magazine comes out. In Kid's Mode the support hand cycles the blue pump on the water blaster. Press R after firing to watch the pump strokes in Close-up. Partial firearm reloads use 75% of the empty reload time and skip charging. Water blasters retain the full pump cycle. The M1 carbine and M1911 hold 15 rounds and reload in two seconds. The Commander and gunners carry 50-round M249s. Each box gives eight six-round bursts and a final pair. The Commander reloads in three seconds and retains standing accuracy on the move. Regular gunners have 140 HP, move 20% slower than riflemen and reload in five seconds. They fire with wide spread on the move and kneel when firing from a stop in open ground.
+
+### Suppression
+Three nearby machine-gun rounds with no more than 0.52 seconds between them suppress infantry. The amber bar lasts 1.35 seconds from the last passing round. Suppression increases shot spread, delays acquiring new targets and slows return fire. Troops can still move on command. The Commander’s M249 and Kid’s Mode equivalents use the same rules.
+
+## Force fire and wildlife
+Right-click a red fuel drum to attack it. Ctrl + left-click with infantry to deliberately fire on another soldier or a rattlesnake. A new order cancels forced fire. With a Behemoth selected, hold Ctrl and right-click the wall or ground for one salvo. With a Bazooka (AT) selected, Ctrl + right-click destructible cover to fire a rocket at it. Rocket impacts, shells and grenades can clear trees, cacti, small rocks, gravel, brush, field walls and sandbags. Mission buildings stay intact.
+
+Two roaming rattlesnakes occupy opposite ends of the dry habitat on each map. The snake pen is separate. Rattlesnakes make short trips between nearby rocks and cactuses on the range, Dry Creekbed and the dry lowlands and plateau of Ambush. They can linger in a coil or slip back under cover. Ctrl-hover shows the picked soldier, snake or demolition target. Wrecked walls leave passable rubble. Half-cover corner peeks keep the kneeling legs planted.
+
+## Tactics stations
+Open Test Range and choose Overview. Both teams are present at each station. Click the instructor marked with a gold question mark for a briefing. Eight fenced drills share a walking aisle. Tank test and Splash are beside the firing lanes. Breach exposes a guard when you destroy his wall with a grenade or tank shell. Eliminate him to finish. Tank test times selected shooters against a passive tank. Splash fires a single salvo into nine riflemen and records wounds and losses. Reset Splash restores the group. Click the label on the left of a pen to visit or reset it. The active reset control stays on screen when zoomed in. Select a station, position your team, then press Start drill or give an attack order. The Overwatch patrol starts when the rifleman enters Overwatch. F selects the current team. The original ten lanes still require fire orders. The new drills allow live opponents and casualties.
+
+- In the tutorial, right-click the low half of the wall first, then right-click the opposing rifleman. The taller half provides full cover. In the armor drill, right-click the tank with each rifleman before advancing.
+- In the test range, Cover pairs two 100 HP riflemen with identical carbines. In the open and Behind cover restart the same duel at the same distance, changing only the wall. Automatic cover seeking and retreats are disabled in this drill. Both soldiers use the same stationary reaction time and start facing each other. The briefing shows who fired first.
+- Grenades pits one rifleman against three opponents behind a tall wall. Press G and click the gold ring.
+- Crossfire pits two machine gunners against each other. Engage from the low wall, then send your rifleman around the tall wall to the gold ring as the gunner starts firing. Enemy gunners finish a burst on a target that remains visible and in range.
+- Crouching cuts base shot spread by about 16% compared with standing. Overwatch makes soldiers crouch and removes the normal reaction delay when unsuppressed. The drill measures time from first contact to first shot. Press O or use the Overwatch button to start the patrol. Reset for another run.
+- Extraction starts a wounded rifleman outside cover. His first move starts the firefight. Move him behind the wall to receive treatment.
+- Bounding pairs a machine gunner with a rifleman against two defending machine gunners. Press Start drill and wait for both enemies to show Suppressed. Right-click the gold ring with the automatically selected rifleman. The drill records his health on arrival. Use MG hold fire before starting to compare an unsupported run.
+- Armor starts three riflemen following a Behemoth. Right-click the gold ring. The tank calls out “Protecting” and limits its speed to the slowest attached infantry even when ordered to move alone. The Behemoth reaches 4.5 m/s in four seconds on a straight run. Riflemen run at 3.55 m/s. The infantry follow inside the width of the tracks and kneel behind the rear deck when it stops. The two outside escorts lean around the tracks and fire as the tank advances when they have a clear shot. Moving increases shot spread. Stop the tank for better accuracy. The center escort stays low and holds fire until moved out of formation. Tank armor and wrecks block small-arms fire in both directions. Move a rifleman to a flank for a clear line of fire. Give the tank a direct attack order to fire. An individual move order breaks formation. In-range attack orders keep the escort in position. To rejoin, select up to three infantry and right-click the friendly tank. This works in Ambush too.
+
+Destroyed tanks settle into darkened steel wrecks with patches of oxidation, with flames near the turret for 30 seconds and smoke for two minutes, thinning during the second minute. The firing lanes still replace casualties after seven seconds. Kid's Mode uses sleeping tanks instead.
+
+A second hit within 1.6 seconds can trigger a warning. Below 40% health a soldier can call to a medic who sees him. Spotting uses sight range, even outside firing range. Call-outs are text above friendly infantry. Scripted lines and retreats take priority.
+
+## Test Range
+Choose **Test Range → Snake pen** to watch two rattlesnakes coil and shelter under rocks or inside a hollow saguaro. Try 0.25× speed and Q/E for a closer look. Ctrl-click the cactus with a Behemoth to destroy it. Reset snakes restores both snakes and their shelters.
+
+Open Test Range on the main menu. Choose Neighbors to inspect the Copper Ranch farmer and livestock. Choose Awebo pen and right-click inside the fence to visit the twelve ptarmigans. Up to three defenders can call at once, with staggered starts. Dummies selects the five left lanes. Blues selects the matching squad on the right facing four passive riflemen and a Behemoth. Press 1 through 5 for the rifleman, gunner, medic, Commander or Behemoth. Close-up smoothly lowers the camera to frame the selected model. Wheel zoom keeps the current angle. Rotate with Q and E and use the wheel to zoom. Specialists selects the Scout, Engineer and Bazooka lanes. Overview returns to all thirteen lanes.
+
+Right-click a bullseye or Blue unit, or use Fire lane to order each selected unit to attack its assigned target. Fire 10x assigns the gold endurance targets with ten times normal HP. Watch ammo and reload time above selected infantry. Cease fire cancels the selected orders. Each 100 HP bullseye folds down at zero and resets two seconds later. Blues respawn after seven seconds. Firing requires a new order. The green practice patient loses 50 HP three seconds after reaching full health. The left medic walks over to treat it. Troops are protected from damage in practice.
+
+Run node tools/sim.cjs range to check the thirteen lanes, patient, suspension clearance and turret rotation.
+
+## Test battle
+Mission Select has a separate 12 vs 12 test battle below the numbered missions. Both teams use equal rifle stats here. The campaign favors the Texans. You can pause with Esc, restart from the pause screen or return to the menu.
+
+Stationary soldiers check for cover every 0.45 seconds. Engaged soldiers prefer free positions within 3.9 m with protection toward the target and a clear line of fire within 10.6 m. Move orders and Overwatch take priority. An enemy who sees a teammate hit within sight range investigates the incident unless already engaged.
+
+Dropping below 20% HP triggers a single retreat and breaks Overwatch. The soldier searches behind the front line for protective cover within 8 m, or runs away from the threat if there is no safe slot. A new direct order overrides the retreat. Watch for Falling back! over the unit.
+
+## Texans 02 / Ambush
+If your browser blocks autoplay, click Begin mission to enable sound. Spoken lines follow the speaker overhead. After the opening fight, the Commander calls for regrouping and a separate hint explains healing with C. Approach each of the four rotating gold stars and the wounded machine gunner marked by a red exclamation point within 9.5 metres. F selects the whole force. Medics carry a 1911 and a canvas pack. The stitched holster and slim radio pouch ride on opposite hips. Gunners carry a belt-fed M249. Medics approach within arm’s reach and perform a treatment animation. Each medic restores 30% of another nearby infantry unit's maximum HP every 6.5 seconds, including other medics. Press B with the machine gunner selected to deploy sandbags that can be breached section by section facing his weapon. Order infantry to the bags for low cover or across them to climb over. Click a retreating unit or its Falling back! label and give a new order to cancel retreat.
+
+Select a medic to mark wounded allies in green. Hovering over a patient highlights their model, and the green highlight briefly confirms a treatment order. Right-click a patient to prioritize one treatment at any distance. Shift + right-click more patients to treat them in order. The medic follows each patient, skips anyone already healed or lost, then resumes automatic care. A new move order cancels the queue.
+
+Infantry sidestep moving friendly tanks and can resume their previous route. Give a new order to interrupt a sidestep, medic approach or treatment. Overwatch holds position.
+
+The convoy starts with a wreck. Use the tree trunks for cover and stop behind the cargo truck before the climb to refill grenades. Outside escorts can take short lateral steps to clear the hull when firing. The middle escort stays down. Find the operational Behemoth with one of the squads. Both barrels fire together and the turret tracks enemies independently while driving. Audio becomes available after the first click or keypress inside the mission. Approach the plateau via one of five switchback trails. Blue tanks guard the approach and must be visible for 1.25 seconds before firing. Keep the Commander inside the outlined helipad for two uninterrupted seconds with no active enemy within seven metres. Other units cannot start or maintain the countdown. Red exclamation marks warn of both tanks. The objective log tracks progress and the optional task of eliminating every enemy. Losing the Commander ends the mission after one second. Press Space to skip the pickup once it starts.
+
+Press C or click Cigar to restore up to 90 of the Commander's 180 HP over 12 seconds. Taking damage or acquiring an enemy halves the remaining healing once. The Commander finishes that amount hands-free over at most two seconds and drops the cigar. You can activate it even at full health. The 30-second cooldown starts on activation. In Kid's Mode, C draws the bubble pipe and blows bubbles with the same healing and cooldown.
+
+## Texans 01 / Dry Creekbed
+Blue has cut the relay ahead of the Commander's convoy. Follow the road north through a 48 × 96 m map.
+
+1. Reach the gold star at the service station. Three riflemen and a medic join you. A wounded scout gives the medic a patient right away.
+2. Stop in the ring behind the cargo truck. A soldier steps up to retrieve the fuse. Riflemen who need grenades can return here and refill one at a time. Fight through the roadblock or follow the wash west of the highway. Wrecks and ice lockers block sight. Sandbags provide low cover.
+3. Flank the gunner guarding the north relay or lob a grenade over the wreck to destroy his sandbags. Restore the relay to warn the convoy. One soldier takes six seconds in the ring. Each additional soldier adds 50% to the repair rate. Leaving the ring or an enemy within four metres pauses progress. Any squadmate can finish the job.
+
+On group moves with other infantry, medics prefer the back row relative to the direction of travel. Explicit cover, attack and solo orders take precedence. They can still move forward to treat a casualty.
+
+- Left click or drag to select, Shift to add, F for the full section.
+- With a soldier selected, hover over a visible opponent to see the targeting brackets. Right click to move or target an opponent. Shift queues movement.
+- Riflemen choose targets, reload and seek nearby cover automatically. A low wall helps when it is between you and the shooter.
+- Right-click on cover to reserve positions along the same edge. Click the middle of a wall to hold there, or click a corner to peek. Ground orders near tall cover stay put until a threat appears. Riflemen crouch behind low walls and stand with their backs to buildings. The half-filled amber shield marks crouching cover and the full mint shield marks standing cover. Corner positions allow soldiers to lean out. Hover to preview the exact surface. Bullets can pass over low walls and around corners.
+- Press O or click Overwatch to cancel movement and hold the exact position. Look for OW above the health bar. A target order keeps the hold. Toggle O again or issue a ground move to release.
+- Overwatch keeps the weapon raised and removes the awareness delay. The soldier still needs to turn, aim and reload. Kneeling lowers the hit volume by 46 cm and reduces its radius from 34 to 30.5 cm.
+- Moving infantry can fire up to 95 degrees either side of their direction of travel. Their hips and upper body turn while their feet follow the move order. Retreating soldiers still prioritize escape.
+- Both teams take 0.38 seconds to react to a new target while stationary or 0.58 seconds on the move. Any full crouch reduces base spread by about 16 percent relative to standing. Moving increases it by about 71 percent. These initial values are in the handling object in game.js.
+- Press G to ready a grenade or balloon. Riflemen carry two each and the Commander carries five. Medics and machine gunners carry none. One is spent at release. A fallen carrier with ammunition left has a one-in-three chance of dropping a single pickup. Walk over its small gold ring to collect it. A close blast can break apart a fallen soldier in standard mode. If the thrower drops below 20 HP, automatic retreat waits until the throw or cancellation finishes. A new order or recovery to 20 HP clears that retreat. The soldier continues along the current route while the range circle and arc update. Clicking a valid target pauses movement for the throw, then the soldier resumes the route unless retreating. Among available carriers, a soldier in range takes priority, then the one nearest the cursor. Click inside the dashed line (12.5 m for the Commander, 8.75 m for riflemen) to throw or cancel with Esc. The inner 1.2 m circle has maximum effect, falling to zero at the 3.3 m edge. Friends can also be hit. Full walls block the blast. Red previews indicate a blocked throw. Click an amber target to move the thrower into range and throw at that point automatically. Esc cancels the approach.
+- WASD or arrows pan, Q and E smoothly rotate in 45° steps, wheel zooms, Space centers, Esc pauses. Click the minimap to jump. Drag the speed slider to 0.25x, 0.5x, 1x, 2x, 3x or 4x. Terrain outside friendly sight is shaded.
+
+Run `node tools/sim.cjs range --compare 100` for 100 open and 100 covered duels. Run `node tools/sim.cjs ambush 43 --intro 60` to verify the live opening at 60 simulation steps per second. The opening protects the Commander at 50% HP until control returns.
+
+## Shared visual effects
+The menu animation comes from the range's rattlesnake and the portrait map. After changing the snake, rebuild mission.html and run `node tools/export-rattler.cjs` from FreshStart to refresh all 64 frames. The exporter uses local Chrome. Set CHROME to override its path.
+
+Run `node tools/sim.cjs range --stains` to test localized hits, drying, medic treatment and mode changes. Run `node tools/sim.cjs range --drills` and `node tools/sim.cjs ambush 43 --impact` for the grenade and tank cases.
+
+## Source
+This standalone build uses Three.js r128, with its MIT license under vendor. No local server, account or old game installation is needed. The station, roadside and cover are blockouts. The enemy uses the same infantry rig with a blue team slot. The additional soldiers share the infantry rig. behemoth.js builds the tank with separate suspension, tread loops, turret and gun assemblies.
+
+The new rifleman is a traced, skinned 3D mesh. Front and rear landmarks and the profile in art inform the mesh and UV map. Depth and unseen details are inferred. The body and carbine share a 1024 px atlas. The separate team slot allows faction colors. The hand carries the weapon. Projected textures can stretch at the sides and hands. The GLB animation timeline contains idle frames 1–31, running 32–62 and recoil 63-76. Back and side falls occupy frames 77-119, 120-154 and 155-189 with independent leg timing. The seated nap uses frames 190-254. The mission uses frames 256-316 to draw, hold, release and recover. The prop is authored in tools/frag.py and exported to models/Frag.blend and models/frag.glb. The mission adds weight shifts, glances, stretches, occasional cigarettes and action blends at runtime. The turntable previews the baked clips.
+
+Models are in models/Rifleman.blend and models/rifleman.glb. Back up manual edits before rerunning tools/rifleman.py with Blender 5.3 from this directory. This rebuilds the Blender source, atlas, GLB and review renders. Run node tools/embed.cjs after replacing the GLB to update the offline payload. The game and viewer share this payload. Run node tools/build.cjs after changing the payload, mission scripts or tools/mission-shell.html. This regenerates the standalone mission.html.
+
+Run `node tools/sim.cjs combat 43 --noise` for hearing, `node tools/sim.cjs ambush 43 --crowd` for crowded movement and `node tools/sim.cjs range 43 --radio` for moving during radio checks. Range checks also include `--bags`, `--remains` and `--climb`.
+
+Run node tools/sim.cjs from this directory to check a deterministic route through the mission without rendering. Run node tools/sim.cjs field to test repair progress, interruptions and landings. Run node tools/sim.cjs tactics to check camera motion, cover, reaction times, muzzle position and Overwatch. Run node tools/sim.cjs corners for shield, targeting and sightline tests. Use node tools/sim.cjs combat for grenades, witnesses and the wall constraint, and node tools/sim.cjs battle for 24 units and FPS counter checks. Add --kids to any of those four checks for water play.
+
+
+Run node tools/sim.cjs motion to check stride continuity and movement through a bend. Run node tools/sim.cjs ambush 43 for the full second mission, append --kit to check weapons and grip, --systems to check the tank, sandbags, retreat and medic behavior, or append --recovery to check healing and interruption.
+
+## Rifleman
+
+The rifleman and carbine total 4,794 triangles. Seventeen body joints drive the infantry rig and two independent rigid hinge joints drive the helmet straps during running. Choose Run in rifleman.html to see them. Shoulder holds the raised pose for inspection. Use node tools/validate.cjs to verify the exported hinges.
+
+Mr. Bell’s selection line uses the supplied MasterWayne-Fixed.wav, copied to audio/MasterWayne.wav.
+
+The six ptarmigan calls in audio/ were isolated from the supplied recording at https://www.youtube.com/shorts/SC_0XrwOQjA. The offline build embeds the WAV files.
+
+## Field model workflow
+
+Use photos for proportions and construction details. Match the rifleman’s facets, painted shadows and texture scale. For a new family of assets, generate one reusable sheet using the existing soldier art as a style guide. Reuse models/field-atlas.png for cloth, faces, straw and painted metal. Check silhouettes at gameplay zoom, then inspect joints, soles and texture seams in motion up close.
+
+## Updating models
+
+Use the same model builder for missions, menus, editor previews and playtests. When replacing an asset, search the live scripts in tools/mission-shell.html for older builders and inline copies, including scenery. Preserve intentional historical range exhibits. Update sharedModels in tools/build.cjs for new shared placements. The build checks known references each time. Do a full duplicate review every fifth release and when replacing a model.

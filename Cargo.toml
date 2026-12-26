@@ -1,0 +1,25 @@
+[package]
+name = "orange_alarm"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bevy = { version = "0.18", features = ["wav"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+# Fast rebuilds while developing: link Bevy as a DLL so small changes
+# only relink our own code. For a shippable build use:
+#   cargo build --release --no-default-features
+default = ["fast-compile"]
+fast-compile = ["bevy/dynamic_linking"]
+
+# Make our own code compile fast but run the engine optimized,
+# otherwise Bevy is very slow in debug builds.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+

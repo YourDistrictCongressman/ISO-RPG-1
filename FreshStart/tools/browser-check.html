@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><base href="../"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orange Alarm • Dry Creekbed</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#271f19;color:#fff2ce;font:14px 'Segoe UI',sans-serif;user-select:none}
+#world,#overlay{position:fixed;inset:0}#overlay{pointer-events:none}
+.panel{position:fixed;background:#191d1cf2;border:1px solid #eed0a443;box-shadow:0 4px 19px #24160555;border-radius:5px;padding:14px 18px}
+#brief{left:20px;top:18px;border-left:4px solid #ff692c;max-width:min(50vw,420px)}small{font:bold 11px Consolas,monospace;letter-spacing:2px;color:#ffad62}
+h1,h2{font:900 25px 'Arial Black',sans-serif;letter-spacing:-1px;margin:4px 0}#goal{line-height:1.4}
+#top{right:20px;top:18px;padding:6px}button{font:bold 13px 'Segoe UI';color:#fff2ce;background:#363932;padding:10px 13px;border:none;cursor:pointer;border-radius:3px}button:hover,.active{color:#27190e;background:#ffae54}
+#roster{left:20px;bottom:18px;display:flex;gap:7px;padding:8px}#roster button{min-width:66px;padding:9px}
+i{height:4px;display:block;background:#89b96b;margin-top:6px}.active i{background:#34472f}
+#map{bottom:18px;right:20px;padding:4px;cursor:crosshair;width:158px;height:158px}#hint{position:fixed;bottom:99px;left:20px;background:#1b1c17de;padding:8px 13px;border-radius:3px;pointer-events:none}
+#dialog{top:50%;left:50%;transform:translate(-50%,-50%);width:min(460px,95vw);line-height:1.7;padding:28px;border-top:4px solid #ff792f}#dialog h2{font-size:33px}#dialog button{margin:8px 8px 0 0}
+[hidden]{display:none!important}@media(max-width:800px){#map{width:100px;height:100px}#roster button{min-width:38px;padding:5px}#hint{font-size:11px;max-width:60vw}#brief{font-size:12px}}
+#brief{width:355px;pointer-events:none}#repair{border-top:1px solid #ffffff35;margin-top:13px;padding-top:11px}#repair strong{font-size:17px;color:#ffcc68}#percent{float:right;font:bold 18px Consolas;color:#fff}#progress{width:100%;height:17px;display:block;margin:9px 0 6px;appearance:none;background:#080b08;border:1px solid #87836e}#progress::-webkit-progress-bar{background:#080b08}#progress::-webkit-progress-value{background:#ffb039}#progress::-moz-progress-bar{background:#ffb039}#detail{font-size:13px;color:#f8dfac}
+#fps{z-index:3;position:fixed;right:21px;top:83px;font:bold 14px Consolas;color:#94ffcd;background:#0c1918db;padding:6px 10px;pointer-events:none}
+.battle #roster{flex-wrap:wrap;max-width:min(540px,70vw)}.battle #roster button{min-width:46px;padding:6px}.battle #hint{bottom:130px}
+#top{display:flex;align-items:center;gap:4px}#pace{display:flex;align-items:center;gap:6px}input{accent-color:#ff862c}#speed{width:102px}#speedText{width:46px;font:bold 14px Consolas}#dialog{max-height:94vh;overflow:auto}#dialog label{display:flex;align-items:center;justify-content:space-between;margin:14px 0}.ambush #roster button{min-width:36px;padding:6px;font-size:12px}.ambush #roster{max-width:min(630px,73vw)}.ambush #hint{bottom:149px;max-width:68vw}
+@media(max-width:800px){#speed{width:64px}#top{right:6px;top:8px}#top button{min-width:26px;padding:6px}#brief{left:6px;top:8px;width:41%;padding:8px}}
+#escapeGame{color:#ffbe78;font-weight:bold;padding:7px;text-decoration:none}#escapeGame:hover{background:#67350d}#top{z-index:5}#dialog{z-index:6}@media(max-width:960px){#top{top:auto;bottom:182px;max-width:96vw;flex-wrap:wrap}}
+#recover{color:#ffce80;border:1px solid #ae8343}#recover:disabled{color:#d0c5af;border-color:#655f52;cursor:default}</style><div id="fps" hidden>FPS ...</div>
+<canvas id="world"></canvas><canvas id="overlay"></canvas>
+<div class="panel" id="brief"><small>ORANGE ALARM &nbsp; / &nbsp; 01</small><h1>Dry Creekbed</h1><div id="goal">Deploying rifle section…</div><div id="repair" hidden><span id="percent"></span><strong id="repairLabel"></strong><progress id="progress" aria-label="Radio repair" max="6" value="0"></progress><div id="detail"></div></div></div>
+<div class="panel" id="top"><a id="escapeGame" href="index.html">Main menu</a><button id="left" title="Rotate left (Q)">Q &#8630;</button> <button id="right" title="Rotate right (E)">E &#8631;</button> <label id="pace"><input id="speed" type="range" min="0" max="5" step="1" value="2" aria-label="Game speed"><output id="speedText">1x</output></label> <button id="help">Controls</button> <button id="pause">Ⅱ</button></div>
+<canvas class="panel" width="300" height="300" id="map"></canvas>
+<div id="hint">Drag to select • Right-click to move or target • Scroll to zoom</div><div class="panel" id="roster"></div>
+<div class="panel" id="dialog" hidden></div>
+<script>
+function reportFailure(reason){
+ const msg=reason&&reason.message||String(reason);
+ document.getElementById('goal').textContent='Game stopped. '+msg;
+ document.getElementById('hint').textContent='Use Main menu to return or reload this page to retry.';
+}
+window.onerror=(msg,file,line,col,err)=>reportFailure((err?.message||msg)+' ('+(file||'mission').split('/').pop()+' '+line+')');
+window.onunhandledrejection=e=>reportFailure(e.reason);
+</script>
+<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script><script src="gun.js"></script><script src="models/embedded.js"></script><script src="vision.js"></script><script src="behemoth.js"></script><script src="ambush.js"></script><script src="settings.js"></script><script src="game.js"></script><script>
+function verify(){
+ if(!ready)return requestAnimationFrame(verify);
+ const press=key=>dispatchEvent(new KeyboardEvent('keydown',{key}));
+ const initial=angle;
+ if(!ambush){press('q');rotateCamera(.36);rotateCamera(.36);
+ if(Math.abs(angle-initial+Math.PI/2)>.001)throw Error('Q failed');
+ press('e');rotateCamera(.36);rotateCamera(.36);
+ if(Math.abs(angle-initial)>.001)throw Error('E failed');}
+ if(ambush){
+  const tick=n=>{while(n--)update(1/30)};
+  tick(location.hash==='#forest'?54:216);
+  if(['#kit','#back','#aim','#front','#kneel'].includes(location.hash)){
+   const medic=ridge.groups[0].members[3],mg=ridge.sentry;
+   const rear=location.hash==='#back',aiming=location.hash==='#aim';
+   focus.copy(V(-6,13,1.05));angle=rear?3.62:location.hash==="#front"?1.77:-.69;zoom=3.02;
+   const pair=[medic,mg];
+   for(const [i,u] of pair.entries()){
+    u.p.copy(V(-6,13)).addScaledVector(V(Math.cos(angle),-Math.sin(angle)),(i-.5)*1.97);
+    u.watch=location.hash==="#kneel";u.slot=null;u.root.rotation.y=0;u.cd=50;u.quiet=0;u.relax=0;
+    const target={p:u.p.clone().add(V(5.56,8.3)),model:{position:V(0,0)}};
+    for(let k=0;k<30;k++){clock+=1/30;pose(u,aiming?target:null,false,1/30)}
+   }
+   ridge.hero.p.copy(V(-6,19));visibility();camera=()=>{};
+   cam.top=zoom/2;cam.bottom=-zoom/2;cam.left=-zoom*width/height/2;cam.right=-cam.left;
+   cam.position.copy(focus).add(V(50*Math.sin(angle),50*Math.cos(angle),rear?20:21));cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+   for(const el of document.querySelectorAll('.panel,#overlay,#hint,#map'))el.style.display='none';
+   frame=()=>renderer.render(scene,cam);frame();return
+  }
+  if(location.hash==='#live'){
+   $('recover').click();tick(15);pause(true);$('settings').click();$('setKids').click();
+   $('setSpeed').value=5;$('setSpeed').dispatchEvent(new Event('input'));$('continueGame').click();tick(3);
+   if(!kids||rate!==4||paused||!ridge.hero.recovery||ridge.hero.recovery.stick)throw Error('settings');
+   $('hint').textContent='Live settings passed';frame=()=>{renderer.render(scene,cam);hud()};frame();return
+  }
+  if(['#cigar','#wisps','#boss','#sideboss'].includes(location.hash)){
+   const h=ridge.hero;h.root.rotation.y=0;h.p.copy(V(0,-6));if(location.hash!=='#boss')press('c');tick(location.hash==='#cigar'?16:76);
+   focus.copy(h.p);focus.y=1.73;zoom=1.35;angle=.53;
+   camera=()=>{};cam.top=zoom/2;cam.bottom=-zoom/2;
+   cam.left=-zoom*width/height/2;cam.right=-cam.left;
+   cam.position.copy(focus).add(V(location.hash==="#sideboss"?50:17,location.hash==="#sideboss"?6:50,9));cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+   visibility();frame=()=>{renderer.render(scene,cam);hud()};frame();return
+  }
+  if(location.hash==='#armor'){focus.copy(ridge.groups[3].p);zoom=12;angle=.48}
+  if(['#tank','#scale','#salvo','#profile','#haze'].includes(location.hash)){
+   const g=ridge.groups[3],t=g.members.at(-1);t.root.rotation.y=0;t.p.copy(V(-6,13));
+   g.members[3].root.visible=false;g.marker.visible=false;
+   focus.copy(t.p);zoom=location.hash==='#tank'?6.2:6.7;angle=location.hash==='#tank'?.69:1.52;
+   g.members.slice(0,3).forEach((u,i)=>u.p.copy(t.p).add(V(2.72,i*1.42-1.45)));
+   ridge.hero.p.copy(t.p).add(V(-8,0));ridge.hero.root.visible=false;focus.z+=.5;focus.x+=.41;
+   if(location.hash==='#profile'){
+    angle=1.01;zoom=4.96;focus.x=t.p.x;focus.z=t.p.z+.26;
+    for(const u of g.members)if(u!==t)u.root.visible=false;
+    camera=()=>{focus.y=.89;cam.top=zoom/2;cam.bottom=-zoom/2;cam.left=-zoom*width/height/2;cam.right=-cam.left;
+     cam.position.copy(focus).add(V(50*Math.sin(angle),50*Math.cos(angle),37));cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()}
+   }
+   if(['#salvo','#haze'].includes(location.hash)){
+    angle=.94;zoom=7.2;focus.z+=.6;t.cd=0;t.lastYaw=0;
+    unlockSound();tankPose(t,{p:t.p.clone().add(V(0,11))},1/30,.04);
+    driveTank(t,1/30,.04);
+    if(location.hash==='#haze')tick(17);
+   }
+  }
+  if(location.hash==='#north'){focus.copy(V(0,-45));zoom=62;for(const u of units)if(u.defender){u.root.visible=true;if(u.bags)u.bags.visible=true}}
+  if(location.hash==='#gunner'){focus.copy(V(0,-32));zoom=17;angle=.1}
+  if(location.hash==='#pad'){focus.copy(ridge.pad);zoom=21}
+  if(location.hash==='#forest')zoom=19;
+  camera();visibility();
+  if(['#tank','#scale','#salvo','#profile','#haze'].includes(location.hash)){
+   for(const el of document.querySelectorAll('.panel,#overlay,#hint,#map'))el.style.display='none';
+   frame=()=>renderer.render(scene,cam);frame();return
+  }
+  renderer.render(scene,cam);hud();frame=()=>{renderer.render(scene,cam);hud()};return
+ }else if(['#hold','#arc','#blast','#throw','#idle'].includes(location.hash)){
+  const u=units[0],p=V(-10,17);
+  const tick=n=>{while(n--)update(1/30)};
+  focus.copy(V(-12.5,17));angle=.22;zoom=11;camera();
+  if(location.hash!=='#idle'){
+   const [x,y]=at(p,0);pointer={x,y};press('g');tick(30);
+   if(['#throw','#blast'].includes(location.hash)){order(p,null,false);tick(location.hash==='#blast'?44:10)}
+  }
+  if(['#hold','#throw','#idle'].includes(location.hash)){pointer=null;focus.copy(u.p);focus.y=1;angle=1.32;zoom=2.8;camera()}
+  renderer.render(scene,cam);hud();update=()=>{};rotateCamera=()=>{};return
+ }else if(location.hash==='#peek'){
+  let u=units[0];u.p.copy(V(-10,-6.4));zoom=5;angle=-1.95;
+  for(let i=0;i<100;i++)update(1/30);
+  focus.copy(u.p);focus.y=.7;camera()
+ }else if(['#attack','#kids','#nap','#shield','#tall'].includes(location.hash)){
+  const u=units[0],e=units[4];u.p.copy(V(-15,14));e.p.copy(V(-11,14));u.coverCheck=e.coverCheck=99;e.cd=u.cd=45;
+  focus.copy(V(-13,14));angle=.2;zoom=location.hash==='#attack'?10:5;camera();
+  if(location.hash==='#nap'){e.root.visible=true;damage(e,110)}
+  for(let i=0;i<84;i++)update(1/30);
+  if(location.hash==='#shield'){focus.copy(V(-10,7));zoom=10;camera()}
+  if(location.hash==='#tall'){focus.copy(V(-9,-2));zoom=10;camera()}
+  const [x,y]=location.hash==='#tall'?at(V(-7.5,-2),1.3):location.hash==='#shield'?at(V(-10,7.55),0):at(e.p,1);
+  if(location.hash!=='#nap')pointer={x,y};
+  renderer.render(scene,cam);hud();renderer.render(scene,cam);hud();
+  update=()=>{};rotateCamera=()=>{};return
+ }else if(location.hash==='#falls'){
+  focus.copy(V(-15,17));zoom=7.1;angle=.2;
+  for(let i=1;i<4;i++){
+   const u=units[i];u.lost=false;u.p.copy(V(-15+3.6*(i-2),17));u.root.rotation.y=0;damage(u,101)
+  }
+  units[0].p.copy(V(-10,16));for(let i=0;i<36;i++)update(1/30);camera()
+ }else if(['#smoke','#puff'].includes(location.hash)){
+  const u=units[0];u.nextSmoke=0;for(let i=0;i<(location.hash==='#smoke'?213:262);i++)update(1/30);
+  focus.copy(u.p);focus.y=1.43;zoom=1.45;angle=2.7;camera()
+ }else if(location.hash==='#repair'){
+  phase=1;units[0].p.copy(radio);for(const v of units)if(v.enemy)v.p.copy(V(21,21));
+  for(let i=0;i<94;i++)update(1/30);focus.copy(radio);zoom=15;camera()
+ }else if(['#cover','#watch'].includes(location.hash)){
+  let u=units[0];zoom=5;angle=goalAngle=turnFrom=2.1;
+  if(location.hash==='#watch')press('o');else u.p.copy(V(-10,7.8));
+  for(let i=0;i<45;i++)update(1/30);
+  focus.copy(u.p);focus.y=.63;camera();
+ }else order(rally.clone(),null,false);
+ if(location.hash==='#rotate'){press('e');frame(.3)}
+ paused=true;renderer.render(scene,cam);hud();
+ document.title='Verified';
+}
+verify();
+</script></html>
+

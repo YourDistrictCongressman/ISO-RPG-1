@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orange Alarm</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1c221e;color:#fff0cf;font:16px "Segoe UI",sans-serif}
+#art{position:fixed;inset:0 0 0 31%;background:#000;box-shadow:inset -15px 0 100px #56260055}
+body:not(.kids) #art{overflow:hidden;container-type:inline-size;left:max(365px,min(40vw,68vh))}
+.kids #art{background-image:url(art/splash.svg);background-size:cover;background-position:center}
+main{position:relative;width:min(46vw,78vh);min-width:425px;min-height:100vh;padding:6vh 6.5vw 5vh 5vw;display:flex;flex-direction:column;justify-content:center;isolation:isolate}
+main:before,main:after{content:"";position:absolute;inset:0;z-index:-2;background:#ff732b;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
+main:after{right:5px;z-index:-1;background:repeating-linear-gradient(125deg,#ffffff03 0 1px,transparent 1px 5px),radial-gradient(ellipse at 20% 36%,#32362b,#111812 90%)}
+#title{font:clamp(72px,min(8.5vw,15vh),170px)/.9 Impact,"Arial Black",sans-serif;letter-spacing:-.025em;transform:skew(-6deg);margin:0 0 5vh;text-shadow:0 5px #121712}#title span{color:#ff792d;display:block}
+#title span:after{content:"";display:inline-block;width:.55em;height:.74em;margin-left:.08em;background:repeating-linear-gradient(110deg,transparent 0 .075em,#ff792d .075em .16em)}
+nav{width:94%;display:grid;gap:6px}button,a,label{font:700 clamp(16px,2.6vh,30px) "Segoe UI",sans-serif;color:inherit;text-decoration:none;display:flex;align-items:center;gap:16px;text-align:left;border:0;border-left:4px solid #94967855;padding:clamp(9px,1.4vh,18px) 14px;background:#060c0a60;cursor:pointer}
+button:hover,a:hover,button:focus-visible,a:focus-visible,.go{background:#ff8937;color:#1c2019;border-color:#ffda86;outline:none}
+b,footer,small{font:bold 12px Consolas,monospace;letter-spacing:2px;color:#ffab62}a:hover b,a:focus b{color:inherit}a:after{content:'\203a';margin-left:auto}
+h2{margin:0 0 20px;font:clamp(28px,4vw,60px)/1.1 Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}
+footer{margin-top:5vh;color:#c1bea4}small{display:block;margin:0 0 12px}p{line-height:1.5;margin:0 0 14px}
+.sub #title{font-size:clamp(28px,4vw,62px);margin-bottom:4vh}.sub #title span{display:inline;margin-left:.16em}.sub #title span:after{display:none}
+.back{background:none;border:0;font-size:15px;padding-left:0;margin-top:12px}.back:after{content:''}
+label{justify-content:space-between;font-size:16px}input,select{accent-color:#ff8a38;max-width:44%;font:inherit}input[type=checkbox]{width:23px;height:23px}
+button:disabled{background:#0d120e66;color:#bcbda9;border-color:#706f60;cursor:default;font-size:15px}
+.mark{width:16px;height:20px;clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%);background:var(--team)}
+.tabs{display:flex;gap:3px;margin-bottom:10px}.tabs a{font-size:14px;padding:9px;flex:1}.tabs a:after{content:none}
+.kids main:after{background:linear-gradient(135deg,#146376,#053146)}
+@media(max-width:700px){main{width:100%;min-width:0;padding:6vh 13% 6vh 7%}#art{left:0}main:after{opacity:.93}main:before{display:none}}
+
+.listing main{padding-top:3vh;padding-bottom:3vh}.listing #title,.listing footer{display:none}
+.listing h2{font-size:clamp(28px,6vh,64px);margin-bottom:1vh}
+.listing nav>small{display:flex;align-items:center;gap:12px;margin:1vh 0 .3vh}
+.listing nav>small:after{content:"";height:1px;flex:1;background:#ffab6266}
+.listing nav>p{margin:10px 14px;color:#e2d5b9}
+.listing nav{gap:clamp(3px,.65vh,8px)}
+.listing nav>a,.listing button{padding:0 14px;min-height:clamp(28px,5.6vh,56px)}
+.listing .tabs a{gap:7px;justify-content:center;border-left:0;border-bottom:3px solid var(--team);padding:10px 3px}
+.tabs a[aria-current=page]{background:var(--team);color:#101818}
+.tabs a[aria-current=page] .mark{background:#151c1c}
+.listing .go b{color:#573015}.listing button b{color:#acaa92}.listing .back{margin-top:1vh}
+
+#art iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity 1.1s ease-in-out}
+#art iframe.ready{opacity:1}
+.kids #art:after{content:"";position:absolute;inset:0;box-shadow:inset -15px 0 100px #56260055}
+body:not(.kids) #art{box-shadow:none}
+@media(max-width:700px){body:not(.kids) #art{left:0}}
+</style>
+<div id="art" hidden></div><main><div id="title">ORANGE<span>ALARM</span></div><nav id="page"></nav><footer id="foot"></footer></main>
+<script src="menu.js"></script></html>

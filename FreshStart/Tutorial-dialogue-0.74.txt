@@ -1,0 +1,87 @@
+﻿ORANGE ALARM  /  v0.74  /  Tutorial dialogue
+
+Edit the text after each ID. Keep the IDs for batch revisions.
+1.07 and 3.03 are Kids Mode variants. 7.03 and 7.04 are alternatives.
+Reset repeats existing lines. The completion suffix is shared across pens 1 to 8.
+
+1  Field basics
+1.01  Complete this training and you'll be ready for combat!
+1.02  Left-click the wounded Commander. We will patch him up after target practice.
+1.03  You have command. Right-click gold to move, the bullseye to attack, then green to exit. Hold Shift while right-clicking to queue all three.
+1.04  On the line. Right-click the bullseye to attack. Then right-click the green exit.
+1.05  Good shooting! Right-click the green exit.
+1.06  Press C to smoke a cigar and heal. You can recover half your health in 12 seconds. Combat cuts healing short.
+1.07  Press C to blow bubbles and heal. You can recover half your health in 12 seconds. Combat cuts healing short.
+1.08  Healing started! You can move while you recover. C recharges in 30 seconds. Report to the next sergeant.
+
+2  Cover
+2.01  Low walls give half cover. Tall walls give full cover. Shoot over a low wall or peek around a tall one.
+2.02  Right-click the low half of the wall to move your rifleman into cover. Then right-click the enemy to engage.
+2.03  Move into cover first. Right-click the low wall.
+2.04  In cover! Now right-click the enemy rifleman to fire.
+2.05  Cover turned the tide and made the difference! Check his wounds before moving on. Report to the next sergeant.
+
+3  Grenades
+3.01  You can reach an enemy behind walls by arcing a grenade over it.
+3.02  Press G to equip a grenade, right click to throw.
+3.03  There you go! Great splash!
+3.04  Clean throw! Report to the next sergeant.
+
+4  Crossfire
+4.01  Suppress the enemy with your gunner. Push your Rifleman up to flank, getting around their cover.
+4.02  Flank secured. Report to the next sergeant.
+
+5  Overwatch
+5.01  Press O for Overwatch! You’ll hold position and react faster, ready to catch approaching enemies off guard. Crouching improves your accuracy and makes you a smaller target.
+5.02  Good ambush! Report to the next sergeant.
+
+6  Extraction
+6.01  Your forward rifleman is wounded! Call him back behind the wall so the medic can patch him up.
+6.01b  Medics will heal nearby wounded infantry automatically. You can command them to heal units manually as well.
+6.02  Back on his feet. Report to the next sergeant.
+
+7  Bounding
+7.01  Suppressed enemies shoot less accurately. Move while your gunner keeps them pinned.
+7.02  Move now! Send the rifleman to the gold ring.
+7.03  Good timing! You moved under covering fire.
+7.04  Forward cover secured.
+7.05  Good advance. Report to the next sergeant.
+
+8  Armor
+8.01  Select each rifleman and right-click the tank to take cover behind it. They’ll follow closely as it moves. The tank won’t fire in this drill.
+8.02  Protecting! The tank slows to match the soldiers behind it. Select the tank alone. Right-click the gold ring. The riflemen fire from behind it using it as cover, they're more accurate when stopped.
+8.03  Armored push complete. Report to the next sergeant.
+
+9  Breach
+9.01  Select the tank, hold Ctrl and right-click the wall to destroy it. Or select the rifleman, press G and click the gold ring. Take out the exposed guard.
+9.02  He has no cover now! Fire through the gap!
+9.03  Wall down. You’re ready for combat!
+
+Instructor callout marker
+M.01  Over here!
+
+Separate objective bar in display order. H08 is Kids Mode.
+H01  Report to the sergeant with your Commander. Use the gold button to walk there.
+H02  Welcome to squad training.
+H03  Left-click the wounded Commander. We will patch him up after target practice.
+H04  Right-click gold to move, the bullseye to attack, then green to exit. Hold Shift while right-clicking to queue all three.
+H05  Right-click the bullseye to attack. Then right-click the green exit.
+H06  Good shooting! Right-click the green exit.
+H07  Press C to smoke a cigar and heal. You can recover half your health in 12 seconds. Combat cuts healing short.
+H08  Press C to blow bubbles and heal. You can recover half your health in 12 seconds. Combat cuts healing short.
+H09  Right-click the low wall with your rifleman to take half cover.
+H10  Right-click the enemy rifleman to engage.
+H11  Press G and click the gold ring beyond the wall.
+H12  Start the drill. Select just the rifleman and right-click the gold ring to flank the gunner. Clear the station.
+H13  Press O for Overwatch. Catch the patrol crossing the gap.
+H14  Move the wounded rifleman to the medic at the gold ring. His first move starts the firefight.
+H15  Start the drill. While the gunner pins the enemy, right-click the forward sandbags with the rifleman.
+H16  Move now! Send the rifleman to the gold ring.
+H17  Select each rifleman and right-click the tank to take cover. In position {count} / 3.
+H18  Select the tank alone. Right-click the gold ring. The riflemen fire from behind it using it as cover, they're more accurate when stopped.
+H19  Select the tank, hold Ctrl and right-click the wall to destroy it. Or select the rifleman, press G and click the gold ring. Take out the exposed guard.
+H20  Breach open! Take out the exposed guard.
+H21  Guard down. Reset to repeat.
+H22  Reset drill to try again.
+H23  ✓ Complete · Report to the next sergeant.
+H24  ✓ Training complete

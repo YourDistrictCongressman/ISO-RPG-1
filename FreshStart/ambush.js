@@ -1,0 +1,2991 @@
+'use strict';
+// Ambush: horizontal distances in metres. North is negative Z.
+const ridge={ramps:[-58,-30,0,30,58],rise:6,foot:-33,crest:-55,alcoves:[-44,-15,15,44],groups:[],intro:0,story:[],pad:null,progress:0,seed:0,radio:false,
+ width:115.2*130/114,depth:114,scale:1.12,works:[]};
+function passX(r,z){
+ const t=clamp((ridge.foot-z)/(ridge.foot-ridge.crest),0,1);
+ const k=Math.PI*t;
+ if(r===-58)return -58+3.6*Math.sin(2*k)+1.18*Math.sin(3*k);
+ if(r===58)return 58-4.1*Math.sin(k)+1.6*Math.sin(3*k);
+ if(r===-30)return -30-4.8*Math.sin(k)+1.1*Math.sin(2*k);
+ if(r===30)return 30+3.9*Math.sin(2*k)-.8*Math.sin(3*k);
+ return 2.2*Math.sin(k)+1.3*Math.sin(2*k)
+}
+function passWidth(r,z){
+ // Widen the cross section where the trail runs diagonally.
+ const slope=(passX(r,z+.25)-passX(r,z-.25))*2;
+ const width=r===0?6.15:r===-30?4.85:r===30?3.65:r<0?1.72:2.02;
+ const trail=(width+.32*Math.sin(z*.65+r)+.19*Math.cos(z*.92-r))*Math.sqrt(1+slope*slope);
+ return Math.abs(r)>40?Math.min(trail,1.04+.13*Math.abs(z+(r<0?48:44))):trail
+}
+function nearestPass(x){return Math.abs(x)<15?0:Math.sign(x)*(Math.abs(x)<44?30:58)}
+function edgeZ(x){
+ const edge=-46+2.1*Math.sin(x*.22)+1.24*Math.sin(x*.49)+.58*Math.cos(1.17*x);
+ const d=Math.min(Math.abs(Math.abs(x)-15),Math.abs(Math.abs(x)-44));
+ return edge+(-46-edge)*smooth(1-d/3)
+}
+function heightAt(x,z){
+ if(!ambush||z>=ridge.foot)return 0;
+ if(z<=ridge.crest)return ridge.rise;
+ const r=nearestPass(x),t=(ridge.foot-z)/(ridge.foot-ridge.crest),d=Math.abs(x-passX(r,z));
+ const path=ridge.rise*smooth(t)+Math.sin(Math.PI*t)*(.09*Math.sin(z*.74)+.04*Math.sin(x*1.6));
+ const cliff=ridge.rise*smooth(.5+(edgeZ(x)-z)/3.25);
+ return path+(cliff-path)*smooth((d-passWidth(r,z))/2.65)
+}
+function insideMap(x,z,r=0){
+ if(harbor)return Math.abs(x)+r<90&&z+r<90&&z-r> -86;
+ if(Math.abs(x)/ridge.width+Math.abs(z)/ridge.depth>=1-r*.018)return false;
+ if(z>=ridge.foot||z<=ridge.crest)return true;
+ const pass=nearestPass(x),gap=Math.abs(x-passX(pass,z))-passWidth(pass,z);
+ if(gap<=-r)return true;
+ return (gap>=2.65||z>=ridge.foot-1||z<=ridge.crest+1)&&Math.abs(z-edgeZ(x))>2.4+r
+}
+function groundV(x,z){return V(x,z,heightAt(x,z))}
+function mountainSight(a,b){
+ const n=Math.ceil(D(a,b)*3),ay=heightAt(a.x,a.z)+1.36,by=heightAt(b.x,b.z)+1.36;
+ for(let i=1;i<n;i++){
+  const k=i/n,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;
+  const terrain=heightAt(x,z);
+  if(terrain>ay+(by-ay)*k)return false
+ }
+ return true
+}
+function terrainPoint(){
+ const planeHit=ray.ray.intersectPlane(plane,new T.Vector3());
+ for(let y=ridge.rise;y>=0;y-=.075){
+  const p=planeHit.clone().addScaledVector(ray.ray.direction,y/ray.ray.direction.y);
+  if(heightAt(p.x,p.z)>=y-.04)return groundV(p.x,p.z)
+ }
+ return planeHit
+}
+// A metre grid with a heap frontier. String-pull the result so long
+// squad orders only keep bends around trees, cliff edges and obstacles.
+function routeHeap(){
+ const open=[];
+ function push(node){
+  let i=open.length;
+  while(i>0){
+   const parent=(i-1)>>1;if(open[parent].f<=node.f)break;
+   open[i]=open[parent];i=parent
+  }
+  open[i]=node
+ }
+ function pop(){
+  const first=open[0],last=open.pop();
+  if(open.length){
+   let i=0;
+   while(i*2+1<open.length){
+    let child=i*2+1;
+    if(open[child+1]&&open[child+1].f<open[child].f)child++;
+    if(open[child].f>=last.f)break;
+    open[i]=open[child];i=child
+   }
+   open[i]=last
+  }
+  return first
+ }
+ return {open,push,pop}
+}
+function ridgeRoute(a,b,r=.29,scale=1){
+ const ok=(x,z)=>insideMap(x,z,r)&&!hit(x,z,r);
+ const direct=(p,q)=>clear(p,q,r);
+ let dest=groundV(b.x,b.z);
+ if(!ok(dest.x,dest.z)){
+  let best=Infinity;
+  for(let z=1-ridge.depth;z<ridge.depth;z++)for(let x=-Math.floor(ridge.width);x<=ridge.width;x++){
+   const cost=(x-b.x)**2+(z-b.z)**2;
+   if(cost<best&&ok(x,z)){best=cost;dest=groundV(x,z)}
+  }
+ }
+ if(direct(a,dest))return [dest];
+ const {open,push,pop}=routeHeap(),costs=new Map();
+ let best={p:a,g:0,f:D(a,dest)};push(best);
+ while(open.length){
+  const n=pop(),p=n.p;
+  if(D(p,dest)<D(best.p,dest))best=n;
+  if(D(p,dest)<1.6&&direct(p,dest)){best={p:dest,prev:n};break}
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   const x=(Math.round(p.x*scale)+i)/scale,z=(Math.round(p.z*scale)+j)/scale,key=x*512+z;
+   const g=n.g+Math.hypot(p.x-x,p.z-z);
+   if((costs.get(key)??Infinity)<=g||!ok(x,z))continue;
+   const q=groundV(x,z);
+   if(!direct(p,q))continue;
+   costs.set(key,g);push({p:q,g,f:g+1.15*D(q,dest),prev:n})
+  }
+  if(!n.prev&&(!open.length||open.length===1&&open[0].g<.71)){
+   for(const q of escapeGrid(a,scale,v=>direct(a,v),r)){
+    const g=D(a,q);costs.set(q.x*512+q.z,g);push({p:q,g,f:g+1.15*D(q,dest),prev:n})
+   }
+  }
+ }
+ // Preserve the fast wide-area search. A tank gap can fall between metre grid lines.
+ if(scale===1&&r>=1&&best.p!==dest)return ridgeRoute(a,dest,r,2);
+ const path=[];
+ while(best.prev){path.push(best.p);best=best.prev}
+ const out=[];let p=a;
+ while(path.length){
+  let i=0;while(i<path.length-1&&!direct(p,path[i]))i++;
+  p=path[i];out.push(p);path.length=i
+ }
+ return out
+}
+// Continue the terrain beyond the last navigable metre. This mesh never
+// enters the obstacle grid. Keep its randomness independent of deployment.
+function ridgeBorder(batch,vertices,colors){
+ let state=6211;
+ const noise=()=>((state=state*16807%2147483647)/2147483647);
+ function face(a,b,c,hex){
+  const tint=new T.Color(hex).convertSRGBToLinear().multiplyScalar(.88+noise()*.23);
+  for(const v of [a,b,c]){vertices.push(...v);colors.push(...tint.toArray())}
+ }
+ const rim=[];
+ for(let side of [1,-1])for(let i=0;i<456;i++){
+  const z=side*(i*.5-ridge.depth),x=side*ridge.width*(1-Math.abs(z)/ridge.depth);
+  const forest=smooth((z-19)/14),high=smooth((-z-39)/12);
+  const roll=Math.sin(.37*z+side)+.42*Math.sin(z*1.7)+.21*Math.cos(4*z);
+  const base=heightAt(x,z),lip=1.86+.69*roll;
+  const point=(r,y)=>[x*(1+r/88),y,z*(1+r/88)];
+  const layers=[point(0,base),point(lip,base+.10*roll),point(lip+.56,base+.18-high*2.1+.19*roll),
+   point(lip+1.3,base+.4-high*4.5+.36*roll),point(lip+1.76,base+.72-high*6.7+.39*roll),
+   point(lip+3.2,base+1-high*9+.48*roll),point(9+roll,base+1.6+roll-high*12),
+   point(16+roll,base+2.3+1.5*roll-high*15),point(26+roll*2,base+3.5+roll-high*18),
+   point(38+roll*2,base+roll-high*20-6),point(41+roll*2,-34)];
+  rim.push({layers,forest,high});
+  if(i%3)continue;
+  const stone=(pos,size,rise,tint)=>batch(rock,tint,pos[0],pos[2],pos[1],size*1.22,size,rise,noise()*.4,noise()*4,noise()*.3);
+  if(high>.45){
+   if(noise()<.48)stone(layers[1],.45+noise(),.38+noise()*.51,0xb38755);
+   stone(layers[4],2.3+noise()*1.9,3+noise()*3.6,noise()<.5?0x88513a:0xaa7249);
+   stone(layers[6],3.2+noise()*3.5,2+noise()*4,0x734836)
+  }else{
+   const size=1.8+noise()*2.5;
+   stone(layers[2],size,size*(.62+noise()*.53),forest>.5?0x756550:noise()<.45?0xb17a54:0x976444);
+   stone(layers[1],.44+noise()*.91,.64+noise()*.55,forest>.5?0x897355:0xce9961);
+   if(noise()<.68)stone(layers[6],4+noise()*5,3+noise()*4,forest>.5?0x635644:0x89533c)
+  }
+  for(let j=0;j<6;j++){
+   const r=3+noise()*19;
+   const [xx,,zz]=point(r,0);
+   if(noise()<forest){
+    const h=3+noise()*3.6,y=r*.13+roll*.6;
+    batch(pole,0x664632,xx,zz,y,.48,.48,h*1.25);
+    for(let k=0;k<3;k++)batch(leaf,[0x25483b,0x3b6849,0x668b4d][k],xx,zz,y+h*(.42+.19*k),h*(.73-.12*k),h*(.73-.12*k),h*.59,0,noise())
+   }else if(j<2&&r>10){
+    const size=5+noise()*8;
+    stone(point(r,base+1+roll-high*(r*.45+9)),size,size*.81,noise()<.5?0x884f3a:0x996342)
+   }
+  }
+ }
+ for(let i=0;i<rim.length;i++){
+  const {layers:a,forest,high}=rim[i],b=rim[(i+1)%rim.length].layers;
+  const terrain=high>.45?[0xa89862,0xb68150,0x935537,0xbb7849,0x804733,0xa36142,0x81503b,0x744934,0x694431,0x593a32]:
+   forest>.5?[0x819447,0x748247,0x637240,0x50663b,0x475c34,0x425435,0x3e5333,0x344733,0x304135,0x273b36]:
+   [0xbfa967,0xc39c61,0xb48a55,0xb98957,0xa87346,0x99613e,0x875336,0x845137,0x744637,0x633d2d];
+  for(let j=0;j<a.length-1;j++){
+   face(a[j],b[j],a[j+1],terrain[j]);face(b[j],b[j+1],a[j+1],terrain[j])
+  }
+ }
+}
+function pineTree(batch,x,z,h,roll){
+  batch(pole,0x664632,x,z,h*.32,.84,.84,h*.66);
+  const tint=roll()<.45?[0x25483b,0x3b6849,0x668b4d]:[0x2c533f,0x527446,0x81954c];
+  for(let j=0;j<3;j++){
+   const a=roll()*6.28,r=h*(.14-.027*j),dx=r*Math.sin(a),dz=r*Math.cos(a);
+   batch(leaf,tint[j],x,z,h*(.59+j*.154),r*4.4,r*4.4,h*.46,0,a);
+   for(const sign of [-1,1]){
+    batch(rock,tint[j],x+sign*dx,z+sign*dz,h*(.51+j*.16),r*2.1,r*1.68,r*1.31,.12,a,.16*sign);
+    batch(pole,0x513924,x+sign*.29*Math.sin(a),z+sign*.29*Math.cos(a),.44,.21,.21,1.02,.25,a,.29*sign)
+   }
+  }
+}
+function buildRidge(){
+ ground.visible=false;
+ focus.set(0,0,91);angle=goalAngle=0;zoom=19;camera();
+ sun.position.set(-72,120,48);Object.assign(sun.shadow.camera,{left:-136,right:136,top:136,bottom:-136,far:300});sun.shadow.camera.updateProjectionMatrix();
+ // Diamond base and raised northern triangle.
+ const vertices=[],colors3=[];
+ function tri(a,b,c,color){
+  const shade=new T.Color(color).convertSRGBToLinear().multiplyScalar(.92+rand()*.16);
+  for(const p of [a,b,c]){vertices.push(...p);colors3.push(...shade.toArray())}
+ }
+ const widthAt=z=>ridge.width*(1-Math.abs(z)/ridge.depth);
+ // Adjacent strips share their boundary samples, including the cliff lip.
+ const row=z=>{
+  const w=widthAt(z),n=Math.max(1,Math.ceil(2*w/(z>=ridge.crest-1&&z<=ridge.foot+1?.53:1.65)));
+  return Array.from({length:n+1},(_,i)=>{const x=w*(2*i/n-1);return [x,heightAt(x,z),z]})
+ };
+ let last=row(-ridge.depth);
+ for(let z=-ridge.depth;z<ridge.depth;){
+  z+=z>=ridge.crest-1&&z<ridge.foot+1?.5:1;
+  const next=row(z);
+  let i=0,j=0;
+  while(i<last.length-1||j<next.length-1){
+   const a=last[i],b=next[j],c=(i+1)/(last.length-1)<=(j+1)/(next.length-1)?last[++i]:next[++j];
+   const x=(a[0]+b[0]+c[0])/3,zz=(a[2]+b[2]+c[2])/3;
+   const pass=nearestPass(x);
+   const dist=Math.abs(x-passX(pass,zz));
+   const track=dist<passWidth(pass,zz)+.36*Math.sin(x*1.86+zz);
+   let col=zz<ridge.crest?0xa89862:zz>30?0x819447:zz>5?0xb0ac59:0xbfa967;
+   if(zz<ridge.foot&&zz>ridge.crest){
+    const seam=Math.sin(zz*.87+x*.3)+.6*Math.sin(x*.8-zz*.51);
+    col=track?(dist<2.1+.55*seam?0xd6a967:seam>.45?0xc99b5c:0xb98b54):
+     a[1]>.2&&a[1]<ridge.rise-.15?(seam>0?0x965e40:0x824b35):a[1]<.2?0xbfa967:0xa89862
+   }else if(Math.abs(x-1.8*Math.sin(zz*.19))<(Math.abs(zz+44)<16?3.85:2.8))col=0xc69558;
+   else if(track&&Math.abs(zz+44)<14+.9*Math.sin(x*.9))col=0xb69860;
+   else if(zz>ridge.foot&&zz<6&&Math.abs(x)>10){
+    const wash=zz+17+5*Math.sin(.134*x)+2*Math.cos(.26*x);
+    if(Math.abs(wash)<1.5+.7*Math.sin(x))col=0xcba86a;
+    else if(Math.sin(x*.27+zz*.42)+Math.cos(x*.4-zz*.18)>1.38)col=0xb9a25e
+   }
+   if(track&&zz<ridge.crest+5){
+    const blend=smooth((ridge.crest+5-zz+.69*Math.sin(x*1.8))/7);
+    col=new T.Color(col).lerp(new T.Color(0xa89862),blend).getHex()
+   }
+   tri(a,b,c,col)
+  }
+  last=next
+ }
+ let owner=null;
+ const groups=new Map();
+ function batch(geo,c,x,z,y,w,d,h,rx=0,ry=0,rz=0){
+  const key=geo.uuid+c;
+  if(!groups.has(key))groups.set(key,{geo,c,matrices:[]});
+  const o=new T.Object3D();o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);o.updateMatrix();o.matrix.owner=owner;groups.get(key).matrices.push(o.matrix)
+ }
+ for(let i=0;i<860;i++){
+  const x=rand()*160-80,z=edgeZ(x)+rand()*5.5-2.5;
+  if(Math.abs(x)>widthAt(z)||ridge.alcoves.some(a=>Math.abs(a-x)<2.25)||ridge.ramps.some(r=>Math.abs(x-passX(r,z))<passWidth(r,z)+1.6))continue;
+  const size=.55+rand()*1.9;
+  owner=destructible({x,z,w:size,d:size,h:size*.7},"stone");
+  batch(rock,[0x8b5940,0x996342,0xb47f55,0xce9961][i%4],x,z,heightAt(x,z)-size*.14,size*1.45,size,size*1.3,rand()*.38,rand()*3,rand()*.42)
+ }
+ for(const r of ridge.ramps)for(let i=0;i<112;i++){
+  const z=ridge.foot-rand()*(ridge.foot-ridge.crest),s=rand()>.5?1:-1;
+  const x=passX(r,z)+s*(passWidth(r,z)+rand()*.96+.55),sz=.14+rand()*.58;
+  owner=destructible({x,z,w:sz,d:sz,h:sz*.5},"stone");
+  batch(rock,i%3?0xa5754a:0xca9764,x,z,heightAt(x,z),sz,sz*.86,sz*.77,.2,rand()*3)
+ }
+ // Dry flats and plateau have their own small clusters away from the passes.
+ for(const [ox,oz] of [[-4,-2],[13,-14],[-18,-18],[4,-28],[-9,-65],[9,-75],[-10,-87],[6,-93],[-60,-8],[55,-15],[-95,-6],[91,-16],[-37,-23],[41,-22]]){
+  for(const [dx,dz,sz] of [[-2,0,1.2],[1.8,1,1.05],[3.4,.5,.67],[-.6,-1,.48]]){
+   const x=ox+dx,z=oz+dz;
+   if(!insideMap(x,z,.8))continue;
+   owner=destructible({x,z,w:sz*1.32,d:sz,h:sz*.68},"stone");
+   batch(rock,0xad7648,x,z,heightAt(x,z)+sz*.16,sz*1.32,sz,sz,.25,x,.12)
+  }
+ }
+ owner=null;
+ ridgeBorder(batch,vertices,colors3);
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors3,3));
+ geo.computeVertexNormals();
+ const floor=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1}));floor.userData.terrain=true;floor.receiveShadow=true;scene.add(floor);
+ // Randomized squad positions drawn from clearings, with a corridor through the trees.
+ ridge.seed=Number(options.get('seed'))||Math.floor(Math.random()*2147483645)+1;
+ let state=Math.abs(Math.trunc(ridge.seed))%2147483647||1;
+ const roll=()=>((state=state*16807%2147483647)/2147483647);
+ const locations=[[64,30],[-73+roll()*17,22+roll()*14]];
+ for(let i=0;i<2;i++){
+  let x,z;
+  do{
+   x=roll()*92-46;z=24+roll()*54
+  }while(!insideMap(x,z,5)||Math.abs(x)<9||Math.hypot(x,z-91)<25||locations.some(([a,b])=>Math.hypot(x-a,z-b)<36));
+  locations.push([x,z])
+ }
+ for(let i=3;i>0;i--){const j=Math.floor(roll()*(i+1));[locations[i],locations[j]]=[locations[j],locations[i]]}
+ ridge.groups=locations.map(([x,z],i)=>({p:V(x,z),armor:i===3,members:[],found:false}));
+ // Leave a winding firebreak from the armor clearing to the plains.
+ // Keep clearance for the hull, trunk and the route grid's rounded waypoints.
+ const armorStart=ridge.groups.find(g=>g.armor).p;
+ function firebreak(x,z){
+  const length=armorStart.z-3;
+  if(z>armorStart.z)return false;
+  const k=clamp((armorStart.z-z)/length,0,1);
+  const center=armorStart.x+Math.sin(k*Math.PI*2)*length*.052;
+  return Math.abs(x-center)<3.2+.35*Math.cos(z*.62)
+ }
+ const trailStart=ridge.groups.find(g=>g.p.x< -50).p;
+ for(let i=0;i<3700;i++){
+  const x=rand()*194-97,z=rand()*107+3;
+  if(rand()>smooth(clamp((z-3)/40,0,1))||D({x,z},V(-86,21))<8||x<trailStart.x&&Math.abs(z-20-(x+86)*(trailStart.z-20)/(trailStart.x+86))<3.2)continue;
+  if(!insideMap(x,z,1)||Math.abs(x)<4.8||firebreak(x,z)||D({x,z},V(0,91))<10.8||ridge.groups.some(g=>D(g.p,{x,z})<6.1)||blocks.some(b=>D({x,z},b)<2.25))continue;
+  const h=4.1+rand()*2.95;
+  owner=destructible({x,z,w:.86,d:.86,h:h*.65,tree:true},"tree");blocks.push(owner);
+  pineTree(batch,x,z,h,rand)
+ }
+ owner=null;
+ for(let i=0;i<112;i++){
+  const x=105*Math.sin(i*23.83),z=-14+18*Math.sin(i*6.93);
+  if(!insideMap(x,z,1)||Math.abs(x)<4||Math.abs(x-8)<2&&z<-17)continue;
+  for(let j=0;j<7;j++){
+   const a=2.4*j+i,r=.07*j;
+   batch(leaf,j%2?0x8a914b:0xb6a860,x+r*Math.sin(a),z+r*Math.cos(a),.15,.16,.15,.31+.19*Math.sin(a),.42,a,.22)
+  }
+  batch(rock,0xb36e46,x+.35,z+.34,.07,.49,.36,.29,.2,i)
+ }
+ for(let i=0;i<23660;i++){
+  const z=(rand()*2-1)*(ridge.depth-1),x=(rand()*2-1)*widthAt(z);
+  if(!insideMap(x,z,0)||Math.abs(x)<3||z< -94||z<ridge.foot&&z>=ridge.crest)continue;
+  const h=rand()*.42+.07;
+  batch(leaf,z>30?0xcbc867:0xe7bd64,x,z,heightAt(x,z)+h*.43,.13,.16,h,rand()-.5,rand())
+ }
+ // Low fighting positions along the plateau lip. Leave the passes open.
+ for(const [x,z,w] of [[-21,-56,5],[21,-56,5],[0,-60,5],[-11,-72,4],[11,-72,4],[-34,-59,4],[34,-59,4]])roadside(x,z,w,.65);
+ cargoTruck();
+ owner=null;
+ ridge.pad=groundV(0,-100);
+ landingZone();
+ for(const {geo,c,matrices} of groups.values()){
+  const batchMesh=new T.InstancedMesh(geo,new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear()}),matrices.length);
+  matrices.forEach((m,i)=>{batchMesh.setMatrixAt(i,m);bindInstance(m.owner,batchMesh,i,m);delete m.owner});
+  batchMesh.castShadow=batchMesh.receiveShadow=true;scene.add(batchMesh)
+ }
+}
+
+// Role attachments share the rifleman's hands, shoulders and animation rig.
+function kit(u,role){
+ u.role=role;u.frags=fragLimit(u);u.ammo=capacity(u);
+ if(role==='butler')butlerKit(u);
+ if(role==='bazooka'&&!kids)bazookaKit(u);
+ if(role==='scout'||role==='engineer')specialistKit(u);
+ if(role==='commander'){commanderKit(u);if(!kids)equipWeapon(u,'M249')}
+ if(role==='medic'){
+  replacePack(u,'Field pack');
+  if(!kids){equipWeapon(u,'M1911');pistolHolster(u)}
+ }
+ if(role==='gunner'){
+  u.model.scale.set(1.18,1.05,1.13);
+  if(!kids)equipWeapon(u,'M249');
+  if(!kids)u.bones.chest.add(equipment('Bandolier'));
+  u.watch=true;u.post=true;
+
+ }
+ return u
+}
+function ridgeDeploy(template,clips){
+ function soldier(x,z,enemy=false,role='rifle',lost=false){
+  const u=kit(spawn(template,clips,x,z,enemy,lost),role);u.p.y=heightAt(x,z);u.selected=false;
+  u.max=u.hp=infantryHP(role);
+  return u
+ }
+ const hero=ridge.hero=soldier(0,94,false,'commander');hero.selected=true;
+ const convoy=[soldier(-2,92),soldier(2,94),soldier(3,92),behemoth(.5,89,false)];
+ const attackers=[[-5,53],[-3,51],[3,51],[5,54],[6,57]].map(([x,z])=>soldier(x,z+35,true));
+ ridge.story=[hero,...convoy,...attackers];
+ for(const u of ridge.story)u.actor=true;
+ // The convoy is already under fire when the camera arrives.
+ for(const u of convoy.slice(0,3))u.hp=36;
+ for(const u of attackers)u.hp=78;
+ convoy[3].turret.rotation.y=-.52;wreck(convoy[3],true);
+ ridge.convoy=convoy;ridge.attackers=attackers;
+ for(const [i,g] of ridge.groups.entries()){
+  const {x,z}=g.p;
+  for(let j=0;j<4;j++)g.members.push(soldier(x+(j%2-.5)*1.7,z+Math.floor(j/2)*1.6,false,j===3?'medic':'rifle',true));
+  if(g.armor)g.members.push(behemoth(x,z-2.9,false));
+  if(i===0){
+   const [patient,medic]=g.members.slice(2);
+   patient.hp=38;patient.triage=medic.triage=true;
+   medic.p.x=patient.p.x+.81;medic.root.rotation.y=-Math.PI/2-.38;
+   medic.aid={patient,elapsed:0,yaw:medic.root.rotation.y}
+  }else if(i===1){
+   const fallen=soldier(x-2.8,z+.4,true);damage(fallen,110);fall(fallen,3)
+  }
+  for(const u of g.members){u.lost=true;u.squad=i+1}
+ }
+ const mg=ridge.sentry=soldier(0,-33,false,'gunner',true);mg.hp=mg.max/2;
+ mg.root.rotation.y=Math.PI-.59;emplace(mg,Math.PI,true);
+ for(const [x,z,enemy] of [[-2,-24,true],[2,-22,false],[3,-25,true],[-3,-21,false],[-1,-20,true],[4,-20,true]]){
+  const u=soldier(x,z-10,enemy);u.root.rotation.y=rand()*6;
+  damage(u,110);fall(u,3);u.root.visible=true
+ }
+ for(const [x,z] of [[-26,-39],[-17,-38],[-12,-42],[-4,-39],[4,-39],[12,-42],[17,-38],[26,-39],[-18,-48],[-12,-46],[-4,-47],[4,-47],[12,-46],[18,-48],[-5,-56],[5,-56]]){
+  if(layout){layout.defaults.push({type:'rifle',x:x*1.4,z:z*1.4-7,turn:0,enemy:true});continue}
+  const u=soldier(x*1.4,z*1.4-7,true);u.defender=true;u.root.visible=false
+ }
+ for(const x of [-22,-6,6,22]){
+  if(layout){layout.defaults.push({type:'gunner',x:x*1.4,z:-64,turn:0,enemy:true,bags:true});continue}
+  const u=soldier(x*1.4,-64,true,'gunner');u.defender=true;u.root.visible=false;emplace(u,0,true)
+ }
+ for(const x of [-15,15]){
+  if(layout){layout.defaults.push({type:'tank',x,z:-86,turn:0,enemy:true,guard:true});continue}
+  const u=behemoth(x,-86,true);u.defender=true;u.root.visible=false
+ }
+ // Pick a clear patch at the western treeline without reseeding the forest.
+ for(let x=-86;x<=-60&&!ridge.hideout;x++)for(let z=20;z<=25;z++){
+  if(insideMap(x,z,2)&&!hit(x,z,2.4)&&clear(V(x,z),V(x,18),.35)){
+   ridge.hideout=groundV(x,z);
+   const west=ridge.groups.reduce((a,b)=>a.p.x<b.p.x?a:b);
+   const trail=new T.Group();scene.add(trail);
+   for(let k=1;k<12;k++){
+    const p=west.p.clone().lerp(ridge.hideout,k/12);
+    p.z+=Math.sin(k*2.3);
+    if(hit(p.x,p.z,.38))continue;
+    prop(p.x,p.z,.14,.31,.29,.29,0xff7608,rock,trail);
+    prop(p.x+.07,p.z,.29,.17,.09,.05,0x617535,rock,trail);
+    if(k===2||k===9){
+     const crate=new T.Group();trail.add(crate);crate.position.copy(p);crate.rotation.set(.1,k,.43);
+     prop(0,0,.17,1,.7,.09,0x764020,box,crate);
+     for(const side of [-1,1]){
+      prop(.46*side,0,.37,.08,.7,.42,0xba7d41,box,crate);
+      prop(0,.33*side,.38,1,.06,.31,0xd19751,box,crate);
+      prop(.23*side,0,.5,.41,.41,.4,0xff7906,rock,crate)
+     }
+    }
+    for(let j=0;j<3;j++){
+     const peel=prop(p.x+.19*Math.cos(j*1.6+k),p.z+.17*Math.sin(j*1.6+k),.055,.22,.11,.08,0xff8114,rock,trail);
+     peel.rotation.set(.32,j*1.6+k,.32)
+    }
+   }
+   batchParts(trail);fogObject(trail);break
+  }
+ }
+}
+
+function butlerPose(u,t,remember){
+ if(u.punch&&clock-u.punch.start>.54)u.punch=null;
+ if(!u.punch&&t&&!t.tank&&u.cd<=0&&!u.moving&&Math.abs(wrap(Math.atan2(t.p.x-u.p.x,t.p.z-u.p.z)-u.root.rotation.y-.59))<.4){
+  u.punch={target:t,start:clock};u.cd=.94
+ }
+ const target=u.punch?.target;
+ const age=u.punch?clock-u.punch.start:0;
+ const swing=smooth(age/.19)*(1-smooth((age-.19)/.35));
+ const guard=t||u.punch;
+ const rest=!guard&&!u.moving&&!u.kneel;
+ const forward=V(Math.sin(.59),Math.cos(.59)).applyQuaternion(u.root.quaternion);
+ const side=V(forward.z,-forward.x);
+ swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(side,swing*.32));
+ for(const s of [-1,1]){
+  const hit=s===-1?swing:0,walk=u.moving?.14*Math.sin(u.step*2*Math.PI)*s:0;
+  const goal=u.p.clone().addScaledVector(side,s*(rest?.055:guard?.19:.32)*(1-hit)).addScaledVector(forward,rest?-.24:guard?.31+.53*hit:.09+walk);
+  goal.y+=(rest?1.04+s*.035:guard?1.37-.11*hit:.97)+u.model.position.y;
+  reachLeft(u,remember,goal,1,V(.64*s,rest?-.36:0,-1),s===-1?'R':'L')
+ }
+ if(target&&age>=.19&&!u.punch.hit){
+  u.punch.hit=true;
+  if(alive(target)&&D(u.p,target.p)<unitRange(u)&&clear(u.p,target.p,.01)&&clearArmor(u,target)){
+   damage(target,35,u.p);sound(115,.045,.07)
+  }
+ }
+}
+function tankPose(u,t,dt,travel=0){
+ driveTank(u,dt,travel);
+ // Store traverse in world space. A hull turn under a tracked target
+ // should not drag the sight off it.
+ const yaw=u.root.rotation.y;
+ if(u.bearing===undefined)u.bearing=yaw;
+ const aim=t?Math.atan2(t.p.x-u.p.x,t.p.z-u.p.z):clock<u.holdBearingUntil?u.bearing:yaw;
+ u.bearing+=clamp(wrap(aim-u.bearing),-dt*1.3,dt*1.3);
+ u.turret.rotation.y=wrap(u.bearing-yaw);
+ const readyPitch=aimBarrels(u,t,dt);
+ for(const tip of u.guns){
+  tip.parent.position.z=Math.min(-.09,tip.parent.position.z+dt*1.35);
+  if(!kids&&u.root.visible&&clock<tip.userData.ventUntil&&clock>=tip.userData.ventAt){
+   const v=tip.getWorldDirection(new T.Vector3()).multiplyScalar(.24);v.y+=.34;
+   wisp(tip.getWorldPosition(new T.Vector3()),v,0,.52,1.09,.64*(tip.userData.ventUntil-clock));
+   tip.userData.ventAt=clock+.105
+  }
+ }
+ // Give the squad time to spot a defending tank before its first salvo.
+ if(ambush&&u.enemy&&u.defender){
+  u.seenFor=u.root.visible?(u.seenFor||0)+dt:0;
+  if(u.seenFor<1.25)return
+ }
+ if(!t||!readyPitch||Math.abs(wrap(aim-u.bearing))>.045||u.cd>0)return;
+ const volley={target:t,hits:new Map()};
+ const axis=u.guns[0].getWorldDirection(new T.Vector3());
+ for(const tip of u.guns){
+  const start=tip.getWorldPosition(V(0,0)),end=t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?.92:1+(t.model?.position.y||0)));
+  if(!t.tank&&!t.ground){end.x+=rand()*1.44-.72;end.z+=rand()*1.44-.72}
+  const time=Math.max(.0275,start.distanceTo(end)/weapons.shell);
+  const m=shellModel();scene.add(m);m.position.copy(start);m.lookAt(end);
+  if(kids)m.scale.set(.34,.34,.42);
+  shots.push({u,m,bomb:true,shell:true,volley,origin:start,ttl:time,arc:{time,position:k=>{
+   const p=start.clone().lerp(end,k);p.y+=.045*k*(1-k);return p
+  }}});
+  if(!kids){muzzleFlash(u,tip);cannonBlast(start,axis,u.station)}
+  else{
+  const plume=new T.Group();scene.add(plume);plume.position.copy(start);plume.lookAt(start.clone().add(axis));
+  for(let i=0;i<8;i++){
+   const core=i===0,angle=i*Math.PI*2/7;
+   const flame=prop(core?0:.22*Math.sin(angle),core?.61:.46,core?0:.22*Math.cos(angle),
+    core?.49:.22,core?1.74:.92+i*.073,core?.49:.22,0xffcb4c,ball,plume);
+   flame.material=waterMat;
+   flame.castShadow=false;
+   if(!core)flame.rotation.set(-.54*Math.cos(angle),.54*Math.sin(angle),0)
+  }
+  effects.push({m:plume,flash:true,ttl:.145});
+  }
+  barrelSmoke(start,axis);
+  tip.userData.ventUntil=clock+1.55;tip.userData.ventAt=clock+.13;
+  sparks(start,6,0xffb239);
+  tip.parent.position.z=-.44
+ }
+ if(kids)illuminate(worldPos(u.guns[0]),0x47dfff,5,5.4,.11);
+ u.spring-=1.44*Math.cos(u.turret.rotation.y);
+ u.rollKick-=1.44*Math.sin(u.turret.rotation.y);
+ if(u.forced===t)u.forced=null;
+ if(u.station===drills[9])u.focus=null;
+ u.holdBearingUntil=clock+3;
+ u.cd=weapons.tankDelay[+!!u.enemy];
+ hearNoise(u.p,23.5,u);report('tank',u.p)
+}
+// Sandbags are traversable low cover. They have their own local axes so
+// a diagonal emplacement is not approximated by a wide impassable box.
+function bagDistance(b,p){
+ const dx=p.x-b.x,dz=p.z-b.z;
+ return Math.max(Math.abs(dx*b.side.x+dz*b.side.z)-b.w/2,Math.abs(dx*b.front.x+dz*b.front.z)-.29)
+}
+function bagsAt(p,margin=0){return ridge.works.find(b=>!b.destroyed&&bagDistance(b,p)<=margin)}
+// A pinched sack with a raised stitched welt around the equator.
+const sackShapes=[],sackCloth=[];
+function sandSack(style){
+ if(!sackCloth.length){
+  const c=document.createElement('canvas');c.width=256;c.height=128;
+  const g=c.getContext('2d');
+  g.fillStyle='#e2d6bc';g.fillRect(0,0,256,128);
+  for(let y=0;y<128;y+=2)for(let x=0;x<256;x+=2){
+   g.fillStyle=(x+y)%4?'#49241155':'#fffdeb77';g.fillRect(x,y,1,2);
+   g.fillStyle='rgba(62,33,11,'+Math.random()*.22+')';g.fillRect(x,y,2,1)
+  }
+  for(let x=0;x<256;x+=4){g.fillStyle='#735033';g.fillRect(x,63,3,3);g.fillStyle='#ffffcf';g.fillRect(x,63,2,1)}
+  const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping;map.repeat.x=3;
+  for(const color of [0xc6ab7e,0xcbb186,0xbfa376,0xc3a980])sackCloth.push(new T.MeshStandardMaterial({map,color:new T.Color(color).convertSRGBToLinear(),vertexColors:true,roughness:1}))
+ }
+ if(!sackShapes[style]){
+  const pos=[],uv=[],tints=[],idx=[],n=40;
+  const rows=[-1,-.93,-.78,-.56,-.29,-.09,-.036,0,.036,.09,.29,.56,.78,.93,1];
+  const rounded=x=>Math.sign(x)*Math.abs(x)**.52;
+  rows.forEach((v,j)=>{
+   for(let i=0;i<=n;i++){
+    const a=i*2*Math.PI/n,w=Math.sqrt(1-v*v),welt=v===0?.042:0;
+    const x=rounded(Math.cos(a)),z=rounded(Math.sin(a)),fold=Math.sin(9*a+style+v*2);
+    const end=Math.abs(x)**7;
+    const y=v*(.164-w*.048*end)+w*(.008*fold+.012*Math.sin(x*4+style)+.009*z);
+    pos.push(.363*x*(w**.36+welt+w*end*.031),y,.293*z*(w**.51+welt)*(1-.11*end+.044*fold));
+    uv.push(i/n,(v+1)*.5);
+    const value=(v===0?1.19:Math.abs(v)<.05?.68:1)*(.86+.11*v+.06*fold);
+    tints.push(value,value,value);
+    const k=j*(n+1)+i;
+    if(j&&i<n)idx.push(k-n-1,k,k+1,k-n-1,k+1,k-n)
+   }
+  });
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setAttribute('color',new T.Float32BufferAttribute(tints,3));g.setIndex(idx);g.computeVertexNormals();sackShapes[style]=g
+ }
+ const m=new T.Mesh(sackShapes[style],sackCloth[style]);m.castShadow=m.receiveShadow=true;return m
+}
+function stackBags(u){
+ const {b,start}=u.building;
+ const elapsed=clock-start,done=elapsed>=1.72||!alive(u)||u.path.length||b.destroyed;
+ for(const bag of b.mesh.children){
+  if(bag.userData.section.destroyed)continue;
+  const {home,delay}=bag.userData;
+  const k=done?1:clamp((elapsed-delay)/.33,0,1);
+  bag.visible=k>0;bag.position.copy(home);
+  if(k<1){
+   bag.position.z-=.39*(1-smooth(k));bag.position.y+=.22*Math.sin(Math.PI*k)+.17*(1-k);
+   bag.scale.y=1-.15*Math.sin(Math.PI*Math.max(0,k-.7)/.3)
+  }else bag.scale.y=1
+ }
+ if(done){u.building=null;if(alive(u)&&!b.destroyed)speak(u,'Sandbags deployed!')}
+}
+function buildPose(u,remember){
+ const {b,start}=u.building,t=clock-start;
+ const weight=smooth(t/.21)*smooth((1.72-t)/.23);
+ const beat=2*Math.PI*(t-.11)/.435,press=.5-.5*Math.cos(beat);
+ const axis=Y.clone().cross(b.front);
+ swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(axis,weight*(.16+.27*press)));
+ swivel(remember(u.bones.neck),new T.Quaternion().setFromAxisAngle(axis,weight*.22));
+ swivel(remember(u.bones['upper_arm.R']),new T.Quaternion().setFromAxisAngle(axis,.54*weight));
+ const palm=u.p.clone().addScaledVector(b.front,.36+.32*press).addScaledVector(b.side,.17+.22*Math.sin(beat*.5));
+ palm.y+=.71+.24*t-.29*press;
+ reachLeft(u,remember,palm,weight)
+}
+function emplace(u,yaw,initial=false){
+ const front=V(Math.sin(yaw),Math.cos(yaw)),side=V(front.z,-front.x);
+ const center=u.p.clone().addScaledVector(front,.93);
+ const b={x:center.x,z:center.z,front,side,w:2.78,d:.58,h:.81,sand:true};
+ if(!initial){
+  for(const x of [-1.25,-.62,0,.62,1.25]){
+   const v=center.clone().addScaledVector(side,x);
+   if(!insideMap(v.x,v.z,.35)||hit(v.x,v.z,.31)||bagsAt(v,.34)||Math.abs(heightAt(v.x,v.z)-u.p.y)>.32)return false
+  }
+ }
+ const bags=new T.Group();scene.add(bags);
+ bags.position.copy(center);bags.position.y=heightAt(b.x,b.z);bags.rotation.y=yaw;
+ for(let j=0;j<3;j++){
+  const count=j===1?5:4;
+  for(let i=0;i<count;i++){
+   const half=count===5&&(i===0||i===4);
+   const x=half?(i===0?-1.19:1.19):(i-(count-1)/2)*.68;
+   const y=heightAt(b.x+x*side.x,b.z+x*side.z)-bags.position.y;
+   const bag=sandSack((i+j)%4);bags.add(bag);
+   bag.position.set(x,.122+j*.247+y,-.095*x*x+.018*Math.sin(17*i+j));
+   bag.rotation.set(.032*Math.sin(i+j),x*.16+.044*Math.sin(9*i+j),.027*Math.cos(i*3+j));
+   bag.scale.x=half?.55:1;
+   bag.userData={home:bag.position.clone(),delay:.1+j*.435+Math.abs(x)*.27};
+   bag.visible=initial
+  }
+ }
+ if(!initial)u.building={b,start:clock};
+ const row=[];
+ b.w/=3;
+ for(const index of [-1,1,0]){
+  const section=index?{...b,x:center.x+index*b.w*side.x,z:center.z+index*b.w*side.z}:b;
+  const parts=bags.children.filter(m=>Math.round(m.position.x/b.w)===index);
+  for(const m of parts)m.userData.section=section;
+  section.row=row;row.push(section);ridge.works.push(destructible(section,'sand',parts))
+ }
+ b.mesh=bags;u.bags=bags;
+ for(const sign of [-1,1])for(const offset of [0,-.98,.98]){
+  const normal=front.clone().multiplyScalar(sign);
+  const p=center.clone().addScaledVector(normal,.93).addScaledVector(side,offset);
+  if(!insideMap(p.x,p.z,.28)||hit(p.x,p.z,.28))continue;
+  p.y=heightAt(p.x,p.z);
+  const slot={p,b:offset?row[offset<0?0:1]:b,normal,full:false,out:offset?side.clone().multiplyScalar(Math.sign(offset)):null};slots.push(slot);
+  if(sign===-1&&!offset)u.slot=slot
+ }
+ u.watch=true;u.path=[];u.fleeing=u.holdBack=false;
+ return true
+}
+function deployBags(){
+ if(!(operation||ambush||practice||layout)||!phase||paused||ended)return;
+ const gunner=chosen().find(v=>v.role==='gunner');
+ if(!gunner)return say('Select the machine gunner to deploy sandbags.');
+ if(gunner.building||gunner.climb||gunner.toss||gunner.reload)return;
+ if(!emplace(gunner,gunner.root.rotation.y+.59))return say('Find clear ground in front of the gunner.');
+ takeControl(gunner);speak(gunner,'Digging in!');refresh()
+}
+// A player order owns its route. Drop temporary destinations before queuing.
+function cancelAid(u){
+ if(u.aid?.route===u.path)u.path=[];
+ u.aid=null
+}
+function takeControl(u){
+ if(u.patients)u.patients.length=0;
+ if(u.toss?.approach)cancelThrow();
+ leaveTruck(u);
+ if(u.toss)u.toss.retreatFrom=null;
+ if(u.slot?.escort)releaseEscort(u);
+ u.forced=null;
+ if(u.role==='medic')u.declined=u.aid?{unit:u.aid.patient,hp:u.aid.patient.hp}:null;
+ if(u.yielding)u.ignoreTraffic=u.yielding.tank;
+ if(u.fleeing||u.holdBack||u.investigate||u.autoPath===u.path)u.path=[];
+ u.yielding=u.investigate=u.autoPath=u.threat=null;
+ u.fleeing=u.holdBack=false;u.fleeUntil=0;
+ cancelAid(u);u.manualUntil=clock+1.25
+}
+function tankLane(t,u){
+ if(!alive(t)||!t.path.length||D(t.p,u.p)>5.8)return null;
+ let last=t.p,remaining=3.85;
+ for(const goal of t.path){
+  const len=D(last,goal);if(len<.001)continue;
+  const dir=V((goal.x-last.x)/len,(goal.z-last.z)/len);
+  const side=V(dir.z,-dir.x),offset=u.p.clone().sub(last);
+  const along=offset.dot(dir),across=offset.dot(side);
+  if(along>=-1.75&&along<=Math.min(remaining,len)+1.65&&Math.abs(across)<1.64)return {dir,side,across};
+  remaining-=len;if(remaining<=0)break;last=goal
+ }
+ return null
+}
+function traffic(u,tanks){
+ if(u.tank||u.toss||u.watch||u.fleeing||u.post)return;
+ if(u.ignoreTraffic&&!tankLane(u.ignoreTraffic,u))u.ignoreTraffic=null;
+ if(u.yielding){
+  const y=u.yielding;
+  if(alive(y.tank)&&clock<y.until&&(y.path.length||y.tank.path.length&&D(y.tank.p,u.p)<3.2))return;
+  u.yielding=null;
+  // Resume the original waypoints, reconnecting around a corner if necessary.
+  if(u.path.length&&!clear(u.p,u.path[0]))u.path.splice(0,1,...route(u.p,u.path[0]));
+ }
+ if(clock<u.manualUntil)return;
+ for(const tank of tanks){
+  if(tank.enemy!==u.enemy||tank===u.ignoreTraffic||tank===u.slot?.b.tank)continue;
+  const lane=tankLane(tank,u);if(!lane)continue;
+  const {side,dir,across}=lane,sign=across<0?-1:1;
+  for(const s of [sign,-sign])for(const shift of [0,.9,-.9,1.7]){
+   const p=u.p.clone().addScaledVector(side,s*1.94-across).addScaledVector(dir,shift);
+   if(!clear(u.p,p)||!clear(p,u.p)||units.some(v=>v!==u&&alive(v)&&D(v.yielding?.path[0]||v.p,p)<(v.tank?1.68:.74)))continue;
+   cancelAid(u);u.slot=null;
+   u.yielding={tank,path:[p],until:clock+2.6};return
+  }
+ }
+}
+function treatable(m,v){
+ return m.role==='medic'&&m!==v&&m.station===v.station&&!v.enemy&&!v.tank&&alive(v)&&v.hp<v.max
+}
+function assignMedic(list,v,queue){
+ const m=list.filter(u=>treatable(u,v)).sort((a,b)=>D(a.p,v.p)-D(b.p,v.p))[0];
+ if(!m)return;
+ if(!queue||!m.patients?.length){
+  const path=queue&&m.path!==m.aid?.route?m.path:[];
+  const current=queue&&m.aid?.patient;
+  takeControl(m);m.path=path;m.slot=m.focus=m.declined=null;m.watch=false;m.manualUntil=0;
+  m.patients=current&&current!==v?[current]:[]
+ }
+ m.patients.push(v);confirmed=v;confirmUntil=clock+.8;refresh()
+}
+function support(u,dt){
+ if(u.role!=='medic'||u.enemy||u.station&&!u.station.started&&!u.patients?.length)return;
+ if(u.watch||u.yielding||u.fleeing||u.holdBack||u.toss||u.reload||u.focus||u.forced||clock<u.manualUntil||u.path.length&&u.path!==u.aid?.route){
+  cancelAid(u);return
+ }
+ const line=u.patients;
+ while(line?.length&&!treatable(u,line[0]))line.shift();
+ if(line?.length&&u.aid?.patient!==line[0]){cancelAid(u);u.aid={patient:line[0],elapsed:0,manual:true}}
+ const skip=u.declined;
+ if(skip&&(skip.unit.hp!==skip.hp||D(skip.unit.p,u.p)>=5.6))u.declined=null;
+ const canHelp=v=>v!==u.declined?.unit&&alive(v)&&!v.tank&&v!==u&&v.hp<v.max&&D(u.p,v.p)<5.6&&clear(u.p,v.p,.01,true);
+ const duration=.94;
+ if(u.aid&&(u.aid.manual?!line?.length:!canHelp(u.aid.patient)))cancelAid(u);
+ if(!u.aid){
+  if(clock+duration<(u.nextAid||0)||clock<u.aidScan)return;
+  u.aidScan=clock+.24;
+  const v=(u.station?u.station.units.filter(o=>!o.enemy):practice?[patient]:team()).filter(canHelp).sort((a,b)=>a.hp/a.max-b.hp/b.max||D(u.p,a.p)-D(u.p,b.p))[0];
+  if(!v)return;
+  u.aid={patient:v,elapsed:0};u.slot=null
+ }
+ const a=u.aid,v=a.patient,d=D(u.p,v.p);
+ a.yaw=Math.atan2(v.p.x-u.p.x,v.p.z-u.p.z)-.38;
+ if(d>.92||!clear(u.p,v.p,.05)){
+  a.elapsed=0;
+  if(clock<a.plan)return;
+  a.plan=clock+.23;
+  const offset=u.p.clone().sub(v.p);offset.y=0;offset.normalize();
+  for(const turn of [0,.85,-.85,1.6,-1.6,Math.PI]){
+   const q=v.p.clone().addScaledVector(offset.clone().applyAxisAngle(Y,turn),.8);
+   if(!clear(v.p,q,.07)||hit(q.x,q.z)||units.some(o=>o!==u&&o!==v&&alive(o)&&D(o.p,q)<(o.tank?1.6:.72)))continue;
+   const path=route(u.p,q);
+   if(path.length&&D(path.at(-1),q)<.15){u.path=a.route=path;return}
+  }
+  if(a.manual){line.shift();say("Medic cannot reach patient.")}
+  cancelAid(u);u.aidScan=clock+.55;return
+ }
+ if(a.route===u.path)u.path=[];
+ if(Math.abs(wrap(a.yaw-u.root.rotation.y))>.29)return;
+ a.elapsed+=dt;
+ if(a.elapsed+1e-7<duration||clock+1e-7<u.nextAid)return;
+ v.hp=Math.min(v.max,v.hp+.3*v.max);
+ if(a.manual)line.shift();
+ fadeStains(v);v.healed=clock+.95;u.nextAid=clock+6.5;cancelAid(u);
+ const mark=new T.Group();scene.add(mark);mark.position.copy(v.p);mark.position.y+=2.18;
+ for(const [w,h] of [[.42,.126],[.126,.42]])prop(0,0,0,w,.075,h,0x4dff99,box,mark);
+ effects.push({m:mark,ttl:.84,aid:true,station:u.station});refresh()
+}
+function fieldPose(u,remember){
+ if(u.aid?.elapsed){
+  const a=u.aid,k=smooth(a.elapsed/.26)*smooth((.95-a.elapsed)/.24);
+  const axis=X.clone().applyQuaternion(u.root.quaternion);
+  swivel(remember(u.bones.chest),new T.Quaternion().setFromAxisAngle(axis,.29*k));
+  swivel(remember(u.bones['upper_arm.R']),new T.Quaternion().setFromAxisAngle(axis,.66*k));
+  const p=a.patient.p.clone().addScaledVector(Y,1.16+a.patient.model.position.y+.065*Math.sin(15*a.elapsed));
+  const near=u.p.clone().sub(a.patient.p);near.y=0;
+  reachLeft(u,remember,p.addScaledVector(near.normalize(),.28),k)
+ }
+ if(u.moving){
+  const b=bagsAt(u.p,.46);
+  if(b)u.model.position.y+=.74*smooth((.46-bagDistance(b,u.p))/.61)
+ }
+}
+function opening(dt){
+ ridge.intro+=dt;
+ const {hero,attackers,convoy,story}=ridge;
+ const escorts=convoy.filter(alive),foes=attackers.filter(alive);
+ // Direct the actors' attention only. The normal rig fires live rounds,
+ // resolves spread and collisions, consumes magazines and animates hits.
+ for(const u of story){
+  if(!alive(u))continue;
+  // The last attacker has the initiative until the Commander takes a hit.
+  const targets=u.enemy?(escorts.length?escorts:[hero]):
+   foes.length===1&&(escorts.length||hero.hp===hero.max)?[]:foes;
+  const t=targets.slice().sort((a,b)=>D(u.p,a.p)-D(u.p,b.p))[0];
+  u.cd-=dt;
+  if(t)face(u,Math.atan2(t.p.x-u.p.x,t.p.z-u.p.z)-.59,dt);
+  const aim=acquire(u,t,false,dt);
+  checkReload(u,t);pose(u,aim,false,dt)
+ }
+ if(!foes.length){
+  ridge.quietSince??=ridge.intro;
+  if(ridge.intro-ridge.quietSince<.83)return;
+  phase=1;hero.actor=false;hero.selected=true;hero.focus=null;
+  contactSeparatedUnits();
+  speak(hero,"We've been ambushed! I need to regroup with surrounding squads...",7);
+  say(kids?'Press C to heal with bubble pipe ability':'Press C to heal with cigar ability');
+  ridge.healHint=notice=clock+9;refresh()
+ }
+}
+// Bake a pair of curled density maps once. Sprites share the maps and
+// drift in world space after release, independent of the moving emitter.
+const wispMaps=[],wispPool=[];
+function wispMap(kind){
+ if(wispMaps[kind])return wispMaps[kind];
+ const n=192,data=new Uint8Array(4*n*n);
+ let state=84658+kind;
+ const grid=Float32Array.from({length:4096},()=>((state=state*16807%2147483647)/1073741824-1));
+ const at=(x,y)=>grid[(x&63)+64*(y&63)];
+ function noise(x,y){
+  const i=Math.floor(x),j=Math.floor(y),a=smooth(x-i),b=smooth(y-j);
+  return (1-b)*((1-a)*at(i,j)+a*at(i+1,j))+b*((1-a)*at(i,j+1)+a*at(i+1,j+1))
+ }
+ for(let i=0;i<n*n;i++){
+  const x=(i%n+.5)/n-.5,y=(Math.floor(i/n)+.5)/n;
+  const fine=noise(x*27,y*27)*.26+noise(x*57,y*57)*.12;
+  const billow=noise(x*7+2,y*6)+.52*noise(x*14,y*14)+fine;
+  const swirl=noise(x*4,y*5+16)+billow*.33;
+  const u=x+.082*swirl+.09*Math.sin(y*10+kind)*y;
+  let alpha;
+  if(kind){
+   const r=Math.hypot(u*2.25,(y-.5)*2.38);
+   alpha=smooth(1-r+.31*billow)*(.74+.26*swirl)
+  }else{
+   const width=.026+.22*y,offset=(u+.046*Math.sin(13*y))*1/width;
+   alpha=.44*Math.exp(-offset*offset);
+   for(let j=-1;j<=1;j++){
+    const d=offset-.64*Math.sin(9*y+1.4*j+swirl)-.23*j;
+    alpha+=.47*Math.exp(-11*d*d)
+   }
+   alpha*=smooth(y*9)*smooth((1-y)*1.7)*(.76+.28*billow)
+  }
+  if(kind>=2){
+   const k=i*4,r=Math.hypot(x*2,(y-.5)*2),f=noise(x*35+6,y*35+18)*.095;
+   const density=1-r+.54*billow+f;
+   const light=clamp(.68+billow*1.3+f*1.4+(y-.5)*.66,0,1);
+   const heat=clamp(.96-r*.79+billow*.78+f,0,1);
+   data[k]=kind===3?255:75+180*light;
+   data[k+1]=kind===3?40+215*smooth(heat*1.35):75+180*light;
+   data[k+2]=kind===3?7+230*heat**2:75+180*light;
+   data[k+3]=255*smooth((density+.075)*2.45)*smooth((1-r)*4.9);
+   continue
+  }
+  const k=i*4,shade=clamp(224+26*billow,155,255);
+  data[k]=shade;data[k+1]=shade;data[k+2]=Math.min(255,shade+5);
+  data[k+3]=255*clamp(alpha,0,1)*smooth((.5-Math.abs(x))*11)*smooth(Math.min(y,1-y)*10)
+ }
+ const map=new T.DataTexture(data,n,n,T.RGBAFormat);
+ map.minFilter=T.LinearMipMapLinearFilter;map.magFilter=T.LinearFilter;
+ map.generateMipmaps=true;map.needsUpdate=true;
+ return wispMaps[kind]=map
+}
+function wisp(p,v,kind,size,duration,strength,station){
+ if(kids)return;
+ const m=wispPool.pop()||new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false}));
+ m.material.map=wispMap(kind);
+ m.material.opacity=0;m.material.rotation=(Math.random()-.5)*(kind?6:.45);
+ m.position.copy(p);scene.add(m);
+ effects.push({m,v,kind,size,duration,strength,station,spin:(Math.random()-.5)*(kind?1.5:.77),ttl:duration,wisp:true})
+}
+function drift(e,dt){
+ const k=1-e.ttl/e.duration,m=e.m;
+ m.position.addScaledVector(e.v,dt);
+ e.v.x+=(.11-e.v.x)*dt*2.4;e.v.y+=.12*dt;e.v.z*=Math.exp(-2.3*dt);
+ m.material.rotation+=dt*e.spin;
+ m.material.opacity=e.strength*smooth(k*10)*smooth((1-k)*1.45);
+ const width=e.size*(e.kind?.48+.91*k:.45+.54*k);
+ m.scale.set(width,width*(e.kind?1:1.48),1);
+ if(e.ttl<=dt)wispPool.push(m)
+}
+function smallArmsSmoke(u,start){
+ // Short gas jet on each shot. Leave one slower curl per MG burst.
+ const mg=machineGun(u),pistol=u.role==='medic';
+ const axis=u.muzzle.getWorldDirection(new T.Vector3());
+ const jet=axis.clone().multiplyScalar(pistol?.84:1.34);
+ jet.y+=.32;
+ wisp(start,jet,1,pistol?.28:mg?.43:.37,mg?.39:.48,mg?.33:.5,u.station);
+ if(!mg||u.ammo===1||(capacity(u)-u.ammo+1)%weapons.burst===0){
+  const curl=axis.multiplyScalar(.18);curl.y+=.27;
+  wisp(start,curl,0,pistol?.21:mg?.42:.31,mg?1.12:.81,.65,u.station)
+ }
+}
+function barrelSmoke(start,axis){
+ if(kids)return;
+ for(let i=0;i<6;i++){
+  const v=axis.clone().multiplyScalar(.24+i*.58);
+  v.y=.43+.12*Math.cos(i);v.x+=.19*Math.sin(i*5);
+  wisp(start,v,1,.64+.11*i,1.05+.13*i,.56)
+ }
+ wisp(start,V(.08,.04,.33),0,.65,1.77,.73)
+}
+// The cooldown starts on activation. Recovery runs on simulation time,
+// independently of the arm pose, selection, or orders.
+// Toy pipe shares the recovery clock with the field kit, including interruption.
+let soapMaterial;
+function equipPipe(h){
+ const c=h.recovery,pipe=c.pipe=new T.Group();
+ h.bones.head.add(pipe);pipe.position.set(-.022,.038,.085);
+ pipe.visible=false;
+ prop(0,.099,0,.026,.026,.198,0xffc332,pole,pipe).rotation.x=Math.PI/2;
+ prop(0,.19,.018,.088,.088,.081,0x00cff2,pole,pipe);
+ c.rim=prop(0,.19,.06,.108,.108,.023,0xff8b22,pole,pipe);
+ prop(0,.19,.073,.078,.078,.006,0x0873a3,pole,pipe);
+ c.next=Math.max(clock,c.start+1.25)
+}
+function blowBubbles(c){
+ if(clock<c.next)return;
+ const age=clock-c.start;
+ c.next=clock+.27;
+ if((age-1.25)%2.6>1.76&&c.interrupted===undefined)return;
+ if(!soapMaterial){
+  const n=96,pixels=new Uint8Array(n*n*4);
+  for(let i=0;i<n*n;i++){
+   const x=(i%n+.5)/n*2-1,y=(Math.floor(i/n)+.5)/n*2-1,d=Math.hypot(x,y);
+   const rim=smooth((d-.65)/.31),shine=Math.hypot(x+.38,y-.48)<.14||Math.hypot(x+.18,y-.72)<.063;
+   const rgb=shine?[255,255,255]:y<-.28?[255,177,225]:x>.45?[255,245,161]:[131,238,255];
+   pixels.set([...rgb,(shine?251:40+213*rim)*smooth((1-d)*25)],i*4)
+  }
+  const map=new T.DataTexture(pixels,n,n,T.RGBAFormat);
+  map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true;
+  soapMaterial=new T.SpriteMaterial({map,depthWrite:false,transparent:true})
+ }
+ const m=new T.Sprite(soapMaterial),v=c.pipe.getWorldDirection(new T.Vector3()).multiplyScalar(.29);
+ v.y=.47+.11*Math.sin(11*age);
+ m.position.copy(worldPos(c.rim));m.scale.setScalar(.03);scene.add(m);
+ effects.push({m,v,bubble:true,ttl:1.85,size:.144+.062*Math.cos(age*8)})
+}
+function floatSoap(e,dt){
+ const t=1.85-e.ttl;
+ e.m.position.addScaledVector(e.v,dt);e.m.position.x+=dt*.15*Math.sin(5*t+e.size*40);
+ e.m.scale.setScalar(e.size*smooth((t+.04)/.28)*smooth(e.ttl/.11))
+}
+function activeHero(){if(layout)return chosen().find(u=>u.role==='commander')||ridge.hero;if(tutorial)return ridge.hero;if(activeDrill)return null;return practice?trainees[3+rangeBank*5]:ridge.hero}
+function cigarButton(){
+ const h=activeHero(),b=$('recover');
+ if(!b||!h)return;
+ const seconds=Math.ceil(Math.max(0,(h.readyAt||0)-clock-1e-7));
+ const label=(kids?'C  Bubbles':'C  Cigar')+(seconds?'  '+seconds+'s':'');
+ if(b.textContent!==label)b.textContent=label;
+ b.disabled=!!seconds||h.hp<=0||!phase;
+ b.title='Recover half of maximum HP over 12 seconds. Combat halves the remaining heal. 30 second cooldown.'
+}
+function useCigar(){
+ const h=activeHero();
+ if(!(operation||ambush||practice||layout)||!phase||paused||ended||!h||!alive(h)||h.recovery||h.toss||h.reload||clock+1e-7<h.readyAt)return;
+ if(ambush&&notice===ridge.healHint)notice=0;
+ h.readyAt=clock+30;
+ h.recovery={start:clock,end:clock+12,last:clock,next:clock,rate:h.max/24};
+ if(kids)equipPipe(h);else equipCigar(h);
+ if(h.aware)interruptCigar(h);
+ cigarButton();sound(390,.045,.09)
+}
+function equipCigar(h){
+ const c=h.recovery,stick=c.stick=new T.Group();
+ h.bones.head.add(stick);stick.position.set(-.022,.038,.085);
+ stick.rotation.set(.15,-.29,0);
+ const part=(z,length,r,color)=>{
+  const m=prop(0,z,0,r,r,length,color,pole,stick);
+  m.rotation.x=Math.PI/2;return m
+ };
+ part(.063,.126,.034,0x69351c);part(.046,.023,.036,0xffad38);
+ part(.128,.008,.035,0xa3977a);
+ c.ember=part(.134,.009,.033,0xff5e14);
+ c.ember.material.emissive.setHex(0xe43b08);
+ c.ember.visible=false;
+ const lighter=c.lighter=new T.Group();h.model.add(lighter);
+ prop(0,0,0,.059,.037,.076,0xc08a40,box,lighter);
+ prop(0,0,.045,.035,.026,.023,0x939594,box,lighter);
+ prop(.044,0,.028,.031,.039,.055,0xd79f4a,box,lighter).rotation.z=-1.22;
+ c.flame=prop(0,0,.083,.025,.024,.067,0xffbd32,ball,lighter);
+ c.flame.material=glow;c.flame.visible=false;c.flame.castShadow=false;
+ lighter.visible=false
+}
+function interruptCigar(h){
+ const c=h.recovery;
+ if(!c||c.interrupted!==undefined)return;
+ // Compress the remaining half-heal into at most two hands-free seconds.
+ const remaining=Math.max(0,c.end-clock),tail=Math.min(2,remaining*.5);
+ if(c.lighter)c.lighter.visible=false;c.interrupted=clock;c.end=clock+tail;
+ if(tail)c.rate*=remaining*.5/tail
+}
+function recover(h){
+ const c=h.recovery;
+ if(!c)return;
+ const stop=Math.min(clock,c.end);
+ if(h.hp>0){
+  h.hp=Math.min(h.max,h.hp+(stop-c.last)*c.rate);
+  h.healed=clock+.15;c.last=stop
+ }
+ if(c.pipe)blowBubbles(c);
+ if(c.stick){
+  const age=clock-c.start;
+  c.ember.visible=age>=1||c.interrupted!==undefined;
+  if(clock>=c.next&&c.ember.visible){
+   c.next=clock+.145;
+   const tip=c.ember.getWorldPosition(new T.Vector3());
+   wisp(tip,V(.06+.045*Math.sin(clock*4),.05,.29),0,.35,1.41,.52);
+   const cycle=age%4;
+   if(cycle>1.6&&cycle<2.14){
+    const breath=c.stick.getWorldDirection(new T.Vector3());
+    breath.y=.34;
+    wisp(tip,breath.multiplyScalar(.94),1,.48,1.64,.55)
+   }
+  }
+ }
+ if(h.hp<=0||clock+1e-7>=c.end){
+  if(c.pipe)c.pipe.parent.remove(c.pipe);
+  if(c.stick){
+   c.lighter.parent.remove(c.lighter);scene.attach(c.stick);c.flame.visible=false;
+   butts.push({m:c.stick,vy:0,station:h.station,cigar:true})
+  }
+  h.recovery=null;refresh()
+ }else if(clock>=(c.ui||0)){
+  c.ui=clock+.2;refresh()
+ }
+}
+function cigarPose(h,remember){
+ const c=h.recovery;
+ if(c?.pipe){
+  const age=clock-c.start,pipe=c.pipe,head=h.bones.head;
+  const draw=smooth((age-.38)/.84);
+  const vest=localPoint(h.bones.chest,V(.138,.19,.064));
+  const lip=localPoint(head,V(-.022,.085,.038));
+  const mouth=head.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromEuler(new T.Euler(.08+.06*Math.sin(age*2.42),.23,0)));
+  const rotation=h.root.quaternion.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(-1.28,.25,0))).slerp(mouth,draw);
+  const bowl=lip.add(V(0,.19,.018).applyQuaternion(mouth));
+  const grip=vest.lerp(bowl,draw).add(V(.08,.15,0).multiplyScalar(Math.sin(draw*Math.PI)).applyQuaternion(h.root.quaternion));
+  pipe.visible=age>=.32;
+  pipe.position.copy(head.worldToLocal(grip.clone().sub(V(0,.19,.018).applyQuaternion(rotation))));
+  pipe.quaternion.copy(head.getWorldQuaternion(new T.Quaternion()).invert().multiply(rotation));
+  if(!h.toss&&c.interrupted===undefined){
+   grip.add(V(.064,-.055,-.042).applyQuaternion(h.root.quaternion));
+   reachLeft(h,remember,grip,smooth(age/.33)*smooth((c.end-clock)/.36))
+  }
+  return
+ }
+ if(!c?.stick)return;
+ const t=clock-c.start,l=c.lighter;
+ if(h.toss||c.interrupted!==undefined||t>=2.35){l.visible=false;return}
+ const vest=localPoint(h.bones.chest,V(.142,.165,.054));
+ const tip=worldPos(c.ember);
+ const up=smooth((t-.46)/.54)*(1-smooth((t-1.52)/.49));
+ const weight=smooth(t/.42)*(1-smooth((t-2)/.35));
+ const offset=V(.065,-.064,-.023).applyQuaternion(h.root.quaternion);
+ const grip=vest.lerp(tip.addScaledVector(Y,-.097),up);
+ reachLeft(h,remember,grip.add(offset),weight);
+ l.visible=t>=.39&&t<2.04;
+ l.position.copy(h.model.worldToLocal(worldPos(h.bones['hand.L']).sub(offset)));
+ l.quaternion.copy(h.model.getWorldQuaternion(new T.Quaternion()).invert().multiply(h.root.quaternion));
+ c.flame.visible=t>.96&&t<1.49;
+ c.flame.scale.y=.068+.013*Math.sin(53*t);
+ if(t>.96&&!c.struck){c.struck=true;report('rack',h.p)}
+}
+function bellLine(selected=false){
+ const guest=ridge.butler;
+ if(!guest||!alive(guest)||paused||ended)return;
+ speak(guest,selected?'Master Wayne.':'The size of a tangerine.',2);
+ guest.voice?.pause();
+ if(!volume||typeof Audio==='undefined')return;
+ const voice=guest.voice=selected?(guest.greeting??=new Audio('audio/MasterWayne.wav')):(guest.tangerine??=new Audio('Tangerine.wav'));
+ // Match the selection recording to Tangerine.wav (-17.7 dB).
+ voice.volume=volume*(selected?.13:1);voice.currentTime=0;voice.play().catch(()=>{})
+}
+function ridgeTick(dt){
+ if(!phase){opening(dt);return}
+ const allies=team();
+ // Wait for actual exploration, even with automatic squad contact enabled.
+ if(ridge.hideout&&!ridge.butler&&allies.some(u=>D(u.p,ridge.hideout)<6*Math.sqrt(3)&&canSee(u,ridge.hideout))){
+  const p=ridge.hideout;
+  const guest=ridge.butler=kit(spawn(soldierAsset.scene,soldierAsset.animations,p.x,p.z),'butler');
+  guest.p.y=heightAt(p.x,p.z);guest.max=100;guest.selected=false;
+  guest.root.rotation.y=1.15;refresh();
+  bellLine()
+ }
+ cigarButton();
+ for(const g of ridge.groups)if(!g.found&&allies.some(u=>D(u.p,g.p)<9.5)){
+  g.found=true;
+  for(const v of g.members){v.lost=false;v.selected=true}
+  speak(g.members.find(v=>v.role==='medic'),g.armor?'Behemoth and medic reporting in.':'Squad reunited. Medic on duty.');sound(600,.05,.21);refresh()
+ }
+ const mg=ridge.sentry;
+ if(mg.lost&&allies.some(u=>D(u.p,mg.p)<9.5)){
+  mg.lost=false;mg.selected=true;ridge.radio=true;
+  speak(mg,'Blues took the LZ! Take a flank and watch for armor.',9);
+  refresh();sound(710,.06,.18)
+ }
+ if(!alive(ridge.hero))return;
+ const remaining=units.filter(u=>u.enemy&&alive(u)).length;
+ if(!remaining&&!ridge.cleared){
+  ridge.cleared=true;say('Optional objective complete • Area secured');sound(880,.05,.22)
+ }
+ ridge.remaining=remaining;
+ const onPad=alive(ridge.hero)&&D(ridge.hero.p,ridge.pad)<landingRadius;
+ ridge.sock.rotation.y=.23*Math.sin(clock*1.5);
+ const contested=units.some(u=>alive(u)&&u.enemy&&D(u.p,ridge.pad)<7);
+ ridge.lzKnown ||= ridge.radio||onPad;
+ ridge.contested=contested&&onPad;
+ ridge.progress=onPad&&!contested?Math.min(2,ridge.progress+dt):0;
+ ridge.outline.material.color.setHex(ridge.contested?0xff5743:ridge.progress?0x5dffac:0xffcb38);
+ if(ridge.progress>=2)beginPickup()
+}
+function ridgeObjectives(){
+ const count=ridge.groups.filter(g=>g.found).length;
+ return {main:[['Survive the ambush',phase],
+  (ridge.lzKnown||ridge.flight)&&['Hold the LZ with the Commander · 2 s',ridge.flight]],
+  optional:[phase&&['Find the plateau gunner',ridge.radio],phase&&['Regroup with squads · '+count+'/'+ridge.groups.length,count===ridge.groups.length],
+   phase&&['Clear all enemies'+(ridge.cleared?'':' · '+(ridge.remaining??units.filter(u=>u.enemy&&alive(u)).length)+' left'),ridge.cleared]]}
+}
+function ridgeBrief(){
+ $('repair').hidden=!phase||!ridge.radio&&!ridge.progress;
+ $('repairLabel').textContent='Landing zone';
+ $('percent').textContent=Math.floor(Math.min(1,ridge.progress/2)*100)+'%';
+ $('progress').max=2;$('progress').value=ridge.progress;
+ $('detail').textContent=ridge.contested?'Contested! Clear nearby enemies.':ridge.progress?'Keep the Commander in the ring.':'Move the Commander into the ring.'
+}
+function ridgeMap(){
+ const pos=x=>150+x*ridge.scale;
+ mini.fillStyle='#948957';mini.beginPath();mini.moveTo(150,pos(-ridge.depth));mini.lineTo(pos(ridge.width),150);mini.lineTo(150,pos(ridge.depth));mini.lineTo(pos(-ridge.width),150);mini.fill();
+ for(const side of [-1,1]){
+  mini.fillStyle=side===1?'#465f37':'#765038';
+  const z=side===1?17:-46,x=ridge.width*(1-Math.abs(z)/ridge.depth);
+  mini.beginPath();mini.moveTo(pos(-x),pos(z));mini.lineTo(pos(x),pos(z));mini.lineTo(150,pos(side*ridge.depth));mini.fill()
+ }
+ mini.fillStyle='#e8bc72';for(const r of ridge.ramps)for(let z=ridge.crest;z<=ridge.foot;z++){const w=passWidth(r,z)*ridge.scale;mini.fillRect(pos(passX(r,z))-w,pos(z),2*w,2)}
+ mini.fillStyle='#ffe678';mini.font='bold 18px Segoe UI';mini.fillText('H',143,pos(ridge.pad.z+3));
+}
+function ridgePins(){
+ if(!phase)return;
+ for(const g of ridge.groups)if(!g.found)contactPin(g.p);
+ for(const u of units)if(u.enemy&&u.tank&&alive(u))contactPin(u.p,true,3.7);
+ if(!ridge.radio)contactPin(ridge.sentry.p,true);
+ const [x,y]=at(ridge.pad,3.6);
+ if(x>74&&x<width-74&&y>120&&y<height-114)pin(ridge.pad,'HELIPAD')
+}
+// Practice lanes use the campaign units and weapons. Only the targets and
+// their timers live here. The medic's patient never joins the selectable team.
+const lanes=['Rifleman','Gunner','Medic','Commander','Behemoth'];
+const trainees=[],targets=[];
+let rangeVisitors,patient,rangeBank=0;
+// The range is viewed from +X. Negative Z is the right-hand column.
+const drills=[
+ // Each roster entry is [lateral offset, depth, optional role, starting HP].
+ {name:'Cover',matched:true,x:-51,z:-29,walls:[[0,.5,4.6]],red:[[0,5.4]],blue:[[0,-4.3]],
+  tip:'Cover is extremely important to surviving fights. Send your unit behind cover and engage the enemy. To see the difference, reset and engage in the open.'},
+ {name:'Grenades',x:-34,z:-29,walls:[[0,0,6,1.86]],red:[[0,3.1]],blue:[[-1.05,-2.88],[0,-2.88],[1.05,-2.88]],mark:[0,-2.88],
+  tip:'Press G and click the gold ring behind the wall. Rotate with Q or E for a clear view.'},
+ {name:'Crossfire',x:-17,z:-29,walls:[[0,-2,3.4,1.07],[-2,3,3.4,.98],[1.65,.4,2.8,2.1],[3.86,-2.8,.5,.94,3.4]],red:[[-2,3.64,'gunner'],[2.4,2.4]],blue:[[0,-2.64,'gunner']],mark:[4.5,-2.8],
+  tip:'Engage the enemy gunner with your machine gunner at the low wall. When he fires back, send your rifleman around the tall wall to the gold ring.'},
+ {name:'Overwatch',x:0,z:-29,walls:[[-3.85,0,3.1,2.2],[3.85,0,3.1,2.2]],red:[[0,4]],blue:[[-5,-3]],
+  tip:'Press O for Overwatch! You’ll hold position and react faster, ready to catch approaching enemies off guard. Crouching improves your accuracy and makes you a smaller target.'},
+ {name:'Extraction',x:17,z:-29,walls:[[-3,3,4,2.3],[2,1,3]],red:[[-1,-.8,'rifle',38],[2,1.64],[-3,5,'medic']],blue:[[-2,-5],[2,-5]],mark:[-3,4.8],
+  tip:'Moving the wounded rifleman starts the fight. Get him behind the tall wall to the medic. Hold the low wall with his teammate.'},
+ {name:'Bounding',x:34,z:-29,walls:[[-2,3,3.4],[2,-2.5,3.4],[0,-5.2,4.4,.96]],red:[[-2,3.64,'gunner'],[2,5.55]],blue:[[-.55,-5.84,'gunner'],[.55,-5.84,'gunner']],mark:[2,-1.86],
+  tip:'Start drill. Let the machine gunner pin both enemies, then move your rifleman to the gold ring while they’re suppressed.'},
+ {name:'Armor',x:51,z:-29,walls:[],red:[[0,1,'tank'],[-.72,3.48],[.72,3.48],[0,3.96]],blue:[[-.7,-25,'gunner'],[.7,-25,'gunner']],mark:[0,-18],length:25,
+  tip:'Move the tank to gold. The outside pair can fire on the move. Stop for better accuracy. The middle rifleman stays down. Move him out to fight. Right-click the tank to rejoin.'},
+ {name:'Breach',x:-17,z:-49,walls:[[0,0,5,1.86]],red:[[-1,5],[3,6,'tank']],blue:[[0,-4]],mark:[0,1],
+  tip:'Select the tank, hold Ctrl and right-click the wall to destroy it. Or select the rifleman, press G and click the gold ring. Take out the exposed guard.'},
+ {name:'Tank test',manual:true,x:40,z:8,walls:[],
+  red:[[-5,5,'tank'],[-2.6,2,'rifle'],[-1.3,2,'gunner'],[0,2,'medic'],[1.3,2,'commander'],[2.6,2,'scout'],[3.9,2,'engineer'],[5.2,2,'bazooka']],blue:[[0,-4,'tank']],
+  tip:'Select one or more shooters and right-click the passive tank. Reset to compare.'},
+ {name:'Splash',manual:true,x:55,z:8,walls:[],red:[[0,5,'tank']],
+  blue:Array.from({length:9},(_,i)=>[(i%3-1)*.94,-4+(Math.floor(i/3)-1)*.94]),
+  tip:'Right-click a rifleman or fire one salvo at the center. Reset to restore the formation.'}
+];
+// Both trials use the same firing positions. Only the wall changes.
+function coverTrial(covered){
+ const d=drills[0];
+ openDrill(d,true);
+ const [red,blue]=d.units,wall=d.props[0];
+ const slot=slots.find(s=>s.b===wall&&!s.out&&s.normal.z===1);
+ red.p.copy(slot.p);blue.p.x=red.p.x;
+ if(covered)red.slot=slot;
+ else setBroken(wall,true,true);
+ for(const u of d.units)pose(u,null,false,.32);
+ startDrill(d)
+}
+function startDrill(d){
+ if(d.started)return;
+ d.started=true;d.time=clock;
+ if(d.matched)for(const u of d.units){
+  u.cd=0;u.firstShot=null
+ }
+ if(d===drills[5]&&activeDrill===d)select([d.units[1]]);
+ if(d===drills[3]){
+  const patrol=d.units.find(u=>u.enemy);
+  patrol.path=[V(d.x+5,d.z-3),V(d.x-5,d.z-3)]
+ }
+ refresh()
+}
+function drillResult(d){
+ const red=d.units.filter(u=>!u.enemy),blue=d.units.filter(u=>u.enemy);
+ if(d===drills[7])return !d.props[0].destroyed?d.tip:alive(blue[0])?'Breach open! Take out the exposed guard.':'Guard down. Reset to repeat.';
+ if(d.manual){
+  const hp=blue.reduce((n,u)=>n+Math.max(u.hp,0),0),loss=blue.reduce((n,u)=>n+u.max,0)-hp;
+  if(!d.started)return d.tip;
+  if(d===drills[9])return blue.filter(u=>!alive(u)).length+' down · '+blue.filter(u=>alive(u)&&u.hp<u.max).length+' wounded · '+loss+' damage. Reset Splash to repeat.';
+  return hp+' / '+blue[0].max+' HP · '+loss+' damage · '+(hp?'Elapsed ':'Destroyed in ')+((d.finish??clock)-d.time).toFixed(2)+' s'
+ }
+ if(d.matched&&d.started){
+  const r=red[0],b=blue[0];
+  const title=!alive(r)&&!alive(b)?'Draw':!alive(r)?'Blue wins':!alive(b)?'Texans win':r.sheltered?'Behind cover':'In the open';
+  const lead=r.firstShot==null&&b.firstShot==null?'Both start at 100 HP.':r.firstShot===b.firstShot?'Simultaneous first shots.':(r.firstShot??Infinity)<(b.firstShot??Infinity)?'Texans fired first.':'Blue fired first.';
+  return title+'   |   Texans '+Math.max(0,r.hp)+' HP   /   Blue '+Math.max(0,b.hp)+' HP. '+lead
+ }
+ if(!red.some(alive))return 'Team down. Reset to repeat.';
+ if(d===drills[5]&&d.started){
+  const runner=red[1];
+  if(!alive(runner))return 'Rifleman down. Reset and wait for covering fire.';
+  if(d.boundHP!=null)return 'Forward cover reached with '+d.boundHP+' HP. '+(d.coveredBound?'Good use of suppression!':'Reset and try moving under suppressing fire.');
+  if(red[0].holdFire)return 'MG holding fire. Move to the gold ring to test an unsupported crossing.';
+  if(!blue.some(alive))return 'Lane clear. Move the rifleman to the gold ring.';
+  if(blue.filter(alive).every(suppressed))return 'Move now! Right-click the gold ring with the rifleman.';
+  return 'Watch for Suppressed above both enemies, then move the rifleman to gold.'
+ }
+ if(d===drills[4]&&red[0].hp<=0)return 'Wounded rifleman down. Reset to retry.';
+ if(d===drills[4]&&red[0].healed)return 'Rifleman treated. Keep the squad together.';
+ if(d===drills[3]&&d.started&&alive(blue[0])&&!blue[0].path.length)return 'Patrol escaped. Reset and try Overwatch.';
+ if(d===drills[3]&&d.first!=null)return 'First shot after '+d.first.toFixed(2)+' s of contact. Reset to compare.';
+ if(!blue.some(alive))return 'Clear. Team HP '+red.reduce((n,u)=>n+Math.max(0,u.hp),0)+' / '+red.reduce((n,u)=>n+u.max,0)+'. Reset to repeat.';
+
+ return d.tip
+}
+let activeDrill=null;
+const basics={name:'Field basics',x:-52,z:-29,walls:[]};
+const course=[basics,...drills.slice(0,8)];
+let lesson=0,passed=false,reporting=true,welcomeUntil=0,practiceMark,exitMark,shotDone=false;
+function staff(){return course[Math.max(0,lesson-2)]}
+function trainingTip(){
+ if(lesson===10)return drillResult(drills[7]);
+ if(lesson===2&&basics.atExit)return 'Press C to '+(kids?'blow bubbles':'smoke a cigar')+' and heal. You can recover half your health in 12 seconds. Combat cuts healing short.';
+ return [
+  'Left-click the wounded Commander. We will patch him up after target practice.',
+  'Right-click gold to move, the bullseye to attack, then green to exit. Hold Shift while right-clicking to queue all three.',
+  shotDone?'Good shooting! Right-click the green exit.':'Right-click the bullseye to attack. Then right-click the green exit.',
+  drills[0].inCover?'Right-click the enemy rifleman to engage.':'Right-click the low wall with your rifleman to take half cover.',
+  'Press G and click the gold ring beyond the wall.',
+  'Start the drill. Select just the rifleman and right-click the gold ring to flank the gunner. Clear the station.',
+  'Press O for Overwatch. Catch the patrol crossing the gap.',
+  'Move the wounded rifleman to the medic at the gold ring. His first move starts the firefight.',
+  drills[5].moveNow?'Move now! Send the rifleman to the gold ring.':'Start the drill. While the gunner pins the enemy, right-click the forward sandbags with the rifleman.',
+  drills[6].started?"Select the tank alone. Right-click the gold ring. The riflemen fire from behind it using it as cover, they're more accurate when stopped.":
+   'Select each rifleman and right-click the tank to take cover. In position ' + escortsReady() + ' / 3.'
+ ][lesson]
+}
+function escortsReady(){
+ const [tank,...team]=drills[6].units;
+ return team.filter(u=>alive(u)&&u.slot?.b.tank===tank&&u.sheltered).length
+}
+const reportRadius=4;
+let nearbyStaff;
+function expectedStaff(){
+ return reporting?staff():passed&&lesson<10?course[lesson-1]:null
+}
+function callOver(d){
+ if(insert||welcomeUntil)return;
+ const home=focus.clone(),size=zoom;
+ d.guide.calling=true;
+ cutaway(1.95,t=>{
+  const k=smooth(t/.48)*smooth((1.95-t)/.48);
+  focus.lerpVectors(home,d.guide.p,k);
+  zoom=size+(12-size)*k
+ },()=>{d.guide.calling=false})
+}
+function reportToStaff(){
+ const h=ridge.hero,p=staff().guide.p;
+ select([h]);order(V(p.x+1.4,p.z+1.2),null,false);
+ rangeView(h.p.clone().lerp(p,.5),Math.max(18,D(h.p,p)+7),Math.PI/2)
+}
+function beginLesson(index){
+ if(activeDrill)clearDrill(activeDrill);
+ activeDrill=null;
+ lesson=index;passed=false;reporting=false;
+ const d=staff(),h=ridge.hero;
+ practiceMark.visible=index===1;exitMark.visible=index===1||index===2;
+ if(index<3){
+  takeControl(h);if(h.toss)endThrow(h);
+  if(h.recovery){h.recovery.end=clock;recover(h)}
+  h.hp=h.max/2;h.readyAt=0;basics.atExit=false;
+  h.p.copy(d.guide.p).add(V(1.4,1.2));h.climb=null;h.slot=null;
+  d.target.hp=d.target.max;d.target.model.rotation.x=0;
+  shotDone=false;h.orders=[];h.focus=h.aware=null;h.path=[];
+  select(index?[h]:[]);
+  rangeView(V(basics.x-1.5,-25),Math.max(18,30*height/width),Math.PI/2)
+ }else openDrill(d);
+ const why=[
+  'Low walls give half cover. Tall walls give full cover. Shoot over a low wall or peek around a tall one.',
+  'You can reach an enemy behind walls by arcing a grenade over it.',
+  'Suppress the enemy with your gunner. Push your Rifleman up to flank, getting around their cover.',
+  drills[3].tip,
+  'Your forward rifleman is wounded! Call him back behind the wall so the medic can patch him up.',
+  'Suppressed enemies shoot less accurately. Move while your gunner keeps them pinned.',
+  'Select each rifleman and right-click the tank to take cover behind it. They’ll follow closely as it moves. The tank won’t fire in this drill.',
+  drills[7].tip
+ ];
+ instructorLine(d,why[index-3]||trainingTip(),9);
+ if(index===3)instructorLine(d,'Right-click the low half of the wall to move your rifleman into cover. Then right-click the enemy to engage.',9);
+ if(index===4)instructorLine(d,'Press G to equip a grenade, right click to throw.',9);
+ if(index===7)instructorLine(d,'Medics will heal nearby wounded infantry automatically. You can command them to heal units manually as well.',9)
+}
+function nextLesson(){
+ if(!passed)return;
+ if(lesson===10){location.assign('index.html#campaign');return}
+ if(activeDrill)activeDrill.started=false;
+ activeDrill=null;
+ lesson++;passed=false;reporting=true;
+ reportToStaff()
+}
+function trainingTick(){
+ const d=staff(),h=ridge.hero;
+ if(h.orders?.length&&!h.path.length&&!h.climb&&!h.focus&&!h.toss){
+  const {p,target}=h.orders.shift();
+  if(!target||alive(target))order(p,target,false,h)
+ }
+ const previous=nearbyStaff;
+ nearbyStaff=course.find(s=>D(h.p,s.guide.p)<reportRadius);
+ if(nearbyStaff&&nearbyStaff!==previous){
+  const next=expectedStaff();
+  if(next&&nearbyStaff!==next)callOver(next)
+ }
+ if(reporting){
+  if(welcomeUntil){
+   if(clock>=welcomeUntil){welcomeUntil=0;beginLesson(0)}
+  }else if(D(h.p,d.guide.p)<reportRadius){
+   if(!lesson){
+    welcomeUntil=clock+3.5;
+    instructorLine(d,"Complete this training and you'll be ready for combat!",3.5)
+   }else beginLesson(lesson)
+  }
+  return
+ }
+ if(passed){
+  const next=expectedStaff();
+  if(next&&D(h.p,next.guide.p)<reportRadius)nextLesson();
+  return
+ }
+ if(lesson===8&&d.started){
+  const foes=d.units.filter(u=>u.enemy&&alive(u));
+  const ready=foes.length>0&&foes.every(suppressed);
+  if(ready&&!d.moveNow)instructorLine(d,'Move now! Send the rifleman to the gold ring.',2);
+  d.moveNow=ready
+ }
+ const lead=d.units?.[0];
+ if(lesson===3&&!d.started){
+  const ready=!!lead.slot&&d.props.includes(lead.slot.b)&&lead.slot.normal.z>0&&!lead.path.length&&D(lead.p,lead.slot.p)<.25;
+  if(ready&&!d.inCover)instructorLine(d,'In cover! Now right-click the enemy rifleman to fire.',8);
+  d.inCover=ready;
+  return
+ }
+ if(lesson===9&&!d.started){
+  if(escortsReady()===3){
+   startDrill(d);
+   instructorLine(d,'Protecting! The tank slows to match the soldiers behind it. '+trainingTip(),9);
+   refresh()
+  }
+  return
+ }
+ let done;
+ if(lesson===0&&h.selected||lesson===1&&D(h.p,practiceMark.position)<1.35){
+  lesson++;
+  practiceMark.visible=lesson===1;exitMark.visible=true;
+  instructorLine(d,(lesson===1?'You have command. ':'On the line. ')+trainingTip(),8);
+  sound(760,.045,.16);refresh();return
+ }
+ if(lesson<3){
+  if(shotDone&&!basics.atExit&&D(h.p,exitMark.position)<1.35){
+   basics.atExit=true;exitMark.visible=false;
+   if(h.hp<=h.max/2)instructorLine(d,trainingTip(),9)
+  }
+  done=basics.atExit&&h.hp>h.max/2
+ }
+ else if(d.units.some(u=>!u.enemy&&alive(u))){
+  const clear=d.units.every(u=>!u.enemy||!alive(u));
+  done=[d.started&&lead.slot&&lead.firstShot!=null,clear&&lead.frags<fragLimit(lead),clear,
+   d.first!=null,lead.healed,d.boundHP!=null,alive(lead)&&D(lead.p,V(d.x,d.z-18))<2&&d.units.some(u=>!u.enemy&&u.firstShot!=null),d.props[0]?.destroyed&&clear][lesson-3]
+ }
+ if(!done)return;
+ passed=true;exitMark.visible=false;
+ const praise=['Healing started! You can move while you recover. C recharges in 30 seconds.','Cover turned the tide and made the difference! Check his wounds before moving on.','Clean throw!','Flank secured.','Good ambush!','Back on his feet.','Good advance.','Armored push complete.','Wall down. You’re ready for combat!'];
+ instructorLine(d,praise[lesson-2]+(lesson>=2&&lesson<10?' Report to the next sergeant.':''),5);
+ sound(760,.045,.16);refresh()
+}
+function trainingGoal(){
+ if(reporting)return welcomeUntil?'Welcome to squad training.':'Report to the sergeant with your Commander. Use the gold button to walk there.';
+ const d=staff();
+ const text=passed?lesson===10?'✓ Training complete':'✓ Complete · Report to the next sergeant.':
+ lesson>=3&&!d.units.some(u=>!u.enemy&&alive(u))?'Reset drill to try again.':trainingTip();
+ return (lesson+1)+' / 11   ·   '+d.name+'   ·   '+text
+}
+function trainingGround(){
+ penCenter.x=-26;penCenter.z=-6;
+ drills[0].walls=[[1.5,.5,3,.94],[-1.5,.5,3,1.86]];
+ drills[0].red[0][0]=drills[0].blue[0][0]=1.5;
+ ground.visible=false;scene.background=new T.Color(0x322b28);
+ // Keep the old range floor and its camera apron out of training.
+ for(const s of [-1,1]){
+  blocks.push({x:s*62,z:-29,w:6,d:70,h:.1,natural:true});
+  blocks.push({x:0,z:-29+s*32,w:126,d:4,h:.1,natural:true})
+ }
+ for(const x of [-51,-40,-29])baseMission().barracks(x,-54);
+ cabin(-14,-54,9,5,0xb59b73,'QUARTERMASTER',0x635744);
+ for(const x of [-20,-7,0,7]){
+  const truck=cargoTruck(true);truck.position.set(x,0,-46);
+  blocks.push({x,z:-49.4,w:2.45,d:6.9,h:2.52});
+  fieldProp('crate',x+2,-46)
+ }
+ for(const x of [15,22])harborMission().container(x,-51,0x776748,x===15?2:1);
+ for(const x of [-52,-41,-30])fieldProp('drum',x,-50);
+ for(const [i,d] of course.entries()){
+  if(i){d.x=basics.x+i*13;d.z=-29}
+
+  for(const side of [-1,1])prop(d.x+side*4,-19,.027,4,.11,.022,0xffc76a);
+  if(d.x!==penCenter.x){
+   for(const side of [-1,1])for(let j=0;j<8;j++)prop(d.x+side*3,-13+j,.026,.08,.55,.022,ivory);
+   prop(d.x,-13,.029,5.9,.1,.02,0xffda6a)
+  }
+ }
+ dressRange(({outcrop,cactus,pear,scrub,add,roll})=>{
+  function rim(x,z){
+   outcrop(x,z,1+roll()*1.6);scrub(x+1.6,z-.5,1.3);
+   if(roll()<.62)cactus(x-1.3,z+.5,1.9+roll()*2.6);else pear(x-1.2,z+.6,1.4)
+  }
+  for(let x=-60;x<=60;x+=4){
+   rim(x,1+roll()*2);rim(x,-59-roll()*1.5)
+  }
+  for(const s of [-1,1])for(let z=-56;z<=0;z+=4)rim(60*s,z);
+  for(const x of [29,49])for(let z=-45;z>=-54;z-=4)rim(x,z);
+  for(const side of [-1,1])for(let i=0;i<=78;i++){
+   const x=i*1.58-61.62,r=3.15+roll()*1.9;
+   add(rock,i%2?0x9a583c:0xb47450,x,-29+side*(31+roll()),.47,r,4.65,1.9+roll()*2,0,roll()*3);
+   if(i%2===0)add(rock,0xa65c3f,side*(60.6+roll()),x*.51-29,.5,4.8,r,1.6+roll()*2,0,roll()*3)
+  }
+  for(let i=0;i<1500;i++){
+   const x=roll()*118-59,z=-roll()*39,r=.026+roll()*.108;
+   add(rock,i%2?0xb3754c:0xc88957,x,z,.025,r*1.3,r,r*.72)
+  }
+  for(let x=-45.5;x<55;x+=13){
+
+   if(Math.abs(x-penCenter.x)>7)rim(x,-8)
+  }
+ });
+ for(const x of [-45,6,29,54])hollowSaguaro(x,-3,Math.PI,1);
+ focus.copy(V(-53,-15));zoom=17;angle=goalAngle=Math.PI/2;camera()
+}
+let penSand;
+function buildDrills(){
+ // Reuse the sand grain before range-specific markings are painted.
+ const tile=document.createElement('canvas');tile.width=tile.height=1024;
+ const paint=tile.getContext('2d');paint.drawImage(dirt,0,0,892,892,0,0,1024,1024);
+ for(let j=0;j<23000;j++){
+  paint.fillStyle=j%2?'#69402735':'#ffd5774f';
+  paint.fillRect(rand()*1024,rand()*1024,rand()*7,rand()*3)
+ }
+ const surface=new T.CanvasTexture(tile);surface.encoding=T.sRGBEncoding;
+ surface.wrapS=surface.wrapT=T.RepeatWrapping;surface.repeat.set(7,2.2);surface.anisotropy=4;
+ penSand=surface.clone();penSand.repeat.set(1.3,1.2);penSand.needsUpdate=true;
+ if(!tutorial){
+ const desert=surface.clone();desert.repeat.set(10,10);desert.needsUpdate=true;
+ const surround=new T.Mesh(new T.PlaneGeometry(262,262),new T.MeshStandardMaterial({map:desert,color:0xbca489}));
+ surround.position.y=-.07;surround.rotation.x=-Math.PI/2;surround.receiveShadow=true;scene.add(surround);
+ }
+ const pad=new T.Mesh(new T.PlaneGeometry(tutorial?124:122,tutorial?64:44),new T.MeshStandardMaterial({map:surface}));
+ pad.position.set(0,.003,tutorial?-29:-41);pad.rotation.x=-Math.PI/2;pad.receiveShadow=true;scene.add(pad);
+ if(tutorial)trainingGround();
+ for(const d of tutorial?course:drills){
+  d.units=[];d.props=[];
+  const {x,z}=d;
+  if(!tutorial&&z===-29){
+  for(let i=0;i<17;i++){
+   const r=.35+rand()*1.36,m=prop(x+rand()*16-8,z-33-rand()*2,r*.2,r*1.5,r,r*.86,i%2?0xbe7952:0x9d5635,rock);m.rotation.y=rand()*6;
+   destructible({x:m.position.x,z:m.position.z,w:r*1.22,d:r*1.15,h:r*.62},'stone',[m])
+  }
+
+  }
+  const half=tutorial?5.85:d.manual?6.6:7.3;
+  const back=z-(d.length?28:8),front=z+8;
+  if(d.manual){
+   const sand=new T.Mesh(new T.PlaneGeometry(half*2,front-back),new T.MeshStandardMaterial({map:penSand}));
+   sand.rotation.x=-Math.PI/2;sand.position.set(x,.008,z);sand.receiveShadow=true;scene.add(sand)
+  }
+  const fence=new T.Group();scene.add(fence);
+  lowFence(fence,x,back,half*2,true);
+  for(const side of [-1,1]){
+   lowFence(fence,x+side*half,(front+back)/2,front-back,false);
+   lowFence(fence,x+side*(half+2)/2,front,half-2,true)
+  }
+  batchParts(fence);
+  for(const [dx,dz,w,h,depth=.5] of d.walls)d.props.push(wall(x+dx,z+dz,w,depth,h));
+  if(d!==basics)for(let j=0;j<5;j++)prop(x-2+j,z+4.9,.016,.88,.09,.021,0xffe08b);
+  if(d.mark){
+   const mark=ring(d===drills[2]?.72:1.2,0xffb129);mark.position.set(x+d.mark[0],.04,z+d.mark[1])
+  }
+ }
+}
+function clearDrill(d){
+ clearCases(d);
+ for(let i=pickups.length-1;i>=0;i--)if(pickups[i].station===d){
+  const {m,marker}=pickups.splice(i,1)[0];scene.remove(m,marker);marker.geometry.dispose();marker.material.dispose()
+ }
+ for(let i=butts.length-1;i>=0;i--)if(butts[i].station===d){scene.remove(butts[i].m);butts.splice(i,1)}
+ for(const b of d.props)setBroken(b,false);
+ if(d.guide)d.guide.line=null;
+ for(const [key,call] of nearbyCalls)if(call.station===d)nearbyCalls.delete(key);
+ if(thrower?.station===d)endThrow(thrower);
+ for(const list of [shots,effects])for(let i=list.length-1;i>=0;i--){
+  const e=list[i];
+  if(e.u?.station!==d&&e.station!==d&&e.wreck?.station!==d)continue;
+  if(list===effects)retireEffect(e);else scene.remove(e.m);list.splice(i,1)
+ }
+ for(const u of d.units){
+  clearHandset(u);scene.remove(u.root,u.circle);if(u.drop)scene.remove(u.carbine);
+  u.circle.geometry.dispose();u.circle.material.dispose();
+  if(u.tank)for(const track of u.tracks)track.dispose?.();
+  if(u.enemy)u.model.traverse(m=>{if(m.isSkinnedMesh||m.name==='Carbine')m.material.dispose()});
+  units.splice(units.indexOf(u),1)
+ }
+ d.units=[];d.started=d.inCover=false;d.finish=null;d.first=d.contact=d.boundHP=null;d.moveNow=d.coveredBound=d.ordered=false
+}
+function drillCamera(d){
+ if(tutorial)return rangeView(V(d.x-1,d.z+(d.length?-8:1)),Math.max(17,(d.length?48:30)*height/width),d===drills[0]?2.36:Math.PI/2);
+ rangeView(V(d.x,d.z-(d.length?d.length/2-3:0)),Math.max(16,(d.length?d.length+17:22)*height/width),Math.PI/2)
+}
+function openDrill(d,reset=false){
+ if(reset)clearDrill(d);
+ activeDrill=d;
+ populateDrill(d);
+ drillCamera(d);select(d.units.filter(u=>!u.enemy&&alive(u)))
+}
+function populateDrill(d){
+ if(!d.units.length){
+  for(const enemy of [false,true])for(const [dx,dz,role='rifle',hp] of enemy?d.blue:d.red){
+   const x=d.x+dx,z=d.z+dz;
+   const u=role==='tank'?behemoth(x,z,enemy):kit(spawn(soldierAsset.scene,soldierAsset.animations,x,z,enemy),role);
+   Object.assign(u,{station:d,max:u.tank?u.hp:infantryHP(role),post:enemy||!!d.matched,selected:false});
+   if(d.manual&&enemy)u.holdFire=true;
+   u.hp=hp||u.max;
+   u.root.rotation.y=(enemy?0:Math.PI)-(u.tank?0:.59);
+   if(!u.tank)u.slot=slots.find(s=>D(s.p,u.p)<.19);
+   if(d===drills[5]&&!enemy)u.watch=false;
+   if(d===drills[6]&&!enemy&&!u.tank){
+    if(tutorial)u.p.set(x+dx*2,0,z+1.8);
+    else u.slot=rearSlot(d.units[0],-Math.sign(dx))
+   }
+   d.units.push(u);if(!u.tank)pose(u,null,false,.32)
+  }
+ }
+}
+// Keep the active station reachable even when the starting line is off screen.
+function drillLabels(click){
+ if(tutorial&&reporting)return false;
+ for(const d of tutorial?[staff()]:drills){
+  const [sx,sy]=tutorial?at(V(d.x+5,d.z+6.5)):at(V(d.x,d.z+8.7));
+  const pinned=tutorial||d===activeDrill;
+  const x=pinned?clamp(sx-79,86,width*.5):sx-79;
+  const y=pinned?clamp(sy,Math.min(208,height*.45),Math.max(height*.46,height*.72-74)):sy;
+  if(!pinned&&(x<74||x>width-74||y<14||y>height-14))continue;
+  if(click){
+   if(Math.abs(click.y-y)>14||click.x<x-74||click.x>x+74)continue;
+   if(tutorial){
+    if(click.x<=x+16)return false;
+    beginLesson(lesson<3?0:lesson)
+   }else openDrill(d,click.x>x+16);
+   return true
+  }
+  ctx.save();ctx.textAlign='center';ctx.font='bold 12px Segoe UI';
+  ctx.fillStyle='#19201cf5';ctx.fillRect(x-74,y-13,90,26);
+  ctx.fillStyle='#ffb457';ctx.fillRect(x+16,y-13,58,26);
+  ctx.fillStyle='#fff1ca';ctx.fillText(d.name,x-29,y+4);
+  ctx.fillStyle='#251e13';ctx.fillText('Reset',x+45,y+4);ctx.restore()
+ }
+ return false
+}
+function stationButtons(button){
+ for(const d of drills.slice(0,8)){
+  button(d.name,()=>openDrill(d),d===activeDrill);
+  if(d===activeDrill)button('Reset '+d.name,()=>openDrill(d,true))
+ }
+ if(!activeDrill)return false;
+ if(activeDrill.matched){
+  button('In the open',()=>coverTrial(false));
+  button('Behind cover',()=>coverTrial(true))
+ }
+ if(activeDrill===drills[5]){
+  const mg=activeDrill.units[0];
+  button(mg.holdFire?'MG resume fire':'MG hold fire',()=>{
+   mg.holdFire=!mg.holdFire;mg.focus=null;refresh()
+  },!!mg.holdFire)
+ }
+ if(activeDrill===drills[9])button('Fire one salvo',()=>{
+  const d=activeDrill,t=d.units[5];
+  if(!alive(t))return say('Reset Splash for a fresh group.');
+  select([d.units[0]]);order(t.p,t,false)
+ });
+ if(activeDrill===drills[8])button('Fire selected',()=>{
+  const tank=activeDrill.units.at(-1);
+  if(alive(tank))order(tank.p,tank,false)
+ });
+ if(!activeDrill.manual&&![drills[3],drills[4],drills[7]].includes(activeDrill)&&!activeDrill.started&&activeDrill.units.some(u=>u.enemy&&alive(u)))button('Start drill',()=>startDrill(activeDrill),true);
+ button('Overview',()=>{activeDrill=null;select([]);rangeView(V(3,-19),Math.max(108,106*height/width),Math.PI/2)});
+ return true
+}
+function drillBrief(){
+ if(tutorial)return trainingGoal();
+ const d=activeDrill;
+ if(!d&&D(focus,flockPen)<6)return 'Awebo pen · Right-click inside to send in a visitor. The birds are harmless.';
+ if(!d&&D(focus,penCenter)<6)return 'Snake pen   ·   Q / E orbit   ·   Wheel to zoom   ·   Use 0.25× to study a coil.';
+ if(!d&&rangeBank===2)return 'Scout • 26 m sight, 15 m fire, 5-round DMR. Engineer • Service restores armor and grenades within 4 m every 24 s. Bazooka • Slow reload, strongest against rear armor.';
+ if(!d&&zoom>=38)return 'Click a station name to visit, or Reset for a fresh team.';
+ if(!d)return 'Fire lane or Fire 10x to shoot. Click a gold Instructor on the right for a drill. Scroll or use Overview to see all ten.';
+ return drillResult(d)
+}
+function buildRange(){
+ if(options.has("portrait"))return;
+ const originalSeed=seed;buildDrills();seed=originalSeed
+ if(tutorial)return;
+ dressRange();
+ if(!options.has("portrait")){
+  for(const z of [-17,-13])picket(54,z,10);
+  penFence(flockPen);
+  const litter=new T.Group();scene.add(litter);
+  for(let i=0;i<110;i++){
+   const x=Math.sin(i*13.17)*4.58,z=Math.cos(i*4.04)*4.16;
+   prop(flockPen.x+x,flockPen.z+z,.016,.026,.14,.012,i%2?0xe2b565:0xad773c,box,litter).rotation.y=i*1.75
+  }
+  batchParts(litter);
+  const flock={center:flockPen,positions:[],voices:[],defenders:0,quietUntil:0};
+  for(let i=0;i<12;i++){
+   const a=i*2.4,r=1.05+i*.216;
+   flockPen.birds.push(ptarmigan(flockPen.x+r*Math.sin(a),flockPen.z+r*Math.cos(a),flock))
+  }
+ }
+ focus.set(-17,0,-14);zoom=Math.max(32,53*height/width);angle=goalAngle=Math.PI/2;camera();
+ for(let i=0;i<=10;i++){
+  const x=(i-5)*5.8;
+  for(let j=-6;j<=6;j++)prop(x,j,.012,.046,.52,.015,0xf9d994);
+  for(const z of [-6.7,6.7]){
+   prop(x,z,.33,.14,.14,.66,iron);
+   prop(x,z,.58,.15,.15,.12,ivory)
+  }
+ }
+ for(let i=0;i<10;i++){
+  const x=(i-4.5)*5.8;
+  prop(x,2.05,.013,4.45,.09,.021,0xffde91);
+  for(const side of [-1,1])prop(x+side*2.19,2.33,.013,.09,.64,.021,0xffde91)
+ }
+ for(const x of [33.5,38.5,43.5,48.5]){
+  for(let j=0;j<9;j++)prop(x,-10-j,.02,.07,.46,.018,ivory);
+  prop(x,-19,.42,.16,.16,.84,iron);prop(x,-19,.83,.21,.21,.21,red)
+ }
+ for(const x of [36,41,46])prop(x,-11,.021,4,.09,.018,0xffdb73);
+ rails.push({rail:true,x:0,z:-7.7,w:63,d:.84,h:.97});
+ for(let i=-31;i<=31;i++){
+  prop(i,-7.7,.39,.99,.83,.8,0x73543a);
+  prop(i,-7.7,.88,.96,.84,.18,i%2?0xf1b445:0x322d29)
+ }
+}
+function rangeDummy(x,z,heal=false){
+ const root=new T.Group(),model=new T.Group();
+ scene.add(root);root.position.set(x,0,z);root.add(model);
+ const unit={root,model,p:root.position,hp:100,max:100,enemy:!heal,dummy:true,heal,resetAt:heal?3:0};
+ const part=(y,w,h,d,c)=>prop(0,0,y,w,d,h,c,box,model);
+ prop(0,0,.07,.76,.53,.14,iron,box,root);
+ part(.42,.135,.75,.14,iron);part(.995,.66,.77,.105,0x55372a);
+ part(1.52,.37,.36,.111,0x55372a);
+ for(const s of [-1,1]){
+  prop(0,s*.061,1,.595,.024,.70,ivory,box,model);
+  prop(0,s*.061,1.52,.314,.024,.308,ivory,box,model);
+  if(heal){
+   for(const [w,h] of [[.43,.14],[.14,.43]])prop(0,s*.083,1,w,.021,h,0x0c9167,box,model)
+  }else{
+   for(const [i,r] of [.51,.36,.23,.1].entries())
+    prop(0,s*(.086+i*.015),1,r,r,.016,i%2?ivory:0xb52620,pole,model).rotation.x=Math.PI/2
+  }
+ }
+ units.push(unit);return unit
+}
+// Normal targets occupy the first row of slots, endurance targets the second.
+function laneIndex(lane,heavy=false){
+ return lane>=10?lane+10+(heavy?3:0):lane+(heavy?10:0)
+}
+function laneTarget(slot){
+ if(slot>=20){
+  const lane=10+(slot-20)%3,heavy=slot>=23;
+  const d=rangeDummy(trainees[lane].p.x+(heavy?1:-1),heavy?-18.6:-16.5);
+  d.lane=lane;d.targetSlot=slot;d.endurance=heavy;if(heavy)d.max=d.hp=1000;return d
+ }
+ const i=slot%10,heavy=slot>=10,role=trainees[i].role;
+ const side=heavy?1:-1;
+ const x=(i-4.5)*5.8+side*(role==='tank'?1.35:1.06);
+ // Keep both boards in pistol range and separate the tanks by more than a blast radius.
+ const z=role==='medic'?(heavy?-2.72:-1.62):role==='tank'?(heavy?-5.52:-1.52):heavy?-5.24:-3.54;
+ const d=i<5?rangeDummy(x,z):rangeBlue(i,x,z);
+ d.lane=i;d.targetSlot=slot;d.endurance=heavy;
+ if(heavy)d.hp=d.max=d.max*10;
+ return d
+}
+function rangeBlue(i,x,z){
+ const v=i===9?behemoth(x,z,true):kit(spawn(soldierAsset.scene,soldierAsset.animations,x,z,true),'rifle');
+ v.rangeBlue=true;v.post=true;v.selected=false;v.max=v.hp;v.root.rotation.y=v.tank?0:-.59;
+ return v
+}
+const rangeRemains=[];
+function resetBlue(v){
+ for(let i=effects.length-1;i>=0;i--)if(effects[i].wreck===v){retireEffect(effects[i]);effects.splice(i,1)}
+ // Retain the old pose while a new target takes its place.
+ scene.remove(v.circle);v.circle.geometry.dispose();v.circle.material.dispose();
+ if(!v.shattered)rangeRemains.push(v);
+ units.splice(units.indexOf(v),1);
+ targets[v.targetSlot]=laneTarget(v.targetSlot)
+}
+function stopLane(d,delay){
+ d.resetAt=clock+delay;
+ for(const u of trainees)if(u.focus===d){
+  u.focus=u.aware=null;u.path=[]
+ }
+}
+function showBank(n){
+ activeDrill=null;
+ if(n===2){select(trainees.slice(10));rangeView(V(41,-14),19,Math.PI/2);return}
+ rangeBank=n;rangeView(V(n?14.5:-14.5,-.45),Math.max(25,23*height/width),Math.PI/2);
+ select(trainees.slice(n*5,n*5+5))
+}
+// Instructors use the soldier rig but stay outside combat, selection and AI.
+function rangeInstructor(d){
+ const u=spawn(soldierAsset.scene,soldierAsset.animations,d.x+(tutorial?(d===basics?-2:0):4.6),d.z+(tutorial?10.5:6.95));
+ units.pop();scene.remove(u.circle);u.circle.geometry.dispose();u.circle.material.dispose();
+ u.root.rotation.y=1.16;u.selected=false;u.carbine.visible=false;
+ u.mixer.setTime(.37);
+ u.actor=true;u.kneel=0;u.seed=d.x*.73+45;u.role="instructor";
+ instructorKit(u);instructorIdle(u,.2);
+ const ringMarker=ring(.62,0xffc74f);ringMarker.position.copy(u.p);ringMarker.position.y=.048;
+ return u
+}
+function instructorAt(x,y){
+ if(tutorial&&!expectedStaff())return;
+ for(const d of tutorial?course:drills){
+  const u=d.guide;
+  if(!u)continue;
+  const [a,b]=at(u.p,2.34);
+  if(near(u,x,y)||Math.abs(x-a)<(zoom>36?14:48)&&Math.abs(y-b)<13)return d
+ }
+}
+function briefDrill(d){
+ if(tutorial){
+  if(d!==expectedStaff())return;
+  else if(passed)nextLesson();
+  else if(!welcomeUntil)reportToStaff();
+  return
+ }
+ openDrill(d);
+ const words=kids?d.tip.replace('rifleman','teammate').replace('rifles','team'):d.tip;
+ instructorLine(d,words,9)
+}
+function instructorLine(d,words,seconds){
+ d.guide.briefAt=clock;
+ if(!tutorial)return speak(d.guide,words,seconds);
+ const log=$('sergeant');
+ if(log.speaker!==d.guide){
+  log.replaceChildren();
+  log.speaker=d.guide;
+  log.lines=new Map()
+ }
+ // Repeating a drill brings its instructions back to the bottom.
+ const line=log.lines.get(words)||document.createElement('div');
+ line.textContent=words;
+ log.lines.set(words,line);
+ log.append(line)
+}
+// Make the floating drill labels and the bullseye's HP plate actionable too.
+function basicOrderAt(x,y){
+ if(reporting||passed||lesson<1||lesson>2||!ridge.hero.selected)return;
+ const d=basics.target;
+ for(const [p,target,shown] of [[d.p,d,!shotDone],[practiceMark.position,null,practiceMark.visible],[exitMark.position,null,shotDone||ridge.hero.orders?.length]]){
+  const [a,b]=pinPosition(p);
+  const [cx,cy]=at(p,1.94),bottom=at(p)[1];
+  if(shown&&Math.abs(a-x)<69&&y>b-14&&y<b+21||
+     target&&alive(target)&&Math.abs(cx-x)<Math.max(28,.52*height/zoom)&&y>cy-13&&y<bottom+7||
+     !target&&(shown||p===exitMark.position)&&Math.abs(cx-x)<height/zoom&&Math.abs(bottom-y)<.65*height/zoom)return {p,target}
+ }
+}
+function instructorLabels(){
+ if(tutorial){
+  if(lesson>=1&&lesson<=2&&!shotDone)pin(basics.target.p,ridge.hero.orders?.some(o=>o.target===basics.target)?'ATTACK QUEUED':'ATTACK');
+  if(practiceMark?.visible)pin(practiceMark.position,'MOVE');
+  if(exitMark?.visible&&(shotDone||ridge.hero.orders?.length))pin(exitMark.position,ridge.hero.orders?.some(o=>!o.target&&D(o.p,exitMark.position)<1.4)?'EXIT QUEUED':'EXIT','#8dffae');
+  const guide=(expectedStaff()||staff()).guide;
+  const log=$('sergeant');
+  if(log.childElementCount){
+   const [x,y]=at(log.speaker.p,2.35),half=log.offsetWidth/2;
+   const brief=$('brief').getBoundingClientRect(),controls=$('top').getBoundingClientRect();
+   const center=clamp(x,half+6,width-half-6);
+   const clearance=c=>Math.max(2,c-half<brief.right?brief.bottom:0,c+half>controls.left?controls.bottom:0)+6;
+   const dock=x<20||x>width-20||y>height||y-18-log.offsetHeight<clearance(center);
+   log.classList.toggle('docked',dock);
+   const dockX=Math.min(width-half-6,Math.max(width/2,brief.right+half+6));
+   log.style.setProperty('--arrow',(x-center)+'px');
+   log.style.left=(dock?dockX:center)+'px';log.style.top=(dock?clearance(dockX):y-18)+'px'
+  }
+  if(guide.calling)pin(guide.p,'Over here!');
+  else if(!log.childElementCount||guide!==log.speaker)pin(guide.p,expectedStaff()?'REPORT HERE':'SERGEANT');
+  return
+ }
+ for(const d of drills){
+  if(!d.guide||d.guide.line?.until>clock)continue;
+  const [x,y]=at(d.guide.p,2.34);
+  if(x<0||x>width||y<0||y>height)continue;
+  const small=zoom>36,w=small?22:96;
+  ctx.save();ctx.textAlign='center';ctx.font='bold 12px Segoe UI';
+  ctx.fillStyle='#ffc455';ctx.fillRect(x-w/2,y-11,w,22);ctx.fillStyle='#241909';
+  ctx.fillText(small?'?':'?  Instructor',x,y+4);ctx.restore()
+ }
+}
+function newTrainee(i,template,clips){
+ const role=i>=10?['scout','engineer','bazooka'][i-10]:['rifle','gunner','medic','commander','tank'][i%5];
+ const x=i>=10?36+5*(i-10):(i-4.5)*5.8;
+ const u=role==='tank'?behemoth(x,4,false):kit(spawn(template,clips,x,i>=10?-10:4),role);
+ if(!u.tank)u.max=u.hp=infantryHP(role);
+ u.root.rotation.y=Math.PI-(u.tank?0:.59);
+ u.watch=u.post=false;u.selected=false;u.lane=i;
+ if(i===3)ridge.hero=u;
+ return u
+}
+function restoreTrainee(u){
+ if(u.tank)for(const track of u.tracks)track.dispose?.();
+ scene.remove(u.circle);if(!u.shattered)rangeRemains.push(u);
+ u.circle.geometry.dispose();u.circle.material.dispose();
+ units.splice(units.indexOf(u),1);
+ trainees[u.lane]=newTrainee(u.lane,soldierAsset.scene,soldierAsset.animations);
+ refresh()
+}
+function deployRange(template,clips){
+ if(tutorial){
+  for(const d of course){
+   if(d!==basics)populateDrill(d);
+   d.guide=rangeInstructor(d);
+   if(d.x!==penCenter.x)for(const dx of [-1.75,1.75]){
+    const target=rangeDummy(d.x+dx,-5.6);target.root.rotation.y=.62;targets.push(target)
+   }
+  }
+  const h=ridge.hero=kit(spawn(template,clips,-57,-17,false),'commander');
+  h.max=h.hp=180;
+  function square(x,z,color){
+   const g=new T.Group();scene.add(g);g.position.set(x,.055,z);g.visible=false;
+   for(const side of [-1,1]){
+    prop(side*1.15,0,0,.14,2.42,.03,color,box,g);
+    prop(0,side*1.15,0,2.42,.14,.03,color,box,g)
+   }
+   return g
+  }
+  basics.target=rangeDummy(basics.x,-34);basics.target.root.rotation.y=1.15;targets.push(basics.target);
+  practiceMark=square(basics.x,-25,0xffb129);
+  exitMark=square(-49,-18,0x55ff82);
+  reportToStaff();return
+ }
+ if(options.has('portrait')){
+  for(let i=0;i<5;i++)trainees.push(newTrainee(i,template,clips));
+  return
+ }
+ for(let i=0;i<13;i++)trainees.push(newTrainee(i,template,clips));
+ trainees[0].selected=true;
+ for(let i=0;i<26;i++)targets.push(laneTarget(i));
+ patient=rangeDummy(-14.5+2.03,2.98,true);
+ if(!options.has("portrait")){
+  const saved=seed;
+  for(const d of drills){populateDrill(d);d.guide=rangeInstructor(d)}
+  const visit=ranchVisitors(51,-15),dog=yardDog(56,-15),pilot=courierPilot(53.4,-15);
+  rangeVisitors=dt=>{visit(dt);dog(dt);pilot.pose(clock,false)};
+  seed=saved
+ }
+
+}
+function rangeTick(dt){
+ if(activeDrill===drills[7]&&!activeDrill.started&&activeDrill.props[0].destroyed){
+  startDrill(activeDrill);
+  const guard=activeDrill.units.at(-1);
+  if(alive(guard)){
+   guard.cd=1.6;
+   instructorLine(activeDrill,'He has no cover now! Fire through the gap!',3)
+  }
+ }
+ if(tutorial)trainingTick();
+ rangeVisitors?.(dt);
+ if(flockPen.birds.length){
+  const visitors=trainees.filter(u=>alive(u)&&!u.tank&&D(u.p,flockPen)<18);
+  for(const bird of flockPen.birds)bird(dt,visitors)
+ }
+ const drill=drills[5];
+ if(drill.started&&drill.boundHP==null){
+  const runner=drill.units[1];
+
+  if(drill.ordered&&alive(runner)&&runner.sheltered&&runner.slot?.b===drill.props[1]&&D(runner.p,V(drill.x+drill.mark[0],drill.z+drill.mark[1]))<1.2){
+   drill.boundHP=runner.hp;
+   instructorLine(drill,drill.coveredBound?'Good timing! You moved under covering fire.':'Forward cover secured.',4)
+  }
+ }
+ for(const d of tutorial?course:drills)if(d.guide)instructorIdle(d.guide,dt);
+ for(const u of trainees)if(u.hp<=0&&clock>=u.resetAt)restoreTrainee(u);
+ cigarButton();
+ for(const d of targets){
+  if(d.rangeBlue){if(d.hp<=0&&clock+1e-7>=d.resetAt)resetBlue(d);continue}
+  if(!d.hp&&clock+1e-7>=d.resetAt)d.hp=d.max;
+  d.model.rotation.x+=((d.hp?0:-1.48)-d.model.rotation.x)*Math.min(1,dt*16)
+ }
+ if(patient?.hp===100){
+  if(!patient.resetAt)patient.resetAt=clock+3;
+  if(clock+1e-7>=patient.resetAt){patient.hp=50;patient.resetAt=0}
+ }
+}
+function hitDummy(d,power){
+ if(!d.hp||d.heal)return;
+ d.hp=Math.max(0,d.hp-power);
+ sparks(d.p.clone().add(V(0,0,1)),4,0xffbc63);
+ if(d.hp)return;
+ if(tutorial&&lesson===2&&!shotDone&&d===basics.target){
+  shotDone=true;instructorLine(basics,trainingTip(),5);refresh()
+ }
+ stopLane(d,2)
+}
+function inspectLane(i){
+ activeDrill=null;
+ const u=trainees[i+5*rangeBank];if(!u)return;select([u]);
+ rangeView(u.p.clone().add(V(0,-3.3)),Math.max(12,15*height/width),Math.PI/2)
+}
+function resetPen(){
+ for(let i=effects.length-1;i>=0;i--)if(effects[i].snakePen){
+  retireEffect(effects[i]);effects.splice(i,1)
+ }
+ for(const s of penSnakes){
+  for(const b of s.pen)if(b.destroyed)setBroken(b,false,true);
+  if(s.target)s.target.hp=0;
+  s.reverse=penSnakes.indexOf(s)===0;s.down=null;s.group.visible=false;s.next=clock+penSnakes.indexOf(s)*1.85
+ }
+}
+function practiceButtons(button){
+ if(tutorial){
+  if(reporting){button('Report to sergeant',reportToStaff,true);return}
+  button('Commander',()=>{select([ridge.hero]);rangeView(ridge.hero.p,17,Math.PI/2)});
+  if(passed)button(lesson===10?'Finish training':'Next sergeant',nextLesson,true);
+  else if([5,8].includes(lesson)&&!activeDrill.started)button('Start drill',()=>startDrill(activeDrill),true);
+  return
+ }
+ button('Dummies',()=>showBank(0),!activeDrill&&!rangeBank);button('Blues',()=>showBank(1),!activeDrill&&rangeBank===1);
+ button('Specialists',()=>showBank(2),!activeDrill&&rangeBank===2);
+ for(const d of drills.slice(8)){
+  button(d.name,()=>openDrill(d),d===activeDrill);
+  if(d===activeDrill)button('Reset '+d.name,()=>openDrill(d,true))
+ }
+ button('Neighbors',()=>{activeDrill=null;select([]);rangeView(V(54,-15),11,Math.PI/2)});
+
+ button('Snake pen',showPen);
+ button('Reset snakes',resetPen);
+ button('Awebo pen',showFlock);
+ if(stationButtons(button))return;
+ for(const [i,u] of trainees.slice(rangeBank*5,rangeBank*5+5).entries())button((i+1)+' '+(rangeBank===2?['Scout','Engineer','Bazooka'][i]:lanes[i]),()=>inspectLane(i),u.selected);
+ button('Close-up',()=>{
+  const u=chosen()[0];if(!u)return say('Select one unit to inspect.');
+  const point=u.p.clone();point.y=u.tank?.81:u.role==='commander'?1.59:1.30;
+  rangeView(point,u.tank?6.35:3.68,u.root.rotation.y+(u.tank?.95:u.role==='commander'?1.18:.44),16)
+ });
+ const engage=offset=>{
+  if(grenading)cancelThrow();
+  const list=chosen();
+  for(const u of list){
+   const d=targets[laneIndex(u.lane,offset)];if(!d||d.hp<=0)continue;
+   select([u]);order(d.p,d,false)
+  }
+  select(list)
+ };
+ button('Fire lane',()=>engage(0));
+ button('Fire 10x',()=>engage(10));
+ button('Cease fire',()=>{for(const u of chosen()){takeControl(u);u.focus=u.aware=null;u.path=[]}});
+ button('Overview',()=>rangeView(V(3,-19),Math.max(108,106*height/width),Math.PI/2))
+}
+function dummyLabel(d){
+ const [x,y]=at(d.p,d.hp>0?(d.endurance?2.32:1.94):.55);
+ const compact=height/zoom<26;
+ const label=compact?(d.hp>0?(d.heal?'+ ':'')+d.hp:Math.ceil(d.resetAt-clock)+'s'):d.hp>0?(d.heal?'Aid  ':d.endurance?'10x  ':'')+d.hp+' HP':'Reset '+Math.ceil(d.resetAt-clock)+'s';
+ ctx.save();ctx.font=compact?'bold 11px Segoe UI':'bold 12px Segoe UI';ctx.textAlign='center';
+ const w=ctx.measureText(label).width+(compact?6:14);
+ ctx.fillStyle='#1c2324';ctx.fillRect(x-w/2,y-11,w,23);
+ ctx.fillStyle=d.heal?'#8dffce':d.endurance?'#ffcf55':d.hp>0?'#fff4d6':'#ffae56';ctx.fillText(label,x,y+4);
+ ctx.fillRect(x-w/2,y+10,w*Math.max(0,d.hp)/d.max,2);ctx.restore()
+}
+// Decorative geometry never enters the pathfinding or line of sight grids.
+// A private random stream keeps the practice shot sequence reproducible.
+let rangeSnake,farSnake;
+function roamingPair(){
+ rangeSnake=makeRattler();rangeSnake.end=-1;
+ farSnake=makeRattler();farSnake.end=1;farSnake.next=22
+}
+function habitat(b){
+ if(practice||battle)return b.x<0?-1:1;
+ return b.z<(ambush?-52:-24)?1:-1
+}
+function desertShelters(){
+ // Recess the dark mouths beneath ledges in the vertical rock face.
+ for(const x of ridge.alcoves){
+  const den=rockDen(x,-44,1),root=den.meshes[0];
+  den.den=0;den.cliff=true;
+  for(const s of [-1,1]){
+   prop(s*1.16,-.54,.94,1.37,2.1,2.76,0x975a3e,rock,root);
+   prop(s*.82,-.86,2.41,1.93,1.67,1.95,0xad704a,rock,root)
+  }
+  prop(0,-.66,1.36,2.85,1.99,1.03,0xc48757,rock,root);
+  den.h=3.3
+ }
+ for(const s of [-1,1])for(const [x,z] of [[37,-9],[49,-25],[64,-16],[78,-28],[85,-6],[99,-14],[111,-2],[37,-74],[48,-63]]){
+  if(!insideMap(x*s,z,2))continue;
+  hollowSaguaro(x*s,z,s*.65,x%4);
+  rockDen((x+2.6)*s,z+1,1).pen=false;
+  plantAt('pear',(x-1.65)*s,z+.5,1.45,s)
+ }
+ for(const [x,z,sign] of [[-16,-35.7,1],[17,-35.7,1],[-17,-55.5,-1],[16,-55.5,-1],[-24,-14,1],[22,-5,1],[-9,0,1],[13,-12,1]]){
+  const den=rockDen(x,z,sign);den.pen=false;den.den=sign>0?0:Math.PI;
+  const back=z+4.76*sign;
+  hollowSaguaro(x,back,sign>0?Math.PI:0,Math.round(Math.abs(x))%4);
+  if(z< -34){
+   const root=den.meshes[0];
+   prop(0,-.51*sign,.85,2.06,1.18,1.45,0x995536,rock,root);
+   prop(.21,-.31*sign,1.37,1.7,1.05,.66,0xbc7750,rock,root);
+   den.h=1.65
+  }
+ }
+}
+const fallenSnakes=[],penSnakes=[],penCenter={x:-46,z:0};
+const flockPen={x:-46,z:11,birds:[]};
+function showFlock(){
+ activeDrill=null;
+ const visitors=chosen().filter(u=>trainees.includes(u)&&!u.tank);
+ select(visitors.length?visitors:trainees.filter(u=>alive(u)&&!u.tank).slice(0,1));
+ rangeView(V(flockPen.x,flockPen.z+1.58,.1),Math.max(12.4,14*height/width),0,49)
+}
+function showPen(){
+ activeDrill=null;select([]);
+ rangeView(V(penCenter.x,0,.48),Math.max(10.8,12.8*height/width),0,51)
+}
+function penTrail(s){
+ const [left,right]=s.pen;
+ if(left.destroyed||right.destroyed)return null;
+ const [a,b]=s.reverse?[right,left]:[left,right];
+ s.reverse=!s.reverse;
+ const length=D(a,b);
+ return {a,b,length,path(t){
+  const f=t/length;
+  return [a.x+(b.x-a.x)*f+.29*Math.sin(Math.PI*f)*Math.sin(4*t),a.z+(b.z-a.z)*f]
+ }}
+}
+function penFence({x,z:base}){
+ // The pen sits on the outer range apron, level with the firing lanes.
+ const ground=new T.Mesh(new T.PlaneGeometry(10.2,9.4),new T.MeshStandardMaterial({map:penSand}));
+ ground.rotation.x=-Math.PI/2;ground.position.set(x,.008,base);ground.receiveShadow=true;scene.add(ground);
+ const fence=new T.Group();scene.add(fence);
+ for(const side of [-1,1]){
+  lowFence(fence,x,base+4.6*side,10,true);
+  lowFence(fence,x+5*side,base,9.2,false)
+ }
+ batchParts(fence)
+}
+function lowFence(group,x,z,len,alongX){
+ const w=alongX?len:.17,d=alongX?.17:len;
+ rails.push({rail:true,x,z,w,d,h:.46});
+ for(const y of [.15,.38])prop(x,z,y,alongX?w:.085,alongX?.085:d,.105,0x966039,box,group);
+ const steps=Math.ceil(len/2.5);
+ for(let i=0;i<=steps;i++){
+  const offset=len*(i/steps-.5);
+  prop(x+(alongX?offset:0),z+(alongX?0:offset),.3,.16,.16,.6,0x68432b,box,group)
+ }
+}
+function snakePen(){
+ penFence(penCenter);
+ const {x,z:base}=penCenter;
+ const gravel=new T.Group();scene.add(gravel);
+ for(const side of [-1,1]){
+  const denX=x+side*2.05;
+  const front=rockDen(denX,base+3.12,-1);
+  const back=side===1?hollowSaguaro(denX,base-3.12,0):rockDen(denX,base-3.12,1);
+  back.pen=true;const s=makeRattler();s.pen=[front,back];s.next=side===1?0:1.85;
+  s.reverse=side<0;penSnakes.push(s);
+  for(let j=0;j<28;j++){
+   const size=.05+.22*(.5+.5*Math.cos(j*17));
+   prop(x+side*(3.8+.65*Math.sin(j*8)),base+3.94*Math.cos(j*9),size*.17,size*1.36,size,size*.8,j%2?0xb26a41:0xdb9b62,rock,gravel)
+  }
+ }
+ batchParts(gravel,true)
+}
+function rockDen(x,z,sign){
+ const root=new T.Group();root.position.copy(groundV(x,z));scene.add(root);
+ for(const side of [-1,1]){
+  prop(.53*side,0,.18,.69,1.12,.65,side>0?0x955134:0xb46843,rock,root);
+  prop(.7*side,.43*sign,.07,.38,.33,.26,0xd79960,rock,root)
+ }
+ prop(0,-.22*sign,.18,1,.55,.5,0x341f1c,rock,root);
+ prop(0,0,.52,1.74,1.31,.48,0xc37c52,rock,root).rotation.z=.09;
+ prop(-.15,-.12*sign,.69,1.26,.96,.43,0xd08d59,rock,root);
+ const b=destructible({x,z,w:1.65,d:1.2,h:.9,pen:true},'stone',[root]);
+ blocks.push(b);return b
+}
+const cactusModels=[],brokenCacti=[],saguaroHeights=[4.55,5.3,5.1,4.35];
+function hollowSaguaro(x,z,yaw,variant=0){
+ const root=(cactusModels[variant]??=buildSaguaro(variant)).clone();
+ root.position.copy(groundV(x,z));root.rotation.y=yaw;scene.add(root);
+ const b=destructible({x,z,w:1.08,d:1.08,h:saguaroHeights[variant],den:yaw,saguaro:variant},'brush',[root]);
+ blocks.push(b);return b
+}
+function buildSaguaro(variant){
+ const root=new T.Group();
+ const part=(x,z,y,w,d,h,c,g=pole)=>prop(x,z,y,w,d,h,c,g,root);
+ const green=0x537d43,light=0x90ac53;
+ // Wrap a scar around the base, then taper the opening into the trunk.
+ // Match the 38 vertices of the first stem ring. Leave an eight-rib
+ // opening whose perimeter connects directly to the irregular scar.
+ const mouth=[],bark=[],wood=[],throat=[],inside=[];
+ const basePoint=(j,k)=>{
+  const a=j*Math.PI/19,r=(.51-.04*k/8)*(j%2?.886:1);
+  return [r*Math.sin(a),.61*k/8,r*Math.cos(a)]
+ };
+ const skirt=new T.BufferGeometry(),points=[],skirtIndices=[],shades=[];
+ for(let k=0;k<=8;k++)for(let j=4;j<=34;j++){
+  const p=basePoint(j,k),i=points.length/3;
+  points.push(...p);
+  const tint=new T.Color(0x77603b).convertSRGBToLinear().multiplyScalar((j%2?.44:1.08)*(.82+.022*k+.07*Math.sin(j*23+k)));
+  shades.push(...tint.toArray());
+  if(k&&j>4)skirtIndices.push(i-32,i-31,i-1,i-31,i,i-1);
+  if(j%2===0&&(k===2||k===6))part(p[0],p[2],p[1],.022,.022,.032,0xe1cd86,rock)
+ }
+ skirt.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ skirt.setAttribute('color',new T.Float32BufferAttribute(shades,3));
+ skirt.setIndex(skirtIndices);skirt.computeVertexNormals();part(0,0,0,1,1,1,green,skirt);
+ for(let i=0;i<32;i++){
+  const a=i*Math.PI/16,c=Math.cos(a),s=Math.sin(a);
+  const uneven=1+.081*Math.sin(3*a+.6)+.046*Math.cos(7*a)+.033*Math.sin(11*a);
+  const u=.435*c*uneven+.061*s,v=.189*s*uneven+.022*c;
+  const skin=(az,y,inset=0)=>{
+   const r=.51-.04*y/.63-inset;
+   return [r*Math.sin(az),y,r*Math.cos(az)]
+  };
+  const j=i<=4?4:i<=12?8-i:i<=20?-4:i<=28?i-24:4;
+  const k=i<=4?4+i:i<=12?8:i<=20?20-i:i<=28?0:i-28;
+  bark.push(basePoint(j,k));
+  wood.push(skin(1.19*u,.27+1.21*v,-.006));
+  mouth.push(skin(u,.27+v,.015));
+  throat.push([.186*c*uneven,.249+.159*s*uneven,.358]);
+  inside.push([.15*c,.23+.135*s,.074])
+ }
+ function band(outer,inner,color){
+  const g=new T.BufferGeometry(),faces=[];
+  g.setAttribute('position',new T.Float32BufferAttribute([...outer,...inner].flat(),3));
+  for(let i=0;i<32;i++){
+   const j=(i+1)%32;
+   faces.push(i,j,i+32,j,j+32,i+32)
+  }
+  g.setIndex(faces);g.computeVertexNormals();
+  part(0,0,0,1,1,1,color,g)
+ }
+ band(bark,wood,0x706733);
+ band(wood,mouth,0xb18645);
+ band(mouth,throat,0x5d3822);
+ band(throat,inside,0x271510);
+ band(inside,inside.map(()=>[0,.23,.04]),0x120c09);
+ // Keep the skirt and the snake hollow as the standing stump.
+ const pieces=[root.children.slice()];
+ // Sweep fluted rings around each elbow. Keep the grooves continuous to the crown.
+ const h=saguaroHeights[variant];
+ const stem=(...args)=>flutedStem(part,pieces,[0x93aa55,0x709767,0x96ad68,0x779851][variant],...args,basePoint);
+ stem(new T.CubicBezierCurve3(V(0,0,.61),V(0,0,1.4),V(.04,0,h*.71),V(.035*(variant-1),.04,h-.47)),.47,19,true);
+ const arms=[
+  [[-1.55,1.52,1.12,3.65],[1.48,1.22,1.03,2.85],[2.75,2.1,.84,4.05]],
+  [[1.61,2.42,.93,4.15],[-1.35,1.6,1.18,3.65]],
+  [[-.9,1.47,1.2,3.93],[.66,1.14,1.12,3.1],[2.06,1.74,1.34,4.63],[-2.52,1.25,1.05,3.27],[1.25,3.25,.81,4.2]],
+  [[-1.36,2.24,.87,3.39]]
+ ][variant];
+ for(const [az,y,width,tip] of arms){
+  const at=(d,v)=>V(Math.sin(az)*d,Math.cos(az)*d,v);
+  const curve=new T.CatmullRomCurve3([at(.24,y),at(width*.66,y+.07),at(width*.92,y+.34),at(width,y+.65),at(width*1.055,tip)]);
+  stem(curve,.23,12,false);
+  if(variant===0||tip<3.2)for(let j=0;j<5;j++){
+   const p=curve.getPoint(1);pieces.at(-1).push(part(p.x+.09*Math.sin(j*1.26),p.z+.09*Math.cos(j*1.26),tip+.217,.091,.091,.135,j%2?0xffdfa1:0xed6733,ball))
+  }
+ }
+ brokenCacti[variant]=pieces.map(bakeCactus);
+ return bakeCactus(root.children)
+}
+function flutedStem(part,pieces,hex,curve,radius,ribs,trunk,basePoint){
+  const young=!basePoint;
+  // Retain about two thirds of each stem, including its rounded tip.
+  const cuts=young?(trunk?[[4,9],[12,19]]:[[2,15]]):trunk?[[2,6],[10,14],[18,28]]:[[1,7],[13,24]];
+  const sections=cuts.map(()=>[]);
+  const steps=young?(trunk?14:10):trunk?23:19,frames=curve.computeFrenetFrames(steps,false);
+  const pos=[],tint=[],faces=[],n=ribs*2;
+  const skin=new T.Color(hex).convertSRGBToLinear();
+  const base=new T.Color(0x77603b).convertSRGBToLinear();
+  for(let k=0;k<=steps+5;k++){
+   const i=Math.min(steps,k),t=i/steps,cap=(k-i)*Math.PI/10;
+   const center=curve.getPointAt(t).addScaledVector(frames.tangents[i],radius*Math.sin(cap));
+   const r=radius*(trunk?1-.16*t:.81+.2*Math.sin(t*2.6))*(1+.023*Math.sin(13*t))*Math.cos(cap);
+   for(let j=0;j<n;j++){
+    const a=j*Math.PI/ribs+.035*Math.sin(t*7);
+    const normal=frames.normals[i].clone().multiplyScalar(Math.cos(a)).addScaledVector(frames.binormals[i],Math.sin(a));
+    if(trunk){
+     normal.set(Math.sin(a),0,Math.cos(a));
+     normal.addScaledVector(frames.tangents[i],-normal.dot(frames.tangents[i])).normalize()
+    }
+    const p=center.clone().addScaledVector(normal,r*(j%2?(young?.82:.886):1));
+    if(basePoint&&trunk&&k===0)p.fromArray(basePoint(j,8));
+    const color=skin.clone().lerp(base,clamp(((young?.42:1.44)-p.y+.16*Math.sin(j*5))*.98,0,1)).multiplyScalar((j%2?.44:1.08)*(.94+.09*Math.sin(j*23+k)));
+    pos.push(...p.toArray());tint.push(...color.toArray());
+    if(k){
+     const x=(k-1)*n+j,y=(k-1)*n+(j+1)%n;
+     faces.push(x,y,x+n,y,y+n,x+n)
+    }
+    if(!(j%2)&&k>0&&k<steps+3&&(k+j)%2===0){
+     const size=young?(trunk?.032:.024):trunk?.022:.016;
+     const thorn=part(p.x,p.z,p.y,size,size,size*1.55,0xe1cd86,young?budGeo():rock);
+     cuts.forEach(([lo,hi],i)=>{if(k>lo&&k<hi)sections[i].push(thorn)})
+    }
+   }
+  }
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(tint,3));
+  g.setIndex(faces);g.computeVertexNormals();
+  const whole=part(0,0,0,1,1,1,hex,g);
+  if(trunk){
+   const stump=whole.clone();stump.geometry=cutRings(g,n,0,2,0xd8d889);
+   pieces[0].push(stump)
+  }
+  cuts.forEach(([lo,hi],i)=>{
+   const cut=whole.clone();
+   cut.geometry=cutRings(g,n,lo,hi,0xd8d889,true);
+   sections[i].push(cut);pieces.push(sections[i])
+  })
+ }
+
+function budGeo(){return budGeo.mesh??=new T.OctahedronGeometry(.5)}
+// Shared, full-colour meshes for the editor, range batches and broken plants.
+const desertModels=new Map();
+function desertPlant(kind,v){
+ const key=kind+v;
+ if(desertModels.has(key))return desertModels.get(key);
+ const root=new T.Group(),parts=[];
+ const add=(x,z,y,w,d,h,c,g)=>prop(x,z,y,w,d,h,c,g,root);
+ function bloom(p,r,pink){
+  for(let i=0;i<7;i++){
+   const a=i*Math.PI*2/7;
+   const petal=add(p.x+r*.45*Math.sin(a),p.z+r*.45*Math.cos(a),p.y,r*.8,r*.7,r*1.45,
+    pink?(i%2?0xf93864:0xc91f4f):(i%2?0xffae30:0xff7936),budGeo());
+   petal.rotation.set(.8*Math.cos(a),0,-.8*Math.sin(a))
+  }
+  add(p.x,p.z,p.y+r*.29,r*.91,r*.91,r*.95,0xffdf66,rock)
+ }
+ if(kind==='stalk'){
+  // Narrow, glaucous stems. The low branches fan out before turning upright.
+  const stem=(points,r,n,main=false)=>flutedStem(add,parts,[0x62a17a,0x78a453,0x669b64][v],new T.CatmullRomCurve3(points),r,n,main);
+  parts.push([]);
+  stem([V(0,0,-.035),V(0,0,1),V(.03,0,2),V(.06*(v-1),0,2.8)],.222,12,true);
+  for(const side of [-1,1]){
+   const y=side<0?.67+.25*v:1.3-.27*v,x=side*(.63+.06*v),z=side*(v-1)*.18;
+   const top=(side<0?[2.33,1.93,2.72]:[2.12,2.55,1.79])[v];
+   const end=V(x*1.08,z,top);
+   stem([V(side*.11,0,y),V(x*.64,z*.6,y+.095),V(x*.92,z,y+.31),end],.146,8);
+   if(v!==1&&side===(v?1:-1))bloom(end.clone().add(V(0,0,.168)),.097,false)
+  }
+ }else{
+  // Broad, tapered pads with staggered areoles on both faces.
+  for(let j=-1;j<=1;j++){
+   const start=root.children.length;
+   let p=V(j*.092,0,-.034);
+   for(let k=0;k<(j===0&&v!==1?3:2);k++){
+    const h=(j?[.405,.34]:[.47,.35,.251])[k],w=h*(k?.69:.78),d=w*.36;
+    const angle=j*(k?.35:.68)+.17*Math.sin(v*4+j+k),yaw=j*.52+.47*Math.sin(k*4+v*2);
+    const pad=add(p.x,p.z,p.y,w,d,h,0xffffff,new T.SphereGeometry(.5,12,8));
+    pad.rotation.set(.11*Math.sin(j+v),yaw,-angle,'YXZ');
+    const g=pad.geometry,pos=g.attributes.position,tint=[];
+    const skin=new T.Color([0x487657,0x779a4c,0xa7b954][k]).convertSRGBToLinear();
+    for(let i=0;i<pos.count;i++){
+     const t=pos.getY(i);
+     pos.setX(i,pos.getX(i)*(1+.38*t));
+     tint.push(...skin.clone().multiplyScalar(.94+.48*t+.09*Math.sin(i*17)).toArray())
+    }
+    g.setAttribute('color',new T.Float32BufferAttribute(tint,3));g.computeVertexNormals();
+    const axis=V(0,0,1).applyQuaternion(pad.quaternion);
+    pad.position.addScaledVector(axis,h*.45);
+    for(const face of [-1,1])for(let row=-2;row<=2;row++)for(let col=-1;col<=1;col++){
+     const a=.59*col+.19*(row%2),b=.34*row,c=1-a*a-b*b;
+     if(c<.08)continue;
+     const q=V(a*w*(1+.19*b)*.49,face*d*.49*Math.sqrt(c),b*h*.5).applyQuaternion(pad.quaternion).add(pad.position);
+     const spine=add(q.x,q.z,q.y,.015,.031,.016,0xf7dc95,budGeo());
+     spine.quaternion.copy(pad.quaternion)
+    }
+    p=pad.position.clone().addScaledVector(axis,h*.46);
+    if(k&&k===(j===0&&v!==1?2:1)){
+     if((v+j)%2)bloom(p,.063,true);
+     else for(const s of [-1,1]){
+      const q=V(s*.048,0,.027).applyQuaternion(pad.quaternion).add(p);
+      add(q.x,q.z,q.y,.083,.08,.13,s<0?0xc42c4b:0xed5634,rock).rotation.z=-angle-s*.32;
+      add(q.x,q.z,q.y+.061,.042,.039,.022,0x762934,budGeo())
+     }
+    }
+   }
+   parts.push(root.children.slice(start))
+  }
+ }
+ const model={mesh:bakeCactus(root.children),pieces:parts.map(bakeCactus)};
+ desertModels.set(key,model);return model
+}
+function plantVariant(x,z){return Math.abs(Math.round(x*7+z*11))%3}
+function plantAt(kind,x,z,h,yaw=0,batch){
+ const stalk=kind==='stalk',scale=stalk?h/3:h;
+ const model=desertPlant(kind,plantVariant(x,z));
+ const w=stalk?h*.5:h,d=stalk?h*.2:h*.5;
+ const b={x,z,w,d,h,cactus:kind,plant:model,scale,yaw};
+ if(Math.abs(Math.sin(yaw))>.71)[b.w,b.d]=[d,w];
+ if(batch){batch(model.mesh.geometry,scale,b);return}
+ const m=model.mesh.clone();m.position.copy(groundV(x,z));m.rotation.y=yaw;m.scale.setScalar(scale);scene.add(m);
+ return destructible(b,'brush',[m])
+}
+function bakeCactus(parts){
+ const geometry=new T.BufferGeometry(),vertices=[],normals=[],tints=[],indices=[];
+ for(const m of parts){
+  m.updateMatrix();
+  const g=m.geometry.clone().applyMatrix4(m.matrix),base=vertices.length/3;
+  vertices.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array);
+  if(g.attributes.color)tints.push(...g.attributes.color.array);
+  else for(let i=0;i<g.attributes.position.count;i++)tints.push(...m.material.color.toArray());
+  if(g.index){for(const i of g.index.array)indices.push(base+i)}
+  else for(let i=0;i<g.attributes.position.count;i++)indices.push(base+i)
+ }
+ geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
+ geometry.setAttribute('color',new T.Float32BufferAttribute(tints,3));
+ geometry.setIndex(indices);
+ const model=new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.87}));
+ model.castShadow=model.receiveShadow=true;return model
+}
+function shelterShadows(custom){
+ const dens=custom||scenery.filter(b=>(b.kind==='stone'||b.kind==='brush')&&b.h>.38&&(practice||dryGround(b.x,b.z)));
+ if(!dens.length)return;
+ const c=document.createElement('canvas');c.width=c.height=96;
+ const ctx=c.getContext('2d'),shade=ctx.createRadialGradient(48,48,0,48,48,48);
+ shade.addColorStop(0,'#1b100bfa');shade.addColorStop(.43,'#29160bdc');shade.addColorStop(.73,'#411e0f74');shade.addColorStop(1,'#53270600');
+ ctx.fillStyle=shade;ctx.fillRect(0,0,96,96);
+ const m=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}),dens.length);
+ const o=new T.Object3D();o.rotation.x=-Math.PI/2;
+ dens.forEach((b,i)=>{
+  o.position.copy(groundV(b.x,b.z));o.position.y+=.017;
+  o.scale.set(b.w*1.23+.68,b.d*1.23+.7,1);o.updateMatrix();
+  m.setMatrixAt(i,o.matrix);if(!custom)bindInstance(b,m,i,o.matrix.clone())
+ });
+ scene.add(m)
+}
+
+function dressRange(compose){
+ let state=1602;
+ const roll=()=>((state=state*16807%2147483647)/2147483647);
+ let owner=null;
+ const batches=new Map(),o=new T.Object3D();
+ function add(g,c,x,z,y,w,d,h,rx=0,ry=0,rz=0){
+  if(!batches.has(g))batches.set(g,[]);
+  o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);o.updateMatrix();
+  batches.get(g).push([o.matrix.clone(),new T.Color(c).convertSRGBToLinear(),owner])
+ }
+ dc.save();dc.translate(1024,1024);dc.scale(2048/76,2048/76);
+ function wash(x,z,r,rgba){
+  const grad=dc.createRadialGradient(x,z,0,x,z,r);
+  grad.addColorStop(0,rgba);grad.addColorStop(1,'#9e583400');
+  dc.fillStyle=grad;dc.fillRect(x-r,z-r,r*2,r*2)
+ }
+ for(let i=0;i<830;i++)wash(roll()*70-35,roll()*37-18,.3+roll()*2.6,i%2?'#eeca872a':'#983f2326');
+ if(!compose){
+ // Sun-bleached numbers, churned sand, old tread prints and loose gravel.
+ dc.textAlign='center';dc.font='900 0.78px sans-serif';
+ for(let i=0;i<10;i++){
+  const x=(i-4.5)*5.8;
+  wash(x,3.9,3.1,'#ffe0a867');wash(x,-4,2.3,'#a2532852');
+  dc.fillStyle='#fff2beac';dc.fillText(String(i+1).padStart(2,'0'),x,1.68);
+  if(i%5!==4)continue;
+  for(const side of [-1,1])for(let j=0;j<68;j++){
+   const z=j*.205+2.5;
+   dc.save();dc.translate(x+.87*side+.008*(z-4)**2,z);dc.rotate(-.016*(z-4));
+   dc.fillStyle='#72381630';dc.fillRect(-.25,0,.5,.125);
+   dc.fillStyle='#fff3af44';dc.fillRect(-.23,.11,.46,.043);dc.restore()
+  }
+ }
+ }
+ function scrub(x,z,s){
+  for(let i=0;i<9;i++){
+   const a=i*2.4,h=s*(.17+.3*roll());
+   add(leaf,i%3?0xe7b756:0xa58c42,x+.14*s*Math.sin(a),z+.14*s*Math.cos(a),h*.32,.061*s,.057*s,h,.9*Math.cos(a),0,-.88*Math.sin(a))
+  }
+ }
+ const stones=[],plants=[];
+ function plant(kind,x,z,h,yaw){plants.push({kind,x,z,h,yaw})}
+ function placePlant({kind,x,z,h,yaw}){
+  const radius=kind==='pear'?h*.42:h*.12;
+  // Wait for the whole border, including rocks placed after this plant.
+  const fits=(a,b)=>stones.every(s=>Math.hypot((a-s.x)/1.35,b-s.z)>s.r+radius);
+  if(!fits(x,z)){
+   let found=false;
+   for(let i=1;i<=120;i++){
+    const r=.22*Math.sqrt(i),a=x+r*Math.cos(i*2.4),b=z+r*Math.sin(i*2.4);
+    if(!compose&&Math.abs(b)<7.2&&Math.abs(a)<29||compose&&z>0&&b<.4)continue;
+    if(fits(a,b)){x=a;z=b;found=true;break}
+   }
+   if(!found)return
+  }
+  if(stones.length)stones.push({x,z,r:radius});
+  plantAt(kind,x,z,h,yaw,(geo,size,b)=>{
+   owner=destructible(b,'brush');
+   add(geo,0xffffff,x,z,0,size,size,size,0,yaw)
+  })
+ }
+ function pear(x,z,s){plant('pear',x,z,s,Math.sin(x+z)*.54)}
+ function cactus(x,z,h){
+  // Keep the two seeded draws so surrounding rock and cover positions stay fixed.
+  plant('stalk',x,z,h,(roll()-roll())*.58)
+ }
+ function outcrop(x,z,s){
+  owner=destructible({x,z,w:s*2,d:s,h:s,stones:[]},'stone');
+  wash(x,z,s*2.5,'#76371b99');
+  for(let j=0;j<8;j++){
+   const size=s*(j===0?1.4:.25+.64*roll()),a=x+(j?roll()-.5:0)*2.6*s,b=z+(roll()-.5)*s;
+   const rise=size*(.51+roll()*.42);
+   stones.push({x:a,z:b,r:size*.51});
+   if(rise>.37)owner.stones.push({x:a,z:b,w:size*1.3,d:size*1.22,h:rise*.72});
+   add(rock,[0xb26d49,0xcb8859,0xa95938,0xd59561][j%4],a,b,rise*.25,size*1.44,size,rise,.16+roll()*.35,roll()*3,.13*roll());
+   scrub(a+size*.63,b+.24,1)
+  }
+  owner=null
+ }
+ if(compose)compose({pear,cactus,outcrop,scrub,add,roll});else {
+ for(let i=0;i<2000;i++){
+  const x=roll()*68-34,z=roll()*32-16;
+  if(Math.abs(z)<6&&Math.abs(x)<29&&Math.abs(x/5.8-Math.round(x/5.8))>.13)continue;
+  const s=.035+roll()**3*.195;
+  add(rock,i%2?0x975438:0xe9ae75,x,z,.015,s*1.43,s,s*.72,0,roll()*6);
+  if(i%7===0)scrub(x,z,.45+roll()*.45)
+ }
+ for(let i=-5;i<=5;i++){
+  const x=i*5.8;
+  outcrop(x,-11.7,1.7+roll()*1.75);
+  cactus(x+1.54,-9.57,1.74+roll()*2.1);pear(x-.46,-8.88,1.16);
+  outcrop(x,8.62,.67+roll()*.72);pear(x-.78,7.5,.92+roll()*.56);
+  if(i%2===0)cactus(x+.89,9.12,1.91+roll());
+  for(const z of [-5.89,.64,5.92]){
+   owner=destructible({x,z,w:.55,d:.5,h:.3},"brush");
+   scrub(x+.25,z,.85);scrub(x-.22,z-.27,1.04);
+   add(rock,0xc77f48,x,z,.058,.51,.42,.31,.2,i,.23)
+  }
+ }
+ for(const s of [-1,1])for(let i=0;i<14;i++){
+  const x=(roll()-.5)*64;
+  outcrop(x,s*(14+roll()*(s<0?3:9)),1.7+roll()*2.1);
+  if(i<5){outcrop(31*s,3.6*i-6.5,1.32);cactus(30.2*s,3.6*i-5.3,2.45)}
+ }
+ }
+ plants.forEach(placePlant);
+ dc.restore();tex.needsUpdate=true;
+ const mat=new T.MeshStandardMaterial({roughness:.96}),plantMat=new T.MeshStandardMaterial({roughness:.91,vertexColors:true});
+ for(const [geometry,items] of batches){
+  const m=new T.InstancedMesh(geometry,geometry.attributes.color?plantMat:mat,items.length);
+  items.forEach(([matrix,color,b],i)=>{bindInstance(b,m,i,matrix);m.setMatrixAt(i,matrix);m.setColorAt(i,color)});
+  m.castShadow=m.receiveShadow=true;scene.add(m)
+ }
+ if(!compose)roamingPair()
+}
+// Each cross-section follows the same winding trail a little after the head.
+// The body tapers into a banded tail with a vibrating rattle.
+// Cross-sections from neck through the venom glands to the rounded snout.
+// The head is rigid. The existing trail still drives its yaw and tongue.
+function rattlerHead(head){
+ const rings=[[-.132,.046,.048],[-.094,.085,.062],[-.054,.137,.078],[-.014,.139,.08],[.045,.112,.074],[.089,.092,.068],[.137,.074,.054],[.158,.048,.042],[.167,.003,.006]];
+ const xyz=[],tints=[],indices=[],count=32;
+ for(let i=0;i<rings.length;i++){
+  const [z,w,h]=rings[i];
+  for(let j=0;j<count;j++){
+   const phi=j*Math.PI*2/count,c=Math.cos(phi),s=Math.sin(phi);
+   const y=h*Math.sign(c)*Math.pow(Math.abs(c),.7);
+   xyz.push(w*s,y,z);
+   const dark=c<.47&&c>-.21&&i<=4;
+   const shade=c<-.28?0xffe1ad:dark?0x502919:c>.8&&i<3?0x9c5426:0xdca252;
+   const col=new T.Color(shade).convertSRGBToLinear().multiplyScalar(.86+.12*Math.sin(i*54+j*23));
+   tints.push(...col.toArray());
+   const a=i*count+j,b=i*count+(j+1)%count;
+   if(i)indices.push(a-count,a,b,b,b-count,a-count)
+  }
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const skull=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));head.add(skull);skull.castShadow=true;
+ const details=[],o=new T.Object3D();
+ function spot(x,z,y,w,d,h,c,yaw=0,tilt=0){
+  o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,yaw,tilt,'YXZ');o.updateMatrix();
+  details.push([o.matrix.clone(),new T.Color(c).convertSRGBToLinear()])
+ }
+ for(const sign of [-1,1]){
+  const yaw=-sign*.44;
+  spot(.098*sign,.067,.031,.045,.053,.051,0x402619,yaw);
+  spot(.105*sign,.071,.031,.039,.048,.046,0xeac05e,yaw);
+  spot(.122*sign,.079,.031,.009,.01,.037,0x1a1009,yaw);
+  spot(.122*sign,.084,.041,.006,.009,.009,0xffffff);
+  spot(.089*sign,.066,.056,.046,.08,.024,0xe4af65,yaw,-sign*.28);
+  spot(.079*sign,.117,.002,.018,.022,.016,0x341708,yaw);
+  spot(.05*sign,.145,.029,.014,.017,.011,0x412015);
+  for(let i=1;i<=6;i++){
+   const [z,w,h]=rings[i];
+   spot(sign*w*.94,z,-.024,.023,.062,.006,0x4c2516,i>2?yaw:-yaw);
+   spot(sign*w*.79,z,-.039,.038,.052,.029,0xf2c784,i>2?yaw:-yaw);
+   for(let j=0;j<4;j++){
+    const a=.16+j*.26;
+    spot(sign*w*Math.sin(a),z,h*Math.pow(Math.cos(a),.7)-.004,.028,.034,.012,
+      (i+j)%4===0?0xb87f42:0xd99e51,0,-sign*a*.65)
+   }
+  }
+ }
+ const scales=new T.InstancedMesh(ball,new T.MeshStandardMaterial(),details.length);
+ details.forEach(([m,c],i)=>{scales.setMatrixAt(i,m);scales.setColorAt(i,c)});head.add(scales)
+}
+function makeRattler(){
+ const group=new T.Group();scene.add(group);group.visible=false;
+ const rows=50,n=10,g=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array((rows+1)*n*3),3);
+ pos.setUsage(T.DynamicDrawUsage);
+ const faces=[],colors=[];
+ for(let i=0;i<=rows;i++)for(let j=0;j<n;j++){
+  const a=i*n+j,b=i*n+(j+1)%n;
+  if(i<rows)faces.push(a,b,a+n,b,b+n,a+n);
+  const band=Math.min(j,n-j),diamond=Math.abs(i%7-3)+band;
+  const color=i>=42?(i%4<2?0x30231b:0xffdb94):band>3?0xfcd784:diamond<3?0x462013:diamond===3?0xffca7f:0xb36c36;
+  colors.push(...new T.Color(color).convertSRGBToLinear().toArray())
+ }
+ g.setAttribute('position',pos);g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(faces);
+ const body=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));
+ body.frustumCulled=false;body.castShadow=true;group.add(body);
+ const head=new T.Group();group.add(head);
+ rattlerHead(head);
+ const tongue=new T.Group();head.add(tongue);
+ tongue.position.set(0,-.01,.146);
+ prop(0,.034,0,.017,.075,.012,0xcc3941,box,tongue);
+ for(const s of [-1,1]){
+  prop(s*.013,.099,0,.01,.068,.009,0xb92a35,box,tongue).rotation.y=s*.4
+ }
+ const rattle=new T.Group();group.add(rattle);
+ for(let i=0;i<5;i++)prop(0,-i*.039,0,.094-i*.009,.063,.085-i*.007,i%2?0xc08b43:0xf7d888,ball,rattle);
+ fogObject(group);
+ return {group,head,tongue,rattle,body,pos,rows,n,next:9,side:1}
+}
+// Only the splash portrait has a hand-authored trail. Elsewhere pick
+// dry ground near the view, including the high desert above the Ambush passes.
+function dryGround(x,z){
+ if(!ambush)return Math.abs(x)<23.5&&z<23.5&&z>(creek?-71.5:-23.5);
+ return insideMap(x,z,.35)&&(z<=ridge.crest||z>=ridge.foot&&z<=5)
+}
+// Favor short routes along the margins of nearby rock and cactus patches.
+function crossing(end){
+ if(ambush&&end===-1){
+  const den=scenery.find(b=>b.cliff&&!b.destroyed&&D(b,focus)<16);
+  if(den){
+   const length=8,path=t=>[den.x+.62*Math.sin(4*Math.PI*clamp(t/length,0,1)),den.z+4*Math.sin(Math.PI*clamp(t/length,0,1))];
+   return {a:den,b:den,length,path,cliff:true}
+  }
+ }
+ const shelters=scenery.filter(b=>!b.pen&&!b.destroyed&&(b.kind==='stone'||b.kind==='brush'&&b.h>.55)&&
+  (end?habitat(b)===end:D(b,focus)<Math.max(16,Math.min(32,zoom*.8)))&&(practice||dryGround(b.x,b.z)));
+ const routes=[];
+ for(const a of shelters){
+  if(units.some(u=>alive(u)&&D(u.p,a)<1.9))continue;
+  for(const b of shelters){
+   const length=D(a,b);
+   if(length<3.2||length>6.8||Math.max(a.w,b.w)>length*1.15)continue;
+   if(practice&&a.z*b.z<0)continue;
+   const dx=(b.x-a.x)/length,dz=(b.z-a.z)/length;
+   if(a.den!=null&&dx*Math.sin(a.den)+dz*Math.cos(a.den)<.87)continue;
+   if(b.den!=null&&dx*Math.sin(b.den)+dz*Math.cos(b.den)>-.87)continue;
+   const path=t=>{
+    const sway=(.27*Math.sin(t*1.4)+.13*Math.sin(t*4))*Math.sin(Math.PI*clamp(t/length,0,1));
+    return [a.x+dx*t-dz*sway,a.z+dz*t+dx*sway]
+   };
+   let exposed=0,valid=true;
+   for(let t=.15;t<length;t+=.24){
+    const [x,z]=path(t),obstacle=hit(x,z,.1);
+    if(!practice&&!dryGround(x,z)||obstacle&&(obstacle.owner||obstacle)!==a&&(obstacle.owner||obstacle)!==b||bagsAt(groundV(x,z))||
+       practice&&Math.abs(z+7.7)<.52&&Math.abs(x)<31.5){
+     valid=false;break
+    }
+    if(!shelters.some(s=>distanceFromProp({x,z},s)<1.45))exposed+=.24
+   }
+   if(valid&&exposed<2.8)routes.push({a,b,length,path,score:exposed*3+length*.3+(end?Math.min(24,D(focus,a)):D(focus,a))*.24+Math.random()*4})
+  }
+ }
+ return routes.sort((a,b)=>a.score-b.score)[0]
+}
+// Store distance along the head's path. Every vertebra consumes exactly
+// the same trail, including the curved entry, rest and departure.
+function coilTrail(track){
+ const {a,b,length,path}=track;
+ const dx=(b.x-a.x)/length,dz=(b.z-a.z)/length;
+ const edge=Math.min(b.w/(2*Math.abs(dx)),b.d/(2*Math.abs(dz)));
+ const turn=Math.max(1.1,length-edge-.72);
+ const points=[],arc=[];
+ function add(x,z){
+  const last=points.at(-1);
+  arc.push(last?arc.at(-1)+Math.hypot(x-last[0],z-last[1]):0);
+  points.push([x,z])
+ }
+ const hand=dx<0||!dx&&dz<0?-1:1;
+ function local(t,v){
+  add(a.x+t*dx-v*dz*hand,a.z+t*dz+v*dx*hand)
+ }
+ for(let i=0;i<90;i++){
+  const t=turn*i/90,[x,z]=path(t),k=smooth((t/turn-.62)/.38);
+  add(x+(a.x+t*dx-x)*k,z+(a.z+t*dz-z)*k)
+ }
+ const outer=.445,inner=.232;
+ for(let i=0;i<=110;i++){
+  const f=i/110,theta=2*Math.PI*f,r=outer+(inner-outer)*smooth(f);
+  local(turn+r*Math.sin(theta),outer-r*Math.cos(theta))
+ }
+ const stop=arc.at(-1);
+ // Ease the last bend into the mouth of the den.
+ const offset=outer-inner;
+ for(let i=1;i<=60;i++){
+  const k=i/60;
+  local(turn+(length-turn)*k,offset*(1-smooth(k)))
+ }
+ return {stop,length:arc.at(-1),path(t){
+  if(t<=0)return points[0];
+  if(t>=arc.at(-1))return points.at(-1);
+  let l=0,r=arc.length-1;
+  while(r-l>1){const mid=(l+r)>>1;if(arc[mid]<t)l=mid;else r=mid}
+  const p=points[l],q=points[r],k=(t-arc[l])/(arc[r]-arc[l]);
+  return [p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k]
+ }}
+}
+// A single editor den works even when the map has no second shelter.
+function denTrail(home){
+ if(home.destroyed)return null;
+ const dx=Math.sin(home.den),dz=Math.cos(home.den);
+ for(const reach of [3,2.3,1.65]){
+  const length=reach*2.45;
+  function path(t){
+   const a=Math.PI*clamp(t/length,0,1),f=Math.sin(a);
+   const forward=reach*f,side=f*(.68*Math.sin(2*a)+.12*Math.sin(7*a));
+   return [home.x+dx*forward+dz*side,home.z+dz*forward-dx*side]
+  }
+  let clear=true;
+  for(let i=1;i<48;i++){
+   const [x,z]=path(length*i/48),b=hit(x,z,.13);
+   if((b&&b!==home)||bagsAt(groundV(x,z))||(ambush?!insideMap(x,z,.2):!dryGround(x,z))){clear=false;break}
+  }
+  if(clear)return {a:home,b:home,length,path}
+ }
+ return null
+}
+function rangeWildlife(trail,s=rangeSnake){
+ if(!s||clock<s.next)return;
+ if(s.down?.broken){
+  if(s.pen||s.home||clock-s.down.at<=10)return;
+  s.down=s.target=null;s.next=clock+20;return
+ }
+ if(!s.group.visible){
+  if(!trail){
+   s.track=s.home?denTrail(s.home):s.pen?penTrail(s):crossing(s.end);
+   if(!s.track){s.next=clock+3;return}
+   s.restFor=s.home||s.track.cliff?0:s.pen?4+Math.random()*3:Math.random()<.46?6+Math.random()*9:0;
+   s.arrival=null
+  }
+  s.side=focus.x<0?-1:focus.x>0?1:-s.side;
+  s.start=clock;s.group.visible=true;s.target={snake:s,hp:1,p:V(0,0),aimHeight:.1}
+ }
+ // Keep the spine on its trail while the recoil wave travels toward the tail.
+ const elapsed=s.down?clock-s.down.at:0;
+ if(elapsed>10&&!s.pen&&!s.home){
+  // Keep the old mesh frozen. A different snake can now use the trail.
+  fallenSnakes.push({...s});Object.assign(s,makeRattler(),{down:null,target:null,next:clock+20});return
+ }
+ if(elapsed>1.6)return;
+ const settle=s.down?smooth(elapsed/.78):0;
+ const age=s.down?s.down.age+.12*(1-Math.exp(-elapsed*7)):clock-s.start;
+ const route=s.track&&s.restFor?(s.track.coil??=coilTrail(s.track)):s.track;
+ const distance=route?.length??12;
+ let travel=age*1.65-.53*Math.sin(Math.min(Math.PI*2,age*1.3)),curl=0;
+ if(route?.stop){
+  const stop=route.stop;
+  if(travel>=stop){
+   s.arrival??=age;
+   const t=age-s.arrival,b=s.track.b;
+   if(!s.down&&(b.destroyed||!s.pen&&units.some(u=>alive(u)&&D(u.p,b)<1.6)))s.restFor=Math.min(s.restFor,t+.12);
+   const exit=Math.max(0,t-s.restFor);
+   travel=stop+1.65*(exit-.24*(1-Math.exp(-exit/.24)))
+  }else{
+   // Brake over the final half metre without sliding the tail.
+   const f=clamp(1-(stop-travel)/.5,0,1);
+   travel+=.5*f*f*(1-f)
+  }
+  curl=smooth(1-Math.abs(travel-stop)/2.15)
+ }
+ s.curl=curl;
+ if(!s.down&&travel>(s.track?distance+2.15:24.5)){if(s.target)s.target.hp=0;s.group.visible=false;s.next=s===denPrize?.s?Infinity:clock+(s.home?6+Math.random()*9:s.pen?1.5:34+Math.random()*38);return}
+ const {head,tongue,rattle,body,pos,rows,n,side}=s;
+ const aimRow=s.track?clamp(Math.round((travel-clamp(travel-.86,.38,distance-.38))/.043),0,rows):20;
+ let x0,z0;
+ for(let i=-1;i<=rows;i++){
+  const a=travel-i*.043;
+  let x=side*(11.6+a);
+  let z=6.23+2.39*(1-smooth(a/2.7))+.35*Math.sin(a*1.14)+.18*Math.sin(4*a);
+  if(route)[x,z]=route.path(a);
+  if(trail)z=trail(x,z);
+  // A short kick leads the roll down the spine. Keep a coiled snake
+  // on its own trail instead of dragging the tail across the loop.
+  const wave=Math.max(0,elapsed-Math.max(i,0)*.009);
+  const flip=s.down&&!kids?smooth((wave-.06)/.59):0;
+  const roll=flip*(Math.PI+.10*Math.sin(i*.19))+.29*Math.sin(flip*Math.PI*2);
+  const arch=Math.sin(flip*Math.PI);
+  if(s.down&&!kids){
+   z+=(1-.8*curl)*(.105*Math.sin(wave*18)*Math.exp(-wave*4)+.085*settle*Math.cos(i*.15));
+   x+=side*.058*arch
+  }
+  if(i>=0){
+   const yaw=Math.atan2(x0-x,z0-z),cs=Math.cos(yaw),sn=Math.sin(yaw);
+   const ground=s.track?heightAt(x,z):0;
+   const den=s.track&&(a<distance/2?s.track.a:s.track.b);
+   const gap=Math.min(a,distance-a);
+   // Slide over the lower lip before descending inside a hollow cactus.
+   const burrow=den?.den!=null
+    ? .38*(1-smooth(gap/.29))-.13*smooth(1-Math.abs(gap-.46)/.41)
+    : s.track ? .38*(1-smooth(gap/.44)) : 0;
+   const neck=smooth(1-i/7),tail=smooth((i-42)/8);
+   const y=ground+.076+.12*arch+(.089-.071*settle+curl*(1-settle)*(.022+.009*Math.sin(age*2.4)))*neck+(.076-.106*settle)*tail-burrow;
+   if(i===aimRow&&s.target)s.target.p.set(x,ground,z);
+   if(!i){
+    head.position.set(x,y,z);
+    head.rotation.set(-.19*arch,yaw+.16*curl*Math.sin(age*1.57),roll+(kids?.14*settle:0),'YXZ');
+    tongue.visible=s.down?flip>.24:age%2.1<.28;
+    tongue.rotation.x=-.46*flip;
+    tongue.scale.z=s.down?1.58*flip:.81+.21*Math.sin(43*age)
+   }
+   if(i===rows){rattle.position.set(x,y,z);rattle.rotation.set(.4*(1-settle)+.22*arch,yaw+.29*Math.sin(age*46)*(1-settle)*(1-curl),roll,'YXZ')}
+   const radius=.076-.041*smooth((i-31)/19);
+   for(let j=0;j<n;j++){
+    const phi=j*2*Math.PI/n-roll,offset=radius*Math.sin(phi);
+    pos.setXYZ(i*n+j,x+cs*offset,y+radius*Math.cos(phi),z-sn*offset)
+   }
+  }
+  x0=x;z0=z
+ }
+ pos.needsUpdate=true;body.geometry.computeVertexNormals()
+}
+
+// Ambush finale. The painted touchdown circle and capture check share a radius.
+const landingRadius=4.6;
+function landingZone(){
+ const pad=ridge.pad,base=new T.Group();scene.add(base);base.position.copy(pad);
+ const c=document.createElement('canvas');c.width=c.height=1024;
+ const g=c.getContext('2d');let seed=617;
+ const noise=()=>((seed=seed*16807%2147483647)/2147483647);
+ g.fillStyle='#464747';g.fillRect(0,0,1024,1024);
+ for(let x=0;x<4;x++)for(let y=0;y<4;y++){
+  const shade=Math.floor(100+noise()*18);
+  g.fillStyle='rgb('+shade+','+(shade+3)+','+(shade+2)+')';
+  g.fillRect(x*256+1,y*256+1,253,253);
+  g.fillStyle='#ffffff24';g.fillRect(x*256+2,y*256+2,251,2)
+ }
+ g.strokeStyle='#fff1c3';g.lineWidth=12;g.strokeRect(30,30,964,964);
+ g.beginPath();g.arc(512,512,345,0,Math.PI*2);g.lineWidth=23;g.stroke();
+ g.fillStyle='#fff4d2';
+ for(const x of [357,593])g.fillRect(x,300,74,424);
+ g.fillRect(400,478,215,68);
+ g.font='bold 65px Arial';g.textAlign='center';g.fillText('LZ   02',512,950);
+ for(let i=0;i<65000;i++){
+  g.fillStyle=i%2?'#3c301d26':'#e6e1bb16';g.fillRect(noise()*1024,noise()*1024,noise()*6,noise()*3)
+ }
+ const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;
+ const slab=new T.Mesh(new T.PlaneGeometry(10.4,10.4),new T.MeshStandardMaterial({map:tex,roughness:.94}));
+ slab.rotation.x=-Math.PI/2;slab.position.y=.018;slab.receiveShadow=true;base.add(slab);
+ const rim=ridge.outline=ring(landingRadius,0xffcb38);base.add(rim);rim.position.y=.047;
+ for(const s of [-1,1])for(const v of [-1,1]){
+  for(const k of [0,1]){
+   const x=s*(k?3.65:4.98),z=v*(k?4.98:3.65);
+   prop(x,z,.057,.27,.27,.112,0x313942,pole,base);
+   const light=prop(x,z,.15,.169,.169,.15,0x46ffbc,ball,base);
+   light.material.emissive.setHex(0x157a58)
+  }
+ }
+ const sock=new T.Group();base.add(sock);sock.position.set(-6,0,-5.3);
+ prop(0,0,1.92,.07,.07,3.84,0x36382f,pole,sock);
+ for(let j=0;j<6;j++){
+  const sleeve=prop(.16+j*.31,0,3.72-.018*j*j,1,1,1,j%2?0xfff2cf:0xea5924,new T.CylinderGeometry(.25-j*.028,.222-j*.028,.34,12),sock);
+  sleeve.rotation.z=Math.PI/2-.108*j
+ }
+ ridge.sock=sock
+}
+function rescueShip(){
+ const root=new T.Group();scene.add(root);
+ const olive=0x636a40,dark=0x30342c,iron=0x272920,glass=0x284257,red=0xc73823,gold=0xffc644;
+ const block=(x,y,z,w,h,d,c,g=box,parent=root)=>prop(x,z,y,w,d,h,c,g,parent);
+ const rod=(a,b,r,c,parent=root)=>{
+  const p=new T.Vector3(...a),q=new T.Vector3(...b),mid=p.clone().lerp(q,.5);
+  const m=block(mid.x,mid.y,mid.z,r,p.distanceTo(q),r,c,pole,parent);
+  m.quaternion.setFromUnitVectors(Y,q.sub(p).normalize());return m
+ };
+ // Loft the airframe from the curved nose through the cabin and tapered tail boom.
+ function shell(rings,c){
+  const verts=[],n=12;
+  const cross=([x,y,h,w],i)=>{
+   const a=(i+.5)*2*Math.PI/n;
+   return [x,y+h*Math.cos(a),w*Math.sin(a)]
+  };
+  for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++){
+   const a=rings[j-1],b=rings[j];verts.push(...cross(a,i),...cross(a,i+1),...cross(b,i),...cross(b,i),...cross(a,i+1),...cross(b,i+1))
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.computeVertexNormals();
+  const m=block(0,0,0,1,1,1,c,g);m.material.side=T.DoubleSide
+ }
+ shell([[-3.38,1.23,.03,.04],[-3.21,1.25,.48,.62],[-2.56,1.43,.91,1.02],[-1.71,1.49,1.05,1.19],[.91,1.52,1.06,1.2],[1.69,1.62,.85,.99],[2.33,1.84,.48,.5],[6.96,2.29,.18,.15],[7.22,2.32,.02,.01]],olive);
+ shell([[-3.34,1.53,.04,.21],[-3.05,1.73,.45,.88],[-2.51,1.93,.51,1.05],[-1.79,1.96,.52,1.2],[-1.67,1.96,.4,1.1]],glass);
+ rod([-3.36,1.49,0],[-2.55,2.47,0],.085,dark);
+ rod([-2.55,2.47,0],[-1.68,2.5,0],.074,iron);
+ block(-.14,2.53,0,3.65,.24,2.28,olive);
+ block(.4,2.8,0,2.28,.49,1.51,dark);
+ for(const s of [-1,1]){
+  block(.21,2.91,s*.57,2.63,.57,.62,olive,ball);
+  for(let i=0;i<7;i++)block(-.61+i*.102,2.75,s*.769,.06,.23,.033,iron);
+  rod([1.03,2.84,s*.52],[1.84,2.85,s*.52],.39,iron);
+  rod([-2.58,1.51,s*1.01],[-2.4,2.42,s*.84],.072,olive);
+  block(-1.68,1.94,s*1.136,.105,1.02,.16,dark);
+  block(-1.24,1.96,s*1.148,.73,.86,.072,glass);
+  block(-1.28,1.27,s*1.152,.87,.14,.056,red);
+  block(-1.26,1.12,s*1.163,.176,.041,.045,iron);
+  rod([-2.09,.087,s*1.13],[1.83,.087,s*1.13],.121,iron);
+  rod([-2.09,.087,s*1.13],[-2.45,.28,s*1.13],.121,iron);
+  for(const x of [-1.28,1.03])rod([x,.71,s*.63],[x,.1,s*1.13],.094,dark);
+  block(.16,.556,s*1.17,1.87,.088,.34,dark);
+  block(.12,1.49,s*1.168,1.85,1.77,.039,0x151a17);
+  block(.14,2.399,s*1.18,2.1,.082,.083,dark)
+ }
+ const door=new T.Group();root.add(door);
+ for(const s of [-1,1]){
+  block(.12,1.51,s*1.21,1.87,1.77,.06,olive,box,door);
+  block(.12,1.95,s*1.25,1.52,.66,.04,glass,box,door);
+  block(.12,1.93,s*1.28,.075,.68,.04,dark,box,door);
+  block(.12,1.26,s*1.26,1.86,.16,.03,red,box,door);
+  block(-.6,1.11,s*1.275,.2,.05,.05,iron,box,door);
+  for(let j=0;j<3;j++)block(.36+j*.15,.96,s*1.26,.08,.24,.027,gold,box,door)
+ }
+ block(6.17,2.21,0,.62,.094,2.84,olive);
+ block(6.91,2.89,0,.6,1.92,.18,olive).rotation.z=-.35;
+ block(7.17,3.62,0,.62,.31,.19,red).rotation.z=-.35;
+ for(let i=0;i<2;i++)rod([5.26+i*.32,2.12,0],[5.43+i*.32,2.138,0],.578-i*.035,gold);
+ const main=new T.Group(),tail=new T.Group();root.add(main,tail);
+ main.position.set(-.18,3.57,0);tail.position.set(6.97,2.96,.21);
+ block(-.18,3.31,0,.17,.59,.17,iron,pole);
+ block(-.18,3.57,0,.44,.18,.44,dark,pole);
+ for(const s of [-1,1]){
+  block(s*2.96,0,0,5.69,.051,.27,iron,box,main);
+  block(s*5.77,0,0,.26,.055,.28,gold,box,main);
+  block(s*.51,0,0,1,.136,.054,dark,box,tail);
+  block(s*.92,0,0,.16,.14,.055,red,box,tail)
+ }
+ const disk=new T.Mesh(new T.CircleGeometry(5.9,64),new T.MeshBasicMaterial({transparent:true,opacity:.064,color:0x403d33,side:T.DoubleSide,depthWrite:false}));
+ disk.rotation.x=-Math.PI/2;main.add(disk);
+ const lamp=block(-2.99,1.04,.55,.23,.21,.18,0xfffaca,ball);
+ lamp.material.emissive.setHex(0xffd278);
+ return {root,door,main,tail}
+}
+function beginPickup(){
+ const pad=ridge.pad,h=ridge.hero;
+ ridge.outline.visible=false;
+ // The low pickup camera sees past the playable plateau into the valley.
+ const hills=new T.PlaneGeometry(170,110,68,44);
+ hills.rotateX(-Math.PI/2);
+ const vert=hills.attributes.position,tones=[];
+ for(let i=0;i<vert.count;i++){
+  const a=vert.getX(i),b=vert.getZ(i)-32;
+  const depth=Math.max(0,-b+.83*Math.abs(a)-15);
+  const d=1-Math.exp(-depth*.11);
+  const summit=5*Math.sin(a*.21+b*.12)+3*Math.cos(b*.42)+1.4*Math.sin(a*.65-b*.8);
+  vert.setY(i,-1.5+d*(summit-1));
+  const hue=new T.Color(0xb17e51).lerp(new T.Color(0x849cab),.8*d).multiplyScalar(.75+.024*summit);
+  tones.push(hue.r,hue.g,hue.b)
+ }
+ hills.setAttribute('color',new T.Float32BufferAttribute(tones,3));hills.computeVertexNormals();
+ const valley=new T.Mesh(hills,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}));
+ valley.position.set(0,0,pad.z-32);scene.add(valley);
+ if(grenading)cancelThrow();
+ const crew=team().filter(u=>u!==h&&D(u.p,pad)<6.2);
+ crew.sort((a,b)=>Math.atan2(a.p.z-pad.z,a.p.x)-Math.atan2(b.p.z-pad.z,b.p.x));
+ const waiting=pad.clone().add(V(.08,2.75));
+ const x=ridge.flight={...rescueShip(),t:0,from:focus.clone(),angle,zoom,rise:cameraRise,passengers:[]};
+ for(const u of units){
+  u.circle.visible=false;
+  if(u.enemy&&alive(u)&&D(u.p,pad)<22)u.root.visible=false
+ }
+ for(const u of [...crew,h]){
+  takeControl(u);u.watch=false;u.slot=u.focus=u.aware=null;u.raise=u.kick=0;u.path=[];
+  const a=crew.length?Math.atan2(u.p.z-pad.z,u.p.x)*.65+((crew.indexOf(u)+.5)*2/crew.length-1)*Math.PI*.35:0;
+  const goal=u===h?waiting:pad.clone().add(V(6.9*Math.cos(a),5*Math.sin(a)));
+  if(u!==h){
+   if(goal.x>4.5&&Math.abs(goal.z-pad.z)<2)goal.z=pad.z+(a<0?-2:2);
+   if(goal.z>pad.z&&Math.abs(goal.x)<1.8)goal.x=goal.x<0?-1.8:1.8;
+   if(u.tank)goal.z=pad.z+(u.p.z<pad.z?-6:6)
+  }
+  x.passengers.push({u,goal})
+ }
+ viewMove=drag=pointer=null;select([]);
+ for(const s of shots)scene.remove(s.m);shots.length=0;
+ document.body.classList.add('pickup');
+ for(const e of effects)retireEffect(e);effects.length=0;
+ const dust=new T.Group();scene.add(dust);dust.position.copy(pad);x.dust=dust;
+ for(let j=0;j<24;j++){
+  const m=new T.Sprite(new T.SpriteMaterial({map:wispMap(1),color:0xdfb584,transparent:true,opacity:0,depthWrite:false}));
+  dust.add(m)
+ }
+}
+function pickupTick(dt){
+ const x=ridge.flight,pad=ridge.pad,h=ridge.hero;
+ const t=x.t+=dt,step=(a,b)=>smooth((t-a)/(b-a));
+ const arrive=step(.35,6.1),depart=step(10.2,15);
+ const approach=1-arrive,board=step(7.3,8.9);
+ const ship=x.root;
+ ridge.sock.rotation.y=.23*Math.sin(clock*1.5)+.53*arrive*(1-depart);
+ ship.position.copy(pad).add(V(24*approach-30*depart*depart,-15*approach-12*depart,.03+7.1*(1-step(2,6.32))+9*depart));
+ ship.rotation.z=.12*Math.sin(Math.PI*arrive)-.15*Math.sin(Math.PI*depart);
+ ship.rotation.y=-.51*approach-.43*depart;
+ x.main.rotation.y=t*29;x.tail.rotation.z=-t*47;
+ x.door.position.x=1.94*(step(6.2,7.15)-step(9,10));
+ const wash=step(3.5,6)*(1-step(10.4,12.8));
+ x.dust.children.forEach((m,j)=>{
+  const f=(t*.67+j*.619)%1,r=1.7+5.4*f,a=j*2.4+t*.14;
+  m.position.set(r*Math.cos(a),.2+.48*f,.86*r*Math.sin(a));
+  m.scale.set(1.5+f*3,.64+1.2*f,1);
+  m.material.opacity=wash*.28*Math.sin(f*Math.PI)
+ });
+ if(ac&&volume&&ac.state==='running'&&t>=(x.beat||0)){
+  // A short rotor pulse can decay naturally even if the player pauses or skips.
+  x.beat=t+.106;
+  if(!x.pulse){
+   x.pulse=ac.createBuffer(1,Math.floor(ac.sampleRate*.22),ac.sampleRate);
+   const data=x.pulse.getChannelData(0);
+   let wind=0;
+   for(let i=0;i<data.length;i++){
+    const sec=i/ac.sampleRate;
+    wind+=Math.min(1,1350/ac.sampleRate)*(Math.random()*2-1-wind);
+    data[i]=(wind*2+.36*Math.sin(sec*410))*Math.min(1,sec*125)*Math.exp(-sec*24)
+   }
+  }
+  const src=ac.createBufferSource(),gain=ac.createGain();
+  gain.gain.value=volume*.29*(.08+arrive-depart);
+  src.buffer=x.pulse;src.connect(gain);gain.connect(ac.destination);src.start()
+ }
+ for(const {u,goal} of x.passengers){
+  if(!alive(u)||!u.root.visible)continue;
+  if(u===h){
+   goal.z=pad.z+2.75-2.32*board;
+   u.p.y=pad.y+.02+.59*step(7.73,8.23);
+   if(t>=8.91){u.root.visible=false;continue}
+  }
+  const delta=goal.clone().sub(u.p);delta.y=0;
+  const move=Math.min(delta.length(),dt*(u.tank?2.5:3.3));
+  if(move>.00001)u.p.add(delta.setLength(move));
+  const dir=move>.00001?delta:pad.clone().sub(u.p);
+  if(u.tank){if(move)face(u,Math.atan2(dir.x,dir.z),dt);driveTank(u,dt,move);continue}
+  face(u,Math.atan2(dir.x,dir.z)-.59,dt);
+  u.step=(u.step+move/1.88)%1;
+  pose(u,null,move>.00001,dt)
+ }
+ const cut=step(0,1.45),close=step(4.6,7.65)*(1-step(9.3,12.2));
+ focus.copy(x.from).lerp(pad.clone().add(V(2.4*approach+.52*(1-close)-4*depart,.95*close)),cut);
+ angle=x.angle+wrap(-.49-x.angle)*cut+.34*close;
+ cameraRise=x.rise+(32-x.rise)*cut-16*close;
+ zoom=x.zoom+(Math.max(14,17*height/width)-x.zoom)*cut-5.8*close;
+ x.lift=cut*(1.55+2.9*approach+3.5*depart);
+ camera();
+ if(t>=14.85)finish(true)
+}

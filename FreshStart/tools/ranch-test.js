@@ -1,0 +1,155 @@
+function check(){
+ const assert=(v,msg)=>{if(!v)throw Error(msg)};
+ const east=process.argv.includes('--east'),debug=process.argv.includes('--verbose');
+ const lane=process.argv.includes('--lane'),bus=scene.getObjectByName('County bus');
+ if(process.argv.includes('--stance')){
+  for(const npc of [ranchHand(0,0,0xebe4d4),courierPilot(0,0),ranchHand(0,0,0x374459,0x302523,'dock')]){
+   for(let j=0;j<36;j++){
+    npc.pose(j/30,j>=3,j===1?'fear':'safe');npc.root.updateMatrixWorld(true);
+    const heights=npc.legs.map(({ankle})=>{
+     const p=ankle.geometry.attributes.position,v=new T.Vector3();
+     let y=Infinity;
+     for(let i=0;i<p.count;i++)y=Math.min(y,v.fromBufferAttribute(p,i).applyMatrix4(ankle.matrixWorld).y);
+     return y
+    });
+    assert(Math.abs(Math.min(...heights))<.025,'feet off ground '+heights);
+    if(j<3)assert(Math.max(...heights)<.035,'unbalanced stance '+heights)
+   }
+   npc.pose(0,false,'seat');
+   assert(npc.legs.every(l=>Math.abs(l.thigh.rotation.x+l.knee.rotation.x+l.ankle.rotation.x)<.01),'seated feet')
+  }
+  return
+ }
+ let obstacle;
+ const tick=steps=>{
+  while(steps--&&!ended){
+   if(lane&&!obstacle&&operation.goal().includes('20/21 s')){
+    obstacle=fieldUnit('rifle',0,14);obstacle.watch=true
+   }
+   update(1/30);
+   if(obstacle&&bus.position.z>6)assert(Math.abs(obstacle.p.x)>2.1,'road clear before departure');
+   if(debug&&Math.floor(clock*30)%90===0)console.log(clock.toFixed(1),operation.goal(),team().map(u=>u.role+':'+u.hp+'@'+u.p.x.toFixed()+','+u.p.z.toFixed()).join(' '),'vs',units.filter(u=>u.enemy&&alive(u)).map(u=>u.hp+'@'+u.p.x.toFixed()+','+u.p.z.toFixed()).join(' '))
+  }
+ };
+ const march=(x,z,seconds)=>{select(team());order(V(x,z),null,false);tick(30*seconds)};
+ const points=()=>operation.markers().filter(m=>m[2]!=='Hold the bus');
+ assert(team().length===5&&points().length===2,'deployment');
+ if(process.argv.includes('--alert')){
+  const [guard,ally,far]=units.filter(v=>v.enemy),mg=units.find(v=>v.enemy&&v.role==='gunner');
+  guard.watch=true;guard.p.copy(V(25,28));ally.p.copy(V(27,29));far.p.copy(V(39,28));mg.p.copy(V(22,28));
+  ridge.hero.p.copy(V(25,40));
+  damage(guard,15,ridge.hero.p,false,false,guard.p.clone().addScaledVector(Y,1.3));
+  assert(guard.line?.text==='Under fire!'&&ally.investigate&&!far.investigate&&!mg.investigate&&mg.watch,'local alert and fixed gun');
+  tick(45);assert(guard.p.z>28&&ally.p.z>29&&guard.aware===ridge.hero&&ally.aware===ridge.hero,'close to firing range '+[guard.p.z,ally.p.z,guard.hp,ally.hp]);
+  return
+ }
+ if(process.argv.includes('--retreat')){
+  const h=ridge.hero;
+  h.p.copy(V(35,29));
+  retreat(h,V(35,24));tick(120);
+  assert(!h.path.length&&!h.slot&&h.kneel>.95&&Math.abs(wrap(h.root.rotation.y-Math.PI+.59))<.1,'faces threat and crouches');
+  select([h]);order(V(40,35),null,false);tick(20);
+  assert(!h.holdBack&&!h.kneel,'new order releases crouch');return
+ }
+ if(process.argv.includes('--gate')){
+  const clearGate=()=>clear(V(-9,12),V(-13,12));
+  assert(!clearGate(),'closed gate');operation.toggleGate();tick(30);
+  assert(clearGate(),'open gate');operation.toggleGate();tick(30);assert(!clearGate(),'closed again');
+  const cow=operation.civilians.find(w=>w.livestock);
+  detonate(cow.p.clone());tick(30);assert(!cow.hp&&!ended&&cow.root.rotation.z>1.5,'livestock casualty');return
+ }
+ if(process.argv.includes('--stores')){
+  const h=ridge.hero;
+  assert(scene.getObjectByName('Bus driver')?.parent?.position.z===6,'driver');
+  assert(!blocks.some(b=>operation.inField(b.x,b.z)),'unobstructed crops');
+  for(const u of units)if(u.enemy)u.cd=10;
+  h.p.copy(V(17,6));h.frags=0;h.hp-=40;
+  tick(20);
+  const g=h.openCase.g;
+  assert(g.userData.lid.rotation.x<0&&!h.frags&&g.parent,'open before collecting');
+  tick(24);
+  assert(g.parent&&!g.userData.contents.visible&&h.frags===fragLimit(h)&&h.hp===h.max-5&&operation.objectives().optional[0][1],'stores used '+[!!g.parent,h.frags,h.hp,h.max,h.openCase?.t,operation.objectives().optional[0][1]]);
+  h.frags=0;tick(10);assert(!h.frags,'single use');return
+ }
+ if(process.argv.includes('--fog')){
+  const h=ridge.hero,roof=scene.getObjectByName('Barn roof'),bird=scene.getObjectByName('Willow ptarmigan');
+  const pattern=scene.getObjectByName('Crop circle'),wheat=scene.getObjectByName('Unflattened wheat');
+  assert(!pattern.visible&&wheat.visible&&!bird.visible&&roof.children[0].material.opacity===1,'concealed at launch');
+  clearFog=true;syncEnemyVisibility();
+  assert(pattern.visible&&!wheat.visible&&bird.visible&&eggStatus().includes('0/2'),'debug reveals without credit');
+  clearFog=false;syncEnemyVisibility();
+  h.p.copy(V(-14,-3));tick(10);
+  assert(roof.children[0].material.opacity<.14&&operation.civilians.every(w=>!w.path),'visible villagers open roof before rescue');
+  h.p.copy(V(-14,-16));tick(10);
+  assert(roof.children[0].material.opacity>.98,'back wall hides villagers');
+  let calls=0;
+  global.Audio=class{constructor(src){if(src==='audio/Arrival.wav')calls++}async play(){}};
+  h.p.copy(V(38,-18));tick(1);
+  assert(calls===1&&eggStatus().includes('1/2'),'sound and credit at first sight');
+  assert(!canSee(h,V(38,-38.75))&&pattern.visible&&!wheat.visible,'outer arm reveals entire circle');
+  h.p.copy(V(38,-29));tick(1);
+  assert(pattern.visible&&!wheat.visible&&calls===1,'no duplicate cue');
+  h.p.copy(V(38,-32));tick(1);
+  assert(eggStatus().includes('1/2'),'retained credit');
+  h.p.copy(V(-3,17));tick(1);
+  assert(!pattern.visible&&wheat.visible&&eggStatus().includes('1/2'),'fog conceals without resetting credit');
+  return
+ }
+ if(process.argv.includes('--bird')){
+  const bird=scene.getObjectByName('Willow ptarmigan'),h=ridge.hero,actions=new Set();
+  assert(bird&&!units.some(u=>u.root===bird),'wildlife outside combat roster');
+  assert(eggStatus().includes('0/2')&&route(h.p,bird.position.clone()).length,'reachable hidden bird');
+  h.p.copy(bird.position).x+=3.48;
+  h.nextPerch=Infinity;
+  tick(1);assert(bird.visible&&bird.userData.action==='rush','wider territory '+[bird.userData.action,D(h.p,bird.position),clear(h.p,bird.position,.1)]);
+  for(let j=0;j<185;j++){tick(1);actions.add(bird.userData.action)}
+  assert(['rush','kick','circle','peck','dash'].every(a=>actions.has(a)),'display '+[...actions]);
+  h.nextPerch=0;
+  const random=Math.random;
+  let height=0;
+  try{
+   Math.random=()=>.04;
+   for(let i=0;i<260;i++){
+    tick(1);
+    if(h.perch)height=Math.max(height,bird.children.find(o=>o.isGroup).position.y);
+    else if(height)break
+   }
+  }finally{Math.random=random}
+  assert(height>1.3&&!h.perch&&bird.userData.action==='circle','shoulder hop and safe landing');
+  assert(h.hp===h.max&&!h.aware&&!h.focus,'noncombat display');
+  h.p.copy(V(-3,17));tick(165);
+  assert(!bird.visible&&eggStatus().includes('1/2'),'bird discovery retained');
+  h.p.copy(V(38,-39));tick(1);assert(eggStatus().includes('2/2'),'crop circles found');
+  assert(D(bird.position,V(-30,-29))<1.7,'returns home '+[bird.position.x,bird.position.z,bird.userData.action]);console.log([...actions]);return
+ }
+ const hands=scene.children.filter(m=>m.name==='Ranch hand');
+ assert(hands.length===4&&hands.every(m=>m.visible&&!units.some(u=>u.root===m)),'four neutral farmers');
+ if(process.argv.includes('--casualty')){
+  const w=operation.civilians[0];
+  assert(w.hp===100&&route(ridge.hero.p,V(30,28)).at(-1).x>29,'expanded ranch');
+  const hay=scenery.find(b=>b.kind==='hay');
+  blastScenery(groundV(hay.x,hay.z));
+  assert(hay.destroyed&&hay.rubble.visible,'hay destroyed');
+  detonate(w.p.clone());assert(ended&&operation.result==='A ranch hand was lost','hostage death');return
+ }
+ assert(operation.civilians.slice(0,3).every(w=>Math.abs(w.p.x+14)<4&&Math.abs(w.p.z+10)<3),'inside barn');
+ assert(clear(V(-14,-5),V(-14,-10),.31)&&!clear(V(-20,-10),V(-14,-10),.31),'open aisle and solid walls');
+ const start=units.find(v=>v.patrol),p=start.p.clone();
+ tick(60);assert(D(start.p,p)>.5,'enemy patrol advances');
+ if(east){march(6,10,5);march(17,6,6)}else march(-4,6,10);
+ for(const sign of (east?[1,-1]:[-1,1])){
+  const site=points().find(([x])=>Math.sign(x)===sign);
+  if(!site)continue;
+  if(!(east&&sign===1))march(sign*10,1.8,6);
+  for(let i=0;i<3&&!ended&&points().some(m=>m[0]===site[0]);i++)march(site[0],site[1],7)
+ }
+ assert(!points().length&&!ended,'ranch hands released '+[operation.result,clock,...operation.civilians.map(w=>[w.hp,w.p.toArray()])]);
+ assert(units.filter(v=>v.enemy).length===10,'north counterattack');
+ march(-4,6,9);
+ for(let i=0;i<5&&!ended;i++)march(-4,6,8);
+ console.log(east?'east first':'west first',operation.goal(),operation.result,clock.toFixed(1),team().map(u=>u.hp));
+ assert(units.filter(v=>v.enemy).length===14,'all three waves');
+ if(lane)assert(obstacle&&Math.abs(obstacle.p.x)>2.1,'blocked departure tested');
+ assert(hands.every(m=>m.visible&&m.parent!==scene),'farmers boarded');
+ assert(ended&&operation.result==='Copper Ranch evacuated','all aboard')
+}

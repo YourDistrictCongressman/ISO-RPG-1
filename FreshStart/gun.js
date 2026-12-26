@@ -1,0 +1,1295 @@
+const weapons={
+ bullet:238,shell:158,fragTime:.265,blast:130,tankDelay:[6,6],shellCore:.65,shellRadius:2.5,
+ capacity:15,box:50,reload:2,gunnerReload:5,commanderReload:3,burst:6,gap:.08,pause:.55,
+ delay:[.295,.4,.36],jitter:.085,rifle:[27,12,17],gunner:[16,7],medic:15,armor:[4,1]
+};
+// The collision sample is on the outside of the soldier. Trace through
+// the pose so a center hit isn't mistaken for a hit on the near arm.
+function hitMultiplier(u,p,velocity){
+ const b=u.bones;
+ if(!b)return 1;
+ const ray=new T.Ray(p,velocity.clone().normalize());
+ const head=worldPos(b.head);
+ head.y+=.145;
+ if(ray.distanceSqToPoint(head)<=.12**2)return 1.2;
+ const hips=worldPos(b.pelvis);
+ if(ray.closestPointToPoint(hips,V(0,0)).y<hips.y)return .8;
+ if(ray.distanceSqToSegment(hips,worldPos(b.neck))<=.20**2)return 1;
+ for(const side of ['L','R']){
+  const elbow=worldPos(b['forearm.'+side]);
+  if(ray.distanceSqToSegment(worldPos(b['upper_arm.'+side]),elbow)<=.10**2||
+     ray.distanceSqToSegment(elbow,worldPos(b['hand.'+side]))<=.09**2)return .8
+ }
+ return 1
+}
+function machineGun(u){return u.role==='gunner'||u.role==='commander'}
+function reloadTime(u){return u.role==='engineer'?.52+.76*(capacity(u)-u.ammo):u.role==='bazooka'?3.6:u.role==='commander'?weapons.commanderReload:u.role==='gunner'?weapons.gunnerReload:weapons.reload}
+function infantryHP(role){
+ return role==='commander'?180:role==='gunner'?140:role==='scout'?85:100
+}
+function capacity(u){return u.role==='engineer'?5:u.role==='scout'?5:u.role==='bazooka'?1:machineGun(u)?weapons.box:weapons.capacity}
+function pelletDamage(distance){
+ return 1+14*(1-smooth((distance-2)/7))**2
+}
+function bulletDamage(u,armor){
+ if(u.role==='engineer')return armor?.25:pelletDamage(0);
+ if(u.role==='bazooka')return armor?155:78;
+ const side=Number(!!u.enemy&&!u.station?.matched);
+ if(u.role==='scout')return 2*(armor?weapons.armor[side]:weapons.rifle[battle?2:side]);
+ return armor?weapons.armor[side]:machineGun(u)?weapons.gunner[side]:u.role==='medic'?weapons.medic:weapons.rifle[battle?2:side]
+}
+// Release a held carbine into world space and ease it onto its flat side.
+function releaseGun(scene,gun,side,elevation=0){
+ scene.attach(gun);
+ const origin=gun.position.clone(),rotation=gun.quaternion.clone();
+ const dir=gun.getWorldDirection(new THREE.Vector3());
+ const heading=Math.atan2(dir.x,dir.z);
+ const flat=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,heading+.54*side,side*Math.PI/2,'YXZ'));
+ const bounds=new THREE.Box3();
+ gun.updateMatrixWorld(true);
+ const inverse=gun.matrixWorld.clone().invert();
+ gun.traverse(m=>{
+  if(!m.geometry)return;
+  m.geometry.computeBoundingBox();
+  bounds.union(m.geometry.boundingBox.clone().applyMatrix4(inverse.clone().multiply(m.matrixWorld)))
+ });
+ const floor=elevation-bounds.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(flat)).min.y;
+ const duration=Math.sqrt(2*Math.max(.01,origin.y-floor)/9.81);
+ return seconds=>{
+  const k=Math.min(1,seconds/duration);
+  gun.position.copy(origin);
+  gun.position.x+=k*.43*side*Math.cos(heading);
+  gun.position.z-=k*.43*side*Math.sin(heading);
+  gun.position.y+=(floor-origin.y)*k*k;
+  gun.quaternion.copy(rotation).slerp(flat,k);
+ }
+}
+// Equipment is authored in the rifle rig's grip coordinates, +Z toward the muzzle.
+// Bake rigid details once per type so the belt and sights don't cost a draw each.
+const equipmentCache=new Map();
+function equipment(type){
+ if(equipmentCache.has(type))return equipmentCache.get(type).clone();
+ const pos=[],rgb=[],uv=[];
+ const steel=0x3d4141,black=0x1c2021,edge=0x717675,olive=0x6d673d,brass=0xd9a348;
+ const cube=new T.BoxGeometry(),tube=new T.CylinderGeometry(.5,.5,1,12);
+ function part(g,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
+  const matrix=new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz));
+  matrix.scale(new T.Vector3(w,h,d));matrix.setPosition(x,y,z);
+  const v=new T.Vector3(),color=new T.Color(c).convertSRGBToLinear();
+  for(let j=0;j<g.index.count;j++){
+   v.fromBufferAttribute(g.attributes.position,g.index.getX(j)).applyMatrix4(matrix);
+   pos.push(v.x,v.y,v.z);rgb.push(color.r,color.g,color.b);
+   uv.push(1.73*v.x+1.35*v.z,1.73*v.y+1.35*v.z)
+  }
+ }
+ function block(...args){part(cube,...args)}
+ function barrel(c,y,z,diameter,length,x=0){part(tube,c,x,y,z,diameter,length,diameter,Math.PI/2)}
+ function soft(c,x,y,z,w,h,d,r,...rot){
+  const g=new T.BoxGeometry(1,1,1,4,4,4),a=g.attributes.position;
+  const v=new T.Vector3(),q=new T.Vector3();
+  for(let i=0;i<a.count;i++){
+   v.fromBufferAttribute(a,i).multiply(new T.Vector3(w,h,d));
+   q.set(clamp(v.x,r-w/2,w/2-r),clamp(v.y,r-h/2,h/2-r),clamp(v.z,r-d/2,d/2-r));
+   v.sub(q).setLength(r).add(q);a.setXYZ(i,v.x,v.y,v.z)
+  }
+  part(g,c,x,y,z,1,1,1,...rot);g.dispose()
+ }
+ if(type==='Water blaster'||type==='Blue pump'){
+  // Molded shells and rounded end caps, in the same grip space as the carbine.
+  const aqua=0x04b5dc,deep=0x1263bb,orange=0xff7026,lime=0xa7e536,cream=0xfff9df;
+  function mold(c,y,rows){
+   const g=new T.LatheGeometry(rows.map(([z,r])=>new T.Vector2(r,z)),16);
+   part(g,c,0,y,0,1,1,1,Math.PI/2);g.dispose()
+  }
+  if(type==='Blue pump'){
+   barrel(cream,0,-.147,.029,.166);
+   mold(deep,0,[[-.085,0],[-.085,.038],[-.078,.046],[-.064,.047],[-.05,.04],[.05,.04],[.065,.047],[.078,.047],[.086,.038],[.086,0]]);
+   for(let i=-2;i<=2;i++)barrel(0x208be7,0,i*.021,.086,.01);
+   barrel(aqua,0,.066,.096,.009)
+  }else{
+   // Step down from the bulbous pressure housing to the white tube.
+   mold(aqua,.058,[[-.103,0],[-.097,.035],[-.078,.056],[-.045,.066],[.036,.071],[.119,.062],[.146,.046],[.15,0]]);
+   soft(orange,0,-.049,-.013,.06,.148,.068,.026,.28);
+   soft(deep,0,-.111,-.031,.067,.032,.076,.015,.28);
+   barrel(orange,0,.11,.071,.114);
+
+   barrel(orange,.081,.145,.105,.033);
+   barrel(cream,.081,.381,.061,.45);
+   barrel(0xffa52b,.081,.57,.084,.022);
+   mold(orange,.081,[[.58,0],[.58,.041],[.636,.041],[.652,.032],[.652,0]]);
+   for(let i=0;i<3;i++)barrel(0xff892d,.081,.595+i*.014,.086,.006);
+   barrel(0x145597,.081,.653,.035,.004);
+   // A lime bottle, bright retaining cuff and oversized fill cap.
+   mold(lime,.156,[[-.174,0],[-.166,.031],[-.148,.052],[-.114,.062],[.065,.062],[.096,.054],[.119,.034],[.127,0]]);
+   barrel(0x75bc37,.156,-.094,.128,.009);
+   barrel(0xffc631,.156,-.054,.134,.033);
+   part(tube,orange,0,.217,-.113,.068,.029,.068);
+   for(const sign of [-1,1]){
+    part(tube,deep,sign*.066,.057,.018,.073,.015,.073,0,0,Math.PI/2);
+    part(tube,0xffdb42,sign*.075,.057,.018,.045,.009,.045,0,0,Math.PI/2)
+   }
+  }
+ }else if(type==='M249'){
+  // Tapered stock, butt pad, receiver, pistol grip and folding carry handle.
+  soft(black,0,.017,-.177,.059,.091,.236,.019,-.11);
+  block(0x343635,0,.002,-.296,.065,.133,.024,-.13);
+  block(steel,0,.049,-.061,.055,.052,.1);
+  block(black,0,-.036,-.009,.039,.137,.057,.21);
+  block(black,0,-.008,.046,.012,.012,.077);
+  block(black,0,.01,.079,.012,.045,.012);
+  block(steel,0,.064,.085,.083,.089,.251);
+  block(black,0,.114,.092,.092,.018,.253);
+  block(edge,0,.128,.097,.062,.012,.18);
+  for(let i=0;i<7;i++)block(black,0,.139,.05+i*.016,.072,.011,.009);
+  block(black,0,.146,-.016,.044,.052,.042);
+  block(steel,0,.158,.201,.021,.089,.018,-.36);
+  barrel(black,.198,.166,.029,.111);
+  // The fore-end sits in the left palm. Feed box hangs behind it.
+  soft(olive,0,.037,.296,.061,.065,.199,.014);
+  barrel(steel,.081,.477,.046,.572);
+  barrel(black,.039,.486,.027,.205);
+  for(let i=0;i<8;i++){
+   block(black,0,.087,.226+i*.023,.068,.049,.014);
+   block(0x484a38,0,.026,.226+i*.023,.065,.027,.012)
+  }
+  barrel(black,.081,.408,.064,.058);
+  barrel(black,.081,.601,.058,.039);
+  block(black,0,.116,.602,.018,.079,.029);
+  block(edge,0,.159,.602,.009,.027,.012);
+  barrel(black,.081,.759,.057,.087);
+  for(let i=0;i<3;i++)barrel(steel,.081,.733+i*.022,.06,.009);
+  barrel(edge,.081,.803,.052,.005);barrel(0x080908,.081,.806,.034,.004);
+  for(const side of [-1,1]){
+   block(steel,.036*side,.015,.507,.015,.019,.201,-.22);
+   block(black,.036*side,-.008,.411,.024,.024,.045);
+   block(black,.044*side,.055,.101,.009,.027,.105)
+  }
+ }else if(type==='Feed box'){
+  soft(0x575732,0,0,0,.132,.168,.116,.024);
+  block(olive,0,-.06,0,.14,.028,.12);
+  block(0x383b25,0,.075,0,.141,.027,.12);
+  for(let i=0;i<8;i++){
+   const a=i*.245;
+   const x=.002+.082*Math.sin(a),y=.078+.089*Math.cos(a);
+   barrel(brass,y,-.028,.021,.077,x);
+   barrel(0x936031,y,.019,.014,.022,x);
+   barrel(black,y,-.033,.022,.015,x)
+  }
+ }else if(type==='Bandolier'){
+  block(0x52462b,0,.014,.158,.053,.48,.012,0,0,.69);
+  for(let i=-5;i<=5;i++){
+   const x=i*.026,y=.014-i*.031;
+   part(tube,0xc08939,x,y,.175,.022,.061,.022,0,0,-.88);
+   part(tube,0xe4b667,x+.028,y+.023,.175,.013,.019,.013,0,0,-.88);
+   part(tube,black,x-.006,y-.005,.175,.024,.014,.024,0,0,-.88)
+  }
+ }else if(type==='Carbine catch'){
+  // The rig faces +Z, so the shooter's right is negative X.
+  soft(steel,-.021,0,.062,.011,.016,.145,.003);
+  const hook=new T.CatmullRomCurve3([[-.017,0],[-.035,-.004],[-.053,-.004],[-.061,.002]].map(([x,z])=>V(x,z,0)));
+  const lip=new T.TubeGeometry(hook,9,.006,8,false);
+  part(lip,edge,0,0,0,1,1.4,1);lip.dispose();
+  part(tube,edge,-.060,0,.002,.012,.016,.012);
+ }else if(type==='M1911'||type==='M1911 slide'){
+  // Side profiles in grip space. Keep the slide separate for recoil and reloads.
+  const blue=0x516073,frame=0x394452,highlight=0x91a1af;
+  function profile(c,width,path,x=0){
+   const shape=new T.Shape(path.map(([z,y])=>new T.Vector2(-z,y)));
+   const g=new T.ExtrudeGeometry(shape,{depth:width,bevelThickness:.0013,bevelSize:.0013,bevelSegments:1});
+   g.setIndex(Array.from({length:g.attributes.position.count},(_,i)=>i));
+   part(g,c,x-width/2,0,0,1,1,1,0,Math.PI/2);g.dispose()
+  }
+  if(type==='M1911 slide'){
+   soft(blue,0,.066,.057,.043,.043,.275,.005);
+   barrel(blue,.076,.057,.041,.274);
+   block(highlight,0,.086,.056,.037,.002,.268);
+   block(black,0,.097,-.063,.041,.012,.016);
+   block(black,0,.099,.177,.006,.01,.012);
+   block(steel,.021,.079,.017,.004,.022,.056);
+   for(const sign of [-1,1]){
+    for(let i=0;i<11;i++)block(0x222935,sign*.0218,.066,-.069+i*.0046,.002,.035,.002,.14);
+    block(highlight,sign*.022,.049,.083,.001,.0016,.216)
+   }
+   barrel(frame,.043,.157,.035,.074);
+   barrel(steel,.043,.195,.027,.003)
+  }else{
+   profile(frame,.038,[[.124,.046],[-.079,.046],[-.097,.056],[-.111,.054],[-.105,.043],[-.072,.027],[-.056,.005],[-.062,-.031],[-.091,-.116],[-.008,-.136],[.018,-.043],[.026,-.025],[.028,.009],[.069,.019],[.124,.019]]);
+   barrel(frame,.035,.096,.037,.066);
+   barrel(highlight,.071,.14,.032,.121);
+   barrel(0x0b1015,.071,.201,.021,.002);
+   // Rounded trigger bow and curved trigger.
+   profile(steel,.018,[[.092,.026],[.088,.014],[.085,-.015],[.076,-.026],[.06,-.03],[.022,-.029],[.016,-.041],[.011,-.022],[.061,-.024],[.075,-.02],[.08,-.012],[.08,.012],[.068,.02]]);
+   profile(black,.011,[[.041,.021],[.035,.007],[.036,-.004],[.044,-.014],[.037,-.013],[.026,-.003],[.027,.019]]);
+   profile(steel,.016,[[-.066,.04],[-.089,.084],[-.101,.087],[-.097,.075],[-.082,.042]]);
+   for(const sign of [-1,1]){
+    const x=sign*.022;
+    soft(0x231f1f,x,-.055,-.034,.009,.133,.058,.004,.29);
+    for(let j=-8;j<=8;j++){
+     const y=-.055+j*.007;
+     block(0x403a36,sign*.0266,y,-.034+j*.0021,.0015,.0016,.052,.29)
+    }
+    for(const y of [-.099,-.012]){
+     const z=-.034+(y+.055)*.295;
+     part(tube,highlight,sign*.028,y,z,.012,.003,.012,0,0,Math.PI/2);
+     block(black,sign*.03,y,z,.001,.0018,.009,-.57)
+    }
+    part(tube,black,x,.009,.015,.013,.006,.013,0,0,Math.PI/2);
+    soft(steel,x,.036,-.004,.008,.011,.06,.002);
+    soft(steel,x,.037,-.067,.009,.012,.033,.002,-.14)
+   }
+  }
+ }else if(type==='Tool pack'){
+  const canvas=0x41463f,seam=0x252a29,web=0x716452,zip=0x909186;
+  soft(canvas,0,.067,-.193,.351,.43,.176,.049);
+  soft(seam,0,.067,-.249,.362,.421,.055,.024);
+  soft(canvas,0,.071,-.26,.343,.404,.069,.032);
+  // Two gusseted compartments with piping and separate zipper pulls.
+  for(const y of [-.022,.162]){
+   soft(seam,0,y,-.306,.322,.171,.092,.038);
+   soft(0x53554a,0,y,-.321,.305,.154,.086,.035);
+   block(zip,.112,y+.066,-.35,.016,.017,.019);
+   block(black,.117,y+.045,-.36,.012,.042,.009,0,0,.23)
+  }
+  soft(0x947653,0,.18,-.365,.111,.041,.008,.004);
+  for(const x of [-.033,0,.033])block(seam,x,.18,-.37,.021,.012,.004);
+  for(const s of [-1,1]){
+   soft(seam,s*.181,-.021,-.189,.071,.209,.138,.029);
+   for(const y of [-.063,.047]){
+    block(web,s*.188,y,-.196,.058,.029,.177);
+    block(black,s*.219,y,-.186,.012,.044,.062);
+    block(zip,s*.226,y,-.186,.004,.018,.024)
+   }
+   block(web,s*.064,.295,-.182,.025,.068,.031,0,0,s*.22);
+   part(tube,black,s*.184,.12,-.193,.025,.172,.025);
+   part(tube,0xe48327,s*.184,.177,-.193,.036,.083,.036)
+  }
+  soft(seam,0,.322,-.182,.133,.03,.037,.014);
+  for(const x of [-.093,-.031,.031,.093]){
+   part(tube,black,x,-.006,-.368,.022,.158,.022);
+   part(tube,0xe68a31,x,.043,-.368,.026,.04,.026)
+  }
+  for(const y of [-.058,.009])block(web,0,y,-.38,.273,.026,.013);
+  for(const x of [-.125,-.062,0,.062,.125])block(seam,x,-.024,-.386,.009,.096,.008)
+ }else if(type==='Canvas roll'){
+  const roll=(x,d,len,c)=>part(tube,c,x,.251,-.178,d,len,d,0,0,Math.PI/2);
+  roll(0,.142,.355,0xaf9157);
+  soft(0x937139,0,.268,-.245,.349,.032,.014,.007);
+  for(const s of [-1,1]){
+   roll(.109*s,.15,.032,0x534429);
+   roll(.176*s,.139,.014,0x947541);
+   for(let i=0;i<5;i++)roll(s*(.184+i*.0015),.121-.022*i,.003,i%2?0x796038:0xbc9958);
+   block(0xbda272,.109*s,.268,-.256,.046,.049,.009);
+   block(0x423625,.109*s,.268,-.262,.029,.031,.006);
+   block(0xbda272,.109*s,.267,-.266,.034,.007,.003);
+   block(0x534429,.109*s,.224,-.251,.027,.05,.008,.28)
+  }
+ }else{
+  const tan=0xba8d54,light=0xd1ab71,leather=0x724628;
+  soft(tan,0,.024,-.216,.411,.398,.203,.058);
+  soft(0x9e7446,0,.012,-.309,.371,.319,.068,.031);
+  soft(light,0,.169,-.258,.415,.139,.183,.051);
+  soft(0xc59860,0,.123,-.338,.38,.067,.043,.019);
+  for(const s of [-1,1]){
+   const x=s*.146;
+   soft(tan,s*.205,-.01,-.216,.089,.228,.146,.033);
+   soft(light,s*.206,.077,-.218,.092,.064,.154,.024);
+   block(leather,x,.027,-.356,.032,.329,.016);
+   block(leather,x,.227,-.24,.032,.018,.15);
+   block(brass,x,.06,-.368,.05,.054,.011);
+   block(leather,x,.06,-.375,.032,.034,.006);
+   block(brass,x,.059,-.38,.035,.007,.004);
+   for(let j=0;j<8;j++)block(0xecd1a0,x,.207-j*.017,-.366,.005,.008,.004)
+  }
+  soft(0xf5e7c9,0,-.015,-.354,.236,.23,.025,.011);
+  block(0xc8231a,0,-.015,-.369,.194,.066,.008);
+  block(0xc8231a,0,-.015,-.37,.066,.194,.008)
+ }
+ const geom=new T.BufferGeometry();
+ for(const [name,data,size] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])geom.setAttribute(name,new T.Float32BufferAttribute(data,size));
+ geom.computeVertexNormals();
+ const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.69});
+ if(['Field pack','Tool pack','Canvas roll'].includes(type)){
+  const n=128,bytes=new Uint8Array(n*n*4);
+  for(let i=0;i<n*n;i++){
+   const grain=Math.sin(i*375.3)*4191.47;
+   const tone=180+((i%2)^((i>>7)%2))*31+Math.floor(44*(grain-Math.floor(grain)));
+   bytes.set([tone,tone,tone,255],4*i)
+  }
+  const weave=mat.map=new T.DataTexture(bytes,n,n,T.RGBAFormat);
+  weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.generateMipmaps=true;
+  weave.minFilter=T.LinearMipMapLinearFilter;weave.magFilter=T.LinearFilter;weave.needsUpdate=true
+ }
+ const mesh=new T.Mesh(geom,mat);mesh.name=type;mesh.castShadow=mesh.receiveShadow=true;
+ equipmentCache.set(type,mesh);return mesh.clone()
+}
+function fieldHelmetCloth(){
+ const c=document.createElement('canvas');c.width=256;c.height=128;
+ const ctx=c.getContext('2d');ctx.fillStyle='#858256';ctx.fillRect(0,0,256,128);
+ // Keep cosmetic variation independent of the combat random stream.
+ for(let i=0;i<950;i++){
+  const patch=i<70;
+  ctx.fillStyle=patch?['#585736','#a59869','#454832','#73764c'][i%4]:i%2?'#fff6cc25':'#191e1326';
+  ctx.beginPath();ctx.arc(i*113%256,i*i*17%127,patch?5+i%13:1,0,Math.PI*2);ctx.fill()
+ }
+ const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;
+ return new T.MeshStandardMaterial({map,roughness:1})
+}
+function engineerKit(u){
+ removeHelmet(u);
+ const helmet=new T.Group(),steel=0x272a28,canvas=0x77765b;
+ u.bones.head.add(helmet);
+ const dome=new T.SphereGeometry(.13,14,6,0,2*Math.PI,0,1.69);
+ const shell=prop(0,-.012,.148,1,1.16,.88,canvas,dome,helmet);
+ shell.material=engineerKit.cloth??=fieldHelmetCloth();
+ for(let i=0;i<14;i++){
+  const a=i*Math.PI/7;
+  prop(.131*Math.sin(a),.155*Math.cos(a)-.009,.157,.026,.013,.035,i%2?0x88734c:0x605b3f,box,helmet).rotation.y=a
+ }
+ prop(0,-.009,.154,.269,.318,.023,0x444934,pole,helmet);
+ prop(0,.112,.137,.205,.091,.014,canvas,box,helmet).rotation.x=.1;
+ for(const s of [-1,1]){
+  // The fabric skirt tapers above padded hearing protectors.
+  prop(.103*s,-.036,.127,.06,.169,.117,canvas,ball,helmet).material=shell.material;
+  prop(.119*s,-.016,.096,.048,.116,.106,steel,ball,helmet);
+  prop(.135*s,-.016,.096,.037,.095,.085,0x686848,ball,helmet);
+  prop(.151*s,-.016,.096,.012,.055,.051,0x454733,ball,helmet);
+  prop(.139*s,-.028,.135,.009,.014,.082,steel,box,helmet).rotation.x=-.27;
+  prop(.086*s,.108,.174,.032,.024,.038,0x534f3a,box,helmet);
+  prop(.09*s,.121,.176,.012,.013,.012,0xb6a17a,ball,helmet);
+  prop(.099*s,.049,.073,.014,.026,.139,0x534a33,box,helmet).rotation.x=-.48;
+  const chest=u.bones.chest;
+  prop(.14*s,.139,.071,.105,.082,.154,0x775530,box,chest);
+  prop(.14*s,.18,.103,.113,.024,.062,0x9d7545,box,chest);
+  prop(.14*s,.196,.094,.017,.01,.017,0xcdb570,ball,chest)
+ }
+ for(let i=0;i<5;i++){
+  const x=(i-2)*.033;
+  prop(x,.162,.166,.029,.029,.084,0x88432a,pole,u.bones.chest);
+  prop(x,.162,.208,.031,.031,.017,0xc39c53,pole,u.bones.chest)
+ }
+ batchParts(helmet);
+ if(kids)return;
+ const old=u.carbine,g=new T.Group();g.name='Pump shotgun';
+ g.position.copy(old.position);g.quaternion.copy(old.quaternion);
+ old.parent.add(g);old.parent.remove(old);u.carbine=g;
+ const tube=(z,y,r,d,c,parent=g)=>prop(0,z,y,r,r,d,c,pole,parent).rotation.x=Math.PI/2;
+ prop(0,-.17,-.008,.062,.236,.098,0x33302b,box,g).rotation.x=-.16;
+ prop(0,-.286,-.027,.068,.024,.124,steel,box,g).rotation.x=-.16;
+ prop(0,-.016,.03,.054,.168,.059,steel,box,g).rotation.x=-.32;
+ prop(0,.125,.064,.062,.239,.091,steel,box,g);
+ prop(-.032,.146,.079,.006,.092,.033,0x686864,box,g);
+ tube(.443,.091,.041,.486,steel);
+ tube(.426,.044,.036,.45,0x444442);
+ tube(.687,.091,.032,.004,0x080806);
+ prop(0,.647,.069,.054,.031,.093,steel,box,g);
+ prop(0,.666,.117,.008,.013,.013,0xffad66,box,g);
+ const slide=u.foreEnd=new T.Group();g.add(slide);slide.position.z=.365;
+ tube(0,.042,.073,.202,0x27231f,slide);
+ for(let i=-5;i<=5;i++)tube(.016*i,.042,.079,.008,0x48433a,slide);
+ batchParts(slide);batchParts(g);
+ u.mag=new T.Object3D();u.mag.position.set(0,.136,-.02);g.add(u.mag);
+ u.muzzle=new T.Object3D();u.muzzle.position.set(0,.091,.69);g.add(u.muzzle)
+}
+function bazookaKit(u){
+ const g=new T.Group(),olive=0x85804a,edge=0x575735,steel=0x35362c;
+ u.carbine.parent.remove(u.carbine);
+ u.bones.chest.add(g);u.carbine=g;g.name='Bazooka';
+ const part=(x,z,y,w,d,h,c=olive)=>prop(x,z,y,w,d,h,c,box,g);
+ const tube=(z,r,len,c,geo=pole)=>prop(0,z,0,r,r,len,c,geo,g).rotation.x=Math.PI/2;
+ const pipe=new T.CylinderGeometry(.5,.5,1,20,1,true);
+ tube(.38,.111,1.42,olive,pipe);
+ tube(.38,.095,1.41,0x171810,new T.CylinderGeometry(.5,.5,1,20));
+ for(const z of [-.316,-.15,.13,.52,.64,1.075])tube(z,.121,.026,edge,pipe);
+ part(0,0,-.059,.081,.17,.023,steel);
+ for(const z of [.29,.48]){
+  part(0,z,-.078,.052,.076,.065,edge);
+  part(0,z,-.146,.047,.057,.127,steel).rotation.x=-.15;
+  part(0,z+.009,-.207,.055,.064,.014,edge)
+ }
+ part(0,.358,-.121,.018,.093,.014,steel);
+ part(0,.398,-.092,.018,.015,.07,steel);
+ // Pressed shield, with a real opening on the sight line.
+ const plate=new T.Shape();
+ plate.moveTo(-.109,-.065);plate.lineTo(-.109,.18);plate.quadraticCurveTo(-.109,.218,-.068,.218);
+ plate.lineTo(.21,.218);plate.quadraticCurveTo(.26,.218,.26,.16);
+ plate.lineTo(.26,-.111);plate.lineTo(.208,-.157);plate.lineTo(.076,-.157);plate.lineTo(.063,-.065);plate.closePath();
+ const port=new T.Path();port.moveTo(.062,.068);port.lineTo(.136,.068);port.lineTo(.136,.16);port.lineTo(.062,.16);port.closePath();
+ plate.holes.push(port);
+ prop(0,.58,0,1,1,1,olive,new T.ExtrudeGeometry(plate,{depth:.012,bevelThickness:.004,bevelSize:.005,bevelSegments:1}),g);
+ for(const z of [.573,.6]){
+  for(const x of [.054,.144])part(x,z,.114,.012,.01,.115,edge);
+  for(const y of [.06,.168])part(.099,z,y,.103,.01,.012,edge);
+  for(const s of [-1,1]){
+   part(.075+s*.144,z,.031,.012,.012,.21).rotation.z=-s*.28;
+   for(const h of [-.03,.177])prop(.075+s*.151,z,h,.015,.014,.015,steel,ball,g)
+  }
+ }
+ part(.057,1.01,.044,.124,.031,.022,edge);
+ for(const x of [.063,.135])part(x,1.01,.1,.009,.014,.115,steel);
+ part(.099,1.01,.158,.081,.014,.008,steel);
+ part(.099,1.01,.08,.009,.012,.069,steel);
+ part(.099,1.01,.116,.011,.014,.012,ivory);
+ prop(0,-.339,0,1,1,1,edge,new T.TorusGeometry(.092,.006,5,20),g);
+ for(let i=0;i<6;i++){
+  const a=i*Math.PI/3;
+  part(.074*Math.cos(a),-.335,.074*Math.sin(a),.039,.016,.008,edge).rotation.z=a
+ }
+ batchParts(g);
+ u.muzzle=new T.Object3D();u.muzzle.position.z=1.09;g.add(u.muzzle);
+ const round=u.mag=new T.Group();round.name='AT round';round.visible=false;g.add(round);
+ for(const [z,r,len,c,geo] of [[0,.071,.21,edge],[-.125,.044,.089,steel],[-.16,.069,.021,olive],[.072,.073,.024,0xe1ac42],[.144,.071,.08,olive,leaf]]){
+  prop(0,z,0,r,r,len,c,geo||pole,round).rotation.x=Math.PI/2
+ }
+ batchParts(round);
+ g.position.set(-.266,.367,0);g.rotation.set(.24,.59,0,'YXZ')
+}
+function bazookaPose(u,remember){
+ const gun=u.carbine,r=u.reload,round=u.mag;
+ const t=r?(clock-r.start)/r.duration:0;
+ const ease=(a,b)=>smooth((t-a)/(b-a));
+ const lower=ease(.025,.33)*(1-ease(.76,1));
+ const ready=smooth(u.raise/.133),low=smooth(u.kneel||0);
+ // Keep the muzzle above ground when reloading on one knee.
+ gun.rotation.set(.24*(1-ready)*(1-lower)+(1.19-.54*low)*lower,.59-(.37-.45*low)*lower,0,'YXZ');
+ gun.position.set(-.266+.112*lower,.367-(.257-.045*low)*lower,.324*lower);
+ gun.position.y+=.056*Math.sin(lower*Math.PI);
+ const hand=localPoint(gun,V(-.052,.24,-.16));
+ const support=localPoint(gun,V(.05+.021*lower,.411-.252*lower,-.146+.09*lower));
+ reachLeft(u,remember,support,1);
+ const outside=localPoint(u.bones.chest,V(-.51,.22,-.17));
+ const align=ease(.26,.48),seat=ease(.51,.72);
+ const lift=.09*Math.sin(align*Math.PI);
+ round.visible=t>=.235&&t<.725;
+ if(round.visible){
+  const center=outside.clone().lerp(localPoint(gun,V(0,-.54+.379*seat)),align);
+  center.y+=lift;
+  round.position.copy(gun.worldToLocal(center));
+  round.rotation.x=-.34*(1-align)
+ }
+ const palm=hand.clone().lerp(localPoint(u.bones.chest,V(-.5,.21,.08)),ease(.06,.19));
+ palm.lerp(outside,ease(.19,.25));
+ palm.lerp(localPoint(gun,V(-.064,-.604+.266*seat,-.016)),align);
+ palm.y+=lift;
+ palm.lerp(localPoint(u.bones.chest,V(-.49,.25,.16)),ease(.72,.82));
+ palm.lerp(hand,ease(.82,.98));
+ reachLeft(u,remember,palm,1,V(-1,0,-.65),'R');
+ if(r&&t>=1-1e-7){u.reload=null;u.ammo=1}
+}
+function equipWeapon(u,type){
+ const old=u.carbine,gun=equipment(type);
+ gun.position.copy(old.position);gun.quaternion.copy(old.quaternion);
+ old.parent.add(gun);old.parent.remove(old);
+ const tip=new T.Object3D();tip.name='Muzzle';
+ if(type==='M249')tip.position.set(0,.081,.808);
+ else tip.position.set(0,.071,.202);
+ gun.add(tip);u.muzzle=tip;u.carbine=gun;fitMagazine(u)
+}
+
+// Keep each wrist's baked orientation as the elbows move. Solve in world
+// space so chest aim, stride and crouch all carry the same two-hand grip.
+function pistolGrip(u,remember){
+ const gun=u.carbine;
+ const point=o=>o.getWorldPosition(new T.Vector3());
+ const forward=gun.getWorldDirection(new T.Vector3());
+ for(const side of ['R','L']){
+  const arm=remember(u.bones['upper_arm.'+side]),fore=remember(u.bones['forearm.'+side]),hand=remember(u.bones['hand.'+side]);
+  const orientation=hand.getWorldQuaternion(new T.Quaternion());
+  const start=point(arm),joint=point(fore),wrist=point(hand);
+  gun.updateWorldMatrix(true,false);
+  const target=side==='R'?wrist.clone().addScaledVector(forward,.159):gun.localToWorld(new T.Vector3(.067,-.081,-.021));
+  const dir=target.sub(start),a=joint.distanceTo(start),b=joint.distanceTo(wrist);
+  const d=clamp(dir.length(),Math.abs(a-b)+.001,a+b-.001);dir.normalize();
+  const along=(a*a+d*d-b*b)/(2*d);
+  const pole=V(side==='R'?-.63:.52,0,-1).applyQuaternion(u.root.quaternion);
+  pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+  const elbow=dir.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)));
+  swivel(arm,new T.Quaternion().setFromUnitVectors(joint.sub(start).normalize(),elbow.normalize()));
+  const pivot=point(fore);
+  swivel(fore,new T.Quaternion().setFromUnitVectors(point(hand).sub(pivot).normalize(),start.addScaledVector(dir,d).sub(pivot).normalize()));
+  hand.quaternion.copy(fore.getWorldQuaternion(new T.Quaternion()).invert().multiply(orientation))
+ }
+}
+
+// The helmet is a separate island split across two materials. Follow welded
+// triangle edges from the crown in bind space, keeping the face and ears.
+const bareHead=new WeakMap(),helmetVertices=new WeakMap();
+function indexHelmet(u){
+ const meshes=[];
+ u.model.traverse(m=>{if(m.isSkinnedMesh)meshes.push(m)});
+ if(!bareHead.has(meshes[0].geometry)){
+  const links=new Map(),hidden=new Set(),parts=[];
+  for(const m of meshes){
+   const g=m.geometry,{position,skinIndex}=g.attributes,keys=[];
+   for(let i=0;i<position.count;i++){
+    const k=[position.getX(i),position.getY(i),position.getZ(i)].map(v=>Math.round(v*100000)).join(',');
+    keys.push(k);
+    const bone=m.skeleton.bones[skinIndex.getX(i)];
+    if(bone===u.bones.head&&position.getY(i)>1.78||bone.name.startsWith('strap'))hidden.add(k)
+   }
+   const ids=g.index.array;
+   for(let i=0;i<ids.length;i+=3){
+    const tri=[keys[ids[i]],keys[ids[i+1]],keys[ids[i+2]]];
+    for(const key of tri){
+     if(!links.has(key))links.set(key,[]);
+     links.get(key).push(...tri)
+    }
+   }
+   parts.push({g,keys,ids})
+  }
+  for(const key of hidden)for(const other of links.get(key)||[])hidden.add(other);
+  for(const {g,keys,ids} of parts){
+   const geometry=g.clone();
+   geometry.setIndex(Array.from(ids).filter(i=>!hidden.has(keys[i])));
+   helmetVertices.set(g,keys.map(k=>hidden.has(k)));
+   bareHead.set(g,geometry)
+  }
+ }
+ return meshes
+}
+function removeHelmet(u){
+ for(const mesh of indexHelmet(u))mesh.geometry=bareHead.get(mesh.geometry)
+}
+function commanderKit(u){
+ removeHelmet(u);
+ u.model.scale.set(1.21,1.155,1.16);
+ const head=u.bones.head;
+ if(equipmentCache.has('Stetson')){head.add(equipmentCache.get('Stetson').clone());u.bones.neck.add(equipmentCache.get('Kerchief').clone());return}
+ let points=[],colors=[];
+ function tri(a,b,c,paint){
+  const col=new T.Color(paint).convertSRGBToLinear();
+  for(const p of [a,b,c]){points.push(p.x,p.y,p.z);colors.push(col.r,col.g,col.b)}
+ }
+ function stitch(rows,c){
+  for(let i=1;i<rows.length;i++){
+   const a=rows[i-1],b=rows[i];
+   for(let j=0;j<a.length;j++){
+    const k=(j+1)%a.length;
+    tri(a[j],b[j],a[k],c);tri(a[k],b[j],b[k],c)
+   }
+  }
+ }
+ function finish(name,parent){
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.91}));
+  m.name=name;m.castShadow=m.receiveShadow=true;
+  parent.add(m);equipmentCache.set(name,m);points=[];colors=[]
+ }
+ // Crown with a center crease and upturned brim.
+ function oval(w,d,y,curl=0,crease=0){
+  return Array.from({length:36},(_,i)=>{
+   const x=Math.cos(i*Math.PI/18),z=Math.sin(i*Math.PI/18);
+   return new T.Vector3(x*w,y+curl*x**4-crease*z*z-.009*z,z*d-.008)
+  })
+ }
+ const brim=[oval(.091,.11,.145),oval(.134,.148,.139,.012),oval(.178,.182,.137,.049),oval(.182,.185,.146,.05)];
+ stitch(brim,0x744324);
+ stitch([brim[3],oval(.171,.177,.148,.046)],0xc28e4b);
+ stitch([oval(.171,.177,.148,.046),oval(.131,.15,.15,.013),oval(.093,.108,.162)],0x98582c);
+ stitch([oval(.108,.127,.149),oval(.105,.12,.197),oval(.088,.094,.243,0,.011),oval(.068,.081,.248,0,.015),oval(.012,.071,.226),oval(0,0,.221)],0xa86331);
+ stitch([oval(.111,.129,.154),oval(.109,.125,.183)],0x492a1b);
+ stitch([oval(.093,.113,.119),oval(.104,.122,.151)],0x62462c);
+ const badge=Array.from({length:10},(_,i)=>{
+  const a=i*Math.PI/5,r=i%2?.015:.032;
+  return new T.Vector3(r*Math.sin(a),.179+r*Math.cos(a),.124-.006*Math.cos(a))
+ });
+ badge.forEach((p,i)=>tri(p,badge[(i+1)%10],new T.Vector3(0,.179,.14),i%2?0xffd464:0xe39b29));
+ // Curved, tapered locks follow the temples around the ears and down the nape.
+ function lock(path,c){
+  const rows=path.map(([x,y,z,r],i)=>{
+   const at=k=>new T.Vector3(...path[clamp(k,0,path.length-1)]);
+   const axis=at(i+1).sub(at(i-1)).normalize();
+   const a=axis.clone().cross(new T.Vector3(0,1,0)).normalize();
+   const b=axis.clone().cross(a);
+   return Array.from({length:7},(_,j)=>at(i).addScaledVector(a,r*Math.cos(j*2*Math.PI/7)).addScaledVector(b,r*Math.sin(j*2*Math.PI/7)))
+  });stitch(rows,c)
+ }
+ for(const s of [-1,1]){
+  for(let i=0;i<5;i++){
+   const y=.144-i*.012;
+   lock([[s*.066,y+.018,.065,.014],[s*.087,y,.041,.021],[s*.098,y+.001,-.009,.018],[s*.089,y-.012,-.077,.019],[s*.058,y+.008-i*.004,-.118-.006*i,.001]],i%2?0xddd9ce:0xeee9d9)
+  }
+  for(let i=0;i<4;i++){
+   const x=s*(.012+i*.02);
+   lock([[x,.147,-.066,.031],[x*1.08,.092,-.093,.032],[x*.89,.042,-.104,.025],[x*.64,.033,-.115,.002]],i%2?0xbdb9af:0xe3decd)
+  }
+  lock([[0,.062,.119,.012],[s*.02,.059,.122,.015],[s*.041,.05,.11,.014],[s*.059,.049,.092,.009],[s*.068,.063,.082,.001]],0xf4eddd);
+  lock([[s*.008,.107,.113,.006],[s*.033,.112,.105,.009],[s*.061,.11,.084,.001]],0xc4bdaf)
+ }
+ finish('Stetson',head);
+ stitch([oval(.079,.089,.035),oval(.087,.1,.055),oval(.073,.093,.079)],0xb32719);
+ for(const s of [-1,1])lock([[0,.052,.101,.033],[s*.025,-.012,.137,.025],[s*.066,-.098,.176,.002]],s===1?0xbe3522:0x96261a);
+ finish('Kerchief',u.bones.neck)
+}
+
+// The carbine's original short magazine is a disconnected island of the GLB.
+const stripped=new WeakMap();
+const pumpRest=.26;
+function fitMagazine(u){
+ const g=u.carbine,mg=g.name==='M249',pistol=g.name==='M1911';
+ if(g.name==='Water blaster'){
+  u.pump=equipment('Blue pump');u.pump.position.z=pumpRest;g.add(u.pump);
+  return
+ }
+ if(g.name==='Carbine'){
+  const geo=g.geometry;
+  if(!stripped.has(geo)){
+   const copy=geo.clone(),p=geo.attributes.position,ids=[],index=geo.index;
+   const mag=i=>p.getZ(i)>.149&&p.getZ(i)<.212&&p.getY(i)<.011&&Math.abs(p.getX(i))<.017;
+   for(let i=0;i<(index?index.count:p.count);i+=3){
+    const tri=index?Array.from(index.array.slice(i,i+3)):[i,i+1,i+2];
+    if(!tri.every(mag))ids.push(...tri)
+   }
+   copy.setIndex(ids);stripped.set(geo,copy)
+  }
+  g.geometry=stripped.get(geo)
+ }
+ const m=u.mag=mg?equipment('Feed box'):new T.Group();
+ if(!mg){
+  prop(0,0,0,.039,.062,.147,0x343836,box,m);
+  prop(0,0,-.071,.053,.074,.019,0x1a1c1d,box,m);
+  if(!pistol)for(const x of [-.02,.02])for(const z of [-.014,.014])prop(x,z,0,.004,.007,.115,0x67675c,box,m);
+  m.rotation.x=pistol?.29:0;
+  if(pistol)m.scale.set(.84,1,.91);
+  if(!pistol)m.scale.set(.79,.51,.73)
+ }
+ u.socketPos=mg?V(.045,.141,-.066):pistol?V(0,-.034,-.055):V(0,.178,-.018);
+ g.add(m);m.position.copy(u.socketPos);
+ if(pistol){u.bolt=equipment("M1911 slide");g.add(u.bolt)}
+ else if(!mg){
+  u.bolt=equipment('Carbine catch');u.bolt.position.set(0,.057,.095);g.add(u.bolt)
+ }
+ else u.bolt=prop(.038,.064,.044,.044,.046,.024,0x686b62,box,g)
+}
+function fallMagazine(e,dt){
+ if(e.rest){
+
+  return
+ }
+ const m=e.m;
+ m.position.addScaledVector(e.v,dt);e.v.y-=10*dt;m.rotateX(dt*7);
+ const floor=heightAt(m.position.x,m.position.z)+e.h;
+ if(m.position.y<=floor){
+  m.position.y=floor;m.rotation.set(0,e.yaw,Math.PI/2,'YXZ');
+  e.v.multiplyScalar(.29);e.v.y*=-1;e.rest=e.v.y<.5
+ }
+}
+// Use the soldier's stable animation seed to stagger reloads without
+// changing the stream of random numbers used for combat and missions.
+function markCombat(u){
+ u.lastCombat=clock;
+ if(u.reload?.automatic&&!u.reload.out){
+  if(u.pump)u.pump.position.z=pumpRest;
+  u.reload=null;u.cd=0
+ }
+}
+function checkReload(u,target){
+ if(u.tank)return;
+ if(target){markCombat(u);return}
+ if(!u.ammo||u.ammo>=capacity(u)||u.lastCombat===undefined)return;
+ const delay=7+3*(u.seed%1);
+ if(clock-u.lastCombat<delay||u.reload&&!u.reload.automatic)return;
+ // Passive range targets don't threaten a soldier after cease fire.
+ if((!practice||u.station)&&units.some(v=>alive(v)&&u.station===v.station&&v.enemy!==u.enemy&&canSee(u,sight(v),v))){
+  if(u.reload?.automatic&&!u.reload.out)markCombat(u);
+  return
+ }
+ if(u.reload||u.focus||u.aid||u.recovery||u.investigate||u.fleeing||u.yielding)return;
+ startReload(u,true)
+}
+function startReload(u,automatic=false){
+ if(u.tank||u.toss||u.reload||u.ammo>=capacity(u))return;
+ if(u.recovery)interruptCigar(u);
+ const partial=!u.pump&&u.ammo>0;
+ const wait=u.cycle?Math.max(0,u.cycle.start+1.12-clock):0;
+ u.reload={start:clock,initial:u.ammo,wait,duration:wait+reloadTime(u)*(partial&&u.role!=='engineer' ? .75:1),automatic,partial};
+ u.cd=u.reload.duration
+}
+function reloadSelected(){
+ if(!paused&&!ended&&!grenading)for(const u of chosen())startReload(u)
+}
+const worldPos=b=>b.getWorldPosition(new T.Vector3());
+function localPoint(b,p){b.updateWorldMatrix(true,false);return b.localToWorld(p)}
+// Two-link arm with the elbow kept down and outside the ribs.
+function reachLeft(u,remember,target,weight,bend,side='L'){
+ const a=remember(u.bones['upper_arm.'+side]),b=remember(u.bones['forearm.'+side]),hand=remember(u.bones['hand.'+side]);
+ const orientation=hand.getWorldQuaternion(new T.Quaternion());
+ const s=worldPos(a),j=worldPos(b),w=worldPos(hand);
+ const dir=w.clone().lerp(target,weight).sub(s),l=s.distanceTo(j),r=j.distanceTo(w);
+ const d=clamp(dir.length(),Math.abs(l-r)+.001,l+r-.001);dir.normalize();
+ const along=(l*l+d*d-r*r)/(2*d);
+ const pole=(bend||V(.74,0,-1)).applyQuaternion(u.root.quaternion);
+ pole.addScaledVector(dir,-dir.dot(pole)).normalize();
+ const elbow=dir.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,l*l-along*along)));
+ const turn=(bone,x,y)=>swivel(bone,new T.Quaternion().setFromUnitVectors(x.normalize(),y.normalize()));
+ turn(a,j.sub(s),elbow);
+ const pivot=worldPos(b);
+ turn(b,worldPos(hand).sub(pivot),s.addScaledVector(dir,d).sub(pivot));
+ hand.quaternion.copy(b.getWorldQuaternion(new T.Quaternion()).invert().multiply(orientation))
+}
+// Extend the piston from the resting support grip, then compress it.
+function pumpPose(u,remember,t,weight){
+ const r=u.reload,pump=u.pump;
+ const cycles=Math.round(r.duration*1.5);
+ const phase=clamp((t-.08)/.84,0,1)*cycles;
+ const stroke=.5-.5*Math.cos(phase*Math.PI*2);
+ pump.position.z=pumpRest+.102*stroke;
+ const grip=localPoint(pump,new T.Vector3(.064,-.032,-.074));
+ reachLeft(u,remember,grip,weight);
+ const beat=Math.floor(phase*2);
+ if(beat!==(r.beat||0)){
+  r.beat=beat;report(beat%2?'draw':'pump',u.p)
+ }
+ if(t>=1-1e-7){pump.position.z=pumpRest;u.reload=null;u.ammo=capacity(u)}
+}
+function cycleShotgun(u){
+ const c=u.cycle,t=clock-c.start;
+ const pull=smooth((t-.27)/.31)-smooth((t-.68)/.33);
+ u.foreEnd.position.z=.365-.109*pull;
+ if(t>=.42&&!c.back){
+  c.back=true;report('rack',u.p);ejectCase(u,u.muzzle.getWorldDirection(new T.Vector3()))
+ }
+ if(t>=.84&&!c.forward){c.forward=true;report('lock',u.p)}
+ if(t>=1.08){u.cycle=null;return}
+
+}
+function loadTube(u,remember){
+ const r=u.reload,elapsed=clock-r.start-r.wait;
+ if(elapsed<0)return;
+ const phase=clamp((elapsed-.16)/.76,0,capacity(u)-r.initial),step=phase%1;
+ const k=smooth(step/.18)*(1-smooth((step-.36)/.48));
+ const belt=localPoint(u.bones.pelvis,V(.175,.16,.08)),port=localPoint(u.carbine,V(.025,.15,-.02));
+ reachLeft(u,remember,port.lerp(belt,k),smooth(elapsed/.22)*smooth((r.duration-r.wait-elapsed)/.32));
+ if(u.ammo<r.initial+Math.floor(phase+.14)){
+  u.ammo++;report('seat',u.p)
+ }
+ if(clock-r.start>=r.duration){u.ammo=capacity(u);u.reload=null}
+}
+function reloadPose(u,remember){
+ const r=u.reload,t=(clock-r.start)/r.duration,gun=u.carbine;
+ const ease=(a,b)=>smooth((t-a)/(b-a)),weight=ease(0,.17)*(1-ease(.88,1));
+ swivel(remember(u.bones['hand.R']),new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(u.root.quaternion),-.32*weight));
+ if(u.foreEnd)return loadTube(u,remember);
+ if(u.pump)return pumpPose(u,remember,t,weight);
+ const mag=u.mag,slot=u.socketPos;
+ if(t>=.18&&!r.out){
+  const m=mag.clone();scene.add(m);m.position.copy(worldPos(mag));mag.getWorldQuaternion(m.quaternion);mag.getWorldScale(m.scale);
+  effects.push({m,mag:true,station:u.station,ttl:12,yaw:u.root.rotation.y+.57,h:machineGun(u)?.069:u.role==='medic'?.027:.021,v:V(.37,.14,-.52).applyQuaternion(u.root.quaternion)});
+  if(!r.partial&&!machineGun(u)&&u.role!=='medic')report('release',u.p,true);
+  r.out=true
+ }
+ const belt=localPoint(u.bones.pelvis,V(.19,.17,.045));
+ const lower=localPoint(gun,slot.clone().add(V(0,-.025,-.195)));
+ const center=localPoint(gun,slot.clone());
+ const grip=center.clone().lerp(belt,ease(.18,.4)).lerp(lower,ease(.43,.6)).lerp(center,ease(.6,.71));
+ mag.visible=t<.18||t>=.4;
+ mag.position.copy(gun.worldToLocal(grip.clone()));
+ const charge=!r.partial&&(gun.name==='Carbine'||gun.name==='Scout DMR');
+ if(!r.partial&&!charge){
+  const pull=ease(.78,.85)-ease(.85,.91);
+  u.bolt.position.z=u.role==="medic"?-.052*pull:.064-.082*pull;
+  grip.lerp(u.role==="medic"?localPoint(u.bolt,V(0,-.052,.074)):worldPos(u.bolt),ease(.71,.79))
+ }
+ grip.add(V(.064,-.041,-.042).applyQuaternion(gun.getWorldQuaternion(new T.Quaternion())));
+ if(charge)grip.lerp(localPoint(gun,V(.064,.218,-.032)),ease(.71,.785));
+ reachLeft(u,remember,grip,weight);
+ if(charge){
+  const reach=ease(.715,.79)-ease(.90,.985);
+  u.bolt.position.z=.095-.079*(ease(.79,.862)-ease(.865,.914));
+  if(reach){
+   // The gun is parented to the firing hand. Keep it seated in the support hand.
+   const origin=worldPos(gun),wrist=localPoint(u.bolt,V(-.089,-.082,-.054));
+   u.gripRest=gun.position.clone();
+   reachLeft(u,remember,wrist,reach,V(-.7,0,-1),'R');
+   gun.position.copy(gun.parent.worldToLocal(origin))
+  }
+ }
+ for(const [time,key] of [[.71,'seat'],[.81,'rack'],[.9,'lock']]){
+  if(r.partial&&key!=='seat')break;
+  if(t>=time&&!r[key]){r[key]=true;report(key,u.p,!machineGun(u)&&u.role!=='medic')}
+ }
+ if(t>=1-1e-7){u.reload=null;u.ammo=capacity(u);mag.position.copy(slot)}
+}
+
+// Reuse the rifleman rig, face, boots and trousers.
+// Bell's face is built in head-bone space (millimetres), separate from the soldier atlas.
+function bellHead(head){
+ const face=new T.Group();face.name='Bell portrait';face.scale.setScalar(.001);head.add(face);
+ const skin=0xe5ad88;
+ const oval=(x,y,z,w,h,d,color)=>prop(x,z,y,w,d,h,color,ball,face);
+ oval(0,-6,0,135,126,139,skin);
+ // Jaw, cheeks, eye sockets, brow and high forehead.
+ const profile=[[-36,0,64,0],[-30,36,71,37],[-17,60,67,47],[1,75,43,71],[28,81,21,90],[56,86,12,98],[82,89,9,95],[103,89,8,100],[132,89,6,99],[156,83,4,94],[176,68,3,76],[194,37,1,42],[199,0,0,0]];
+ const pos=[],paint=[],ids=[],n=144,rows=128;
+ const fall=(d,r)=>Math.exp(-d*d/(r*r));
+ for(let i=0;i<=rows;i++){
+  const y=-36+i*235/rows;
+  const j=profile.findIndex(row=>row[0]>=y),a=profile[Math.max(0,j-1)],b=profile[j];
+  const [,w,z,r]=a.map((v,k)=>v+(b[k]-v)*(y-a[0])/(b[0]-a[0]||1));
+  for(let k=0;k<n;k++){
+   const t=k*2*Math.PI/n,x=w*Math.sin(t),q=Math.abs(x),f=Math.max(0,Math.cos(t));
+   const socket=fall(q-34,24)*fall(y-80,14),cheek=fall(q-45,25)*fall(y-51,19);
+   const nose=fall(x,14)*fall(y-63,31)*22+fall(x,17)*fall(y-48,12)*12;
+   const crease=fall(q-30+(y-26)*.47,3.3)*fall(y-26,23);
+   const brow=fall(q-32,29)*fall(y-96,9);
+   const lip=fall(y-15+q*q*.005,2)*fall(q,28);
+   // Shallow folds follow the brow and wrap down around the lower lid and jaw.
+   const lid=y-65-(q-34)**2*.016;
+   const bag=fall(lid,2.5)*fall(q-34,21);
+   const forehead=y-1.5*Math.cos(x*.1)-.035*q;
+   const folds=fall(q,50)*(fall(forehead-113,1.6)+fall(forehead-123,1.7)+.8*fall(forehead-134,1.6));
+   const furrow=fall(q-6-(y-99)*.21,2.1)*fall(y-100,10);
+   const corner=y-76+.33*(q-51);
+   const crows=fall(q-59,10)*(fall(corner,1.6)+fall(corner-6,1.4)+fall(corner+5,1.4));
+   const jowl=fall(q-34+y*.38,3)*fall(y-2,13);
+   const lines=folds*.75+furrow+crows*.7+bag+jowl;
+   const depth=cheek*9-socket*9+nose-crease*4+brow*6-lines*1.55
+    +fall(lid-5,5)*fall(q-34,20)*3+fall(x,31)*fall(y-14,10)*5-lip*2;
+   pos.push(x,y,z+r*Math.cos(t)+f*depth);
+   const c=new T.Color(skin).convertSRGBToLinear();
+   c.multiplyScalar(.98+f*(.06*brow-.38*socket-.32*crease-.32*lines-.09*bag-.54*lip-.17*fall(y-37,5)*fall(q,20)));
+   paint.push(c.r,c.g*(1-.1*cheek*f),c.b);
+   const h=i*n+k,l=i*n+(k+1)%n;
+   if(i)ids.push(h-n,l-n,h,h,l-n,l)
+  }
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(paint,3));g.setIndex(ids);g.computeVertexNormals();
+ const skull=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.94}));skull.castShadow=true;face.add(skull);
+ function stroke(color,r,points){
+  const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+  prop(0,0,0,1,1,1,color,new T.TubeGeometry(curve,10,r,5,false),face)
+ }
+ for(const s of [-1,1]){
+  oval(s*88,62,2,27,58,30,skin).rotation.z=-s*.19;
+  oval(s*95,65,11,13,34,12,0xbf805f);
+  oval(s*33,79,89,34,10,11,0xe7d3bb).rotation.y=s*.35;
+  oval(s*32,79,94,10,9,5,0x42392e);
+  oval(s*31,80,96,5,6,3,0x262125);
+  stroke(0x754837,1.7,[[s*17,79,96],[s*30,84,96],[s*43,82,90],[s*51,78,83]]);
+  stroke(0xd2c3af,3.6,[[s*13,93,108],[s*32,96,105],[s*49,95,94],[s*62,89,78]]);
+  oval(s*12,46,115,18,14,20,0xdba17b);
+  oval(s*11,42,124,9,4,5,0x88533c)
+ }
+ stroke(0x824939,1.5,[[-30,10,108],[-15,14,115],[0,14,118],[15,14,115],[30,10,108]]);
+}
+function butlerKit(u){
+ const roll=u.bones.chest.getObjectByName('Canvas roll');if(roll)u.bones.chest.remove(roll);
+ removeHelmet(u);u.carbine.visible=false;bellHead(u.bones.head);
+ const hair=crewCut();hair.geometry=hair.geometry.clone();
+ const {position:locks,color:tint,uv:strands}=hair.geometry.attributes;
+ for(let i=0;i<locks.count;i++){
+  const x=locks.getX(i),y=locks.getY(i),z=locks.getZ(i);
+  const front=smooth((z-.018)/.084),crown=smooth((y-.13)/.065);
+  const temple=smooth(Math.abs(x)/.08)*front;
+  strands.setX(i,.5+(x+.4*y*smooth(Math.abs(x)/.09)*Math.sign(x))/.34);
+  locks.setXYZ(i,x*(1.05-.055*crown),y+(.024*front+.022*temple)*(1-crown)+.006*crown+.003*Math.sin(x*36)*crown,z-.012*crown-.011*front-.012*temple);
+  const silver=.86+.18*crown+.07*Math.cos(Math.atan2(x,z)*25+y*60);
+  tint.setXYZ(i,silver,silver*.97,silver*.89)
+ }
+ locks.needsUpdate=tint.needsUpdate=true;hair.geometry.computeVertexNormals();u.bones.head.add(hair);
+ // Replace the rifle grip with rounded hands, extending the wrists into the cuffs.
+ const originals=[];
+ u.model.traverse(m=>{if(m.isSkinnedMesh)originals.push(m)});
+ const rig=originals[0];
+ for(const side of ['L','R']){
+  const hand=new T.Group();u.bones['hand.'+side].add(hand);
+  hand.scale.set(side==='R'?1:-1,1,1);
+  const skin=0xe5ad88;
+  const pad=(x,y,z,w,h,d)=>prop(x,z,y,w,d,h,skin,ball,hand);
+  pad(0,-.006,0,.074,.103,.077);
+  pad(-.01,.051,0,.071,.107,.094);
+  for(let i=0;i<4;i++){
+   const z=(i-1.5)*.021;
+   pad(-.009,.094-Math.abs(z)*.28,z,.047,.066,.025).rotation.z=-.26;
+   pad(.012,.108-Math.abs(z)*.28,z,.054,.031,.024).rotation.z=-.19
+  }
+  pad(.024,.055,.035,.043,.078,.036).rotation.z=-.68;
+
+ }
+ const points=[],colors=[],bones=[],weights=[];
+ const bone=name=>rig.skeleton.bones.indexOf(u.bones[name]);
+ const chest=bone('chest'),hip=bone('pelvis');
+ function panel(hex,...v){
+  const c=new T.Color(hex).convertSRGBToLinear();
+  for(let i=2;i<v.length;i++)for(const [x,y,z,a=hip,b=chest,k=smooth((y-1)/.27)] of [v[0],v[i-1],v[i]]){
+   points.push(x,y,z);colors.push(c.r,c.g,c.b);bones.push(a,b,0,0);weights.push(1-k,k,0,0)
+  }
+ }
+ function suit(rows){
+  let last;
+  for(const [y,x,z,w,d,col,a,b,k] of rows){
+   const row=Array.from({length:16},(_,i)=>[x+w*Math.sin(i*Math.PI/8),y,z+d*Math.cos(i*Math.PI/8),a,b,k]);
+   if(last)row.forEach((p,i)=>{const j=(i+1)%16;panel(col,last[i],last[j],row[j],p)});
+   last=row
+  }
+ }
+ const black=0x202026,lapel=0x343438,linen=0xfff9ec;
+ suit([[.825,0,0,.231,.164],[.93,0,0,.233,.165,black],[1.07,0,0,.207,.153,black],[1.37,0,0,.289,.181,black],[1.452,0,0,.277,.148,black],[1.514,0,0,.103,.102,black],[1.55,0,0,.094,.098,linen]]);
+ panel(linen,[-.105,1.5,.143],[.105,1.5,.143],[.074,1.391,.191],[-.074,1.391,.191]);
+ panel(linen,[-.074,1.391,.191],[.074,1.391,.191],[0,1.20,.199]);
+ panel(0x151519,[-.029,1.45,.182],[.029,1.45,.182],[.015,1.402,.206],[-.015,1.402,.206]);
+ panel(0x25252a,[-.015,1.406,.206],[.015,1.406,.206],[.026,1.273,.213],[0,1.228,.212],[-.026,1.273,.213]);
+ for(const s of [-1,1]){
+  const side=s>0?'.L':'.R',arm=bone('upper_arm'+side),fore=bone('forearm'+side),leg=bone('thigh'+side),shin=bone('shin'+side),foot=bone('foot'+side);
+  suit([[1.465,s*.244,0,0,0,black,arm,chest,.65],[1.416,s*.256,0,.087,.102,black,arm,chest,.23],[1.346,s*.303,0,.084,.087,black,arm,chest,0],[1.19,s*.39,0,.07,.076,black,arm,fore,.5],[1.139,s*.418,0,.068,.073,black,arm,fore,1],[1.026,s*.476,.005,.055,.057,black,arm,fore,1],[.977,s*.494,.01,.047,.05,linen,arm,fore,1],[.966,s*.495,.01,0,0,linen,arm,fore,1]]);
+  suit([[1,s*.105,0,.111,.125,black,leg,hip,.76],[.84,s*.13,0,.112,.133,black,leg,hip,.07],[.67,s*.16,.016,.093,.107,black,leg,shin,0],[.62,s*.17,.02,.092,.105,black,leg,shin,.5],[.55,s*.174,.014,.09,.101,black,leg,shin,1],[.235,s*.18,0,.081,.09,black,shin,foot,0],[.16,s*.18,.008,.087,.099,black,shin,foot,.25],[.143,s*.18,.025,.072,.108,black,shin,foot,.72]]);
+  suit([[.21,s*.18,0,0,0,black,foot,foot,0],[.15,s*.18,.021,.078,.108,0x131318,foot,foot,0],[.097,s*.18,.063,.086,.166,0x242125,foot,foot,0],[.051,s*.18,.063,.087,.168,0x131215,foot,foot,0],[.04,s*.18,.063,0,0,0x131215,foot,foot,0]]);
+  panel(lapel,[s*.103,1.5,.114],[s*.156,1.403,.158],[s*.117,1.393,.177],[s*.159,1.376,.157],[0,1.138,.177]);
+  panel(linen,[0,1.451,.188],[s*.094,1.521,.11],[s*.083,1.402,.194]);
+  panel(lapel,[s*.068,1.047,.154],[s*.193,1.055,.078],[s*.193,1.024,.078],[s*.068,1.016,.154])
+ }
+ for(const y of [.968,1.107])panel(0x575352,[-.012,y,.172],[0,y+.012,.172],[.012,y,.172],[0,y-.012,.172]);
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(points,3));
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bones,4));
+ g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+ g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(points.length/3*2),2));
+ g.computeVertexNormals();
+ const vest=new T.SkinnedMesh(g,new T.MeshStandardMaterial({skinning:true,vertexColors:true,side:T.DoubleSide,roughness:.93}));
+ vest.frustumCulled=false;vest.castShadow=true;rig.parent.add(vest);vest.bind(rig.skeleton,rig.bindMatrix);
+ for(const m of originals)m.parent.remove(m)
+}
+function instructorKit(u){
+ const roll=u.bones.chest.getObjectByName('Canvas roll');if(roll)u.bones.chest.remove(roll);
+ removeHelmet(u);
+ let rig;
+ const parts=instructorKit.parts??=new WeakMap();
+ u.model.traverse(m=>{
+  if(!m.isSkinnedMesh)return;
+  rig??=m;
+  const src=m.geometry;
+  if(!parts.has(src)){
+   const g=src.clone(),ids=[],{position,skinIndex}=g.attributes;
+   for(let j=0;j<g.index.count;j+=3){
+    const tri=[0,1,2].map(k=>g.index.array[j+k]);
+    if(tri.every(i=>m.skeleton.bones[skinIndex.getX(i)]===u.bones.head||position.getY(i)<1.087&&!/hand|arm/.test(m.skeleton.bones[skinIndex.getX(i)].name)&&Math.abs(position.getZ(i))<.32))ids.push(...tri)
+   }
+   g.setIndex(ids);parts.set(src,g)
+  }
+  m.geometry=parts.get(src)
+ });
+ function dress(g,mat){
+  const m=new T.SkinnedMesh(g,mat);
+  m.name='Drill instructor';m.castShadow=m.receiveShadow=true;m.frustumCulled=false;
+  rig.parent.add(m);m.bind(rig.skeleton,rig.bindMatrix)
+ }
+ if(instructorKit.uniform){const {g,mat}=instructorKit.uniform;dress(g,mat);return}
+ const pos=[],cols=[],uv=[];
+ let sleevePanel=false;
+ const shirt=0xc2a27b,edge=0xe3c599,shade=0x907250,olive=0x504b32,band=0x32251c,brass=0xf2ba54;
+ function tri(a,b,c,hex){
+  const color=new T.Color(hex).convertSRGBToLinear();
+  for(const p of [a,b,c]){
+   const [x,y,z]=p;
+   pos.push(...p);cols.push(color.r,color.g,color.b);
+   // UV islands in the 520-unit atlas layout. Sleeves follow the folded
+   // forearm, the shirt back uses the broad trouser fabric panel.
+   if(y>1.49)uv.push((426+x*268)/520,(263+(1.84-y)*160+z*29)/520);
+   else if(sleevePanel)uv.push((82+x*175+z*26)/520,(224+(1.44-y)*70+z*19)/520);
+   else uv.push((425+x*295)/520,(249+(1.47-y)*143+z*39)/520)
+  }
+ }
+ function plate(c,...p){for(let i=2;i<p.length;i++)tri(p[0],p[i-1],p[i],c)}
+ function loft(rows,color,n=16,across=false){
+  let prev;
+  for(const [y,w,d,x=0,z=0,c=color,pinch=0] of rows){
+   const row=Array.from({length:n},(_,j)=>{
+    const a=j*2*Math.PI/n,r=1-pinch*Math.sin(2*a)**4;
+    const h=w*Math.sin(a)*r,f=z+d*Math.cos(a)*r;
+    return across?[y,x+h,f]:[x+h,y,f]
+   });
+   if(prev)row.forEach((p,i)=>{const j=(i+1)%n;plate(c,prev[i],prev[j],row[j],p)});
+   prev=row
+  }
+ }
+ function patch(x,y,z,w,h,c){
+  plate(c,[x-w,y-h,z],[x-w,y+h,z],[x+w,y+h,z],[x+w,y-h,z])
+ }
+ loft([[.865,.183,.118],[.925,.214,.144],[.988,.2,.141]],olive);
+ loft([[1.004,.183,.138],[1.05,.18,.138],[1.068,.19,.143],[1.09,.181,.135],[1.18,.2,.149],[1.325,.232,.168],[1.378,.237,.157],[1.405,.227,.147],[1.445,.154,.105],[1.46,0,0]],shirt);
+ loft([[1.398,.09,.086],[1.552,.084,.08]],0xba6e41);
+ loft([[.977,.207,.156],[.984,.212,.16,0,0,shade],[1.049,.212,.16],[1.056,.208,.158,0,0,shade]],band);
+ patch(0,1.017,.168,.051,.031,brass);patch(0,1.017,.17,.039,.021,0xa17031);
+ loft([[1.38,.124,.126],[1.463,.101,.101],[1.48,.093,.092,0,0,edge]],shirt);
+ for(const s of [-1,1]){
+  const high=s===1;
+  sleevePanel=true;
+  const sleeve=high?1.19:1.09;
+  loft([[sleeve-.059,.03,.041,s*.24,.173],[sleeve-.03,.064,.068,s*.25,.164],
+   [sleeve+.012,.075,.084,s*.256,.14],[sleeve+.055,.072,.079,s*.254,.118],
+   [sleeve+.066,.076,.083,s*.251,.105,edge],[high?1.27:1.21,.069,.079,s*.248,.082],
+   [1.294,.075,.086,s*.243,.048],[1.378,.078,.09,s*.23,.012],
+   [1.412,.064,.074,s*.215],[1.428,.041,.058,s*.197],[1.434,0,0,s*.185]],shirt);
+  // Wrap the rank patch around the outside of each sleeve.
+  const rank=(a,y)=>{
+   const t=clamp((1.378-y)/.073,0,1);
+   return [s*(.23+.011*t+(.081-.002*t)*Math.cos(a)),y,.012+.031*t+.09*Math.sin(a)]
+  };
+  for(let i=-3;i<3;i++){
+   const a=i*.19,b=a+.19;
+   for(let j=0;j<3;j++){
+    const h=1.37-j*.018,y=h-Math.abs(a)*.043,z=h-Math.abs(b)*.043;
+    plate(olive,rank(a,y),rank(b,z),rank(b,z-.012),rank(a,y-.012))
+   }
+  }
+  sleevePanel=false;
+  plate(edge,[s*.011,1.395,.165],[s*.102,1.464,.069],[s*.118,1.341,.16],[s*.049,1.37,.179]);
+  plate(shade,[s*.055,1.296,.176],[s*.19,1.296,.125],[s*.19,1.18,.125],[s*.055,1.18,.176]);
+  plate(shirt,[s*.056,1.29,.179],[s*.189,1.29,.128],[s*.189,1.18,.128],[s*.056,1.18,.179]);
+  plate(edge,[s*.055,1.296,.182],[s*.19,1.296,.131],[s*.19,1.267,.131],[s*.12,1.251,.161],[s*.055,1.267,.182]);
+  // One forearm lies over the other, with fingers tucked around the opposite elbow.
+  sleevePanel=true;
+  const h=high?1.202:1.09;
+  loft([[.317*s,0,0,h,.156],[.296*s,.046,.052,h,.17],[.241*s,.065,.072,h,.189],
+   [.183*s,.067,.07,h+.006,.209],[.158*s,.058,.061,h+.007,.216],[.14*s,.064,.067,h+.009,.222],
+   [.092*s,.059,.061,h+.008,.232],[.073*s,.062,.064,h+.009,.235],[.053*s,.056,.059,h+.01,.238],
+   [-.091*s,.045,.05,h+.022,.24],[-.099*s,.052,.055,h+.022,.24,shade],
+   [-.153*s,.051,.054,h+.031,.229],[-.154*s,0,0,h+.031,.229,shade]],shirt,14,true);
+  loft([[-.15*s,.039,.038,h+.029,.229],[-.195*s,.042,.046,h+.035,.218],[-.25*s,.041,.043,h+.039,.203],[-.272*s,.022,.023,h+.029,.18],[-.275*s,0,0,h+.029,.174]],0xcc804e,12,true);
+ }
+ sleevePanel=false;
+ plate(0x756045,[0,1.4,.182],[-.024,1.35,.194],[-.041,1.11,.184],[0,1.06,.18],[.041,1.11,.184],[.024,1.35,.194]);
+ plate(0xa88a61,[-.038,1.403,.175],[.038,1.403,.175],[.021,1.35,.193],[-.021,1.35,.193]);
+ patch(0,1.245,.191,.042,.005,brass);
+ const ribbon=[0x87321d,0xeaba40,0x266f63,0x942923,0xf8d787,0x2a5687,0xe9d7b7,0xd84023];
+ for(let row=0;row<3;row++)for(let i=0;i<12;i++){
+  const x=.068+i*.0106;
+  patch(x,1.311+.017*row,.212-.35*x,.0054,.007,ribbon[(i+row*3)%8])
+ }
+ const hatStart=pos.length;
+ // Flat bound brim, four dents, leather band, buckle and brass insignia.
+ loft([[1.545,.049,.056,0,-.039],[1.585,.086,.073,0,-.047],[1.655,.097,.086,0,-.041]],0x482c1b);
+ loft([[1.653,.091,.105],[1.65,.217,.232],[1.661,.219,.234,0,0,band],[1.665,.211,.227],[1.667,.108,.128],[1.719,.106,.124],[1.755,.102,.118,0,0,olive,.09],[1.795,.088,.098,0,0,olive,.23],[1.827,.043,.047,0,0,olive,.32],[1.834,0,0]],olive,40);
+ loft([[1.667,.113,.132],[1.676,.114,.133],[1.698,.112,.131,0,0,0x604831],[1.702,.108,.127]],band,40);
+ patch(0,1.682,.135,.018,.011,brass);patch(0,1.682,.136,.014,.007,band);
+ plate(brass,[0,1.771,.117],[-.022,1.746,.124],[0,1.719,.13],[.022,1.746,.124]);
+ for(let j=hatStart;j<pos.length;j+=3)pos[j+1]+=.013+.062*pos[j+2];
+ const g=new T.BufferGeometry();
+ // Bind the shirt to the rifleman's torso. Keep both folded sleeves on
+ // the chest so the underlying carbine grip cannot pull them apart.
+ const ids=[],weights=[];
+ const bone=name=>rig.skeleton.bones.indexOf(u.bones[name]);
+ const hip=bone('pelvis'),spine=bone('spine'),chest=bone('chest'),head=bone('head');
+ for(let j=0;j<pos.length;j+=3){
+  const y=pos[j+1];
+  const h=j>=hatStart?1:0;
+  const lower=(1-h)*(1-smooth((y-.94)/.13));
+  const upper=(1-h)*smooth((y-1.025)/.19);
+  ids.push(hip,spine,chest,head);
+  weights.push(lower,1-h-lower-upper,upper,h);
+  pos[j+1]+=.04
+ }
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ g.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));
+ g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.computeVertexNormals();
+ const mat=new T.MeshStandardMaterial({skinning:true,map:rig.material.map,vertexColors:true,roughness:.89,side:T.DoubleSide});
+ // Reuse the light and dark folds from the field uniform without dyeing
+ // the khaki shirt olive. The atlas is sampled in its original sRGB space.
+ mat.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+   #ifdef USE_MAP
+    vec3 fabricSample=texture2D(map,vUv).rgb;
+    float fabricLight=dot(fabricSample,vec3(.36,.55,.09));
+    diffuseColor.rgb*=clamp(.99+2.35*(fabricLight-.365),.48,1.51);
+   #endif
+  `)
+ };
+ instructorKit.uniform={g,mat};dress(g,mat)
+}
+function instructorIdle(u,dt){
+ const remember=b=>{if(!u.rest.has(b))u.rest.set(b,b.quaternion.clone());return b};
+ sample(u,false,remember);
+ idleMotion(u,true,dt,remember);
+ if(u.line?.until>clock){
+  const nod=smooth((u.line.until-clock)*3)*smooth((clock-u.briefAt)*3);
+  remember(u.bones.head).rotateX(nod*(.08+.061*Math.sin(clock*6)))
+ }
+}
+
+// Local +Y runs up the belt, -X is the outside of the right hip.
+function pistolHolster(doc){
+ const belt=new T.Group();belt.name='M1911 belt holster';
+ doc.bones.pelvis.add(belt);doc.holster=belt;
+ belt.position.set(-.227,.135,.008);belt.rotation.set(-.17,.04,-.105);
+ if(equipmentCache.has('Holster leather')){
+  belt.add(equipmentCache.get('Holster leather').clone());return
+ }
+ const shell=new T.Group(),leather=0x884026,edge=0xb56a40;
+ function contour(y,w,back,front){
+  return Array.from({length:24},(_,i)=>{
+   const a=i*Math.PI/12,round=x=>Math.sign(x)*Math.abs(x)**.64;
+   return V(w*round(Math.cos(a)),(front+back)/2+(front-back)/2*round(Math.sin(a)),y)
+  })
+ }
+ const rows=[[-.202,.021,.001,.057],[-.194,.033,-.025,.075],[-.118,.037,-.035,.077],
+  [-.074,.04,-.041,.073],[-.051,.042,-.086,.076],[-.011,.044,-.092,.077],
+  [.015,.046,-.084,.075],[.019,.041,-.081,.071],[.016,.035,-.075,.066],
+  [-.041,.033,-.071,.063],[-.097,.028,-.019,.062],[-.186,.023,-.009,.059]];
+ const positions=[],colors=[],faces=[];
+ rows.forEach(([y,w,lo,hi],j)=>{
+  contour(y,w,lo,hi).forEach((p,i)=>{
+   positions.push(...p.toArray());
+   const tone=new T.Color(j>7?0x422419:j>=6?edge:leather).convertSRGBToLinear();
+   colors.push(...tone.multiplyScalar(.94+.08*Math.sin(i*4+j)).toArray());
+   if(j){const k=j*24+i,n=j*24+(i+1)%24;faces.push(k-24,k,n,k-24,n,n-24)}
+  })
+ });
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(faces);geo.computeVertexNormals();
+ const pouch=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.63}));
+ pouch.castShadow=true;shell.add(pouch);
+ // Wrap the straps behind the belt before returning over the pouch.
+ for(const z of [-.043,.042]){
+  const loop=new T.CatmullRomCurve3([V(.069,z,-.068),V(.069,z,.043),V(.042,z,.055),V(-.04,z,.04),V(-.046,z,-.019),V(-.043,z,-.056)]);
+  const band=new T.TubeGeometry(loop,12,.006,8,false);
+  band.translate(0,0,-z);band.scale(1,1,2.8);band.translate(0,0,z);
+  prop(0,0,0,1,1,1,0x9b4a2e,band,shell);
+  prop(-.053,z,.007,.013,.024,.024,0x38291e,ball,shell);
+  prop(-.058,z,.008,.006,.014,.014,0x84715a,ball,shell)
+ }
+ const seam=new T.CatmullRomCurve3([V(-.031,-.081,.011),V(-.033,-.083,-.04),V(-.032,-.023,-.088),V(-.026,-.004,-.182),V(-.022,.034,-.196),V(-.027,.062,-.178),V(-.034,.061,.007)]);
+ const stitch=new T.InstancedMesh(new T.CylinderGeometry(.0017,.0017,.008,5),new T.MeshStandardMaterial({color:0xe0b67b}),32);
+ const o=new T.Object3D();
+ for(let j=0;j<32;j++){
+  o.position.copy(seam.getPointAt(j/31));o.quaternion.setFromUnitVectors(Y,seam.getTangentAt(j/31));o.updateMatrix();stitch.setMatrixAt(j,o.matrix)
+ }
+ shell.add(stitch);equipmentCache.set('Holster leather',shell);belt.add(shell)
+}
+function fieldHandset(doc){
+ const radio=new T.Group(),caseColor=0x424632,black=0x242523;
+ scene.add(radio);
+ const detail=(x,y,z,w,h,d,c,shape)=>prop(x,z,y,w,d,h,c,shape,radio);
+ detail(0,0,0,.109,.225,.07,caseColor);
+ detail(0,-.107,0,.116,.034,.075,black);
+ detail(0,.104,0,.115,.029,.076,black);
+ for(let i=0;i<6;i++)detail(0,.03+i*.01,.036,.08,.005,.006,black);
+ // Battery cover and belt clip on the outward face.
+ detail(0,-.024,-.037,.091,.137,.01,0x343929);
+ detail(0,.014,-.047,.032,.128,.013,black);
+ detail(0,.067,-.05,.044,.016,.018,iron);
+ const light=detail(.026,.092,.039,.012,.011,.009,0xa2ec42);
+ const keys=[-.03,0,.03].map(x=>detail(x,-.012,.04,.021,.018,.012,x?black:0xf09141));
+ const dial=detail(-.03,.133,0,.031,.034,.031,black,pole);
+ prop(0,.21,.51,.15,.52,.045,0xffb845,box,dial);
+ detail(.035,.143,0,.022,.067,.022,black,pole);
+ const aerial=detail(.035,.17,0,.008,.01,.008,0xd1c8b6,pole);
+ const cap=detail(.035,.17,0,.014,.024,.014,black,pole);
+ // The handset sits in a canvas belt sleeve between calls.
+ const sleeve=new T.Group();doc.bones.pelvis.add(sleeve);
+
+ sleeve.name='Radio belt sleeve';
+ sleeve.position.set(.218,.112,.008);sleeve.rotation.set(.06,1.48,0);
+ // Two webbing tabs bridge the back of the sleeve to the waist.
+ for(const x of [-.034,.034]){
+  prop(x,-.05,.035,.027,.065,.09,0x584025,box,sleeve);
+  prop(Math.sign(x)*.052,0,-.006,.012,.084,.143,0x75532e,box,sleeve)
+ }
+ prop(0,0,-.078,.111,.084,.012,0x674727,box,sleeve);
+ prop(0,.037,-.008,.111,.014,.14,0x976f38,box,sleeve);
+ prop(0,.043,.05,.113,.012,.018,0xc19a58,box,sleeve);
+ prop(0,.047,.006,.026,.008,.095,0x76532d,box,sleeve);
+ prop(0,.052,-.028,.016,.01,.016,0xc89942,ball,sleeve);
+ const belt=doc.holster;
+ const gun=doc.carbine,home=gun.position.clone(),rest=gun.quaternion.clone();
+ const parked=gun.clone();belt.add(parked);parked.position.set(0,.03,-.04);parked.rotation.set(Math.PI/2,0,0);parked.visible=false;
+ const pulse=(x,start,end,fade)=>smooth((x-start)/fade)*smooth((end-x)/fade);
+ function call(t,remember){
+  const step=(a,b)=>smooth((t-a)/(b-a));
+  const reach=step(.45,1.35)-step(10.78,11.78);
+  const lift=step(1.35,2.51)-step(9.95,10.81);
+  const listen=step(4.41,5.58)-step(8.24,9.08);
+  const hold=step(.03,.78)-step(11.68,12.45);
+  const two=step(1.62,2.37)-step(4.3,4.93)+step(8.61,9.16)-step(10.03,10.84);
+  const tune=step(3.09,3.51)-step(4.35,4.73);
+  const press=pulse(t,3.42,3.9,.21)+pulse(t,3.94,4.29,.16);
+  const nod=pulse(t,6.72,7.55,.39);
+  const holster=localPoint(sleeve,V(0,0,.001));
+  const stowed=sleeve.getWorldQuaternion(new T.Quaternion());
+  gun.position.copy(home);gun.quaternion.copy(rest);
+  gun.visible=hold<.999;parked.visible=!gun.visible;
+  if(!t){
+   if(radio.parent!==sleeve)sleeve.add(radio);
+   radio.position.set(0,.001,0);radio.quaternion.identity();radio.scale.setScalar(.79);radio.visible=true;
+   aerial.scale.y=.01;aerial.position.y=.175;cap.position.y=.18;light.visible=false;
+   return
+  }
+  if(radio.parent!==scene)scene.add(radio);
+  radio.visible=doc.root.visible;
+  const check=reach-listen;
+  remember(doc.spine).rotateY(-.13*lift+.1*check);
+  doc.spine.rotateX(.12*lift+.07*check);
+  remember(doc.bones.chest).rotateY(-.1*listen+.15*tune);
+  remember(doc.bones.neck).rotateY(.18*check-.17*listen);
+  remember(doc.bones.head).rotateX(.39*check+.15*listen+.13*nod);
+  doc.bones.head.rotateZ(-.2*listen);
+  const hand=doc.bones['hand.L'];
+  // Work in front of the chest, with the aerial canted away from the face.
+  const work=doc.root.quaternion.clone().multiply(new T.Quaternion().setFromEuler(
+   new T.Euler(-.24+.05*press,-Math.PI+.17*tune,.07,'YXZ')));
+  const head=doc.bones.head;
+  const atEar=head.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromEuler(
+   new T.Euler(-.3,-Math.PI/2,.37-.05*nod,'YXZ')));
+  // Match the grille to the ear, keeping the long edge down the cheek.
+  const ear=localPoint(head,V(.116,.009,.079)).sub(V(0,.039,.059).applyQuaternion(atEar));
+  const rotation=work.slerp(atEar,listen);
+  const target=holster.clone().lerp(localPoint(doc.root,V(.085,.46,1.185)),lift);
+  target.y+=.06*Math.sin(lift*Math.PI);
+  target.lerp(ear,listen);
+  target.add(V(.13,.081,.02).applyQuaternion(doc.root.quaternion).multiplyScalar(Math.sin(listen*Math.PI)));
+  const wristOffset=V(-.096,-.046,-.098).lerp(V(.075,-.102,-.119),listen).applyQuaternion(rotation);
+  reachLeft(doc,remember,target.add(wristOffset),reach,V(.65,.62+.82*listen,-1.35));
+  const desired=doc.root.quaternion.clone().multiply(new T.Quaternion().setFromUnitVectors(Y,V(-.81,.24,.54).normalize()));
+  desired.slerp(atEar.clone().multiply(new T.Quaternion().setFromUnitVectors(Y,V(-.7,.53,.49).normalize())),listen);
+  hand.quaternion.slerp(hand.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(desired),reach);
+  const held=step(1.28,1.47)-step(10.69,10.88);
+  radio.scale.setScalar(.79+.21*lift);
+  radio.position.copy(holster).lerp(worldPos(hand).sub(wristOffset),held);
+  radio.quaternion.copy(stowed).slerp(rotation,held);
+  aerial.scale.y=.01+.245*(step(2.45,3.08)-step(9.16,9.89));
+  aerial.position.y=.17+aerial.scale.y/2;cap.position.y=.17+aerial.scale.y;
+  dial.rotation.y=2.4*step(3.46,3.87)-.75*step(3.94,4.28);
+  light.visible=listen>.2||press>.45;
+  const knob=localPoint(dial,V(0,0,.012)),tip=worldPos(cap);
+  const index=doc.root.quaternion.clone().multiply(new T.Quaternion().setFromUnitVectors(Y,V(.75,.57,.34+.24*press).normalize()));
+  const grip=tip.lerp(knob,step(3.09,3.51)-step(5,5.4)).sub(V(.012,.016,.14).applyQuaternion(index));
+  const hip=localPoint(belt,V(-.038,.035,.158)).lerp(localPoint(doc.root,V(-.24,.28,1.1)),listen);
+  reachLeft(doc,remember,hip.lerp(grip,two),hold,V(-.86,.44,-1.1),'R');
+  const right=remember(doc.bones['hand.R']);
+  right.rotateZ(-.64*hold);
+  right.quaternion.slerp(right.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(index),two);
+  if(gun.visible&&hold>0){
+   const blend=smooth((hold-.18)/.82);
+   gun.position.lerp(gun.parent.worldToLocal(worldPos(parked)),blend);
+   gun.quaternion.slerp(gun.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(parked.getWorldQuaternion(new T.Quaternion())),blend)
+  }
+ }
+ return {call,radio,belt,sleeve,parked}
+}
+function clearHandset(u){
+ const set=u.handset;if(!set)return;
+ set.call(0,b=>b);set.sleeve.remove(set.radio);u.bones.pelvis.remove(set.sleeve);set.belt.remove(set.parked);
+ u.handset=null;u.callTime=0;u.returnCall=false
+}
+function medicIdle(u,remember,dt,idle){
+ if(kids||u.lost||u.actor||u.hp<=0)return false;
+ u.nextCall??=clock+10+u.seed%14;
+ if(!u.callTime){
+  if(!idle||u.quiet<4||clock<u.nextCall||u.smoke)return false;
+  u.handset??=fieldHandset(u);u.callTime=.001
+ }
+ if(!idle)u.returnCall=true;
+ if(u.returnCall){
+  if(u.callTime<6)u.callTime=Math.max(0,u.callTime-dt*5.8);
+  else u.callTime+=dt*5.8
+ }else u.callTime+=dt;
+ if(!u.callTime||u.callTime>=12.45){
+  u.handset.call(0,remember);u.callTime=0;u.returnCall=false;u.nextCall=clock+36+u.seed%23;return false
+ }
+ u.handset.call(u.callTime,remember);return true
+}

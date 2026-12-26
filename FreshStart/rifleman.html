@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Orange Alarm • Rifleman</title>
+<style>
+body{background:radial-gradient(ellipse at 50% 50%,#f7d9ab,#b99270 68%,#755744);margin:0;font:15px Segoe UI,sans-serif;color:#271b13;overflow:hidden}
+canvas{display:block;cursor:grab}aside{position:fixed;left:4vw;top:6vh;pointer-events:none}small{letter-spacing:3px;font:bold 12px monospace}
+h1{font:900 5vw Arial Black,sans-serif;letter-spacing:-.05em;margin:4px 0}nav{position:fixed;bottom:3vh;left:0;right:0;text-align:center}
+button,a{border:0;background:#30261e;color:#ffebcd;padding:11px 17px;cursor:pointer;font:bold 13px Segoe UI;text-decoration:none;margin:2px;border-radius:4px}
+button:hover,.on{background:#ab3e19}a{position:fixed;top:5vh;right:4vw}
+</style>
+<aside><small>ORANGE ALARM &nbsp; / &nbsp; 01</small><h1>Rifleman</h1>4,794 triangles · 19 joints<br>Drag to rotate · Scroll to zoom</aside>
+<a href="index.html#campaign">Campaign ↗</a>
+<nav><button onclick="angle=0;tilt=.04">Front</button><button onclick="angle=-1.571;tilt=.04">Side</button><button onclick="angle=-.74;tilt=.1">¾</button> &nbsp;
+<button class="on" data-mode="0">Idle</button><button data-mode="1">Run</button><button data-mode="2">Fire</button><button data-mode="3">Shoulder</button><button data-mode="4">Back fall</button><button data-mode="5">Left fall</button><button data-mode="6">Right fall</button></nav>
+<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="gun.js"></script><script src="models/embedded.js"></script>
+<script>
+const T=THREE,r=new T.WebGLRenderer({antialias:true,alpha:true}),s=new T.Scene(),cam=new T.OrthographicCamera(-2,2,2,-2,.01,30);
+r.outputEncoding=T.sRGBEncoding;r.setPixelRatio(Math.min(devicePixelRatio,2));document.body.append(r.domElement);
+let start=0;let angle=-.74,tilt=.1,zoom=2.3,mode=0;
+function resize(){r.setSize(innerWidth,innerHeight);cam.top=zoom/2;cam.bottom=-zoom/2;cam.right=zoom*innerWidth/innerHeight/2;cam.left=-cam.right;cam.updateProjectionMatrix()}
+onresize=resize;resize();
+r.domElement.onpointermove=e=>{if(e.buttons){angle-=e.movementX*.01;tilt=Math.max(-1,Math.min(1,tilt+e.movementY*.007))}};
+onwheel=e=>{zoom=Math.min(4,Math.max(1,zoom+e.deltaY*.001));resize()};
+s.add(new T.HemisphereLight(0xfff3e7,0xbdb3c9,.68));for(let [x,z,p] of [[3,4,1],[-2,-3,1.2]]){let l=new T.DirectionalLight(0xffe0a9,p);l.position.set(x,4,z);s.add(l)}
+let shadow=new T.Mesh(new T.CircleGeometry(.48,48),new T.MeshBasicMaterial({color:0x432e23,transparent:true,opacity:.25}));shadow.rotation.x=-Math.PI/2;shadow.scale.y=.6;s.add(shadow);
+for(let b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{document.querySelector('.on').className='';b.className='on';start=performance.now();mode=+b.dataset.mode};
+new T.GLTFLoader().parse(Uint8Array.from(atob(window.RIFLE),c=>c.charCodeAt(0)).buffer,'',g=>{
+s.add(g.scene);const mix=new T.AnimationMixer(g.scene);mix.clipAction(g.animations[0]).play();
+const gun=g.scene.getObjectByName('Carbine'),hand=gun.parent,grip=gun.clone();
+let drop,previous=0;
+function draw(ms){let t=Math.max(0,(ms-start)*.001);mix.setTime([t%1,32/30+(t*1.89)%1,2.067+t%.423,2.2,...[ [76,41,.91],[119,30,.78],[154,28,.7] ].map(([f,n,d])=>(f+n*Math.min(1,t%2/d))/30)][mode]);
+ if(mode<4||t%2<previous||!drop){
+  hand.add(gun);gun.position.copy(grip.position);gun.quaternion.copy(grip.quaternion);gun.scale.copy(grip.scale);drop=null
+ }
+ if(mode>=4){drop??=releaseGun(s,gun,mode===5?-1:1);drop(t%2)}
+ previous=t%2;
+ cam.position.set(5*Math.sin(angle),.84+5*tilt,5*Math.cos(angle));cam.lookAt(0,.84,0);r.render(s,cam);requestAnimationFrame(draw)}draw(0)
+})
+</script></html>
+
+
+
