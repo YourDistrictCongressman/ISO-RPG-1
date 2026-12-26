@@ -12,10 +12,7 @@ Entry format:
 
 ## In progress
 
-### 2026-12-26 23:43 UTC | Claude | Set up local Git
-- Files: `AGENTS.md` here and in the folder above, `.gitignore` and `.gitattributes` in the folder above
-- What and why: Matt approved a local Git repository, so changes can be compared and undone. No game files are changed.
-- State: the repository is not created yet. Please do not run `git init` or commit until this entry is under "Done".
+None.
 
 ## Questions
 
@@ -26,6 +23,12 @@ None.
 ## Done
 
 Newest first.
+
+### 2026-12-26 23:43 UTC | Claude | Set up local Git
+- Files: `AGENTS.md` here and in the folder above, `.gitignore` and `.gitattributes` in the folder above
+- What and why: Matt approved a local Git repository, so changes can be compared and undone. No game files are changed.
+- Tested: before the first commit, checked all 196 files (97.8 MB): none over 10 MB, no generated pages, release zips, backups or browser profiles, and a pattern search found no real keys or passwords. Afterwards the working folder was clean.
+- Good to know: the first commit is `51a556b`. The repository root is `ORANGE-ALARM`, with no remote. Codex can now commit, following the Git rules in `AGENTS.md`.
 
 ### 2026-12-26 23:40 UTC | Claude | Add Codex's rule changes and handoff notes
 - Files: `AGENTS.md`, `CODEX-HANDOFF-0.80.md` (new)
