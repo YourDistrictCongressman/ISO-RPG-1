@@ -18,16 +18,16 @@ function check(){
   }
   console.log(operation.goal(),Math.round(clock),team().map(u=>u.role[0]+Math.round(u.hp)).join(' '),units.filter(u=>u.enemy&&alive(u)).length,operation.markers().map(m=>m[2]).join(' '),ridge.hero.p.toArray().map(Math.round))
  }
- move(team(),10*s,16,12);
- const reclaim=side=>move(team(),...(side<0?[-23,1]:[14,0]),23);
+ move(team(),12*s,17,15);
+ const reclaim=side=>move(team(),...(side<0?[-37,-1]:[23,-7]),30);
  reclaim(s);
- if(operation.markers().length!==1||operation.markers()[0][0]!==(s>0?-23:14))throw Error('Wrong station reclaimed');
- move(team(),0,10,12);
+ if(operation.markers().length!==1||operation.markers()[0][0]!==(s>0?-37:23))throw Error('Wrong station reclaimed');
+ move(team(),0,9,18);
  reclaim(-s);
- move(team(),0,8,11);
- move(team().filter(u=>u.tank),0,-23,14);
- move(team(),0,-17,14);
- move(team(),0,-32,22);
- if(!ended)move([ridge.hero],0,-32,8);
+ move(team(),0,6,16);
+ move(team().filter(u=>u.tank),-1,-24,15);
+ move(team(),0,-18,14);
+ move(team(),-7,-37,24);
+ if(!ended)move([ridge.hero],-7,-37,10);
  if(operation.result!=='Air corridor open')throw Error('Failed transmission')
 }

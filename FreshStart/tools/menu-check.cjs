@@ -35,7 +35,7 @@ for(const view of ['campaign','select'])for(const team of ['Texans','Blue','Gree
  const ids=[...html.matchAll(/&mission=([a-z]+)"><b>/g)].map(m=>m[1]);
  assert.deepEqual(ids,team==='Texans'?['dry','ambush','ranch','rail','base','locks','porch','airfield','radar','harbor']:[]);
  if(team==='Texans')assert(html.includes('fps=true&kids=true')&&html.includes('enemyVision=true')&&html.includes('clearFog=true')&&html.includes('autoContact=true'));
- assert.equal(html.includes('battle=true'),view==='select');
+ assert(!html.includes('battle=true'));
  assert.equal((html.match(/<b>/g)||[]).length,10);
  assert.equal(html.includes('>Dry Creekbed</a>')||html.includes('</b>Dry Creekbed</a>'),team==='Texans')
 }

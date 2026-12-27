@@ -748,9 +748,9 @@ function cycleShotgun(u){
  const pull=smooth((t-.27)/.31)-smooth((t-.68)/.33);
  u.foreEnd.position.z=.365-.109*pull;
  if(t>=.42&&!c.back){
-  c.back=true;report('rack',u.p);ejectCase(u,u.muzzle.getWorldDirection(new T.Vector3()))
+  c.back=true;report('rack',u.p,'shell');ejectCase(u,u.muzzle.getWorldDirection(new T.Vector3()))
  }
- if(t>=.84&&!c.forward){c.forward=true;report('lock',u.p)}
+ if(t>=.84&&!c.forward){c.forward=true;report('lock',u.p,'shell')}
  if(t>=1.08){u.cycle=null;return}
 
 }
@@ -762,7 +762,7 @@ function loadTube(u,remember){
  const belt=localPoint(u.bones.pelvis,V(.175,.16,.08)),port=localPoint(u.carbine,V(.025,.15,-.02));
  reachLeft(u,remember,port.lerp(belt,k),smooth(elapsed/.22)*smooth((r.duration-r.wait-elapsed)/.32));
  if(u.ammo<r.initial+Math.floor(phase+.14)){
-  u.ammo++;report('seat',u.p)
+  u.ammo++;report('seat',u.p,'shell')
  }
  if(clock-r.start>=r.duration){u.ammo=capacity(u);u.reload=null}
 }
@@ -776,7 +776,7 @@ function reloadPose(u,remember){
  if(t>=.18&&!r.out){
   const m=mag.clone();scene.add(m);m.position.copy(worldPos(mag));mag.getWorldQuaternion(m.quaternion);mag.getWorldScale(m.scale);
   effects.push({m,mag:true,station:u.station,ttl:12,yaw:u.root.rotation.y+.57,h:machineGun(u)?.069:u.role==='medic'?.027:.021,v:V(.37,.14,-.52).applyQuaternion(u.root.quaternion)});
-  if(!r.partial&&!machineGun(u)&&u.role!=='medic')report('release',u.p,true);
+  if(!r.partial&&!machineGun(u)&&u.role!=='medic')report('release',u.p,'rifle');
   r.out=true
  }
  const belt=localPoint(u.bones.pelvis,V(.19,.17,.045));
@@ -807,7 +807,7 @@ function reloadPose(u,remember){
  }
  for(const [time,key] of [[.71,'seat'],[.81,'rack'],[.9,'lock']]){
   if(r.partial&&key!=='seat')break;
-  if(t>=time&&!r[key]){r[key]=true;report(key,u.p,!machineGun(u)&&u.role!=='medic')}
+  if(t>=time&&!r[key]){r[key]=true;report(key,u.p,machineGun(u)?'gunner':u.role==='medic'?'pistol':'rifle')}
  }
  if(t>=1-1e-7){u.reload=null;u.ammo=capacity(u);mag.position.copy(slot)}
 }
@@ -1204,7 +1204,8 @@ function fieldHandset(doc){
   const reach=step(.45,1.35)-step(10.78,11.78);
   const lift=step(1.35,2.51)-step(9.95,10.81);
   const listen=step(4.41,5.58)-step(8.24,9.08);
-  const hold=step(.03,.78)-step(11.68,12.45);
+  // The pistol leaves the hand only once it is seated in the holster.
+  const draw=step(.03,.8)-step(11.65,12.42),free=step(.8,1.25)-step(11.2,11.65);
   const two=step(1.62,2.37)-step(4.3,4.93)+step(8.61,9.16)-step(10.03,10.84);
   const tune=step(3.09,3.51)-step(4.35,4.73);
   const press=pulse(t,3.42,3.9,.21)+pulse(t,3.94,4.29,.16);
@@ -1212,7 +1213,7 @@ function fieldHandset(doc){
   const holster=localPoint(sleeve,V(0,0,.001));
   const stowed=sleeve.getWorldQuaternion(new T.Quaternion());
   gun.position.copy(home);gun.quaternion.copy(rest);
-  gun.visible=hold<.999;parked.visible=!gun.visible;
+  gun.visible=draw<.999;parked.visible=!gun.visible;
   if(!t){
    if(radio.parent!==sleeve)sleeve.add(radio);
    radio.position.set(0,.001,0);radio.quaternion.identity();radio.scale.setScalar(.79);radio.visible=true;
@@ -1242,6 +1243,8 @@ function fieldHandset(doc){
   target.y+=.06*Math.sin(lift*Math.PI);
   target.lerp(ear,listen);
   target.add(V(.13,.081,.02).applyQuaternion(doc.root.quaternion).multiplyScalar(Math.sin(listen*Math.PI)));
+  // Keep the forearm in front of the plate carrier on the way to the belt.
+  target.add(V(.05,.03,.13).applyQuaternion(doc.root.quaternion).multiplyScalar(Math.sin(reach*Math.PI)*(1-lift)));
   const wristOffset=V(-.096,-.046,-.098).lerp(V(.075,-.102,-.119),listen).applyQuaternion(rotation);
   reachLeft(doc,remember,target.add(wristOffset),reach,V(.65,.62+.82*listen,-1.35));
   const desired=doc.root.quaternion.clone().multiply(new T.Quaternion().setFromUnitVectors(Y,V(-.81,.24,.54).normalize()));
@@ -1259,17 +1262,26 @@ function fieldHandset(doc){
   const index=doc.root.quaternion.clone().multiply(new T.Quaternion().setFromUnitVectors(Y,V(.75,.57,.34+.24*press).normalize()));
   const grip=tip.lerp(knob,step(3.09,3.51)-step(5,5.4)).sub(V(.012,.016,.14).applyQuaternion(index));
   const hip=localPoint(belt,V(-.038,.035,.158)).lerp(localPoint(doc.root,V(-.24,.28,1.1)),listen);
-  reachLeft(doc,remember,hip.lerp(grip,two),hold,V(-.86,.44,-1.1),'R');
-  const right=remember(doc.bones['hand.R']);
-  right.rotateZ(-.64*hold);
-  right.quaternion.slerp(right.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(index),two);
-  if(gun.visible&&hold>0){
-   const blend=smooth((hold-.18)/.82);
-   gun.position.lerp(gun.parent.worldToLocal(worldPos(parked)),blend);
-   gun.quaternion.slerp(gun.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(parked.getWorldQuaternion(new T.Quaternion())),blend)
+  const right=remember(doc.bones['hand.R']),turn=o=>o.getWorldQuaternion(new T.Quaternion());
+  // Swing the muzzle down outside the hip instead of through the body.
+  const heading=turn(gun).slerp(turn(parked),draw),seat=worldPos(gun).lerp(worldPos(parked),draw);
+  seat.add(V(-.17,.09,.05).applyQuaternion(doc.root.quaternion).multiplyScalar(Math.sin(draw*Math.PI)));
+  const wrist=heading.clone().multiply(rest.clone().invert());
+  const carry=seat.clone().sub(home.clone().applyQuaternion(wrist));
+  const relaxed=turn(right);
+  reachLeft(doc,remember,carry.lerp(hip,free).lerp(grip,two),Math.min(1,draw*8),V(-.86,.44,-1.1),'R');
+  const pose=wrist.slerp(relaxed,free).slerp(index,two);
+  right.updateWorldMatrix(true,false);
+  right.quaternion.copy(turn(right.parent).invert().multiply(pose));
+  if(gun.visible&&draw>0){
+   right.updateWorldMatrix(true,false);
+   gun.position.copy(right.worldToLocal(seat));
+   gun.quaternion.copy(turn(right).invert().multiply(heading))
   }
  }
- return {call,radio,belt,sleeve,parked}
+ // Both hands start from the ready grip, not from last frame's holstered pistol.
+ const ready=()=>{gun.position.copy(home);gun.quaternion.copy(rest)};
+ return {call,ready,radio,belt,sleeve,parked}
 }
 function clearHandset(u){
  const set=u.handset;if(!set)return;

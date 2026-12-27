@@ -29,7 +29,7 @@ i{height:4px;display:block;background:#89b96b;margin-top:6px}.active i{backgroun
 #roster.squads i{margin-top:3px}
 #commands{position:fixed;bottom:var(--edge);left:50%;transform:translateX(-50%);width:calc(100% - 2 * var(--map) - 48px);display:grid;justify-items:center;gap:6px;pointer-events:none}
 #commands .panel{position:static;justify-content:center;pointer-events:auto;max-width:100%;min-width:0}
-#commands button{padding:8px 11px}
+#commands button{padding:8px 11px;white-space:nowrap}
 #abilities{border-bottom:2px solid #ff9c46}
 #commands #rangeTools button{font-size:12px;padding:5px 5px}
 #hint{background:#1b1c17de;padding:7px 11px;border-radius:3px;text-align:center}
@@ -61,7 +61,13 @@ i{height:4px;display:block;background:#89b96b;margin-top:6px}.active i{backgroun
  .ambush #roster.squads{padding:4px;gap:2px}
  .ambush #roster.squads div button{padding:2px}
 }
-</style><div id="fps" hidden>FPS ...</div>
+#loading{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:18px;background:radial-gradient(#3b2d22,#1b1511 75%);transition:opacity .35s,visibility .35s}
+#loading img{width:min(224px,46vmin);animation:coil 2.6s linear infinite;will-change:transform}
+#loading b{font:bold 13px Consolas,monospace;letter-spacing:6px;padding-left:6px;color:#ffb35f}
+#loading.done{opacity:0;visibility:hidden}
+@keyframes coil{to{transform:rotate(-1turn)}}
+</style><div id="loading" role="status"><img src="art/loading-snake.webp" alt=""><b>LOADING</b></div>
+<script>if(/[?&]portrait/.test(location.search))document.getElementById('loading').remove()</script><div id="fps" hidden>FPS ...</div>
 <canvas id="world"></canvas><canvas id="overlay"></canvas>
 <div class="panel" id="brief"><small>ORANGE ALARM &nbsp; / &nbsp; 01</small><h1>Dry Creekbed</h1><div id="goal">Deploying rifle section…</div><details id="logPanel" open hidden><summary>Mission log</summary><div class="objectives" id="missionLog"></div></details><div id="repair" hidden><span id="percent"></span><strong id="repairLabel"></strong><progress id="progress" aria-label="Radio repair" max="6" value="0"></progress><div id="detail"></div></div></div>
 <div class="panel" id="top"><a id="escapeGame" href="index.html">Main menu</a><button id="left" title="Rotate left 45° (Q)">Q &#8630;</button> <button id="right" title="Rotate right 45° (E)">E &#8631;</button> <label id="pace"><input id="speed" type="range" min="0" max="5" step="1" value="2" aria-label="Game speed"><output id="speedText">1x</output></label> <button id="help">Controls</button> <button id="pause">Ⅱ</button></div>
@@ -70,6 +76,7 @@ i{height:4px;display:block;background:#89b96b;margin-top:6px}.active i{backgroun
 <div class="panel" id="dialog" hidden></div>
 <script>
 function reportFailure(reason){
+ document.getElementById('loading')?.remove();
  const msg=reason&&reason.message||String(reason);
  document.getElementById('goal').textContent='Game stopped. '+msg;
  document.getElementById('hint').textContent='Use Main menu to return or reload this page to retry.';
@@ -77,4 +84,4 @@ function reportFailure(reason){
 window.onerror=(msg,file,line,col,err)=>reportFailure((err?.message||msg)+' ('+(file||'mission').split('/').pop()+' '+line+')');
 window.onunhandledrejection=e=>reportFailure(e.reason);
 </script>
-<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script><script src="gun.js"></script><script src="models/embedded.js"></script><script src="vision.js"></script><script src="behemoth.js"></script><script src="interaction.js"></script><script src="effects.js"></script><script src="ambush.js"></script><script src="settings.js"></script><script src="tools/convoy.js"></script><script src="editor.js"></script><script src="campaign.js"></script><script src="missions.js"></script><script src="ranch.js"></script><script src="rail.js"></script><script src="base.js"></script><script src="airfield.js"></script><script src="radar.js"></script><script src="game.js"></script></html>
+<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script><script src="gun.js"></script><script src="scenery.js"></script><script src="models/embedded.js"></script><script src="audio/soundbank.js"></script><script src="sounds.js"></script><script src="vision.js"></script><script src="motion.js"></script><script src="behemoth.js"></script><script src="interaction.js"></script><script src="bounds.js"></script><script src="effects.js"></script><script src="ambush.js"></script><script src="settings.js"></script><script src="tools/convoy.js"></script><script src="editor.js"></script><script src="campaign.js"></script><script src="missions.js"></script><script src="falls.js"></script><script src="locks.js"></script><script src="harbor.js"></script><script src="people.js"></script><script src="animals.js"></script><script src="ranch.js"></script><script src="rail.js"></script><script src="base.js"></script><script src="airfield.js"></script><script src="radar.js"></script><script src="game.js"></script></html>

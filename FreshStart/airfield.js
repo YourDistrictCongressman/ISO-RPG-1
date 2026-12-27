@@ -1,6 +1,167 @@
 'use strict';
+// Airbase pieces shared by the courier strip and the radar base.
+function controlTower(x,z,label='ATC  •  RELAY'){
+ const chalk=0xeedfc5,navy=0x2a4149;
+ const mast=site(x,z,4.8,4.8,10);mast.name='Control tower';
+ const deck=(y,d,h,c)=>prop(0,0,y,d,d,h,c,new T.CylinderGeometry(.5,.5,1,8,1,false,Math.PI/8),mast);
+ deck(3.18,5.1,6.36,0xaea994);
+ for(const y of [.3,3.3,5.97])deck(y,5.32,.22,navy);
+ deck(6.32,8.3,.38,chalk);deck(6.54,7.55,.22,navy);
+ deck(9.18,8.28,.26,chalk);deck(9.36,7.85,.14,navy);
+ const panes=new T.Group();mast.add(panes);
+ for(let i=0;i<8;i++){
+  const a=i*Math.PI/4,side=new T.Group();mast.add(side);side.rotation.y=a;
+  const pane=vehicleGlass(prop(3.31*Math.sin(a),3.31*Math.cos(a),7.89,2.74,.038,2.44,navy,box,panes));
+  pane.rotation.y=a;
+  prop(1.37,3.31,7.87,.168,.17,2.55,chalk,box,side);
+  prop(0,3.31,7.04,2.77,.133,.81,0x4b5555,box,side);
+  prop(0,3.33,8.84,2.77,.085,.058,navy,box,side);
+  prop(0,2.37,7.48,1.92,.74,.116,0x756450,box,side);
+  for(const s of [-1,1])prop(.79*s,2.36,7.06,.082,.57,.82,navy,box,side);
+  prop(0,2.53,7.85,.78,.39,.61,0x30393e,box,side);
+  for(const z of [2.32,2.736])prop(0,z,7.87,.65,.024,.46,i%2?0x5cafa2:0x638595,box,side);
+  prop(0,2.05,7.57,.62,.22,.05,0xd2cbb8,box,side);
+  prop(0,1.45,7.08,.57,.55,.18,navy,box,side);
+  prop(0,1.2,7.37,.57,.1,.67,navy,box,side);
+  prop(0,1.45,6.86,.12,.12,.49,iron,pole,side);
+  prop(0,2.37,4.23,.87,.07,1.44,navy,box,side);
+  batchParts(side)
+ }
+ prop(0,0,10.32,.13,.13,2.02,iron,pole,mast);
+ const beacon=prop(0,0,11.4,.42,.42,.45,0xd04a29,ball,mast);
+ for(const s of [-1,1])prop(1.6*s,.59,10,.07,.07,1.63,navy,pole,mast);
+ prop(0,2.4,1.24,1.34,.12,2.48,navy,box,mast);
+ // One facet of the shaft is just under two metres wide.
+ signBoard(mast,label,0,2.52,2.84,1.86).scale.y=1.35;
+ // Gallery rail, floodlights and an outside stair.
+ const s=sculpt(x*3+z);
+ for(let i=0;i<8;i++){const p=k=>[4.05*Math.sin(k*Math.PI/4+Math.PI/8),4.05*Math.cos(k*Math.PI/4+Math.PI/8)],a=p(i),b=p(i+1);s.bar([a[0],6.5,a[1]],[a[0],7.4,a[1]],.07,0xd6a63d);for(const y of [6.95,7.4])s.bar([a[0],y,a[1]],[b[0],y,b[1]],.05,0xd6a63d)}
+ for(let i=0;i<20;i++)s.box(2.75,.35+i*.3,-1.9+i*.19,.9,.06,.3,0x5a6468);for(const u of [2.32,3.18])s.bar([u,.2,-2],[u,6.3,1.8],.09,0x4b5559);s.bar([3.2,1.1,-2],[3.2,7.2,1.8],.05,0xd6a63d);
+ rooftopUnit(s,0,9.42,-1.7,.8);for(const q of [-1,1]){s.bar([q*2.4,9.4,1.8],[q*2.4,10,1.8],.07,0x4b5559);s.box(q*2.4,10.1,1.95,.5,.34,.22,0x33393b);s.box(q*2.4,10.1,2.07,.42,.26,.02,0xffe9b0)}
+ s.mesh(mast);batchParts(mast);
+ return {mast,beacon}
+}
+// Woven fence on steel posts. Soldiers can see and shoot through it.
+let wovenWire;
+function chainlink(points,h=2.15){
+ if(!wovenWire){
+  const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.strokeStyle='#c3c7c1';g.lineWidth=3.4;
+  for(let i=-64;i<=128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,64);g.moveTo(i+64,0);g.lineTo(i,64);g.stroke()}
+  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
+  wovenWire=new T.MeshStandardMaterial({map,transparent:true,alphaTest:.12,side:T.DoubleSide,roughness:.7,depthWrite:false})
+ }
+ const s=sculpt(points.length*7),steel=0x8d948f,pos=[],uv=[],nor=[];
+ for(let i=1;i<points.length;i++){
+  const [ax,az]=points[i-1],[bx,bz]=points[i],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/2.5)),along=Math.abs(bx-ax)>Math.abs(bz-az);
+  blocks.push({x:(ax+bx)/2,z:(az+bz)/2,w:along?l:.16,d:along?.16:l,h,wire:true});
+  for(let j=0;j<=n;j++){const x=ax+(bx-ax)*j/n,z=az+(bz-az)*j/n;s.rod(x,h/2,z,j&&j<n?.075:.12,h+.06,steel);s.rod(x,.05,z,.3,.12,0x9d9585);
+   s.bar([x,h,z],[x+(along?0:.24),h+.3,z+(along?.24:0)],.04,steel)}
+  s.bar([ax,h,az],[bx,h,bz],.055,steel);s.bar([ax,.1,az],[bx,.1,bz],.03,steel);
+  for(const o of [.1,.2,.3])s.bar([ax+(along?0:o*.8),h+o,az+(along?o*.8:0)],[bx+(along?0:o*.8),h+o,bz+(along?o*.8:0)],.018,0x6e756f);
+  const q=[[ax,0,az,0,0],[bx,0,bz,l/.62,0],[bx,h,bz,l/.62,h/.62],[ax,h,az,0,h/.62]];
+  for(const k of [0,1,2,0,2,3]){pos.push(q[k][0],q[k][1],q[k][2]);uv.push(q[k][3],q[k][4]);nor.push(along?0:1,0,along?1:0)}
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
+ const m=new T.Mesh(g,wovenWire);m.name='Chainlink';scene.add(m);s.mesh(scene)
+}
+// Arched hangar with sliding doors. Face 0 opens south, 1 east, 2 north, 3 west.
+function hangar(x,z,w,d,face,label,color=0x8d9a91){
+ const q=face%2,g=site(x,z,q?d:w,q?w:d,4.6),s=sculpt(x+z*3),dark=0x39464a,lite=shadeHex(color,1.12),eave=2.6,rise=2.5,n=14;
+ g.rotation.y=face*Math.PI/2;
+ const arc=(t,k=1)=>{const a=Math.PI*t;return [-Math.cos(a)*w/2*k,eave+Math.sin(a)*rise*k]};
+ for(let i=0;i<n;i++){
+  const a=arc(i/n),b=arc((i+1)/n);
+  s.quad(new T.Vector3(a[0],a[1],d/2),new T.Vector3(b[0],b[1],d/2),new T.Vector3(b[0],b[1],-d/2),new T.Vector3(a[0],a[1],-d/2),i%2?0x77837e:0x7f8b85);
+  for(const f of [-1,1]){const c=new T.Vector3(0,eave,f*(d/2-.05)),A=new T.Vector3(a[0],a[1],f*(d/2-.05)),B=new T.Vector3(b[0],b[1],f*(d/2-.05));f>0?s.tri(c,B,A,color):s.tri(c,A,B,color);s.bar([a[0],a[1],f*(d/2+.03)],[b[0],b[1],f*(d/2+.03)],.22,ivory)}
+  for(let j=1;j<6;j++)s.bar([a[0]*1.004,a[1]+.02,(j/6-.5)*d],[b[0]*1.004,b[1]+.02,(j/6-.5)*d],.09,0x68746f)
+ }
+ for(const f of [-1,1]){s.box(f*(w/2-.05),eave/2,0,.16,eave,d-.1,color);for(let i=0;i<=d/.5;i++)s.box(f*w/2,eave/2,(i/(d/.5)-.5)*(d-.2),.09,eave,.1,i%2?lite:color)}
+ s.box(0,eave/2,-d/2+.05,w-.1,eave,.12,color);s.box(0,.14,0,w+.2,.28,d+.2,0x8a8272);
+ // Four sliding leaves on a head track, one left ajar.
+ for(let i=0;i<4;i++){
+  const u=-w*.36+i*w*.24+(i===1?-.35:0),o=d/2+(i%2?.14:.06);s.box(u,1.85,o,w*.24,3.5,.08,i%2?0xb3b19f:0xa7a594);
+  for(let j=-2;j<=2;j++)s.box(u+j*w*.045,1.85,o+.05,.06,3.4,.03,0x8a897b);s.box(u,2.7,o+.06,w*.16,.6,.02,0x3b5058);s.box(u,.5,o+.06,w*.23,.32,.02,i%2?0xd6a63d:0x2b2f30)
+ }
+ s.box(w*.13,1.8,d/2+.02,.34,3.4,.03,0x17191a);s.box(0,3.68,d/2+.16,w,.16,.2,dark);
+ s.box(w*.37,4.2,d/2+.05,.3,.3,.16,dark);s.box(w*.37,4.16,d/2+.14,.24,.2,.02,0xffe3a0);
+ for(const f of [-1,1])for(const v of [-.25,.25])windowUnit(s,f*w/2,1.6,v*d,1.2,.7,f*Math.PI/2,{frame:0x5b6260,bars:2});
+ for(const v of [-.28,0,.28])roofVent(s,0,eave+rise-.02,v*d,1.3);
+ s.mesh(g);if(label)signBoard(g,label,0,d/2+.22,4.1,Math.min(w*.5,4.2),'#2a4149');
+ return g
+}
+// Holding office with a barred cell. The south door is open and the roof fades once the squad can see in.
+function holdingHouse(x,z,label){
+ const w=9.6,d=7.4,h=2.72,c=0xbcb27e,dark=0x3b4a4e,trim=0x6d6a55,g=site(x,z),roof=site(x,z),s=sculpt(x*3+z),lid=sculpt(9),lite=shadeHex(c,1.1);
+ roof.name='Holding roof';
+ const wall=(a,b,l,k)=>{
+  blocks.push({x:x+a,z:z+b,w:l,d:k,h:h+.2});s.box(a,h/2,b,l,h,k,c);s.box(a,.16,b,l+.05,.32,k+.05,0x70685c);
+  const long=l>k,n=Math.round(Math.max(l,k)/.36);
+  for(let i=0;i<=n;i++){const o=(i/n-.5)*(Math.max(l,k)-.1);for(const f of [-1,1])s.box(a+(long?o:f*l/2),h/2+.12,b+(long?f*k/2:o),long?.11:.04,h-.3,long?.04:.11,i%2?c:lite)}
+ };
+ // The doorway leaves two metres clear.
+ s.box(0,.02,0,w,.06,d,0x8b8371);for(let i=-4;i<=4;i++)s.box(i*1.05,.052,0,.03,.01,d-.2,0x6f6859);
+ wall(0,-d/2,w,.18);wall(-w/2,0,.18,d);wall(w/2,0,.18,d);wall(-2.05,d/2,5.5,.18);wall(3.8,d/2,2,.18);
+ for(const q of [.7,2.8])s.box(q+(q<1?.06:-.06),1.15,d/2,.14,2.3,.28,ivory);s.box(1.75,2.5,d/2,2.2,.44,.2,c);s.box(1.75,2.3,d/2,2.2,.12,.28,ivory);
+ // Door leaf folded back against the outside wall.
+ s.box(3.72,1.12,d/2+.17,1.8,2.16,.08,dark);s.box(3.72,1.6,d/2+.22,.9,.5,.02,0x2f4750);s.geo(sceneryBall,4.44,1.05,d/2+.26,.08,.08,.08,0xe4ab49);
+ s.box(1.75,.05,d/2+.42,2.3,.1,.7,0x9b9384);
+ windowUnit(s,-3.1,1.6,d/2+.09,1.3,.86,0,{frame:0x5b6260});windowUnit(s,-w/2-.09,1.75,.4,1,.5,-Math.PI/2,{frame:0x5b6260,bars:3});
+ windowUnit(s,w/2+.09,1.6,-1,1.3,.86,Math.PI/2,{frame:0x5b6260});for(const q of [-1,2.6])windowUnit(s,q,1.6,-d/2-.09,1.3,.86,Math.PI,{frame:0x5b6260});
+ // Cell bars run front to back with a gap for the gate.
+ const cell=-1.9,bars=(a,b)=>{blocks.push({x:x+cell,z:z+(a+b)/2,w:.12,d:b-a,h:2.4,wire:true});for(let q=a;q<=b+.01;q+=.24)s.rod(cell,1.2,q,.05,2.4,0x41484a);for(const y of [.12,1.2,2.4])s.box(cell,y,(a+b)/2,.08,.07,b-a,0x353b3d)};
+ bars(-d/2+.12,-.75);bars(.75,d/2-.12);s.box(cell,2.4,0,.08,.07,1.5,0x353b3d);
+ const gate=new T.Group(),leaf=sculpt(4);g.add(gate);gate.name='Cell gate';gate.position.set(cell,0,-.75);
+ for(let q=.1;q<1.5;q+=.24)leaf.rod(0,1.2,q,.05,2.3,0x596164);for(const y of [.1,1.15,2.3])leaf.box(0,y,.74,.07,.06,1.46,0x474e50);leaf.box(.03,1.1,1.3,.16,.26,.24,0x8a7440);leaf.mesh(gate);
+ // Bunk, bucket and tally marks in the cell.
+ s.box(-4.1,.38,-.3,1.15,.1,2.5,0x4b5559);for(const a of [-4.6,-3.6])for(const b of [-1.4,.8])s.box(a,.18,b,.07,.36,.07,0x4b5559);
+ s.box(-4.1,.48,-.3,1.05,.13,2.4,0x8f9a86);s.box(-4.1,.59,-1.2,.8,.14,.5,0xd8d2bd);s.rod(-4.3,.2,2.6,.4,.4,0x6d777a);
+ for(let i=0;i<9;i++)s.box(-4.68,1.5+(i>4?.32:0),2.2-(i%5)*.12,.02,.22,.025,0xe9dfc4,i%5===4?.9:0);
+ // Guard's desk with a lamp, radio, ledger and chair. Lockers and a notice board line the walls.
+ s.box(3.4,.78,-2.3,2,.08,.95,0x7a5637);for(const q of [2.65,4.15])s.box(q,.38,-2.3,.42,.76,.85,0x694a30);s.box(3,.84,-2.2,.44,.03,.32,0xeee3c9);s.box(3.02,.86,-2.2,.02,.02,.3,0x7c3528);
+ s.box(3.95,.98,-2.5,.6,.32,.3,0x47533e);for(let i=0;i<3;i++)s.rod(3.76+i*.18,1,-2.34,.08,.04,0xd9cfb4,Math.PI/2);s.bar([4.2,1.1,-2.55],[4.36,2,-2.6],.02,0x22282a);
+ s.rod(2.62,.86,-2.55,.2,.06,0x2f3a3c);s.bar([2.62,.86,-2.55],[2.7,1.22,-2.45],.03,0x2f3a3c);s.geo(sceneryBall,2.76,1.24,-2.38,.22,.14,.22,0x3f6b52);
+ s.box(3.3,.5,-1.3,.52,.07,.52,0x5b6260);s.box(3.3,.82,-1.06,.5,.6,.06,0x5b6260);for(const a of [-.2,.2])for(const b of [-.2,.2])s.box(3.3+a,.25,-1.3+b,.05,.5,.05,0x33393b);
+ for(let i=0;i<3;i++){s.box(-1.2+i*.62,1,-d/2+.36,.58,1.9,.5,i%2?0x66776f:0x5d6f68);for(let k=0;k<3;k++)s.box(-1.2+i*.62,1.62-k*.07,-d/2+.62,.34,.025,.02,0x36423f);s.box(-1+i*.62,1.05,-d/2+.63,.04,.14,.03,0xc7bf9f)}
+ s.box(w/2-.12,1.65,1.6,.05,.9,1.3,0x9a7448);for(const [a,b,k] of [[1.75,1.3,0xf2e8cf],[1.6,1.75,0xe3c56a],[1.85,2,0xf2e8cf]])s.box(w/2-.16,a,b,.02,.32,.26,k);
+ s.box(4.2,.3,2.4,.8,.6,.8,0x8a6a42);s.box(4.2,.62,2.4,.84,.05,.84,0x6b4f30);s.rod(4.1,.76,2.3,.12,.24,0xc9d2cc);
+ blocks.push({x:x+3.4,z:z-2.3,w:2,d:.95,h:1},{x:x-.58,z:z-d/2+.36,w:1.9,d:.5,h:2},{x:x+4.2,z:z+2.4,w:.8,d:.8,h:.7},{x:x-4.1,z:z-.3,w:1.1,d:2.5,h:.55});
+ s.mesh(g);
+ // Shallow metal roof with ribs, eaves and a vent.
+ lid.box(0,h+.12,0,w+.6,.2,d+.7,0x6d4234);for(let i=0;i<=24;i++)lid.box((i/24-.5)*(w+.5),h+.25,0,.07,.08,d+.7,0x8a5545);
+ for(const f of [-1,1]){lid.box(0,h+.12,f*(d/2+.37),w+.66,.26,.07,ivory);lid.box(f*(w/2+.32),h+.12,0,.07,.26,d+.76,ivory)}
+ rooftopUnit(lid,2.4,h+.22,-1.4,.8);roofVent(lid,-2.6,h+.22,.6,1.2);lid.mesh(roof);
+ signBoard(roof,label,-2.1,d/2+.42,h+.36,3.2);
+ const skins=[];roof.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;skins.push(m)}});
+ return {gate,inside:p=>Math.abs(p.x-x)<w/2&&Math.abs(p.z-z)<d/2,
+  sync(allies,dt){
+   const see=allies.some(u=>Math.abs(u.p.x-x)<w/2+.7&&Math.abs(u.p.z-z)<d/2+1.6)||units.some(u=>u.enemy&&alive(u)&&this.inside(u.p)&&inTeamSight(allies,sight(u)));
+   for(const {material:m} of skins){m.opacity+=((see?.07:1)-m.opacity)*Math.min(1,dt*12);m.depthWrite=!see}
+  }}
+}
+function windsock(x,z){
+ const s=sculpt(5),g=site(x,z,.4,.4,3);s.bar([0,0,0],[0,4.6,0],.12,0xeedfc5);s.rod(0,.1,0,.8,.2,0x9d9585);
+ for(let i=0;i<5;i++)s.bar([.1+i*.42,4.5-i*.07,0],[.52+i*.42,4.43-i*.07,0],.56-i*.07,i%2?0xeedfc5:0xd8622d);s.mesh(g)
+}
+// Concrete slabs with joints, oil and tyre marks.
+function slab(points,color='#9c9482',step=3.4){
+ onGround(()=>{
+  dc.save();dc.beginPath();for(const [x,z] of points)dc.lineTo(x,z);dc.closePath();dc.fillStyle=color;dc.fill();dc.clip();
+  const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+  dc.strokeStyle='#5e584b88';dc.lineWidth=.07;for(let x=x0;x<=x1;x+=step){dc.beginPath();dc.moveTo(x,z0);dc.lineTo(x,z1);dc.stroke()}for(let z=z0;z<=z1;z+=step){dc.beginPath();dc.moveTo(x0,z);dc.lineTo(x1,z);dc.stroke()}
+  for(let i=0;i<(x1-x0)*(z1-z0)*4;i++){dc.fillStyle=i%2?'#fff3cf1e':'#1f1a1626';dc.fillRect(x0+rand()*(x1-x0),z0+rand()*(z1-z0),.1+rand()*.4,.1)}
+  for(let i=0;i<(x1-x0)*(z1-z0)/40;i++){dc.fillStyle='#2e29241c';dc.beginPath();dc.ellipse(x0+rand()*(x1-x0),z0+rand()*(z1-z0),.3+rand()*1.3,.2+rand()*.8,rand()*3,0,7);dc.fill()}
+  dc.restore()
+ })
+}
 function airfieldMission(){
- let door,doorTime=0,offscreen=0,pilot,prison,fuel,tower,launch,cache,plane,flightPath,beacon,valve,departure,roll,aboard=false,attack=false;
+ let jail,freed,friend,door,doorTime=0,offscreen=0,pilot,prison,fuel,tower,launch,cache,plane,flightPath,beacon,valve,departure,roll,aboard=false,attack=false;
+ const routes=[
+  routeLine([[0,38],[0,-122]],12.4,'runway'),
+  routeLine([[5,27],[13,26],[19,21],[20,12],[19.4,-2],[19,-20],[14,-29],[5,-33]],5.4,'taxi'),
+  routeLine([[-118,34],[-84,22],[-60,28],[-46,22.6],[-30,21],[-16,20.6],[-7,20]],4.4,'gravel'),
+  routeLine([[-17,20],[-16,8],[-17,-8],[-22,-22],[-34,-27],[-46,-38],[-66,-56],[-82,-84],[-90,-118]],4,'gravel'),
+  routeLine([[31,34],[36.4,37],[46,35],[66,46],[92,40],[118,52]],4.4,'gravel')
+ ];
  const spinners=[],lamps=[],chalk=0xeedfc5,navy=0x2a4149,paint=0xd04a29;
  function transport(display=false){
   plane=site(0,8,display?0:2.05,10,2.5);
@@ -111,64 +272,55 @@ function airfieldMission(){
   batchParts(plane);return plane
  }
  function build(){
-  // Carry the strip past the playable boundary for the takeoff camera.
-  const apron=ground.clone();apron.position.z=-76;apron.rotation.z=Math.PI;scene.add(apron);
-  stripe(0,-17,12.4,108,0x646365);
-  for(let i=-68;i<33;i+=4)stripe(0,i,.18,2.42,chalk,.029);
-  for(const s of [-1,1]){
-   stripe(s*5.68,-17,.14,108,chalk,.03);
-   for(let i=1;i<=5;i++)stripe(i*s,20,.64,3.34,chalk,.034);
-   for(let z=-63;z<=26;z+=4)lamps.push(prop(s*6,z,.085,.23,.23,.17,navy,pole));
-   for(const z of [16,3,-8,-21])fieldProp('sand',s*11,z);
-   for(const z of [15,18,22,-18,-14,26,-25,-28])fieldProp('tree',s*28,z);
-   fieldProp('suv',s*18,17,1);fieldProp('crate',s*24,3);fieldProp('drum',s*25,4);
-   fieldProp('fuel',s*14,-10);
-   fieldProp('rock',s*17,11);
-   fieldProp('drum',s*24,-9)
+  // The strip runs on past the playable edge for the takeoff camera.
+  slab([[17,3],[39,3],[39,31],[22,31],[17,26]]);slab([[29,-29],[44,-29],[44,-15],[24,-15],[24,-20]],'#958b77');slab([[-38,9],[-25,9],[-25,13.6],[-38,13.6]],'#a1957b',2.6);slab([[-31,-30],[-20,-30],[-20,-26],[-31,-26]],'#9c9482',2.8);
+  onGround(()=>{
+   dc.fillStyle='#eedfc5';for(const s of [-1,1])for(let i=1;i<=5;i++)dc.fillRect(i*s-.32+.02,30,.62,4);
+   dc.save();dc.translate(0,27.4);dc.font='bold 3px Arial';dc.textAlign='center';dc.fillText('36',0,0);dc.restore();
+   for(const s of [-1,1])for(const z of [14,-14])dc.fillRect(s*3.6-.5,z,1,4.6);
+   // Rubber laid down by years of landings.
+   for(let i=0;i<150;i++){dc.fillStyle='#1b191816';dc.fillRect((i%2?1:-1)*(1.5+.5*Math.sin(i*7))-.2,6+22*(.5+.5*Math.sin(i*3.7)),.34,3+3*Math.sin(i))}
+   dc.strokeStyle='#e8b53f';dc.lineWidth=.14;for(const [x,z] of [[27,12],[27,23]]){dc.beginPath();dc.arc(x,z,2.4,0,7);dc.moveTo(x-6,z);dc.lineTo(x+2.4,z);dc.stroke()}
+  });
+  for(const s of [-1,1])for(let z=-74;z<=34;z+=4)lamps.push(prop(s*6.6,z,z<-48?.22:.1,.23,.23,.2,navy,pole));
+  for(const [x,z,k] of [[-11,14,0],[-10.6,-1,0],[-12,-16,0],[-11,-27,1],[11,17,0],[12,5,0],[10.6,-9,0],[11.4,-22,0],[24,-2,1],[-22,2,0],[-29,-22,0],[22,-26,0],[-19,29,0]])fieldProp('sand',x,z,k);
+  hangar(34.4,10,10,9,3,'HANGAR 2');hangar(34.4,22.4,10,9,3,'HANGAR 3',0xa39b80);
+  cabin(25,34.4,7,4.2,0xaa815a,'DISPATCH',0x5b6357);
+  // Holding compound to the southwest. The tower stands far off to the northwest.
+  jail=holdingHouse(-32.7,5.2,'HOLDING');
+  chainlink([[-24.5,8],[-24.5,.5],[-41,.5],[-41,17],[-34,17]]);chainlink([[-29,17],[-24.5,17],[-24.5,13]]);
+  cabin(-40,-20,7,4.2,0x9aa08a,'RADIO',0x5b6357);
+  // Fuel farm inside its own fence.
+  chainlink([[27,-20],[27,-31.4],[44.6,-31.4],[44.6,-12.4],[37,-12.4]]);chainlink([[31,-12.4],[27,-12.4],[27,-15]]);
+  windsock(12.4,30);windsock(-10.4,-37);
+  for(const [x,z] of [[-17,-34],[-36,-35],[-44,-10],[-43,27],[-34,31],[-26,36],[-15,38],[-38,41],[14,-38],[24,-38],[33,-42],[42,-38],[46,-4],[43,33],[14,40],[-45,3],[-19,-45],[-33,-44],[24,-7],[-10,42]])fieldProp('tree',x,z);
+  for(const [x,z] of [[-14,33],[-21,-14],[-37,-12],[-12,-41],[17,-34],[39,-7],[20,43],[-46,14],[30,-35]])fieldProp('rock',x,z);
+  outcrop(-29,-43,6,4,2.8,0xa9693f);outcrop(40,-44,8,4,2.8,0xa9693f);outcrop(-44,38,5,5,2.6,0xa9693f);outcrop(40,43.4,5,4,2.4,0xa9693f);
+  for(const [k,x,z,q] of [['suv',-21,15.4,1],['pickup',25.4,-11,0],['van',25,16.8,1],['sedan',40,32.8,0],['pickup',-34,-24,0],['wreck',-13.4,-34,1]])fieldProp(k,x,z,q);
+  for(const [x,z] of [[28,4.4],[28,6.1],[37,-1],[-39,14.6],[-22,-27]])fieldProp('crate',x,z);
+  for(const [x,z] of [[23.4,28.6],[24.3,28.9],[-38.6,11.8],[31,28.4],[41,-14]])fieldProp('drum',x,z);
+  fieldProp('fuel',14,-10);fieldProp('fuel',-15,-6);fieldProp('fuel',29.6,-26);
+  {
+   // Tail dollies, chocks and an engine stand left on the ramp.
+   const s=sculpt(33),g=site(0,0);
+   for(const [x,z,c] of [[23.6,8,0xd6a63d],[23.2,20.6,0x5f7f86]]){s.box(x,.55,z,1.9,.12,1,c);for(const a of [-.7,.7])for(const b of [-.4,.4])s.rod(x+a,.22,z+b,.42,.14,0x24282a,Math.PI/2);s.bar([x-.95,.5,z],[x-2,.28,z],.07,0x4b5559);for(let i=0;i<4;i++)s.box(x-.5+i*.42,.8,z+.1*Math.sin(i*4),.36,.4,.6,[0x7a4a37,0x384d5a,0x8c6238,0x5a6448][i])}
+   s.box(29,.5,18.2,1.5,.12,1.1,0x5a6468);s.bar([28.4,.5,18.2],[28.6,1.2,18.2],.1,0x5a6468);s.bar([29.6,.5,18.2],[29.4,1.2,18.2],.1,0x5a6468);s.bar([28.3,1.3,18.2],[29.7,1.3,18.2],.8,0x858a86);for(let i=0;i<8;i++){const a=i*.785;s.bar([28.7,1.3,18.2],[28.7,1.3+.62*Math.cos(a),18.2+.62*Math.sin(a)],.16,0x3b4042)}
+   for(let i=0;i<6;i++)s.box(17.6+i*1.2,.35,30.2-.0*i,1,.7,.36,i%2?0xc9c1ac:0xd8622d);
+   s.mesh(g);blocks.push({x:23.6,z:8,w:2,d:1.1,h:1},{x:23.2,z:20.6,w:2,d:1.1,h:1},{x:29,z:18.2,w:1.6,d:1.4,h:1.5},{x:20.6,z:30.2,w:7,d:.4,h:.75})
   }
-  cabin(-20,-14,6.2,4.6,0xbcb27e,'HOLDING');
-  cabin(22,9,5.4,4,0xaa815a,'DISPATCH');
-  const mast=site(-20,-23,4.8,4.8,10);mast.name='Control tower';
-  const deck=(y,d,h,c)=>prop(0,0,y,d,d,h,c,new T.CylinderGeometry(.5,.5,1,8,1,false,Math.PI/8),mast);
-  deck(3.18,5.1,6.36,0xaea994);
-  for(const y of [.3,3.3,5.97])deck(y,5.32,.22,navy);
-  deck(6.32,8.3,.38,chalk);deck(6.54,7.55,.22,navy);
-  deck(9.18,8.28,.26,chalk);deck(9.36,7.85,.14,navy);
-  const panes=new T.Group();mast.add(panes);
-  for(let i=0;i<8;i++){
-   const a=i*Math.PI/4,side=new T.Group();mast.add(side);side.rotation.y=a;
-   const pane=vehicleGlass(prop(3.31*Math.sin(a),3.31*Math.cos(a),7.89,2.74,.038,2.44,navy,box,panes));
-   pane.rotation.y=a;
-   prop(1.37,3.31,7.87,.168,.17,2.55,chalk,box,side);
-   prop(0,3.31,7.04,2.77,.133,.81,0x4b5555,box,side);
-   prop(0,3.33,8.84,2.77,.085,.058,navy,box,side);
-   prop(0,2.37,7.48,1.92,.74,.116,0x756450,box,side);
-   for(const s of [-1,1])prop(.79*s,2.36,7.06,.082,.57,.82,navy,box,side);
-   prop(0,2.53,7.85,.78,.39,.61,0x30393e,box,side);
-   for(const z of [2.32,2.736])prop(0,z,7.87,.65,.024,.46,i%2?0x5cafa2:0x638595,box,side);
-   prop(0,2.05,7.57,.62,.22,.05,0xd2cbb8,box,side);
-   prop(0,1.45,7.08,.57,.55,.18,navy,box,side);
-   prop(0,1.2,7.37,.57,.1,.67,navy,box,side);
-   prop(0,1.45,6.86,.12,.12,.49,iron,pole,side);
-   prop(0,2.37,4.23,.87,.07,1.44,navy,box,side);
-   batchParts(side)
+  const control=controlTower(-26,-34);beacon=control.beacon;
+  {
+   const s=sculpt(61),g=site(0,0);
+   storageTank(s,33,-25,2,3.4,0xe3d6bb,{band:paint,stair:2.6});storageTank(s,39.6,-24.6,2.3,4.2,0xe3d6bb,{band:paint,stair:3.4});storageTank(s,36,-29,1.4,2.4,0xd1c6ad,{band:navy,stair:2});
+   pipeRun(s,[[33,.4,-22.9],[33,.4,-20.9]],.12,0xd6a63d);pipeRun(s,[[39.6,.4,-22.2],[39.6,.4,-21.2],[33.5,.4,-21.2]],.12,0xd6a63d);
+   for(const [x,z,w,d] of [[36.4,-22.2,11,.3],[42.1,-26.4,.3,8.6],[30.8,-26.4,.3,8.6]])s.box(x,.25,z,w,.5,d,0xa39b88);
+   s.mesh(g);blocks.push({x:33,z:-25,w:3.7,d:3.7,h:3.4},{x:39.6,z:-24.6,w:4.2,d:4.2,h:4.2},{x:36,z:-29,w:2.5,d:2.5,h:2.4},{x:37.6,z:-22.2,w:8.4,d:.4,h:.5});
+   for(const [x,z,r,y] of [[33,-25,2,1.9],[39.6,-24.6,2.3,2.2]]){const at=site(x,z);signBoard(at,'AVGAS',0,0,y,2.2).geometry=new T.CylinderGeometry(r+.04,r+.04,.55,18,1,true,-.55,1.1)}
   }
-  prop(0,0,10.32,.13,.13,2.02,iron,pole,mast);
-  beacon=prop(0,0,11.4,.42,.42,.45,paint,ball,mast);
-  for(const s of [-1,1])prop(1.6*s,.59,10,.07,.07,1.63,navy,pole,mast);
-  prop(0,2.4,1.24,1.34,.12,2.48,navy,box,mast);
-  signBoard(mast,'ATC  •  RELAY',0,2.49,2.88,3.04);batchParts(mast);
-  for(const x of [19,23]){
-   const drum=site(x,-15,3.55,3.55,3.2);
-   prop(0,0,1.6,3.6,3.6,3.2,chalk,wheelDisk,drum);
-   for(const y of [.28,2.58,3.12])prop(0,0,y,3.65,3.65,.19,paint,wheelDisk,drum);
-   prop(0,0,3.28,.65,.65,.18,iron,pole,drum);
-   signBoard(drum,'AVGAS',0,0,1.68,2.23).geometry=new T.CylinderGeometry(1.82,1.82,.55,18,1,true,-.63,.63);batchParts(drum)
-  }
-  transport();cache=fieldCache(19,1,'Mechanic’s locker');
-  pilot=courierPilot(-20,-11);
-  prison=holdSite(-19,-8.75,2.1,'Pilot');fuel=holdSite(20,-10,2.33,'Turn fuel valve');
-  const pipe=site(20,-12.35,1.05,.62,1.24);
+  transport();cache=fieldCache(29.6,28.4,'Mechanic’s locker');
+  pilot=courierPilot(-36.3,5);pilot.root.rotation.y=Math.PI/2;
+  prison=holdSite(-31.9,5.2,2.15,'Free the pilot');fuel=holdSite(33,-17.4,2.33,'Turn fuel valve');
+  const pipe=site(33,-19.75,1.05,.62,1.24);
   prop(0,-.72,.38,.22,.22,1.9,iron,pole,pipe).rotation.x=Math.PI/2;
   prop(0,0,.67,.27,.27,1.34,iron,pole,pipe);
   for(const y of [.37,.82,1.3])prop(0,0,y,.42,.42,.09,0xdba539,wheelDisk,pipe);
@@ -177,15 +329,15 @@ function airfieldMission(){
   for(let i=0;i<3;i++)prop(0,0,0,.64,.06,.046,paint,box,valve).rotation.z=i*Math.PI/3;
   prop(0,-.17,0,.17,.17,.49,iron,pole,valve).rotation.x=Math.PI/2;
   fuel.grip=prop(.3,.1,0,.084,.084,.23,0xffca46,pole,valve);fuel.grip.rotation.x=Math.PI/2;
-  fuel.dock=V(20,-11.39);fuel.yaw=Math.PI-.45;
-  tower=holdSite(-20,-18.65,1.98,'Seize relay');launch=holdSite(-3.7,12,2.15,'Launch');
+  fuel.dock=V(33,-18.79);fuel.yaw=Math.PI-.45;
+  tower=holdSite(-26,-29.65,1.98,'Seize relay');launch=holdSite(-3.7,12,2.15,'Launch');
   launch.circle.visible=false
  }
  function deploy(){
   fieldSquad(-2,27,['commander','gunner','medic','engineer','scout','rifle','rifle','bazooka']);
-  sentries([[-11,5],[11,1],[-9,-10],[9,-10],[-21,-10],[22,-11],
-   [0,-12,'rifle',[[6,-5],[-7,-5]]],[17,-3,'rifle',[[13,-1],[5,3],[17,-2]]],
-   [-7,-18],[7,-18],[-23,-18],[-15,-20,'gunner']]);
+  sentries([[-12.6,6],[14.6,2.6],[-9.4,-12],[9,-11],[-34,13.6],[-27.4,14.8],[-29.6,4.6],[35.6,-16.4],[-20,-5,'rifle',[[-19,4],[-19,-14]]],
+   [0,-12,'rifle',[[6,-5],[-7,-5]]],[22,-4,'rifle',[[15,-1],[8,3],[24,-6]]],[29.4,-10.4],
+   [-7,-20],[7.6,-20],[-29.4,-27.6],[-20.6,-30.4,'gunner']]);
   speak(ridge.hero,'The pilot has the radar logs. Get him airborne before they close the runway.',5)
  }
  const clearing=[];
@@ -208,30 +360,32 @@ function airfieldMission(){
    return
   }
   cache();
-  if(!fuel.done&&tower.update(dt,5)){
+  if(!departure&&tower.update(dt,5)){
    beacon.material=new T.MeshBasicMaterial({color:0x73ff76});
-   say('False all-clear sent. Blue armor standing down.');
-   const tank=fieldUnit('tank',5,20);
-   tank.path=route(tank.p,V(5,15),1.18);
-   speak(tank,'Relay secure. Texan armor rolling in!',5);refresh()
+   say('Relay seized. A Texan bazooka trooper is on the way.');
+   friend=fieldUnit('bazooka',-14,45);friend.path=route(friend.p,V(-4,23),.4);
+   speak(friend,'Heard you on the tower radio. I brought rockets.',5);refresh()
   }
   if(prison.update(dt,3)){
-   flightPath=[...route(pilot.root.position,V(-1.76,5.83),.45),V(-1.13,5.83,.59),V(-.53,5.83,1.02),V(-.41,5.04,1.02)];
-   say('Pilot free! Heading for the aircraft.')
+   freed=clock;report('gate',V(-35.3,5.2));
+   flightPath=[V(-35.3,5.2),V(-33.6,5.2),...route(V(-33.4,5.2),V(-1.76,5.83),.45),V(-1.13,5.83,.59),V(-.53,5.83,1.02),V(-.41,5.04,1.02)];
+   say('Cell open! The pilot is heading for the aircraft.')
   }
+  if(freed)jail.gate.rotation.y=1.65*smooth(clamp((clock-freed)*1.6,0,1));
   const p=pilot.root.position;
   const boarding=flightPath&&!aboard&&flightPath.length<=3;
   doorTime=clamp(doorTime+(boarding?1:-1)*dt*1.55,0,1);
   door.rotation.y=-1.62*smooth(doorTime);
   if(!aboard){
-   pilot.pose(clock,!!flightPath,boarding?'aisle':null);
-   if(flightPath&&(!boarding||doorTime===1)){
+   const waiting=!flightPath||clock-freed<.7;
+   pilot.pose(clock,!waiting,waiting?'seat':boarding?'aisle':null);
+   if(!waiting&&(!boarding||doorTime===1)){
     const target=flightPath[0],d=p.distanceTo(target),step=dt*(boarding?1.45:3);
     pilot.root.rotation.y=Math.atan2(target.x-p.x,target.z-p.z);
     p.lerp(target,Math.min(1,step/(d||1)));
     if(d<=step)flightPath.shift();
     if(!flightPath.length){
-     aboard=true;plane.attach(pilot.root);pilot.root.rotation.y=Math.PI;
+     aboard=true;plane.attach(pilot.root);pilot.root.rotation.set(0,Math.PI,0);
      pilot.root.scale.setScalar(.88);pilot.pose(clock,false,'seat')
     }
    }
@@ -239,36 +393,34 @@ function airfieldMission(){
   const fueled=operatePanel(fuel,dt);
   valve.rotation.z=-Math.PI*2*smooth(fuel.elapsed);
   if(fueled){
-   tower.circle.visible=false;
-   if(!tower.done){raidFrom(7,-30,[[4,8,'tank']]);say('Fuel alarm! Reserve tank inbound.')}
-   else say('Fuel flowing. Runway lights on.');
+   raidFrom(7,-45,[[4,8,'tank']]);say('Fuel alarm! Enemy tank inbound from the north.');
    const lit=new T.MeshBasicMaterial({color:0xffe165});
    for(const lamp of lamps)lamp.material=lit
   }
   if(!prison.done||!fuel.done)return;
   if(!attack){
    attack=true;launch.circle.visible=true;
-   raidFrom(-6,-30,[[-5,11],[-4,12],[-3,11]]);
-   raidFrom(22,20,[[-3,11],[0,10]]);
+   raidFrom(-6,-45,[[-5,11],[-4,12],[-3,11]]);
+   raidFrom(40,37,[[-3,11],[0,10]]);
    speak(ridge.hero,'Blue coming from the north and east! Cover the pilot!',4)
   }
   if(aboard&&!doorTime&&launch.update(dt,10)){
-   clearStrip(clearing,7.8,-32,32);departure=clock;this.cinematic=true;rangeView(V(0,8,1.67),19,-1.04,22);
-   sound(118,.34,.61)
+   clearStrip(clearing,7.8,-46,38);departure=clock;this.cinematic=true;rangeView(V(0,8,1.67),19,-1.04,22);
+   sound(118,.2,.61)
   }
  }
- return {work:workAtStation,workPose:panelPose,transport,title:'Last Flight Out',ground:0xaf985d,edge:0x9d714f,clearEdge:(x,z)=>Math.abs(x)<11,
-  brief:'Our coastal radars are reporting empty skies. A courier pilot recorded enemy flights over the Gulf, but Blue detained him before he could deliver the logs. Free him at Holding, open the fuel valve and defend the plane for 10 seconds. The fuel alarm summons Blue armor. Capture the control tower relay first to fake an all-clear and radio for our tank.',
-  build,deploy,tick,
+ return {work:workAtStation,workPose:panelPose,transport,title:'Last Flight Out',ground:0xaf985d,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,paved:(x,z)=>x>17&&x<44&&z>-30&&z<31&&(z>3||x>24&&z<-15)||x<-25&&x>-38&&z>9&&z<13.6,
+  brief:'Our coastal radars are reporting empty skies. A courier pilot recorded enemy flights over the Gulf, but Blue detained him before he could deliver the logs. He is locked in the cell inside Holding. Free him, open the fuel valve and defend the plane for 10 seconds. The fuel alarm brings a Blue tank. Take the control tower first and you can radio for a bazooka trooper to help stop it.',
+  build,deploy,tick,syncSight:(allies,dt)=>jail?.sync(allies,dt),
   objectives(){
-   return {main:[['Free the pilot',prison.done],['Infantry • Turn fuel valve · 4 s',fuel.done],prison.done&&['Get the pilot aboard',aboard],
+   return {main:[['Free the pilot from the cell in Holding · 3 s',prison.done],['Infantry • Turn fuel valve · 4 s',fuel.done],prison.done&&['Get the pilot aboard',aboard],
     attack&&['Protect the launch crew · 10 s',launch.done]],
-    optional:[['Seize relay before fueling · 5 s · Friendly tank instead of enemy armor',tower.done,fuel.done&&!tower.done]]}
+    optional:[['Seize the tower relay · 5 s · Calls in a bazooka trooper',tower.done]]}
   },
   goal(){
    if(departure)return roll?'Courier cleared for takeoff.':'Hold for runway clearance.';
    if(attack)return aboard?'Hold the launch ring for 10 s. Keep Blue clear.':'Return to the launch ring. Pilot en route.';
-   return [!prison.done&&'Free the pilot (3 s)',!fuel.done&&'Turn the fuel valve (4 s)',!fuel.done&&!tower.done&&'Optional · seize relay before fueling (5 s)'].filter(Boolean).join(' • ')
+   return [!prison.done&&'Go inside Holding and open the cell (3 s)',!fuel.done&&'Turn the fuel valve (4 s)',!tower.done&&'Optional · seize the tower relay (5 s)'].filter(Boolean).join(' • ')
   },
   markers(){return [prison,fuel,tower,launch].filter(c=>c.circle.visible).map(c=>c.marker())}
  }

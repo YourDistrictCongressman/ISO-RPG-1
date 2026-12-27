@@ -1,0 +1,583 @@
+'use strict';
+// Last Tide. Port Isabel at the end of the road: tank farm, container lots, a
+// working quay on the Gulf, and the relief fleet standing in from the horizon.
+function harborMission(){
+ const workers=[],batteries=[],waves=[],supplies=[],emplacements=[[-1,-60,-73],[1,52,-71]];
+ let rescued=false,aid,quay,arrival=0,launch=0,warning,next=0,star,cleared=false,total=0;
+ function cutter(x,z){
+  const g=site(x,z);
+  const part=(a,b,y,w,d,h,c,geo=box)=>prop(a,b,y,w,d,h,c,geo,g);
+  part(0,0,.27,3.4,8,.75,0x263940);
+  part(0,0,.72,3.55,8.1,.17,ivory);
+  for(let i=0;i<5;i++){
+   part(0,4.22+i*.39,.47,3.34-i*.61,.41,.64,0x364953);
+   part(0,4.22+i*.39,.81,3.34-i*.61,.41,.1,ivory)
+  }
+  part(0,.6,1.47,2.52,2.8,1.36,0xbfc9c0);
+  part(0,.6,1.95,2.56,2.86,.61,0x203845);
+  for(const s of [-1,1]){
+   part(.54*s,2.04,1.93,.077,.07,.62,ivory);
+   part(1.28*s,.68,1.93,.07,.1,.62,ivory);
+   part(1.33*s,.72,2.45,.21,.21,.18,s===1?red:0x2de090,pole);
+   part(.72*s,-2,1.38,.61,.61,1.34,iron,pole);
+   part(.72*s,-2,1.85,.65,.65,.24,red,pole);
+   for(let i=-3;i<4;i++)part(1.62*s,i,1.1,.06,.06,.67,ivory);
+   part(1.62*s,0,1.42,.06,6,.06,ivory)
+  }
+  part(0,.6,2.31,2.88,3.13,.14,ivory);
+  part(0,0,3.37,.11,.11,2.23,iron,pole);
+  part(.62,0,4.08,1.14,.06,.65,red);
+  part(0,0,3.53,2,.09,.09,iron);
+  part(0,3.1,1.11,1.29,1.01,.46,0xb69a69);
+  for(const a of [-.36,.36])part(a,3.1,1.12,.098,1.04,.48,0x795337);
+  for(const a of [-1,1]){
+   part(1.18*a,3.54,1.11,.08,.08,.64,iron,pole);
+   part(1.18*a,3.54,1.45,.38,.12,.08,iron);
+   for(let j=0;j<3;j++)part(1.77*a,j-1,.68,.14,.68,.68,0x22282a,pole).rotation.z=Math.PI/2
+  }
+  batchParts(g);
+  const ramp=new T.Group();g.add(ramp);ramp.position.set(0,.88,5.85);
+  prop(0,.84,0,.9,1.7,.09,0x867656,box,ramp);
+  for(let j=0;j<6;j++)prop(0,.12+j*.28,.058,.88,.073,.044,0x544538,box,ramp);
+  batchParts(ramp);g.userData.ramp=ramp;
+  return g
+ }
+ // A towed field piece. The carriage stays on its jacks when the magazine goes up.
+ function battery(s,display=false){
+  const [,x,z]=emplacements.find(v=>v[0]===s),g=site(x,z,display?0:6.9,6.4,2.9),block=blocks.at(-1);
+  const turret=new T.Group(),tube=new T.Group(),shields=[];
+  g.add(turret);turret.position.y=1.59;turret.add(tube);tube.position.set(0,1.1,-.67);tube.rotation.x=.38;
+  const paint=0x576455,trim=0x82876b,dark=0x292f30;
+  const put=(p,x,y,z,w,h,d,c,geo=box)=>prop(x,z,y,w,d,h,c,geo,p);
+  put(g,0,.91,0,2.96,.57,5.16,paint);
+  put(g,0,1.26,0,3.23,.18,5.23,trim);
+  put(g,0,1.46,0,2.83,.28,2.83,dark,pole);
+  for(const a of [-1,1]){
+   for(const b of [-1,1]){
+    const beam=put(g,2.32*a,.89,2.11*b,.49,.48,2.83,paint);
+    beam.rotation.y=a*b*.91;
+    put(g,3*a,.89,2.64*b,.34,.32,1.46,iron).rotation.y=beam.rotation.y;
+    put(g,3.37*a,.15,2.93*b,.96,.24,.96,dark,pole);
+    put(g,3.37*a,.67,2.93*b,.24,.96,.24,0xb1b0a0,pole);
+    put(g,3.37*a,1.04,2.93*b,.42,.75,.42,paint,pole);
+    put(g,3.37*a,1.42,2.93*b,.44,.09,.44,0xd79236,pole)
+   }
+   for(const k of [-1,0,1]){
+    put(g,1.48*a,.64,k*1.19,1.08,.52,1.08,0x202428,wheelDisk).rotation.z=Math.PI/2;
+    put(g,1.77*a,.64,k*1.19,.6,.12,.6,trim,wheelDisk).rotation.z=Math.PI/2;
+    put(g,1.85*a,.64,k*1.19,.28,.09,.28,iron,wheelDisk).rotation.z=Math.PI/2
+   }
+   const plate=new T.Group();turret.add(plate);shields.push(plate);
+   plate.position.set(1.21*a,.78,0);
+   put(plate,0,0,0,.28,1.44,2.98,trim).rotation.z=.18*a;
+   put(plate,.18*a,-.19,.44,.23,.62,1.53,paint);
+   for(let i=0;i<4;i++)put(plate,.31*a,-.14,i*.33-.06,.04,.35,.07,dark);
+   put(turret,.54*a,1.15,-.82,.19,.78,.78,dark,pole).rotation.z=Math.PI/2;
+   put(tube,.33*a,-.19,-1.55,.24,3.8,.24,iron,pole).rotation.x=Math.PI/2;
+   batchParts(plate)
+  }
+  put(turret,0,.63,.12,2.22,1.26,2.62,paint);
+  put(turret,0,1.38,.65,1.18,.23,1.18,dark,pole);
+  put(turret,0,1.54,.65,1.08,.13,1.08,trim,pole);
+  put(turret,-.94,2,.96,.046,1.87,.046,iron,pole);
+  for(const [d,len,w,c] of [[2.7,6.5,.46,dark],[1.14,3.2,.77,paint],[2.65,.35,.84,trim],[3.2,.2,.55,trim],[5.77,1.06,.69,iron],[6.31,.036,.46,0x111212]]){
+   put(tube,0,0,-d,w,len,w,c,pole).rotation.x=Math.PI/2
+  }
+  for(let j=0;j<3;j++)put(tube,0,0,-5.53-.23*j,.705,.28,.12,0x16191b);
+  const label=signBoard(turret,s<0?'Б • 07':'Б • 12',0,1.44,.74,1.64,'#3c4639');
+  batchParts(tube);batchParts(turret);batchParts(g);
+  paintedMetal(g,new Map([[colors[paint],8],[colors[trim],8],[colors[dark],8]]));
+  if(display)return g;
+  const drums=[0,-2.3,2.3].map(a=>fieldProp('fuel',x+a,z+4.2));
+  batteries.push({g,block,turret,tube,label,shields,drums,s,active:true,stage:0})
+ }
+ function cookoff(b){
+  const {g,block,turret,tube,shields,s}=b,p=g.position;
+  if(b.active){
+   if(!b.drums.some(d=>d.destroyed))return;
+   b.active=false;b.start=clock;b.ember=0;
+   say('Fuel ignited! Stand back from the gun!')
+  }
+  const t=clock-b.start;
+  if(t>36)return;
+  if(t>.54&&b.stage===0){
+   b.stage=1;
+   for(const d of b.drums)if(!d.destroyed)setBroken(d,true);
+   detonate(p.clone().add(V(0,2,1.4)),null,true)
+  }
+  if(t>1.24&&b.stage===1){
+   b.stage=2;block.h=1.28;sceneryVersion++;
+   b.label.visible=false;
+   g.traverse(m=>{if(m.isMesh)m.material=colors[0x292f30]});
+   detonate(p.clone().add(V(0,0,2.9)),{enemy:false},true);
+   illuminate(p.clone().add(V(0,0,4)),0xff9825,24,15,.52);
+   sparks(p.clone().add(V(0,0,3)),38,0xffae41);
+   if(!kids)for(let j=0;j<9;j++){
+    const a=j*2.4;
+    billow(p.clone().add(V(0,0,2)),V(Math.sin(a)*4,Math.cos(a)*4,4+j*.88),'flame',4+j*.35,1.22,.96,null,j*.035)
+   }
+  }
+  if(b.stage>=2){
+   const u=Math.min(1,(t-1.24)/1.6);
+   turret.position.set(s*3*u,1.59+17*u*(1-u)-1.29*u,-2.8*u);
+   turret.rotation.set(-.51*u,2.54*s*u,1.27*s*u);
+   tube.rotation.x=.38-.29*u;
+   for(const [i,plate] of shields.entries()){
+    const a=i?1:-1;
+    if(plate.parent===turret)g.attach(plate);
+    plate.position.set(a*(1.21+4.3*u),2.37+11*u*(1-u)-2.12*u,1.8*u);
+    plate.rotation.set(3*u,a*4*u,a*7.75*u)
+   }
+   if(u===1&&b.stage===2){
+    b.stage=3;detonate(p.clone().add(turret.position),null,true);
+    say('Battery destroyed. '+(batteries.some(v=>v.active)?'One gun left.':'Signal the fleet at the pier.'))
+   }
+  }
+  if(!kids&&clock>=b.ember){
+   b.ember=clock+(t<8?.1:.38);
+   const q=p.clone().add(V(Math.sin(t*4),.8*Math.cos(t*5),1.32));
+   if(t<12)billow(q,V(.3,0,3.3),'flame',2.6,.84,.95);
+   billow(q,V(1.6,.32,3.8),'soot',t<10?5:3,3.2,t<10?.87:.5)
+  }
+ }
+ // Corrugated steel box with castings, lock rods and a stencilled number.
+ function container(x,z,c,stack=1,turn=0){
+  const g=site(x,z,turn?2.6:6.1,turn?6.1:2.6,2.56*stack),s=sculpt(x*3+z*7+stack);
+  if(turn)g.rotation.y=Math.PI/2;
+  const tones=[c,0x48677a,0x966333,0x6d7a52,0xa1452f];
+  for(let i=0;i<stack;i++){
+   const y=2.56*i,k=i?tones[1+Math.floor(s.roll()*4)]:c,dark=shadeHex(k,.74),lite=shadeHex(k,1.14),o=i?(s.roll()-.5)*.14:0;
+   s.box(o,y+1.28,0,5.9,2.4,2.4,k);s.box(o,y+2.5,0,5.84,.06,2.4,lite);
+   for(let j=0;j<17;j++)for(const f of [-1,1])s.box(o-2.74+j*.343,y+1.29,f*1.225,.17,2.2,.07,j%2?k:lite);
+   for(let j=0;j<12;j++)s.box(o-2.6+j*.47,y+2.545,0,.2,.035,2.3,j%2?k:dark);
+   for(const f of [-1,1]){
+    for(const v of [.09,2.47])s.box(o,y+v,f*1.24,6.02,.17,.12,dark);
+    for(const e of [-1,1]){
+     s.box(o+e*2.98,y+1.28,f*1.22,.13,2.5,.15,dark);
+     for(const v of [.09,2.48])s.box(o+e*2.97,y+v,f*1.21,.2,.18,.2,0x5b5c58)
+    }
+   }
+   // Doors at one end, ribs at the other.
+   for(const f of [-1,1]){s.box(o+3.01,y+1.28,f*.58,.06,2.2,1.1,k);for(const u of [.3,.82]){s.bar([o+3.08,y+.22,f*u],[o+3.08,y+2.36,f*u],.05,0xb9b6a7);s.box(o+3.1,y+1.02,f*u-.1*f,.04,.05,.26,0x8d8b80)}for(const v of [.5,1.3,2.1])s.box(o+3.03,y+v,f*1.13,.08,.12,.1,0x5b5c58)}
+   for(let j=0;j<7;j++)s.box(o-3.01,y+1.28,-1.02+j*.34,.06,2.2,.16,j%2?dark:lite);
+   for(const f of [-1,1]){s.box(o+1.6*f,y+1.86,f*1.27,1.5,.34,.02,ivory);s.box(o+1.6*f,y+1.86,f*1.282,1.3,.12,.01,dark);s.box(o-2*f,y+2.1,f*1.27,.7,.1,.02,ivory);s.box(o-2*f,y+1.92,f*1.27,.5,.07,.02,ivory)}
+   for(let j=0;j<5;j++)s.box(o+(s.roll()-.5)*5.2,y+.3+s.roll()*.7,(j%2?1:-1)*1.268,.08+.2*s.roll(),.2+.4*s.roll(),.012,0x7a4126)
+  }
+  s.mesh(g);return g
+ }
+ function loadingBay(x,z,color){
+  // An open box being unloaded. Its doors are folded back along the sides.
+  const g=site(x,z,6.1,2.6,2.56),s=sculpt(x+z*5),dark=shadeHex(color,.74),lite=shadeHex(color,1.14);
+  s.box(-2.95,1.3,0,.1,2.4,2.4,color);s.box(0,.1,0,5.95,.18,2.45,0x654631);s.box(0,2.49,0,5.95,.12,2.45,lite);
+  for(const f of [-1,1]){
+   s.box(0,1.3,f*1.2,5.9,2.3,.07,color);for(let j=0;j<17;j++)s.box(-2.74+j*.343,1.29,f*1.245,.17,2.2,.06,j%2?color:lite);
+   for(const v of [.09,2.47])s.box(0,v,f*1.25,6.02,.17,.12,dark);s.box(2.97,1.28,f*1.2,.13,2.5,.15,dark);
+   s.box(2.4,1.28,f*1.35,1.12,2.2,.06,lite);for(const u of [2.1,2.65])s.bar([u,.22,f*1.41],[u,2.36,f*1.41],.05,0xb9b6a7);
+   for(const a of [-2,-.75,.5]){s.box(a,.62,f*.56,1.1,.84,1,0xb57e48);s.box(a,1.5,f*.56,1.04,.8,.96,0xa87343);for(const v of [.4,.84,1.3,1.7])s.box(a,v,f*.56,1.13,.05,1.03,0x8c5d35)}
+  }
+  s.mesh(g);fieldProp('forklift',x+5.55,z,1);fieldProp('crate',x+6.4,z+2.38);fieldProp('crate',x+8.1,z+2.38)
+ }
+ // ----------------------------------------------------------- The port
+ const coast=x=>x>90?-86-8*smooth((x-90)/16)+34*smooth((x-112)/40)+3*Math.sin(x*.19):-86+30*smooth((-90-x)/34)+4*Math.sin(x*.16)*smooth((-90-x)/8);
+ const slip={x:-32,z:-78.5,w:12,d:15};
+ const routes=[
+  routeLine([[3,62],[-18,59],[-40,64],[-62,57],[-90,62],[-124,56]],4.6,'dirt'),
+  routeLine([[20,124],[14,104],[8,84],[3,62],[1,46],[2,26],[-3,8],[-5,-10],[0,-28],[2,-46]],8,'asphalt'),
+  routeLine([[-124,40],[-92,33],[-66,24],[-38,27],[-14,29],[2,25],[24,20],[48,24],[72,18],[92,20],[124,10]],6.6,'asphalt'),
+  routeLine([[-50,25],[-53,10],[-48,-8],[-50,-26],[-53,-46]],5.6,'asphalt'),
+  routeLine([[44,23],[41,8],[47,-10],[44,-28],[47,-46]],5.6,'asphalt'),
+  routeLine([[4,64],[26,57],[48,60],[74,55],[92,58],[124,68]],4.6,'asphalt')
+ ];
+ const paved=(x,z)=>z<-40.5+2*Math.sin(x*.14);
+ function paintPort(){
+  onGround(()=>{
+   // Poured apron with a worn landward edge, joints, stains and traffic marks.
+   const edge=(o,c)=>{dc.fillStyle=c;dc.beginPath();dc.moveTo(-97,-97);for(let x=-97;x<=97;x+=1.5)dc.lineTo(x,-41+o+2*Math.sin(x*.14)+.5*Math.sin(x*.9));dc.lineTo(97,-97);dc.closePath();dc.fill()};
+   edge(1.3,'#a0875f66');edge(.4,'#8b8371');edge(0,'#8f897b');
+   for(let i=0;i<360;i++){const x=(rand()-.5)*190,z=-44-rand()*42;dc.fillStyle=['#a49d8c44','#77716544','#5e595044'][i%3];dc.fillRect(Math.round(x/5)*5,Math.round(z/5)*5,5,5)}
+   dc.fillStyle='#6d685d';for(let x=-95;x<96;x+=5)dc.fillRect(x,-90,.09,46);for(let z=-85;z<-43;z+=5)dc.fillRect(-97,z,194,.09);
+   for(let i=0;i<130;i++){const x=(rand()-.5)*180,z=-46-rand()*38,r=.3+rand()*1.6;dc.fillStyle='#29231c22';dc.beginPath();dc.ellipse(x,z,r,r*.6,rand()*3,0,7);dc.fill()}
+   dc.strokeStyle='#2b272322';dc.lineWidth=.3;for(let i=0;i<34;i++){const x=(rand()-.5)*170,z=-50-rand()*28;dc.beginPath();dc.arc(x,z,4+rand()*7,rand()*6,rand()*6+1);dc.stroke()}
+   // Crane rails and the painted quay lane.
+   for(const z of [-83.6,-76.4]){dc.fillStyle='#4d4a45';dc.fillRect(6,z-.35,86,.7);dc.fillStyle='#a9a598';dc.fillRect(6,z-.08,86,.16)}
+   dc.fillStyle='#e9b949';for(let x=-90;x<90;x+=2.4)if(x<-39||x>-26)dc.fillRect(x,-85.3,1.3,.24);
+   dc.strokeStyle='#ece2c6';dc.lineWidth=.16;for(const [x,z,n] of [[9,-69,4],[60,-66,5],[-88,-66,3]])for(let i=0;i<=n;i++){dc.beginPath();dc.moveTo(x+i*3.2,z);dc.lineTo(x+i*3.2,z+6.6);dc.stroke()}
+   // The boat slip.
+   dc.fillStyle='#6f695d';dc.fillRect(slip.x-slip.w/2-.9,-97,slip.w+1.8,97+slip.z+slip.d/2+.9);
+   dc.fillStyle='#2b6470';dc.fillRect(slip.x-slip.w/2,-97,slip.w,97+slip.z+slip.d/2);
+   for(let i=0;i<150;i++){dc.fillStyle=i%2?'#4e8e96aa':'#22525eaa';dc.fillRect(slip.x+(rand()-.5)*(slip.w-1),-86+rand()*14,.3+rand(),.06)}
+   // Yard surfaces, oil-dark ground under the tanks and the lighthouse green.
+   const patch=(x,z,w,d,c,n=5)=>{for(let i=0;i<n;i++){dc.fillStyle=c;dc.beginPath();dc.ellipse(x+(rand()-.5)*2,z+(rand()-.5)*2,w*(1-.09*i),d*(1-.09*i),.06*i,0,7);dc.fill()}};
+   patch(-29,-8,17,27,'#6b5c4630');patch(27,-8,15,25,'#77695530');patch(-73,-10,16,24,'#7c6e5930');patch(71,-12,17,24,'#7c6e5930');
+   patch(70,68,17,9,'#6a665e66',2);patch(27,75,9,9,'#76803f55');patch(-56,76,24,7,'#8a7a4c30');
+   dc.fillStyle='#cdbb92';dc.beginPath();dc.arc(27,75,4.6,0,7);dc.fill();dc.lineWidth=1.4;dc.strokeStyle='#cdbb92';dc.beginPath();dc.moveTo(27,75);dc.quadraticCurveTo(24,66,25,58);dc.stroke();
+   dc.strokeStyle='#ece2c6';dc.lineWidth=.12;for(let i=0;i<8;i++){dc.beginPath();dc.moveTo(60+i*3,73);dc.lineTo(60+i*3,78);dc.stroke()}
+  })
+ }
+ function seaAndShore(){
+  // One sheet of water, shallow and pale at the beach and deep in the channel.
+  const pos=[],rgb=[],shore=new T.Color(0x86b79c).convertSRGBToLinear(),deep=new T.Color(0x225a69).convertSRGBToLinear(),mid=new T.Color();
+  const tone=(x,z)=>{
+   const quay=smooth((96-Math.abs(x))/10),k=clamp(smooth((coast(x)-z+quay*24)/42)*.93+.14*(terrainNoise(x,z,15,3)-.4),0,1);
+   return mid.copy(shore).lerp(deep,k)
+  };
+  const X=[-226,-190,-165,-150,-138,-128,-119,-112,-106,-101,-97,-93,-90],Z=[-40,-46,-52,-58,-64,-70,-76,-81,-86,-91,-97,-103,-110,-118,-128,-145,-170,-205];
+  for(let x=-80;x<=80;x+=10)X.push(x);X.push(90,93,97,101,106,112,119,128,138,150,165,190,226);
+  for(let i=1;i<X.length;i++)for(let j=1;j<Z.length;j++){
+   const [x0,x1,z0,z1]=[X[i-1],X[i],Z[j-1],Z[j]];if(x0>=-90&&x1<=90&&z0>-86)continue;
+   for(const [x,z] of [[x0,z0],[x1,z0],[x1,z1],[x0,z0],[x1,z1],[x0,z1]]){const c=tone(x,z);pos.push(x,-.14,z);rgb.push(c.r,c.g,c.b)}
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();
+  const sea=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.55,side:T.DoubleSide}));sea.receiveShadow=true;sea.name='Gulf';scene.add(sea);
+  // Swell lines drift toward the shore.
+  const n=620,swell=new T.InstancedMesh(box,new T.MeshStandardMaterial({color:0x7fb4b4,roughness:.5}),n),o=new T.Object3D(),spots=[],roll=sceneryRandom(5);
+  while(spots.length<n){const x=(roll()-.5)*300,z=-87-roll()*80;if(z<coast(x)-1)spots.push([x,z,.5+roll()*2.2,roll()*6])}
+  swell.frustumCulled=false;scene.add(swell);
+  waves.push(()=>{spots.forEach(([x,z,w,a],i)=>{const k=.5+.5*Math.sin(clock*.9+a);o.position.set(x+.5*Math.sin(clock*.4+a),-.12+.02*k,z+.35*Math.sin(clock*.7+a));o.scale.set(w*(.35+.65*k),.012,.05+.05*k);o.updateMatrix();swell.setMatrixAt(i,o.matrix)});swell.instanceMatrix.needsUpdate=true});
+  // Sheet piling, cap, fenders, ladders and bollards.
+  const q=sculpt(41),wall=site(0,0);
+  for(let x=-90;x<90;x+=2){
+   if(x>=-39&&x<-26)continue;
+   q.box(x+1,-.16,-86.1,2,.42,.5,x%4?0x9b9483:0xa29b89);q.box(x+1,-.5,-86.36,1.9,.9,.2,x%4?0x6b5647:0x75604f);
+   if(x%6===0){q.bar([x+1,-.5,-86.55],[x+1,.02,-86.55],.55,0x26282a);q.box(x+1,.09,-86.06,1.1,.08,.4,0xe9b949)}
+   if(x%10===0){q.turned(x+1,-85.6,[[0,.34],[.1,.34],[.12,.19],[.42,.17],[.46,.3],[.58,.3],[.62,.001]],0x34383a,10)}
+  }
+  for(const f of [-1,1]){q.box(slip.x+f*(slip.w/2+.3),.06,slip.z,.6,.2,slip.d,0xa29b89);for(let i=0;i<4;i++)q.turned(slip.x+f*(slip.w/2+.45),slip.z-5+i*3.4,[[.1,.24],[.18,.16],[.42,.15],[.46,.25],[.56,.001]],0x34383a,8)}
+  q.box(slip.x,.06,slip.z+slip.d/2+.3,slip.w+1.2,.2,.6,0xa29b89);
+  blocks.push({x:slip.x,z:slip.z,w:slip.w+1.2,d:slip.d+1,h:.2});q.mesh(wall);
+  // Two rubble breakwaters frame the channel. A beacon stands on each head.
+  const r=sculpt(77),arm=(list,color)=>{
+   const line=routeLine(list,1).list;line.forEach((p,i)=>{for(let j=0;j<3;j++)stone(r,p.x+(r.roll()-.5)*3,-.1+.5*r.roll(),p.z+(r.roll()-.5)*3.4,1.6+r.roll()*1.6,1.3+r.roll(),1.6+r.roll()*1.5,j%2?0x8f8675:0x7d7567)});
+   const e=line.at(-1);r.turned(e.x,e.z,[[0,1.9],[1.3,1.7],[1.3,.8],[5,.55],[5,.95],[5.2,.95],[5.2,.5],[6.2,.5],[6.8,.001]],(ivory),12);r.turned(e.x,e.z,[[2.3,.76],[3.6,.66]],color,12);r.turned(e.x,e.z,[[5.25,.42],[6.15,.42]],0xffe6a0,8)
+  };
+  arm([[-113,-66],[-115,-86],[-107,-104]],0x3f8a5c);arm([[112,-96],[116,-106],[107,-115]],0xb7412c);r.mesh().name='Breakwaters'
+ }
+ // Shrimp boat with outriggers, drying nets and a white wheelhouse aft.
+ function trawler(x,z,color,yaw=0,k=1){
+  const g=new T.Group();g.position.set(x,0,z);g.rotation.y=yaw;g.scale.setScalar(k);scene.add(g);
+  const s=sculpt(x+z),V3=(a,b,c)=>new T.Vector3(a,b,c),rows=[[-6,1.5,1.25],[-5.6,1.9,1.2],[-2,2.1,1.1],[2,2.05,1.25],[4.4,1.5,1.7],[6,.7,2.2],[6.9,.06,2.6]];
+  s.loft(rows.map(([u,w,h])=>[V3(-w*.72,-.4,u),V3(-w*.95,.4,u),V3(-w,h-.3,u),V3(-w*.99,h,u),V3(w*.99,h,u),V3(w,h-.3,u),V3(w*.95,.4,u),V3(w*.72,-.4,u)]),(i,j)=>j===0||j===6?0x7a3a2b:j===2||j===4?ivory:j===3?0x9b7a52:j===7?0x4a3a30:color);
+  for(let i=1;i<rows.length;i++)for(const f of [-1,1])s.bar([f*rows[i-1][1]*.96,rows[i-1][2]+.42,rows[i-1][0]],[f*rows[i][1]*.96,rows[i][2]+.42,rows[i][0]],.07,ivory);
+  s.box(0,2.1,-3.2,2.5,2,3,0xe9e2cd);s.box(0,3.14,-3.2,2.9,.12,3.5,color);s.box(0,2.45,-1.68,2.2,.7,.06,0x2b4552);for(const f of [-1,1]){s.box(f*1.27,2.45,-2.9,.06,.7,1.8,0x2b4552);s.box(f*.4,2.45,-1.63,.07,.74,.05,ivory)}
+  s.bar([0,1.2,-.6],[0,8.2,-.6],.2,0xc08a45);for(const f of [-1,1]){s.bar([f*.4,1.8,-.6],[f*3.6,8.4,-.4],.12,0xd8ceb2);s.bar([0,8,-.6],[f*3.6,8.4,-.4],.03,0x4b463e);s.bar([0,8,-.6],[f*1.7,1.4,-5],.03,0x4b463e);
+   for(let i=0;i<9;i++)s.bar([f*(1+.28*i),3.1+.6*i,-.5],[f*(.7+.1*i),1.6+.05*i,.6+.1*Math.sin(i*3)],.05,i%2?0x3f7f6a:0x336957);s.box(f*1.1,1.6,1.1,.16,.8,1.2,0x7a5436)}
+  s.bar([0,8,-.6],[0,2.7,6.4],.03,0x4b463e);s.box(0,1.45,1,1.5,.5,1.1,0x9b7a52);s.bar([-.7,1.8,.1],[.7,1.8,.1],.7,0x6b6961);for(let i=0;i<5;i++)s.box(-1+.5*i,1.5,2.6+.3*(i%2),.44,.4,.5,i%2?0xc9b072:0xb0522f);
+  s.turned(.6,-3.9,[[3.2,.1],[4.4,.1]],0x38352f,8);s.bar([0,3.2,-3],[0,5,-3],.05,0x4b463e);
+  s.mesh(g);waves.push(()=>{g.position.y=.05*Math.sin(clock*1.1+x);g.rotation.z=.02*Math.sin(clock*.8+z)});return g
+ }
+ // Ship-to-shore crane. It rides rails and reaches out over the water.
+ function gantry(x,color,boom=0){
+  const g=site(x,-80),s=sculpt(x),dark=shadeHex(color,.76),h=11;
+  for(const u of [-4,4])for(const v of [-3.6,3.6]){
+   s.box(u,h/2+.6,v,.62,h-.6,.62,color);s.box(u,.52,v,2.1,.5,.8,dark);for(const o of [-.7,-.24,.24,.7])s.rod(u+o,.24,v,.44,.5,0x26282a,Math.PI/2);
+   blocks.push({x:x+u,z:v-80,w:2.1,d:.86,h:1.2})
+  }
+  for(const v of [-3.6,3.6]){s.box(0,2.9,v,8,.5,.5,color);s.box(0,h,v,8.6,.7,.7,color);s.bar([-4,3,v],[4,h-.4,v],.2,dark);s.bar([4,3,v],[-4,h-.4,v],.2,dark)}
+  for(const u of [-4,4]){s.box(u,h,0,.6,.7,7.4,color);s.box(u,5.6,0,.42,.42,7.2,color);s.bar([u,5.6,-3.6],[u,h-.3,3.6],.18,dark)}
+  // Twin girders, trolley, cab, machinery house and stays.
+  const tip=boom?V(0,-14,h+10):V(0,-21,h+.7);
+  for(const u of [-1.3,1.3]){s.box(u,h+.7,1.6,.44,.9,13,color);s.bar([u,h+.7,-4.6],[u,tip.y,tip.z],.62,color);s.bar([u,h+.4,3.6],[u*.6,h+6,-1.4],.32,color);s.bar([u,h+.4,-3.6],[u*.6,h+6,-1.4],.32,color);s.bar([u*.6,h+6,-1.4],[u,tip.y-.2,tip.z*.94],.09,dark);s.bar([u*.6,h+6,-1.4],[u,h+1,7.6],.09,dark)}
+  s.box(0,h+6,-1.4,1.9,.4,.5,color);for(let i=0;i<8;i++){const k=i/7;s.box(0,h+.7+(tip.y-h-.7)*k,-4.6+(tip.z+4.6)*k,2.7,.16,.2,dark)}
+  s.box(0,h+1.9,5.2,3.4,1.7,3.4,0xd9d2bd);s.box(0,h+2.8,5.2,3.7,.14,3.7,dark);for(let i=0;i<5;i++)s.box(-1.2+i*.6,h+1.9,6.92,.34,.6,.04,0x3a3c3a);
+  s.box(0,h+.1,.6,2,.4,1.8,dark);s.box(1.5,h-.9,-.8,1.2,1.5,1.4,0xd9d2bd);s.box(1.5,h-.9,-1.52,1,.9,.05,0x2b4552);s.box(1.5,h-.9,.9-1.7,1.24,.7,1.1,0x2b4552);
+  for(const u of [-1,1])for(const v of [-.1,1.3])s.bar([u*.8,h,v],[u*1.6,5.4,v],.04,0x3a3c3a);s.box(0,5.3,.6,5.8,.3,1.7,0xe0aa35);
+  for(let i=0;i<26;i++)s.box(-4.55,.8+i*.38,3.4-(i%9)*.32,.5,.05,.3,0x6d6a60);s.bar([-4.8,1,3.4],[-4.8,h,3.4],.05,0xe0aa35);
+  s.mesh(g);return g
+ }
+ function lighthouse(x,z){
+  // The old county light watches over the squad's landing.
+  const g=site(x,z,4.3,4.3,14),s=sculpt(9),rows=[];
+  for(let i=0;i<=14;i++)rows.push([.5+i*.82,2.05-.062*i,i%2?0xe6dfca:0xf1ead6]);
+  s.turned(0,0,[[0,2.5],[.5,2.4],[.5,2]],0xa39b8b,20);s.turned(0,0,rows,ivory,20);
+  s.turned(0,0,[[11.9,1.2],[12.1,1.9],[12.3,1.9],[12.3,1]],0x3a3f40,20);s.turned(0,0,[[12.3,1.02],[14,1.02]],0x9fc3c4,10);
+  for(let i=0;i<10;i++){const a=i*.628;s.bar([1.04*Math.sin(a),12.3,1.04*Math.cos(a)],[1.04*Math.sin(a),14,1.04*Math.cos(a)],.06,0x2f3436);s.bar([1.8*Math.sin(a),12.3,1.8*Math.cos(a)],[1.8*Math.sin(a),13.1,1.8*Math.cos(a)],.04,0x2f3436);s.bar([1.8*Math.sin(a),13.1,1.8*Math.cos(a)],[1.8*Math.sin(a+.628),13.1,1.8*Math.cos(a+.628)],.04,0x2f3436)}
+  s.turned(0,0,[[14,1.3],[14.2,1.3],[15,.4],[15.3,.3],[15.6,.12],[16.6,.03]],0x7c3528,14);s.turned(0,0,[[12.7,.35],[13.7,.35],[13.71,.01]],0xffe6a0,10);
+  for(const [a,y] of [[0,5],[1.3,8.4],[-1.2,7],[.2,10.4],[3,4.6]]){const r=2.05-.075*y;s.box(r*Math.sin(a),y,r*Math.cos(a),.5,.9,.14,0x2b4552,0,a);s.box(r*Math.sin(a),y+.5,r*Math.cos(a),.7,.12,.2,0xb9b09a,0,a)}
+  s.box(0,1.5,2.05,1.1,2.1,.3,0x5b3c2a);s.box(0,2.65,2.06,1.4,.2,.4,0xb9b09a);s.box(0,.25,2.6,1.5,.3,.7,0xa39b8b);
+  s.mesh(g);signBoard(g,'PORT ISABEL  •  1852',0,2.4,3.05,2.2)
+ }
+ function tankFarm(){
+  const s=sculpt(51),g=site(0,0),steel=0x6d6a60;
+  for(const [x,z,r,h,c,stair,name] of [[-37,13,4.3,6.8,0xd3cab2,.4,'GULF 1'],[-25,15.4,5,5.6,0xc7bea6,1.3],[-15,3,3.6,7.4,0xd9d1ba,.5,'GULF 3'],[-35,-3.4,5.1,6,0xcbc2aa,2,'GULF 4'],[-20.6,-9.4,4.2,6.8,0xd3cab2,.2],[-37.4,-19,4.4,7.2,0xd9d1ba,1,'GULF 6'],[-23,-24.6,5.3,5.6,0xcbc2aa,.5,'GULF 7'],[-11.6,-28.6,3,5.2,0xb9b09a,5.6],[15,-29,4.4,6.4,0xd3cab2,.4,'BRINE'],[37,-3.6,3,5.6,0xb9c0b4,.6]]){
+   storageTank(s,x,z,r,h,c,{band:x<0?0xa9502f:0x3f7f84,stair});blocks.push({x,z,w:r*1.86,d:r*1.86,h});
+   if(name)signBoard(site(x,z),name,0,0,h*.42,2).geometry=new T.CylinderGeometry(r+.05,r+.05,.8,18,1,true,-.35,.7)
+  }
+  // Pipe rack from the farm to the quay.
+  const run=[[-29,-13],[-29,-39]];
+  for(const o of [-.45,0,.45])pipeRun(s,run.map(([x,z])=>[x+o,.52+.12*(o===0),z]),.12,o?0x7d8f86:0xb4762f);
+  blocks.push({x:-29,z:-26,w:1.8,d:26,h:.8});
+  for(const z of [-13,-18,-23,-28,-33,-38])s.box(-29,.2,z,1.7,.4,.3,0x9d9585);
+  for(const [x,z,w,d] of [[-26,21.4,20,.4],[-43.4,2,.4,15],[-16,-17.4,10,.4]]){s.box(x,.3,z,w,.6,d,0xa39b88);s.box(x,.62,z,w+.1,.07,d+.12,0xb6ae9a);blocks.push({x,z,w,d,h:.65})}
+  // Gas plant: two spheres, a column, its exchangers and a flare.
+  for(const [x,z,r] of [[16,9.6,3.4],[27.4,12,3.8]]){
+   const y=r+1.5,b=new T.SphereGeometry(1,24,16);s.geo(b,x,y,z,r,r,r,(p,n)=>Math.abs(n.y)<.5?0xe2dbc6:0xd6ceb8,0,0,0,.015);
+   s.turned(x,z,[[y-.2,r*1.004],[y+.2,r*1.004]],0x3f7f84,24);
+   for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;s.bar([x+r*.96*Math.sin(a),0,z+r*.96*Math.cos(a)],[x+r*.96*Math.sin(a),y,z+r*.96*Math.cos(a)],.26,0xcfc6ae);s.bar([x+r*.96*Math.sin(a),.4,z+r*.96*Math.cos(a)],[x+r*.96*Math.sin(a+.785),y-.7,z+r*.96*Math.cos(a+.785)],.06,steel)}
+   for(let i=0;i<14;i++){const a=2.2+i*.13;s.box(x+(r+.3)*Math.sin(a),.4+i*.36,z+(r+.3)*Math.cos(a),.24,.05,.6,steel,0,a)}
+   s.turned(x,z,[[y+r-.05,.8],[y+r+.1,.8],[y+r+.1,.001]],steel,12);for(let i=0;i<8;i++){const a=i*.785;s.bar([x+.8*Math.sin(a),y+r,z+.8*Math.cos(a)],[x+.8*Math.sin(a),y+r+.7,z+.8*Math.cos(a)],.04,0xd6a63d)}s.turned(x,z,[[y+r+.68,.83],[y+r+.73,.83]],0xd6a63d,12);
+   blocks.push({x,z,w:r*1.9,d:r*1.9,h:y+r})
+  }
+  for(const [x,z,r,h] of [[17,-5,.95,11],[20.4,-7.4,.7,8.4]]){
+   s.turned(x,z,[[0,r+.35],[.5,r+.35],[.5,r],[h,r],[h+.5,r*.6],[h+.6,.001]],0xc9c8bc,16);
+   for(let y=2.6;y<h;y+=2.4){s.turned(x,z,[[y,r],[y,r+.62],[y+.1,r+.62],[y+.1,r]],steel,14);for(let i=0;i<9;i++){const a=i*.7;s.bar([x+(r+.58)*Math.sin(a),y,z+(r+.58)*Math.cos(a)],[x+(r+.58)*Math.sin(a),y+.8,z+(r+.58)*Math.cos(a)],.035,0xd6a63d)}s.turned(x,z,[[y+.78,r+.6],[y+.83,r+.6]],0xd6a63d,14)}
+   s.bar([x+r+.2,.3,z],[x+r+.2,h,z],.2,0xb4762f);s.bar([x+r+.2,h-.1,z],[x,h+.4,z],.2,0xb4762f);blocks.push({x,z,w:r*2+.6,d:r*2+.6,h})
+  }
+  for(const [x,z] of [[24.6,-5.6],[24.6,-7.6]]){s.bar([x-1.9,1,z],[x+1.9,1,z],1.05,0xa7a99c);for(const f of [-1.9,1.9])s.bar([x+f-.06,1,z],[x+f+.06,1,z],1.24,steel);for(const f of [-1.2,1.2])s.box(x+f,.3,z,.3,.6,.9,0x9d9585)}
+  blocks.push({x:24.6,z:-6.6,w:4.2,d:3.2,h:1.6});pipeRun(s,[[22.6,1.6,-5.6],[21.6,1.6,-5.6],[21.6,.4,-5.6],[18.6,.4,-5.6]],.11,0xb4762f);
+  pumpSet(s,27.6,3.2,.3,0x3f7f84,1.05);pumpSet(s,23,1.4,.1,0x9a5a3a,1.05);blocks.push({x:27.6,z:3.2,w:3,d:2.1,h:1.6},{x:23,z:1.4,w:2.9,d:1.5,h:1.6});
+  s.bar([34,0,-33],[34,14,-33],.42,steel);for(let i=0;i<3;i++)s.bar([34,11,-33],[34+4.4*Math.sin(i*2.1),0,-33+4.4*Math.cos(i*2.1)],.04,0x4b463e);s.turned(34,-33,[[14,.2],[14.2,.4],[14.8,.36]],0x34383a,10);blocks.push({x:34,z:-33,w:.9,d:.9,h:8});
+  s.mesh(g);
+  let puff=0;waves.push(()=>{if(clock<puff||kids)return;puff=clock+.16;const p=V(34,-33,14.8);if(D(focus,p)<zoom*1.5)billow(p,V(.7,-.1,2.2),'flame',1.5+.5*Math.sin(clock*9),.62,.8)});
+  cabin(28,-19,8,5,0x9aa39a,'PUMP HOUSE',0x5b6462,1,'metal')
+ }
+ function yards(){
+  const rust=0x994426,ochre=0xb88335,blue=0x395c75,green=0x4f6f4e,sand=0xa9a183;
+  // East export lot in blocks that turn with the road. An aisle runs down x 66.
+  for(const [x,z,c,h,t] of [[55,-36,teal,2],[55,-33.2,rust,3],[55,-30.4,blue,1],[62,-34,ochre,1,1],[73,-37,blue,2,1],[76,-37,teal,3,1],[79,-37,rust,1,1],[86,-34,ochre,2,1],[86,-27,blue,1,1],
+   [77,-27,green,2],[77,-24.2,rust,1],[58,-20,sand,2],[58,-17.2,teal,1],[78,-13,blue,3],[78,-10.2,ochre,2],[85,-6,rust,1],[56,-4,rust,2,1],[59,-4,teal,3,1],[62,-4,blue,1,1],[86,3,teal,2,1],[74,2,sand,1]])container(x,z,c,h,t);
+  loadingBay(57,8,teal);loadingBay(72,-18.6,rust);
+  // West lot. Refrigerated stacks along the fence, loose boxes near the road.
+  for(const [x,z,c,h,t] of [[-87,-34,sand,3,1],[-84,-34,ivory,2,1],[-87,-27,ivory,2,1],[-87,-20,sand,3,1],[-74,-36,rust,2],[-74,-33.2,blue,1],[-65,-37,teal,2,1],[-62,-37,rust,3,1],[-65,-23,ochre,1],[-65,-20.2,blue,2],[-60,-16.4,rust,1],
+   [-78,-13,teal,2],[-78,-10.2,green,3],[-78,-7.4,rust,1],[-87,-6,blue,2,1],[-63,-3,sand,2,1],[-66,-3,teal,1,1],[-83,5,rust,2],[-83,7.8,ochre,1],[-70,11,blue,1],[-86,15,green,2,1]])container(x,z,c,h,t);
+  loadingBay(-79,-26,green);
+  // The quay. Staging blocks leave both gun approaches and the pier open.
+  for(const [x,z,c,h,t] of [[-87,-61,ochre,1,1],[-84,-61,teal,3,1],[-81,-61,rust,2,1],[-88,-74,blue,2,1],[-85,-74,sand,1,1],[-70,-60,blue,1],[-67,-49,rust,2],[-67,-46.2,teal,1],[-47,-61,teal,2,1],[-44,-61,ochre,1,1],[-41,-56,rust,1],[-22,-69,blue,2],[-22,-66.2,rust,1],
+   [10,-64,rust,1,1],[13.2,-64,blue,3,1],[16.4,-64,teal,2,1],[19.6,-66,ochre,1,1],[27,-68,sand,2],[27,-65.2,blue,3],[27,-62.4,rust,1],[36,-61,teal,1,1],[39,-61,ochre,2,1],
+   [62.5,-61,teal,3,1],[65.7,-61,blue,2,1],[68.9,-61,rust,3,1],[72.1,-61,sand,1,1],[75.3,-61,ochre,2,1],[86,-65,blue,1,1],[84,-50,rust,2],[84,-47.2,teal,1],[60,-48,ochre,1],[88,-76,green,2,1]])container(x,z,c,h,t);
+  loadingBay(-61,-55,rust);loadingBay(21,-56,blue);loadingBay(67,-50,ochre);
+  for(const [x,z] of [[-75,-66],[-73,-66],[-75,-68.4],[-51,-50],[-49,-50],[-20,-76],[-18,-76],[-19,-78],[-11,-68],[8,-74],[10,-74],[41,-54],[43,-54],[61,-72],[63,-72],[62,-74],[82,-58],[-78,-79],[-6,-49],[29,-79],
+   [-25.4,3],[-13,12],[-12,14.4],[12,2],[13,-14],[13,-16.4],[33,17],[37,-14.6],[-43,-28],[-58,-10],[-58,2],[-60,12],[51,-24],[66,12],[-32,-28]])fieldProp('crate',x,z);
+  for(const [x,z] of [[-70,-55],[-48,-55],[-15,-49],[14,-53],[33,-52],[59,-56],[78,-54],[-13,-14],[-44,6],[-31,-14.4],[11,-21],[33,-8],[50,-12],[-57,-28],[-69,-13],[8,18],[52,16]])fieldProp('fuel',x,z);
+  for(const [x,z] of [[-16,-15],[-15,-16],[-27,8.6],[32,-26],[33,-26],[20,-13],[-42,-10],[-70,-28],[80,8]])fieldProp('drum',x,z);
+  for(const [x,z,k=0] of [[-10.6,18],[8.6,15],[-12,-6],[4.8,-3,1],[-12,-20],[7,-20],[-7,-37],[9,-38],[-44,-16],[-57.6,-6,1],[-44,16],[-58,-36],[38,-19],[53,-10,1],[36,-29],[53,-28],[36.6,14],[51.6,4],
+   [-80,-81],[-70,-77],[-48,-74,1],[-16,-81],[-9,-75],[8,-79],[17,-73],[43.4,-73,1],[62,-79],[70,-73],[-54,-65],[-35,-65],[0,-66],[4,-58],[47,-62],[46,-52],[-46,-48],[80,-70],
+   [-14,36],[12,33],[-32,29.6+3],[21,28],[-50,34],[50,31],[78,27],[-74,36],[12,52],[-9,50],[34,64],[-30,55]])fieldProp('sand',x,z,k);
+  for(const [k,x,z,t=0] of [['wreck',12,24],['wreck',-3,34],['wreck',34,-14.6+3],['sedan',-57.4,18,1],['pickup',-60,-26,1],['truck',10,-9,0],['truck',-26,-37.4,2],['forklift',-24,-1.2],['van',50,-19,1],['pickup',36,6.4,1],['suv',-41,-44],['truck',30,-46,2],['pickup',-22,-48,1],['wreck',-80,29],['wreck',61,20]])fieldProp(k,x,z,t);
+  gantry(37,0x3f7f8a,1);gantry(74,0xc8752c);
+  cabin(-76,-52,10,7,0x976454,'BONDED WAREHOUSE',0x455561,1,'metal');cabin(-17,-58,14,8,0x7f9196,'TRANSIT SHED 2',0x4c5a5e,1,'metal');
+  cabin(12,-46,6,4.4,0x998971,'CUSTOMS');cabin(-14,-43.6,5,3.8,0xb8a988,'PILOTS',0x3f5a5f);supplies.push(fieldCache(13,-42.4,'Customs locker'));
+  controlTower(39,-46,'PORT CONTROL');
+  chainlink([[-90,-41],[-79,-41]]);chainlink([[-70,-41],[-57,-41]]);chainlink([[52,-41],[63,-41]]);chainlink([[70,-41],[90,-41]]);chainlink([[10,-34],[10,-24]]);
+  trawler(slip.x-2.6,-78.8,0x3c6f7c,.02);trawler(-88,-103,0x8c3f30,1.9,1.15);trawler(-78,-96,0x4d6b4a,-1.2,1.1)
+ }
+ function town(){
+  // Shrimpers' cottages wander along the gravel. No two lots line up.
+  const paint=[0xd9c79a,0x9fb6ad,0xc98f6a,0xb8c08c,0xd6b9a0,0xa9b7c2,0xe0d6bb];
+  for(const [i,[x,z,w,d,r]] of [[-24,71,7.4,5.6,0x6a4a3a],[-36,74,6.6,5.2,0x4b5a5e],[-49,72,7.6,5.8,0x7a4436],[-63,68,6.8,5.4,0x59604a],[-77,72,7.2,5.6,0x6a4a3a],[-30,47,6.4,5,0x4b5a5e],[-46,51,7,5.4,0x74503a],[-70,46,7.4,5.6,0x5a5148],[-84,48,6.2,5,0x7a4436],[-13,79,6.4,5.2,0x59604a]].entries())cabin(x,z,w,d,paint[i%7],i===2?'BAIT  •  ICE':i===7?'LAGUNA SHRIMP CO.':'',r,1,'house');
+  // Shrimp shed and drying racks.
+  cabin(-60,38,11,6.4,0xaab7b2,'NET LOFT',0x7a4436,1,'metal');
+  const s=sculpt(88),g=site(0,0);
+  for(const [x,z] of [[-80,38.6],[-56,79.6],[-41,40]]){for(const f of [-2.2,0,2.2]){s.bar([x+f,0,z],[x+f,1.9,z],.12,0x7a5c3f);s.bar([x+f,0,z+.7],[x+f,1.7,z],.08,0x7a5c3f)}s.bar([x-2.5,1.8,z],[x+2.5,1.8,z],.09,0x7a5c3f);for(let i=0;i<24;i++){const u=-2.2+i*.19;s.bar([x+u,1.8,z],[x+u+.3*Math.sin(i*3),.4+.3*Math.abs(Math.sin(i)),z+.34],.05,i%3?0x4c8069:0x376353);if(i%4===0)s.geo(sceneryBall,x+u,1.72,z+.08,.1,.1,.1,0xd9702c)}blocks.push({x,z:z+.2,w:5.2,d:.9,h:1.3})}
+  // Skiffs hauled out for paint.
+  for(const [x,z,c] of [[-42,82,0x3f7f84],[-68,81,0xb5462e],[-18,41,0xd8c07a]]){const V3=(a,b,k)=>new T.Vector3(x+a,b,z+k);s.loft([[-2.4,.75,.95],[-.8,.9,.9],[1.2,.8,1],[2.5,.06,1.3]].map(([u,w,h])=>[V3(u,.35,-w*.5),V3(u,h,-w),V3(u,h,w),V3(u,.35,w*.5)]),(i,j)=>j===1?0x9b7a52:j===3?shadeHex(c,.6):c);for(const u of [-1.5,1])s.box(x+u,.17,z,.3,.34,1.6,0x7a5c3f);for(const u of [-1.4,.2])s.box(x+u,.98,z,.3,.06,1.5,0xc7b48a);blocks.push({x,z,w:5,d:1.9,h:1.05})}
+  // Benches and flower beds around the light.
+  for(const [x,z] of [[22.4,79],[31.6,71]]){s.box(x,.45,z,1.6,.07,.5,0x8a6242);s.box(x,.78,z-.24,1.6,.4,.07,0x8a6242);for(const f of [-.65,.65])s.box(x+f,.22,z,.1,.44,.46,0x34383a);blocks.push({x,z,w:1.6,d:.6,h:.9})}
+  s.mesh(g);lighthouse(27,75);
+  for(const [x,z] of [[20,73],[33,78],[23,83],[34,69],[19,80],[50,66],[56,82],[85,82],[-30,79],[-43,77],[-58.6,72.6],[-70,76],[-86,79],[-20,65],[-38,56],[-54,45],[-77,52],[-16,48],[14,42],[36,47],[54,48],[88,46],[-88,24.4],[61,30],[45,38],[82,34],[-24,84],[46,84]])plantCover('palm',x,z,5.4+1.8*Math.abs(Math.sin(x)),1.1,.55,.55,2.4);
+  for(const [x,z] of [[-28,66],[-42,68],[-55,66.6],[-71,65],[-83,67],[-35,51],[-52,55],[-64,50],[24,71],[30,80],[60,60.6],[79,61]])plantCover('bush',x,z,1.1,1.1,1.2,1.2,.8);
+  cabin(-23,35.2,6.4,4.4,0xc7b394,'FIRST AID',0x7a4436);supplies.push(fieldCache(-23,39.2,'Clinic supplies'));
+  cabin(30,33,6.4,4.2,0xb08a59,'PORT SECURITY');cabin(20,43,7,4.6,0xc2a578,'GULF FREIGHT',0x536367);cabin(44,46,8,5,0x8fa0a0,'CHANDLERY',0x4c5a5e,1,'metal');cabin(66,42,9,5.6,0xba9564,'CANNERY',0x6b4a3a,1,'metal');
+  cabin(72,67,13,6.4,0xdac091,'PORT ADMINISTRATION',0x374d62);
+  for(const [k,x,z,t] of [['sedan',61.5,75.6,1],['suv',64.5,75.6,1],['pickup',70.5,75.6,1],['van',79.5,75.6,1],['pickup',-31,70.4+13,0],['suv',-56,62.4+10,1],['sedan',-20.4,53.6,0],['pickup',-78,42,0],['truck',56,38,1],['van',35.6,40.8,1],['truck',82,40,0],['suv',14.8,60.4+8,1],['sedan',40,69,0]])fieldProp(k,x,z,t);
+  for(const [x,z,c,h,t] of [[54,72,0x8a4931,1,1],[-86,41,0x766744,2,1],[74,48.4,0x48677a,1],[86,70,0x966333,2,1]])container(x,z,c,h,t);
+  for(const [x,z] of [[-52,38],[-64.6,45],[35,30],[59,44],[24,47],[49,51],[-36,43],[60,52],[-10,42],[16,36]])fieldProp('crate',x,z);
+  for(const [x,z] of [[13,48],[-12,56],[40,41],[73,37],[-49,46]])fieldProp('fuel',x,z);
+  for(const [i,[x,z]] of [[69,71.6],[70.3,72.1],[-73,-47],[-74.7,-47.1]].entries()){
+   const w=ranchHand(x,z,0x374459,i%2?0x302523:0x655239,'dock');
+   w.root.name='Dock worker';w.root.rotation.y=i%2?-.65:.57;w.pose(i,false,'fear');workers.push(w)
+  }
+ }
+ // ------------------------------------------------------- The relief fleet
+ // Bow toward -X, waterline at y 0. A destroyer, or a smaller frigate.
+ function warship(kind,number){
+  const big=kind==='destroyer',L=big?52:38,B=big?3.3:2.5,g=new T.Group();scene.add(g);g.name=kind;
+  const s=sculpt(number),V3=(x,y,z)=>new T.Vector3(x,y,z),grey=0x8d989c,lite=0xa7b0b2,dark=0x6c777b,deck=0x5c6467,ink=0x24292b,glass=0x22343d;
+  const D0=big?2.3:1.9,shape=[[.5,.86,.98],[.44,.95,1],[.2,1,1],[-.1,1,1.02],[-.28,.86,1.12],[-.4,.5,1.32],[-.47,.2,1.5],[-.515,.02,1.64]];
+  s.loft(shape.map(([k,w,h])=>{const x=k*L,b=w*B,y=D0*h,rake=(1-w)*1.6;return [V3(x+rake,-.5,-b*.62),V3(x+rake*.8,.24,-b*.72),V3(x,y,-b),V3(x,y,b),V3(x+rake*.8,.24,b*.72),V3(x+rake,-.5,b*.62)]}),(i,j)=>j===2?deck:j===0||j===4?0x2a2c2d:j===5?0x5a2a24:grey);
+  const at=x=>{const k=x/L;let i=1;while(i<shape.length-1&&shape[i][0]>k)i++;const a=shape[i-1],b=shape[i],t=clamp((a[0]-k)/(a[0]-b[0]),0,1);return [B*(a[1]+(b[1]-a[1])*t),D0*(a[2]+(b[2]-a[2])*t)]};
+  // Lifelines all round, hull number forward.
+  for(const f of [-1,1])for(let x=L*.49;x>-L*.48;x-=1.3){const a=at(x),b=at(x-1.3);s.bar([x,a[1],f*a[0]*.97],[x,a[1]+.72,f*a[0]*.97],.035,lite);for(const y of [.38,.72])s.bar([x,a[1]+y,f*a[0]*.97],[x-1.3,b[1]+y,f*b[0]*.97],.022,lite)}
+  // Sloped houses: base rectangle, height, inward lean.
+  const house=(x,w,d,y,h,lean=.3,c=lite,top=deck)=>{const p=(k,yy)=>[V3(x-w/2+k,yy,-d/2+k),V3(x+w/2-k,yy,-d/2+k),V3(x+w/2-k,yy,d/2-k),V3(x-w/2+k,yy,d/2-k)];const a=p(0,y),b=p(lean,y+h);for(let i=0;i<4;i++){const j=(i+1)%4;s.quad(a[i],b[i],b[j],a[j],i%2?c:shadeHex(c,.93))}s.quad(b[0],b[3],b[2],b[1],top);
+   for(const f of [-1,1])for(let i=0;i<w/2.6;i++){const u=x-w/2+1.1+i*2.4;if(u<x+w/2-.7){s.box(u,y+.72,f*(d/2-lean*.36+.02),.5,1.1,.06,dark,f*-.1);s.geo(sceneryRod,u+1.1,y+h*.62,f*(d/2-lean*.6+.03),.26,.05,.26,ink,Math.PI/2)}}};
+  const y0=D0,z0=B*1.62;
+  if(big){
+   house(-7.6,9,z0,y0,2.5);house(-8,7.4,z0*.94,y0+2.5,2.2,.42);house(-8.2,5.4,z0*.8,y0+4.7,1.5,.2);
+   for(let i=0;i<9;i++)s.box(-10.86,y0+5.5,-2+i*.5,.07,.55,.4,glass);for(const f of [-1,1])for(let i=0;i<7;i++)s.box(-10.3+i*.62,y0+5.5,f*(z0*.4-.08),.46,.5,.07,glass);
+   // The flat eight-sided radar faces.
+   for(const f of [-1,1])for(const [u,yaw] of [[-11.3,-.78],[-4.7,.78]])s.geo(sceneryRod,u+.5,y0+3.7,f*2.05,1.75,.12,1.75,0xb7b29c,Math.PI/2,0,f*yaw*-1);
+   house(1.6,5,z0*.8,y0,2.3);house(9.4,9.4,z0*.94,y0,2.4);house(9.6,5.2,z0*.7,y0+2.4,1.6,.24)
+  }else{house(-5,8,z0*.92,y0,2.3);house(-5.6,5,z0*.86,y0+2.3,1.8,.3);for(let i=0;i<7;i++)s.box(-8,y0+3.3,-1.5+i*.5,.07,.5,.4,glass);for(const f of [-1,1])for(let i=0;i<6;i++)s.box(-7.5+i*.62,y0+3.3,f*(z0*.43-.14),.46,.46,.07,glass);house(4.4,8.6,z0*.9,y0,2.5)}
+  // Raked funnels, soot caps and intakes.
+  for(const [x,y] of big?[[1.4,2.3],[8.6,4]]:[[3.4,2.5]]){
+   const p=(k,h,o)=>[V3(x-1.3+k+o,y0+y+h,-1.05+k*.5),V3(x+1.3-k+o,y0+y+h,-1.05+k*.5),V3(x+1.3-k+o,y0+y+h,1.05-k*.5),V3(x-1.3+k+o,y0+y+h,1.05-k*.5)];
+   s.loft([p(0,0,0),p(.3,2,.4),p(.34,2.04,.4),p(.36,2.5,.46)],i=>i===3?ink:lite);for(const f of [-.45,.45])s.bar([x+.5+f,y0+y+2.4,0],[x+.56+f,y0+y+2.9,0],.62,0x1b1e1f);
+   for(const f of [-1,1])for(let i=0;i<4;i++)s.box(x+.1,y0+y+.4+i*.22,f*(1.02-.03*i),1.5,.08,.05,ink)
+  }
+  // Raked mast with yards, radomes and a turning radar.
+  const mx=big?-4.6:-2.6,my=y0+(big?6.2:4.1),mt=my+(big?6.4:5);
+  s.bar([mx-.4,my-1.4,0],[mx+1.2,mt,0],.34,dark);for(const f of [-1,1])s.bar([mx+1.4,my-2,f*.9],[mx+.9,my+3.2,0],.2,dark);
+  for(const [h,w] of [[2,4.4],[3.5,3.2],[4.8,1.9]]){const k=h/6.4*(mt-my)/6.4*6.4;s.box(mx+.1+h*.18,my+k,0,.16,.14,w,dark);for(const f of [-1,1])s.turned(mx+.1+h*.18,f*w*.46,[[my+k,.12],[my+k+.32,.2],[my+k+.5,.13],[my+k+.56,.001]],0xe5e2d4,8)}
+  s.turned(mx+1.2,0,[[mt,.1],[mt+.2,.42],[mt+.6,.42],[mt+.8,.001]],0xe5e2d4,10);s.bar([mx+1.2,mt,0],[mx+1.2,mt+1.8,0],.05,dark);
+  // Forward gun, launch cells, close-in gun, boats, davits and stowed torpedoes.
+  const gx=-L*.345,gy=at(gx)[1];s.turned(gx,0,[[gy,1.05],[gy+.2,1.05],[gy+.2,.9]],dark,14);
+  s.loft([[V3(gx-1,gy+.2,-.7),V3(gx+1.1,gy+.2,-.85),V3(gx+1.1,gy+.2,.85),V3(gx-1,gy+.2,.7)],[V3(gx-.6,gy+1.4,-.4),V3(gx+.9,gy+1.55,-.6),V3(gx+.9,gy+1.55,.6),V3(gx-.6,gy+1.4,.4)]],lite);s.bar([gx-.7,gy+.9,0],[gx-4,gy+1.45,0],.2,grey);s.bar([gx-.7,gy+.9,0],[gx-1.7,gy+1.07,0],.34,dark);
+  const cells=(x,n,m)=>{const y=at(x)[1];s.box(x,y+.12,0,n*.62+.3,.24,m*.62+.3,dark);for(let i=0;i<n;i++)for(let j=0;j<m;j++)s.box(x+(i-(n-1)/2)*.62,y+.26,(j-(m-1)/2)*.62,.52,.05,.52,(i+j)%2?lite:grey)};
+  cells(-L*.27,big?4:3,big?5:4);if(big)cells(15.8,5,5);
+  for(const [x,y] of big?[[-12.6,2.6],[13,2.5]]:[[7.6,2.6]]){s.turned(x,0,[[y0+y-.2,.44],[y0+y+.3,.4],[y0+y+.3,.3],[y0+y+1.2,.36],[y0+y+1.6,.24],[y0+y+1.7,.001]],0xe5e2d4,12);s.bar([x,y0+y+.6,0],[x+(x<0?-1.3:1.3),y0+y+.75,0],.16,ink)}
+  for(const f of [-1,1]){
+   const x=big?4.8:-.2,z=f*B*.72;s.loft([[-1.7,.3,.5],[1,.42,.5],[2,.05,.62]].map(([u,w,h])=>[V3(x-u,y0+.7,z-w*.6),V3(x-u,y0+.8+h,z-w),V3(x-u,y0+.8+h,z+w),V3(x-u,y0+.7,z+w*.6)]),(i,j)=>j===1?0x3a4144:0xd9682a);for(const u of [-1.2,1])s.bar([x+u,y0,z+f*.5],[x+u,y0+2.2,z],.12,dark);
+   for(let i=0;i<4;i++){const u=(big?-6:-7)+i*1.1;s.bar([u,y0+(big?2.7:2.5),f*(z0/2+.12)],[u+.8,y0+(big?2.7:2.5),f*(z0/2+.12)],.5,0xeae6d8)}
+   for(let i=0;i<3;i++)s.bar([(big?11:6)+i*.05,y0+.9+i*.34,f*(z0*.5+.2)],[(big?13.4:8.2),y0+.9+i*.34,f*(z0*.5+.2)],.3,dark)
+  }
+  // Flight deck markings, anchor, windlass and mooring bitts.
+  const fx=L*(big?.415:.4),fy=at(fx)[1]+.02;for(let i=0;i<20;i++){const a=i*Math.PI/10;s.box(fx+2*Math.sin(a),fy,2*Math.cos(a),.56,.02,.12,ivory,0,a)}s.box(fx,fy,0,8,.02,.12,ivory);for(const f of [-1,1])s.box(fx,fy,f*(B-.5),8,.02,.1,ivory);s.box(fx,fy+.01,0,.3,.02,1.6,ivory);
+  for(const f of [-1,1]){const a=at(-L*.43);s.box(-L*.43,a[1]*.72,f*a[0]*.98,.5,.7,.16,ink);s.box(-L*.43,a[1]*.55,f*a[0]*.94,.9,.18,.16,ink);for(const x of [-L*.4,-L*.2,L*.1,L*.46]){const q=at(x);for(const o of [-.22,.22])s.rod(x+o,q[1]+.2,f*q[0]*.86,.18,.4,ink)}}
+  s.turned(-L*.4,0,[[at(-L*.4)[1],.4],[at(-L*.4)[1]+.5,.3],[at(-L*.4)[1]+.6,.4],[at(-L*.4)[1]+.7,.001]],dark,10);
+  // The crew mans the rail in whites.
+  for(let i=0;i<(big?22:14);i++){const x=-L*.24+i*L*(big?.033:.044),q=at(x),z=q[0]*.86,y=q[1];s.box(x,y+.42,z,.24,.84,.18,0xe9e6db);s.box(x,y+1.12,z,.38,.6,.22,0xf3f0e6);for(const f of [-.24,.24])s.box(x+f,y+1.1,z-.04,.1,.56,.14,0xe9e6db);s.geo(sceneryBall,x,y+1.56,z,.13,.15,.13,[0xc08a66,0x8a5a3e,0xd9a884][i%3]);s.rod(x,y+1.7,z,.3,.08,0xf8f6ef)}
+  s.mesh(g);
+  const sign=signText(number);for(const f of [-1,1]){const x=-L*.325,a=at(x),b=at(x-2.4),m=new T.Mesh(new T.PlaneGeometry(big?4.4:3.4,big?1.5:1.2),sign);m.position.set(x,a[1]*.6,f*(a[0]*.9+.06));m.rotation.set(0,(f>0?0:Math.PI)-f*Math.atan2(a[0]-b[0],2.4)*.8,0,'YXZ');m.rotateX(-f*0+.1);g.add(m)}
+  // Turning radar, colors on the staff and the brow.
+  const radar=prop(mx+.35,0,my+.9,.16,2.6,.62,dark,box,g);
+  const flag=ensign();flag.position.set(L*.48,at(L*.48)[1],0);g.add(flag);
+  const brow=new T.Group();brow.position.set(6.5,D0+.05,B*.95);g.add(brow);
+  if(big){const w=sculpt(6);w.box(0,0,2.7,1.2,.1,5.4,0x9b9484);for(let i=0;i<12;i++)w.box(0,.07,.3+i*.44,1.1,.05,.07,0x5b5e5a);for(const f of [-.6,.6]){for(let i=0;i<6;i++)w.bar([f,0,.2+i],[f,.9,.2+i],.05,0xd6d2c4);w.bar([f,.9,.1],[f,.9,5.3],.05,0xd6d2c4);w.box(f,.3,2.7,.04,.5,5.2,0xeae6d8)}w.mesh(brow)}
+  // Foam along the hull and a broad wake.
+  const f=sculpt(4),white=0xdfeeea,pale=0x8fc3c1;
+  for(const q of [-1,1])for(let i=0;i<26;i++){const x=-L*.5+i*L/24,w=(i<4?.3+i*.28:1.1)*(.6+.6*f.roll()),b=at(x)[0]*.8;f.box(x,.02,q*(b+w*.4),1.5+f.roll(),.03,w,i%3?white:pale,0,q*.12)}
+  for(let i=0;i<60;i++){const x=L*.5+f.roll()*26,w=B*(.7+(x-L*.5)*.09);f.box(x,.01,(f.roll()*2-1)*w,.8+2*f.roll(),.02,.16+.4*f.roll(),i%3?pale:white)}
+  const wake=f.mesh(g);wake.castShadow=false;wake.material=wake.material.clone();wake.material.transparent=true;
+  Object.assign(g.userData,{radar,flag,brow,wake});g.visible=false;return g
+ }
+ function signText(n){
+  const c=document.createElement('canvas');c.width=192;c.height=72;const x=c.getContext('2d');x.font='900 70px Arial';x.textAlign='center';x.fillStyle='#1f2426';x.fillText(n,99,63);x.fillStyle='#f2efe4';x.fillText(n,95,60);
+  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;return new T.MeshBasicMaterial({map,transparent:true})
+ }
+ function ensign(){
+  const c=document.createElement('canvas');c.width=190;c.height=100;const x=c.getContext('2d');
+  for(let i=0;i<13;i++){x.fillStyle=i%2?'#f1ece0':'#a8232c';x.fillRect(0,i*7.7,190,7.8)}x.fillStyle='#27355c';x.fillRect(0,0,76,54);x.fillStyle='#fff';for(let j=0;j<9;j++)for(let i=0;i<(j%2?5:6);i++)x.fillRect(4+i*12.6+(j%2?6.3:0),3+j*5.7,3,3);
+  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;const g=new T.Group(),cloth=new T.Mesh(new T.PlaneGeometry(3.4,1.8,12,1),new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:1}));
+  prop(0,0,2,.08,.08,4,ivory,pole,g);cloth.position.set(1.72,3.05,0);cloth.name='Cloth';g.add(cloth);return g
+ }
+ // Paths begin out of sight and end alongside, or on station off the pier.
+ const convoy=[
+  {kind:'destroyer',number:'118',delay:0,time:11,path:[[150,-128],[96,-124],[44,-112],[4,-91.4]]},
+  {kind:'frigate',number:'62',delay:1.2,time:11,path:[[-168,-134],[-112,-128],[-27,-120]],turn:true},
+  {kind:'frigate',number:'66',delay:2.6,time:10.5,path:[[178,-140],[120,-134],[43,-124]]}
+ ];
+ function sail(){
+  const t=clock-launch;
+  for(const v of convoy){
+   const g=v.g,k=clamp((t-v.delay)/v.time,0,1),e=1-(1-k)**2.2,p=v.curve.getPointAt(e),d=v.curve.getTangentAt(e);
+   g.visible=true;g.position.set(p.x,.05*Math.sin(clock*.9+v.delay),p.z);
+   // Come round parallel to the quay as the way comes off her.
+   let yaw=Math.atan2(d.z,-d.x);if(v.turn)yaw=Math.atan2(d.z,-d.x);const rest=v.turn?Math.PI:0,diff=Math.atan2(Math.sin(rest-yaw),Math.cos(rest-yaw));g.rotation.y=yaw+diff*smooth((e-.45)/.5);
+   g.rotation.x=.012*Math.sin(clock*.8+v.delay);
+   const u=g.userData;u.radar.rotation.y=clock*1.7;u.wake.material.opacity=.95*(1-smooth((k-.45)/.5));
+   u.brow.rotation.x=v.kind==='destroyer'?-1.35+1.75*smooth((t-v.time)/1.3):-1.35;
+   const cloth=u.flag.getObjectByName('Cloth').geometry.attributes.position;for(let i=0;i<cloth.count;i++)cloth.setZ(i,.16*(cloth.getX(i)+1.7)*Math.sin(cloth.getX(i)*2.2-clock*6));cloth.needsUpdate=true
+  }
+ }
+ // Whoever gives the signal puts up a red star over the pier.
+ function signal(u){
+  star={start:clock,x:u.p.x,z:u.p.z,trail:0,m:new T.Mesh(ball,new T.MeshBasicMaterial({color:0xff5a3c}))};star.m.scale.setScalar(.5);scene.add(star.m);
+  report('throw',u.p);report('grenade',u.p);face(u,0,1);sparks(V(u.p.x,u.p.z,1.7),14,0xff8a50)
+ }
+ function burnStar(){
+  if(!star)return;
+  const t=clock-star.start,y=1.8+21*(1-Math.exp(-t*1.5))-Math.max(0,t-1.6)*1.1,p=V(star.x+.35*t,star.z-2.2*(1-Math.exp(-t)),y);
+  if(t>11||y<1){scene.remove(star.m);star=null;return}
+  star.m.position.copy(p);star.m.scale.setScalar(.42+.12*Math.sin(clock*31));
+  if(clock>star.trail){star.trail=clock+.09;illuminate(p,0xff4b2e,4.5,30,.2);if(!kids)billow(p,V(.4,0,.3),'soot',.8,1.7,.42)}
+ }
+ return {battery,cutter,container,title:'Last Tide',ambience:[{clip:'sea',level:.7,reach:16,near:p=>Math.max(0,p.z-coast(p.x)-4)}],impact:()=>warning.visible,brief:'Port Isabel, Texas. '+(kids?'Blue':'The Chino-Russian invasion force')+' has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier and hold it until the Navy arrives.',ground:0xb39a6c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
+ country:{limitX:90.4,limitZ:88.4,where:(x,z)=>z>coast(x)+4},coast,
+ build(){
+  paintPort();seaAndShore();
+  tankFarm();yards();town();
+  for(const s of [-1,1])battery(s);
+  for(const v of convoy){v.g=warship(v.kind,v.number);v.curve=new T.CatmullRomCurve3(v.path.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal')}
+  aid=fieldCache(30,38,'Port security');
+  quay=holdSite(0,-82,2.3,'Signal pier');quay.circle.visible=false;
+  warning=fieldZone(0,0,weapons.shellRadius,0xff2929);warning.visible=false;
+  const disc=new T.Mesh(new T.CircleGeometry(weapons.shellRadius,48),new T.MeshBasicMaterial({color:0xff2412,transparent:true,depthWrite:false}));
+  warning.add(disc)
+ },
+ deploy(){
+  fieldSquad(8,80,['commander','rifle','medic','engineer','scout','gunner','rifle']);fieldUnit('tank',2,82);
+  sentries([
+   // The road in and the freight offices.
+   [-6,48],[14,50,'rifle',[[14,50],[24,38.6]]],[9,30.8],[-15,33.6],[38,29,'rifle',[[38,29],[56,27]]],[-34,34.6,'rifle',[[-34,34.6],[-50,31]]],[79,52],[60,63,'rifle',[[60,63],[80,62]]],[-66,33,'gunner'],[-58,48],
+   // Tank farm and gas plant.
+   [-9,14.6,'rifle',[[-9,14],[-9.6,-3]]],[9,11.6],[-31,8.6],[-43,-13,'rifle',[[-43,-13],[-42,7.4]]],[-15,-22],[12.6,-20,'gunner'],[36,-22,'rifle',[[37,-21],[38,3]]],[21,-13.6],[31,-24],
+   // Export lots.
+   [52.6,-13,'gunner'],[66,6,'rifle',[[66,6],[67,-34]]],[81,-20],[73,-8],[-57,-8.6,'gunner'],[-70,-7,'rifle',[[-70,-5],[-70.6,-30]]],[-80,1],[-55,-34],
+   // The quay.
+   [-10,-37.6],[8.6,-40],[-8,-48],[3,-60,'gunner'],[-49,-46],[-46,-66,'gunner'],[-66,-68,'rifle',[[-67,-67],[-70,-81]]],[-80,-70],[-57,-61,'rifle'],[-18,-73,'rifle',[[-20,-73],[-4,-73]]],[-10,-81],
+   [32,-72,'rifle',[[32,-72],[14,-71]]],[44,-66],[59,-68,'gunner'],[17,-81],[79,-66],[56,-57,'rifle',[[56,-57],[56,-44]]],[82,-81],
+   [1,-14,'tank'],[2,-75,'gunner']]);
+  total=units.filter(u=>u.enemy).length
+ },
+ tick(dt){
+  for(const [i,w] of workers.entries())if(D(focus,w.root.position)<zoom*1.6)w.pose(clock+i,false,'fear');
+  waves.forEach(f=>f());burnStar();
+  if(!cleared&&!arrival&&!units.some(u=>u.enemy&&alive(u))){cleared=true;say('Port Isabel is clear. Not one of them left between here and the water.')}
+  aid();supplies.forEach(f=>f());
+  if(!rescued&&team().some(u=>!u.tank&&D(u.p,V(30,38))<1.4)){
+   rescued=true;
+   fieldUnit('medic',28.8,39.9);fieldUnit('gunner',31.5,39.7);fieldUnit('bazooka',27.6,38.7);
+   say('Port security reporting for duty!');refresh()
+  }
+  for(const b of batteries)cookoff(b);
+  const guns=batteries.filter(b=>b.active);
+  if(warning.visible){
+   warning.children[0].material.opacity=.22+.14*Math.sin(clock*12);
+   if(clock>=next){
+    warning.visible=false;detonate(warning.position.clone(),{enemy:true});next=clock+10
+   }
+  }else if(guns.length){
+   if(!next&&team().some(u=>u.p.z<16))next=clock+5;
+   if(next&&clock>=next){
+    const v=team().sort((a,b)=>a.p.z-b.p.z)[0];
+    warning.position.set(v.p.x,.062,v.p.z);warning.visible=true;
+    next=clock+4;horn([366,440],.14,.5,1.18);say('ARTILLERY! Move your troops OUT of the red circle!')
+   }
+  }
+  if(guns.length||batteries.some(b=>b.stage<3)||warning.visible)return;
+  if(!arrival){
+   quay.circle.visible=true;
+   if(!quay.update(dt,2))return;
+   signal(team().filter(u=>!u.tank).sort((a,b)=>D(a.p,quay)-D(b.p,quay))[0]);
+   arrival=clock+23;speak(ridge.hero,'Bring them in! Watch our backs!',4);
+   for(const s of [-1,1])raidFrom(24*s+(s<0?1:-4),-71.6+(s<0?-1:0),[[0,-82],[s*5,-81,'gunner']]);
+   raidFrom(0,-50,[[0,-78,'tank']])
+  }
+  if(!launch&&clock>=arrival&&team().some(u=>D(u.p,quay)<4)&&!units.some(u=>alive(u)&&u.enemy&&D(u.p,quay)<7)){
+   this.cinematic=true;launch=clock;rangeView(V(3,-101),46,.26,24);horn([98,147,196],.3,1.6);speak(ridge.hero,'There they are. Look at that.',5)
+  }
+  if(launch){
+   sail();
+   if(clock-launch>13.4)fieldWin('Fleet ashore • Campaign complete')
+  }
+ },
+ objectives(){
+  return {main:[...batteries.map(b=>['Disable the '+(b.s<0?'west':'east')+' gun',!b.active]),
+   (quay.circle.visible||arrival)&&['Fire the signal flare from the pier',arrival],arrival&&['Hold the pier until the Navy arrives',launch]],
+   optional:[['Rally port security',rescued],[`Clear every enemy from the port before the signal (${total-units.filter(u=>u.enemy&&alive(u)).length}/${total})`,cleared]].slice(0,arrival&&!cleared?1:2)}
+ },
+ goal(){
+  if(launch)return 'Fleet approaching';
+  const n=batteries.filter(b=>b.active).length;
+  if(warning.visible)return 'ARTILLERY • Move OUT of the red circle! Impact in '+Math.ceil(next-clock)+' s';
+  return n?'Port Isabel • Right-click a red drum at each mobile gun. '+(2-n)+'/2 disabled':batteries.some(b=>b.stage<3)?'Magazine exploding • Stand back!':!arrival?'Take the pier and fire the signal flare.':clock<arrival?'Defend the pier. Relief in '+Math.ceil(arrival-clock)+' s.':'Return to the pier and clear Blue within 7 m.'
+ },
+ markers(){
+  const pins=batteries.filter(b=>b.active).map(b=>[b.drums[0].x,b.drums[0].z,b.s<0?'West gun • Fuel':'East gun • Fuel','#ff7355']);
+  if(warning.visible)pins.unshift([warning.position.x,warning.position.z,'MOVE OUT • '+Math.ceil(next-clock)+' s','#ff6555']);
+  if(!pins.length)pins.push(quay.marker());
+  if(!rescued&&!arrival)pins.push([30,38,'Port security','#92ffbf']);
+  return pins
+ }
+ }
+}

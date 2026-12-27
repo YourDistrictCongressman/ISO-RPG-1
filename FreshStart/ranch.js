@@ -26,21 +26,6 @@ function animalForm(parent,rows,color,vertical=false,n=12){
  const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.95}));
  m.castShadow=m.receiveShadow=true;parent.add(m);return m
 }
-function cowCoat(hide){
- const c=document.createElement('canvas');c.width=512;c.height=256;
- const ctx=c.getContext('2d');
- ctx.fillStyle='#'+hide.toString(16).padStart(6,'0');ctx.fillRect(0,0,512,256);
- ctx.fillStyle='#f7e7c9';
- for(const [x,y,w,h] of [[134,76,65,38],[209,102,44,24],[329,121,48,83],[153,183,78,36],[289,177,48,25],[233,54,13,8]]){
-  ctx.beginPath();
-  for(let i=0;i<64;i++){
-   const a=i*Math.PI/32,k=1+.09*Math.sin(a*5+x)+.044*Math.sin(11*a+y)+.024*Math.sin(17*a);
-   ctx.lineTo(x+w*Math.cos(a)*k,y+h*Math.sin(a)*k)
-  }
-  ctx.fill()
- }
- const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;return map
-}
 // Taper both corners of the lids and recess the iris under the upper rim.
 function animalEye(head,side,x,y,z,yaw,size,coat,bovine=false){
  const eye=new T.Group();head.add(eye);
@@ -68,326 +53,6 @@ function animalEye(head,side,x,y,z,yaw,size,coat,bovine=false){
  eye.add(lid);
  prop(-.22,.225,.24,.18,.064,.13,0xd9d3bb,ball,eye).castShadow=false
 }
-function ranchCow(x,z,yaw,hide){
- const cow=new T.Group(),head=new T.Group(),tail=new T.Group(),legs=[];
- scene.add(cow);cow.position.set(x,0,z);cow.rotation.y=yaw;
- cow.add(head,tail);head.position.set(0,1.13,.85);tail.position.set(0,1.24,-1.03);tail.rotation.x=.25;
- const cream=0xffedc3,hoof=0x372420;
- const coat=animalForm(cow,[[-1.115,1.08,0,0],[-1.03,1.035,.315,.369],[-.799,1.045,.461,.478],[-.53,1.007,.468,.472],[-.24,.962,.476,.475],[.1,.94,.472,.501],[.46,.992,.432,.51],[.681,1.024,.407,.482],[.835,1.087,.302,.401],[.983,1.162,.226,.278],[1.08,1.18,0,0]],0xffffff,false,20);
- coat.material.map=cowCoat(hide);
- // Taper from the poll to the muzzle, with a broken white blaze.
- prop(0,-.05,.09,.61,.84,.75,hide,ball,head);
- animalForm(head,[[.01,.054,.226,.226],[.21,.088,.271,.291],[.35,.073,.25,.297],[.47,.04,.206,.226],[.55,-.028,.166,.184],[.72,-.126,.172,.127],[.807,-.164,.133,.086]],(i,h,s)=>h>0&&Math.abs(s)<(i<3?.42:.3)?cream:hide,false,16);
- prop(0,.771,-.16,.402,.274,.242,0x594644,ball,head);
- prop(0,.736,-.256,.31,.207,.116,0x302524,ball,head);
- prop(0,-.54,.54,.48,.46,.34,0xc68f76,ball,cow);
- prop(0,0,-.28,.063,.063,.65,hide,pole,tail);
- prop(0,0,-.65,.14,.14,.29,hoof,leaf,tail);
- for(const side of [-1,1]){
-  animalEye(head,side,.191,.112,.465,1.03,.045,hide,true);
-  prop(side*.103,.888,-.14,.071,.045,.047,0x221d1c,ball,head);
-  prop(side*.338,.23,.19,.327,.16,.151,hide,ball,head).rotation.z=side*.36;
-  prop(side*.36,.286,.185,.207,.056,.084,0x94645a,ball,head).rotation.z=side*.36;
-  prop(side*.183,.29,.329,.112,.114,.19,0xad906a,new T.CylinderGeometry(.33,.5,1,8),head).rotation.z=-side*.56;
-  prop(side*.235,.3,.465,.076,.076,.15,cream,leaf,head).rotation.z=-side*.14;
-  for(const front of [-1,1]){
-   const leg=new T.Group();legs.push(leg);cow.add(leg);leg.position.set(side*.275,.87,front*.685);
-   prop(0,0,-.19,.26,.33,.67,hide,ball,leg);
-   prop(0,-front*.036,-.46,.191,.19,.192,hide,ball,leg);
-   prop(0,0,-.62,.133,.15,.33,cream,pole,leg).rotation.x=-front*.2;
-   for(const toe of [-1,1]){
-    prop(.044*toe,.044,-.81,.085,.202,.119,hoof,new T.CylinderGeometry(.36,.5,1,8),leg).rotation.y=toe*.075;
-    prop(.041*toe,.013,-.753,.092,.15,.064,0x554437,ball,leg)
-   }
-   batchParts(leg)
-  }
- }
- batchParts(cow);batchParts(head);
- function tick(t){
-  const pace=t*.57+yaw,step=.47*Math.sin(pace);
-  cow.position.set(x+step*Math.sin(yaw),0,z+step*Math.cos(yaw));
-  head.rotation.x=.52+.59*Math.sin(t*.81+x)+.05*Math.sin(t*6);
-  head.rotation.y=.25*Math.sin(t*.69);
-  tail.rotation.z=.45*Math.sin(3*t)*Math.cos(.68*t);
-  legs.forEach((p,i)=>p.rotation.x=(i===0||i===3?1:-1)*.17*Math.cos(pace)*Math.sin(4*t))
- }
- tick.root=cow;return tick
-}
-// Each joint carries one mesh. Profiles run from the bottom up, facing +Z.
-function ranchHand(x,z,shirt,hair=0xd4cdc1,traveler=false){
- const dock=traveler==='dock',vest=hair===0x302523?0xff681a:0xe0fb38;
- const pilot=traveler==='pilot',gold=0xffcd61;
- const root=new T.Group(),body=new T.Group(),legs=[],arms=[];root.add(body);
- root.name='Ranch hand';root.position.set(x,0,z);scene.add(root);
- const skin=0xc88358,cheek=0xb86644,sole=0x201c1b,boot=0x383633,pants=0x393843,strap=0x2e2624,metal=0xb59361;
- const mat=new T.MeshStandardMaterial({map:fieldAtlas(),flatShading:true,vertexColors:true,roughness:.91,side:T.DoubleSide});
- const straw=0xe6b663,edge=0xb27a37,face=0xffedda;
- const tiles=new Map([[face,0],[hair,1],[straw,3],[edge,3],[shirt,3],[pants,4],[boot,5],[skin,6]]);
- const palette=new Map();
- let pos=[],rgb=[],indices=[],uv=[];
- function vertex(p,c,u=.5,v=.5){
-  const tile=tiles.get(c)??3;
-  if(!palette.has(c)){
-   const tint=pilot&&c===pants?0x676b80:[face,skin,pants,boot,straw].includes(c)?0xffffff:c;
-   palette.set(c,new T.Color(tint).convertSRGBToLinear().toArray())
-  }
-  // Sample a quieter swatch for small parts so a fingertip doesn't repeat an entire sleeve.
-  if(tile===6||tile===3||tile===4||tile===5){
-   const span=tile===6?.16:tile===3?.34:.63;
-   u=.5+(u-.5)*span;v=.5+(v-.5)*span
-  }
-  uv.push((tile%3+.04+.92*clamp(u,0,1))/3,1-(Math.floor(tile/3)+.04+.92*clamp(v,0,1))/3);
-  pos.push(...p);rgb.push(...palette.get(c))
- }
- function part(parent,x,y,z){
-  const g=new T.BufferGeometry();
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));uv=[];g.setIndex(indices);g.computeVertexNormals();
-  pos=[];rgb=[];indices=[];
-  const m=new T.Mesh(g,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m
- }
- function profile(c,rows,n=12){
-  for(const [i,[y,w,d,z=0,x=0,tint=c]] of rows.entries()){
-   const k=pos.length/3;
-   for(let j=0;j<n;j++){
-    const a=j*2*Math.PI/n;
-    const px=x+w*Math.sin(a),front=Math.cos(a),pz=z+d*front;
-    if(c===face){
-     const nose=.027*Math.max(0,1-Math.abs(y-.115)/.055)*Math.max(0,1-Math.abs(px)/.036);
-     if(front<.08){vertex([px,y,pz],face,px<0?0:1,.18);continue}
-     vertex([px,y,pz+nose],face,.5+Math.asin(Math.sin(a))*.52,(.233-y)/.204)
-    }else{
-     const h=rows.at(-1)[0]-rows[0][0];
-     if(c===straw||c===edge){
-      // Follow the weave around the crown, keeping the brim and top matte.
-      const grain=.84+.055*Math.sin(j*7+i*13);
-      vertex([px,y,pz],tint,(j%8)/8,.52);
-      rgb.splice(-3,3,grain,grain*.84,grain*.58)
-     }
-     else vertex([px,y,pz],tint,.5+.5*Math.sin(a),1-(y-rows[0][0])/h)
-    }
-    if(i){
-     const l=k+j,r=k+(j+1)%n;
-     indices.push(l-n,r-n,l,l,r-n,r)
-    }
-   }
-  }
- }
- function oval(c,x,y,z,w,h,d,n=8){
-  profile(c,[-1,-.68,0,.68,1].map(t=>{
-   const r=Math.sqrt(1-t*t);return [y+t*h,w*r,d*r,z,x]
-  }),n)
- }
- function ribbon(c,w,points){
-  for(const [i,[x,y,z]] of points.entries()){
-   const k=pos.length/3;
-   vertex([x-w,y,z],c);vertex([x+w,y,z],c);
-   if(i)indices.push(k-2,k-1,k,k,k-1,k+1)
-  }
- }
- if(dock){
-  profile(pants,[[-.14,.21,.14],[.07,.207,.145]]);
-  profile(shirt,[[0,.2,.147],[.3,.218,.148],[.42,.18,.116],[.46,.09,.09]]);
-  profile(skin,[[.42,.083,.08],[.55,.078,.078,.016]]);
-  profile(vest,[[-.047,.23,.168],[.01,.227,.165],[.13,.22,.16],[.31,.25,.179],[.393,.25,.15],[.445,.156,.11]]);
-  for(const y of [.03,.095])profile(0xe3e6da,[[y,.229,.17],[y+.037,.227,.169]]);
-  for(const s of [-1,1])ribbon(0xe3e6da,.024,[[s*.118,.127,.146],[s*.142,.31,.157],[s*.149,.403,.13],[s*.136,.45,.06],[s*.136,.45,-.06],[s*.142,.37,-.147],[s*.118,.12,-.146]]);
-  ribbon(shirt,.014,[[0,-.042,.171],[0,.133,.167],[0,.31,.185],[0,.39,.157],[0,.446,.114]])
- }else if(pilot){
-  profile(shirt,[[-.165,.216,.155],[-.135,.228,.164],[.09,.194,.146],[.31,.244,.17],[.394,.253,.141],[.444,.174,.119],[.457,.09,.094]]);
-  profile(skin,[[.42,.082,.08],[.56,.078,.078,.016]]);
-  profile(0xffffff,[[.401,.128,.125],[.485,.098,.097]]);
-  for(let i=0;i<=8;i++){
-   const t=i/8,w=.006+.113*t;
-   const k=pos.length/3;
-   for(const s of [-1,1])vertex([s*w,.228+.208*t,.182-.045*t*t],0xffffff);
-   if(i)indices.push(k-2,k-1,k,k,k-1,k+1)
-  }
-  ribbon(0x263454,.024,[[0,.218,.188],[0,.362,.176],[0,.425,.153]]);
-  oval(0x1a1f37,0,.422,.153,.032,.03,.026);
-  for(const s of [-1,1]){
-   ribbon(0x313346,.031,[[s*.012,.16,.162],[s*.093,.321,.17],[s*.16,.375,.129],[s*.118,.388,.145],[s*.14,.423,.093]]);
-   for(const y of [-.061,.038,.147,.248])oval(gold,s*.108,y,y>.1?.155:.143,.015,.015,.01);
-   oval(gold,s*.209,.395,0,.07,.014,.065)
-  }
-  ribbon(gold,.068,[[.138,.311,.151],[.138,.332,.15]]);
-  oval(gold,.139,.323,.156,.022,.022,.013)
- }else{
- // Bloused linen, a high waistband and braces that cross at the back.
- profile(shirt,[[-.04,.18,.13],[.04,.197,.139],[.065,.21,.15],[.09,.194,.14],[.14,.205,.143],[.29,.233,.169],[.385,.239,.15],[.443,.177,.112],[.46,.085,.085]]);
- profile(pants,[[-.16,0,0],[-.1,.211,.141],[-.024,.223,.159],[.032,.21,.148],[.039,.209,.148,0,0,0x514d52]]);
- profile(skin,[[.42,.082,.08],[.56,.078,.078,.016]]);
- profile(shirt,[[.409,.119,.112],[.484,.094,.093],[.491,.089,.089,0,0,0xfff6df]]);
- ribbon(0xb5afa1,.009,[[0,.05,.149],[0,.29,.172],[0,.38,.155]]);
- for(let i=0;i<4;i++)oval(0xfaf5dc,0,.11+.071*i,.154+.006*i,.009,.009,.006);
- for(const s of [-1,1]){
-  ribbon(strap,.018,[[s*.119,.005,.134],[s*.122,.075,.132],[s*.134,.16,.128],[s*.15,.3,.141],[s*.157,.398,.123],[s*.156,.456,.064],[s*.156,.456,-.064],[s*.14,.403,-.13],[s*.085,.31,-.17],[-s*.019,.18,-.16],[-s*.117,.031,-.132]]);
-  oval(metal,s*.119,.025,.136,.012,.012,.007);
-  ribbon(metal,.019,[[s*.142,.217,.14],[s*.143,.23,.141]])
- }
- }
- const torso=part(body,0,.995,0);
- // Bare upper lip, sunburned cheeks and a full chin beard.
- profile(face,[[.008,.057,.076,.037],[.045,.101,.115,.027],[.083,.116,.127,.02],
-  [.112,.127,.134,.017],[.148,.136,.143,.012],[.17,.135,.139,.011],[.186,.139,.147,.01],
-  [.221,.14,.139,.008],[.28,.137,.139],[.33,0,0]],28);
- oval(hair,0,.17,-.068,.157,.16,.12,16);
- for(const s of [-1,1]){
-  oval(skin,s*.14,.136,.011,.028,.049,.028);
-  oval(cheek,s*.156,.141,.024,.011,.028,.013);
-  oval(hair,s*.134,.172,-.033,.024,.083,.068);
- }
- if(dock){
-  const shell=vest===0xff681a?0xe44917:0xffbe28;
-  profile(shell,[[.217,.179,.2],[.233,.214,.25,.029],[.25,.213,.25,.029],[.258,.184,.204],[.326,.174,.191],[.39,.125,.15],[.415,.073,.091],[.417,0,0]],18);
-  oval(shell,0,.393,0,.043,.033,.134);
-  profile(0x49392d,[[.205,.173,.185],[.217,.18,.192]]);
- }else if(pilot){
-  for(const s of [-1,1]){
-   oval(0x181b25,s*.071,.156,.155,.071,.047,.023,12);
-   oval(0x545869,s*.069,.17,.175,.046,.007,.004);
-   oval(0x161722,s*.14,.176,.061,.012,.008,.108)
-  }
-  oval(gold,0,.177,.174,.027,.006,.008);
-  profile(shirt,[[.224,.167,.179],[.27,.179,.191],[.31,.208,.221,.016],[.356,.191,.204,.015],[.37,0,0]],20);
-  profile(0x10121c,[[.23,.171,.187],[.274,.181,.197]],20);
-  profile(gold,[[.243,.175,.195],[.254,.178,.197]],20);
-  oval(0x13131b,0,.229,.167,.179,.016,.129,16);
-  oval(gold,0,.294,.223,.031,.034,.009);
-  oval(gold,0,.297,.222,.083,.011,.007)
- }else{
- // Wrap a single tapered beard around the jaw, leaving the upper lip exposed.
- for(let j=0;j<=20;j++){
-  const a=(j-10)*.175,r=Math.abs(j-10)/10,k=pos.length/3;
-  const top=.052+.132*r*r,bottom=-.092+.112*r*r+.008*Math.sin(j*4);
-  for(const [t,w,d] of [[0,.141,.153],[.44,.148,.176],[.84,.12,.154],[1,.098,.119],[.76,.085,.044]]){
-   vertex([w*Math.sin(a),top+(bottom-top)*t,.008+d*Math.cos(a)],hair,j/20,t);
-   const l=pos.length/3-1;
-   if(j&&l>k)indices.push(l-6,l-5,l,l-6,l,l-1)
-  }
- }
- if(traveler){
-  profile(0x404851,[[.225,.17,.18],[.254,.185,.19],[.288,.19,.19],[.339,.161,.17],[.368,0,0]],16);
-  oval(0x292e34,0,.245,.17,.151,.024,.117,14)
- }else profile(straw,[[.229,0,0],[.23,.207,.204],[.246,.268,.254,0,0,edge],[.256,.268,.254],[.254,.255,.245],[.242,.199,.195],[.244,.179,.181],[.39,.162,.159],[.414,.15,.146],[.422,.124,.121],[.416,.111,.109,0,0,edge],[.412,0,0]],32);
-
- if(!traveler){
-  profile(strap,[[.245,.183,.184],[.285,.18,.18]],32);
-  for(let i=0;i<6;i++){
-   const y=.296+i*.017,r=.177-(y-.244)*.116;
-   profile(0xb99452,[[y,r,r+.001],[y+.003,r,r+.001]],32)
-  }
- }
- }
- const head=part(torso,0,.478,.022);
- if(traveler)head.scale.set(.84,.85,.83);
- else{
-  body.scale.set(.92,.94,.92);
-  head.scale.set(.77,.8,.76);
-  head.position.y-=.014
- }
- // Narrow the face and beard together, preserving the brim's overhang.
- const shape=head.geometry.attributes.position;
- for(let i=0;i<shape.count;i++){
-  const y=shape.getY(i);
-  if(y<.229)shape.setX(i,shape.getX(i)*(.82+.08*smooth((y+.02)/.23)))
- }
- head.geometry.computeVertexNormals();
- for(const s of [-1,1]){
-  profile(shirt,[[-.304,.076,.081],[-.257,.092,.097],[-.236,.083,.09],[-.21,.09,.094],[-.14,.081,.091],[-.033,.095,.11],[.033,.08,.09],[.075,0,0]],12);
-  if(dock)profile(0xe2e3cc,[[-.199,.094,.099],[-.151,.09,.099]]);
-  const arm=part(torso,s*.236,.346,0);
-  if(pilot||dock){
-   profile(shirt,[[-.307,.064,.067],[-.19,.076,.078],[-.061,.089,.09],[.045,.074,.083],[.066,0,0]]);
-   if(pilot)for(let j=0;j<4;j++){
-    const y=-.283+j*.023,r=.07+.003*j;
-    profile(gold,[[y,r,r+.004],[y+.012,r+.002,r+.005]])
-   }
-  }else{
-  profile(skin,[[-.307,.039,.04],[-.22,.047,.053],[-.102,.069,.072],[0,.07,.072],[.044,.052,.058]]);
-  profile(shirt,[[-.103,.078,.083,0,0,0xb9afa0],[-.094,.09,.1],[-.057,.087,.092],[-.051,.093,.096],[-.011,.089,.095],[.038,.084,.091],[.062,.055,.06]]);
-  }
-  // A broad knuckle line flows into four separately tapered, curled fingers.
-  profile(skin,[[-.374,.018,.043],[-.359,.027,.052],[-.336,.033,.053],[-.301,.033,.041],[-.278,.037,.037]]);
-  for(let i=0;i<4;i++){
-   const z=(i-1.5)*.024,l=[.056,.072,.079,.068][i],curl=pilot?.043:.027;
-   profile(skin,[[-.356-l,0,0,z*.88,-s*curl],[-.349-l,.01,.009,z*.92,-s*curl],
-    [-.36-l*.5,.013,.011,z,-s*curl*.47],[-.357,.015,.013,z],[-.342,.013,.013,z]],7)
-  }
-  profile(skin,[[-.377,0,0,.032,-s*.043],[-.368,.012,.013,.036,-s*.042],
-   [-.345,.016,.016,.045,-s*.033],[-.329,.021,.022,.03,-s*.024],[-.303,.016,.016,.017,-s*.017]],8);
-  const elbow=part(arm,0,-.274,0);arms.push({arm,elbow});
-  // Shift the front of the knee forward and carry the calf behind the shin.
-  profile(pants,[[-.443,.049,.057,.01],[-.408,.077,.088,.014],[-.38,.084,.091,.016],
-   [-.359,.089,.09,.012],[-.345,.081,.085,.01],[-.287,.09,.105,.004,s*.006],
-   [-.185,.103,.126,0,s*.008],[-.088,.111,.137,-.011],[.008,.108,.127,-.012],[.077,.08,.101],[.095,0,0]],14);
-  const thigh=part(body,s*.105,.873,0);
-  if(pilot){
-   profile(pants,[[-.365,.073,.09,.016],[-.348,.08,.091,.011],[-.315,.069,.077,.002],
-    [-.257,.07,.077,-.008],[-.143,.081,.094,-.015],[-.075,.086,.093,-.011],
-    [-.044,.077,.084],[-.023,.085,.09,.009],[.037,.072,.078,.01],[.059,0,0]]);
-  }else{
-   profile(pants,[[-.152,.061,.066],[-.131,.083,.085,-.007],[-.103,.09,.091,-.01],
-    [-.086,.081,.083,-.012],[-.06,.089,.097,-.008],[-.042,.079,.084],[-.017,.086,.093,.012],[.04,.073,.076],[.06,0,0]]);
-   profile(boot,[[-.348,.055,.068],[-.322,.061,.074],[-.295,.057,.066],[-.258,.061,.072,-.005],
-    [-.181,.074,.084,-.012],[-.145,.078,.089,-.01],[-.139,.084,.091,-.01],[-.12,.084,.091,-.009]]);
-  }
-  const knee=part(thigh,0,-.397,0);
-  // The sole and upper share a footprint. A narrow heel opens to a broader toe.
-  const leather=pilot?0x282321:boot;
-  profile(sole,[[-.11,0,0,.063],[-.109,.071,.15,.063],[-.083,.073,.153,.063],[-.078,.071,.15,.063]],16);
-  profile(leather,[[-.084,.071,.151,.063],[-.066,.072,.151,.063],[-.041,.07,.144,.06],
-   [-.032,.068,.126,.046],[-.015,.065,.097,.021],[.027,.061,.073,.001],
-   [.066,.062,.068],[.074,.057,.065],[.076,0,0]],16);
-  for(let i=0;i<pos.length;i+=3){
-   const width=smooth((pos[i+2]+.02)/.124);
-   pos[i]*=.83+.22*width
-  }
-  const ankle=part(knee,0,-.366,0);
-  legs.push({thigh,knee,ankle})
- }
- return {root,body,torso,head,arms,legs,pose(t,moving,mood){
-  const phase=t*10,swing=moving?.48*Math.sin(phase):0;
-  torso.rotation.set(moving?.16:.026+.014*Math.sin(t*2),swing*.21,.02*Math.sin(t*1.7));
-  head.rotation.set(moving?-.21:-.11+.025*Math.sin(t*2),.16*Math.sin(t*1.2),0);
-  let hip=0;
-  for(const [i,{arm,elbow}] of arms.entries()){
-   const s=i?1:-1,step=s*swing,wave=!moving&&i;
-   arm.rotation.set(wave?-1.05:-step+.15,0,s*(wave?.96:.145));
-   elbow.rotation.set(wave?-2.11+.24*Math.sin(t*5):moving?-.89:-.29,0,wave?.73:0);
-   const {thigh,knee,ankle}=legs[i];
-   const lean=mood==='fear'?.18:pilot?.055:.095;
-   const stride=moving?step-.09:s*.109-lean;
-   const bend=moving?.17+.68*Math.max(0,-s*Math.cos(phase)):2*lean;
-   const lift=moving?.42*Math.max(0,-s*Math.cos(phase)):0;
-   const spread=moving?.043:pilot?.073:.118;
-   thigh.rotation.set(stride,s*.09,s*spread,'YZX');
-   knee.rotation.x=bend;
-   ankle.rotation.set(lift-stride-bend,s*.071,-s*spread);
-   const height=(.397*Math.cos(stride)+.366*Math.cos(stride+bend))*Math.cos(spread);
-   hip=Math.max(hip,height+.109*Math.cos(lift)+.213*Math.sin(lift))
-  }
-  body.position.y=hip-.872;
-  if(!mood)return;
-  if(mood==='aisle'){torso.rotation.x+=.58;head.rotation.x+=.2;return}
-  const seated=mood==='seat',afraid=mood==='fear',breath=Math.sin(t*3.3);
-  torso.rotation.x+=afraid?.27+.026*breath:seated?.05:.09;
-  head.rotation.x+=afraid?.21:.05;head.rotation.y+=.34*Math.sin(1.81*t);
-  for(const [i,{arm,elbow}] of arms.entries()){
-   const s=i?1:-1;
-   if(seated){
-    legs[i].thigh.rotation.set(-1.51,0,0);legs[i].knee.rotation.x=1.5;
-    legs[i].ankle.rotation.set(.01,0,0);
-    body.position.y=-.39
-   }
-   if(!moving||afraid){
-    arm.rotation.set(afraid?-.56:seated?-.39:.06,0,s*(afraid?.45:.13));
-    elbow.rotation.set(afraid?-2.18+.07*breath:seated?-1.05:-.48,0,-s*(afraid?.37:.12))
-   }
-  }
- }}
-}
 function courierPilot(x,z){
  const p=ranchHand(x,z,0x202538,0x533121,'pilot');
  p.root.name='Courier pilot';
@@ -397,7 +62,7 @@ function courierPilot(x,z){
   if(!moving)for(const [i,{arm,elbow}] of p.arms.entries()){
    const s=i?1:-1;
    arm.rotation.set(-.13,0,.09*s);
-   elbow.rotation.set(-.88+.09*s,0,-.81*s)
+   elbow.rotation.set(-.98+.09*s,0,-.86*s)
   }
  };
  p.pose(0,false);return p
@@ -417,7 +82,7 @@ function ptarmigan(x,z,flock){
  const shade=document.createElement('canvas');shade.width=shade.height=64;
  const paint=shade.getContext('2d'),fade=paint.createRadialGradient(32,32,0,32,32,32);
  fade.addColorStop(0,'#241701aa');fade.addColorStop(1,'#24170100');paint.fillStyle=fade;paint.fillRect(0,0,64,64);
- const shadow=new T.Mesh(new T.PlaneGeometry(.55,.74),new T.MeshBasicMaterial({map:new T.CanvasTexture(shade),transparent:true,depthWrite:false}));
+ const shadow=new T.Mesh(new T.PlaneGeometry(.55,.74),new T.MeshBasicMaterial({map:new T.CanvasTexture(shade),color:0,transparent:true,depthWrite:false}));
  shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
  root.add(body);body.add(neck);neck.add(head);
  neck.position.set(0,.045,.103);head.position.set(0,.113,.045);
@@ -580,7 +245,14 @@ function ptarmigan(x,z,flock){
  tick.root=root;return tick
 }
 function ranchMission(){
- const sites=[{x:-14,z:-9,name:'Barn'},{x:14,z:-5,name:'Windpump'}],workers=[],cows=[];
+ // The barn and the windpump stand at opposite ends of the ranch road.
+ const sites=[{x:-26,z:-11,name:'Barn'},{x:31,z:-9,name:'Windpump'}],workers=[],cows=[];
+ const routes=[
+  routeLine([[22,-118],[15,-86],[7,-62],[1,-44],[-1.5,-30],[0,-14],[0,2],[0,30],[-1,46],[-8,64],[-6,88],[-18,118]],6,'dirt'),
+  routeLine([[-118,-12],[-84,2],[-60,-1],[-44,-6],[-28,-6.2],[-13,-3.6],[0,-3.5],[14,-5.6],[30,-6],[46,-10],[64,-5],[88,-12],[118,-2]],5,'dirt'),
+  routeLine([[0,-14],[5,-16.5],[11,-16],[14.5,-15]],2.8,'dirt'),
+  routeLine([[-39,-6],[-41,-13],[-36,-17]],2.6,'dirt')
+ ];
  const amber=0xf3ab29,ink=0x302b29,cream=0xffecc7,pine=0x8a5432;
  const fields=[[23,-44],[-45,-45,39,23],[16,23],[25,0]];
  const inField=(x,z)=>fields.some(([a,b,w=20,d=21])=>x>=a-.6&&x<=a+w+.6&&z>=b-.6&&z<=b+d+.6);
@@ -604,8 +276,9 @@ function ranchMission(){
   if(gate.open&&units.some(u=>alive(u)&&Math.abs(u.p.x+11)<(u.tank?1.4:.65)&&Math.abs(u.p.z-12)<2.5))return say('Move clear of the gate first.');
   gate.open=!gate.open;
   if(!gate.open){gate.block.destroyed=false;sceneryVersion++}
-  report('rack',penEntry)
+  report('gate',penEntry)
  }
+ let glints,pump,can,carrier,filler,fueled=false,herd,told=0;
  let bird,bus,door,busBlock,busZone,cache,rotating,evacuated=0,defence=0,wave=0,wing=0,driving=0;
  function build(){
   const land=new T.Group();scene.add(land,pattern,standingWheat);
@@ -613,18 +286,7 @@ function ranchMission(){
   const block=(x,z,w,d,h)=>blocks.push({x,z,w,d,h});
   // Paint wheel ruts and irrigated furrows directly onto the mission ground.
   dc.save();dc.scale(2048/groundSpan,2048/groundSpan);dc.translate(groundSpan/2,groundSpan/2);
-  dc.fillStyle='#ba9259bf';dc.fillRect(-53,-6,106,5);dc.fillRect(-3,-53,6,106);
-  for(const s of [-1,1]){
-   dc.fillStyle='#91643f73';dc.fillRect(s*.86,-53,.35,106);dc.fillRect(-53,-3.6+s*.88,106,.23)
-  }
-  // Worn margins, wagon tracks and hoof prints keep the road from reading as a grid.
-  for(let i=0;i<810;i++){
-   const t=i*.13-53,side=i%2?1:-1;
-   dc.fillStyle=i%3?'#95643765':'#e7c68166';
-   dc.fillRect(side*3+.26*Math.sin(8*i),t,.23,.21);
-   dc.fillRect(t,-3.5+side*2.42+.32*Math.cos(i),.27,.19)
-  }
-  for(const [x,z,r,c] of [[-16.5,9,6,'#81602199'],[-14,-8,8,'#be9868ba'],[14,-9,5,'#926336b3'],[12,15,8,'#5d832e91'],[-11,19,6,'#65762991']]){
+  for(const [x,z,r,c] of [[-16.5,9,6,'#81602199'],[-26,-9,9,'#be9868ba'],[-13,-11,6,'#a5855699'],[31,-12,7,'#926336b3'],[14,-17,8,'#8d934b66'],[-37,37,8,'#7b5f35bb'],[12,15,8,'#5d832e91'],[-11,19,6,'#65762991']]){
    const spot=dc.createRadialGradient(x,z,.6,x,z,r);spot.addColorStop(0,c);spot.addColorStop(1,'#67421300');
    dc.fillStyle=spot;dc.fillRect(x-r,z-r,2*r,2*r)
   }
@@ -645,7 +307,7 @@ function ranchMission(){
    for(let i=0;i<Math.floor(w/.9);i++){
     const row=x+.52+.9*i;
     dc.fillStyle='#59452370';dc.fillRect(row-.24,z,.54,d);
-    const gap=i%10===7;
+    const gap=i%10===7,crop2=x===16?'corn':x===25?'sorghum':null;
     for(let j=0;j<Math.floor(d/.48);j++){
      const a=row+.1*Math.sin(j+i),b=z+.4+j*.48;
      const crop=Math.abs(a-circle.x)<5.6&&Math.abs(b-circle.z)<5.6&&pads.some(([cx,cz,r])=>Math.hypot(a-cx,b-cz)<r+.16)?standingWheat:land;
@@ -653,6 +315,7 @@ function ranchMission(){
      dc.fillStyle=gap?'#81613288':sun>.2?'#ddbf5470':'#90923280';
      dc.beginPath();dc.ellipse(a,b,.18,.32,.28*Math.sin(i*j),0,Math.PI*2);dc.fill();
      if(gap||(j+i)%2)continue;
+     if(crop2){plant(crop2,a,b,(crop2==='corn'?1.5:1.12)+.1*sun,1);continue}
      const h=.52+.09*sun+.13*Math.cos(i*11+j);
      const stalk=prop(a,b,h*.46,.36,.34,h,sun>.75?0xdaba54:sun<-.6?0x93983d:0xbfac4d,leaf,crop);
      stalk.rotation.z=.18+.22*Math.cos(i*j);stalk.rotation.y=i+j;
@@ -668,10 +331,14 @@ function ranchMission(){
    }
   }
   dc.restore();
-  for(const [x,z] of [[-21,-3],[-20,18],[-19,20],[-18,16],[21,-9],[19,-13],[4,-18],[-6,-17],[-20,-16],[8,15],[19,18],[36,-9],[23,16],[39,25],[-24,6],[-26,-11],[-31,-15],[9,-27],[-9,29],[13,29],[10,-36],[-38,-33],[-16,36],[40,38],[-41,-17]])if(!inField(x,z))fieldProp('tree',x,z);
-  for(const [x,z] of [[-7,-9],[19,0],[6,14],[-20,0],[-9,20],[-16,-17],[16,-17]])fieldProp('rock',x,z);
+  for(const [x,z] of [[-20,18],[-17,20],[-39,33],[-31,42],[-42,14],[7,-9],[4,-20],[20,-13],[21,-20],[9,-27],[17,-29],[-6,-17],[-18,-17.4],[8,17],[13,20],[21,18],[37,-14],[41,-19],[36,-20],[10,42],[12,34],[-7,37],[-6,27],[-46,-9],[-43,-3],[14,-38],[18,-43],[8,-45],[46,23],[41,22.4],[-19,-46],[46,-4]])if(!inField(x,z))fieldProp('tree',x,z);
+  for(const [x,z] of [[-7,-9],[19,0],[6,14],[-20,-1],[-9,20],[-34,-3],[23,-16],[40,-6],[-16,31]])fieldProp('rock',x,z);
+  outcrop(-3.5,-39,3,6,1.8,0x9a8a70);outcrop(43,-15,5,3,1.8,0x9a8a70);
   // Sliding doors leave a continuous aisle from the road to the stalls.
   roof=new T.Group();scene.add(roof);roof.name='Barn roof';
+  roof.position.set(-12,0,-2);
+  const yard=put,solid=block;
+  {const put=(x,z,...a)=>yard(x-12,z-2,...a),block=(x,z,...a)=>solid(x-12,z-2,...a);
   const cap=(x,z,y,w,d,h,c)=>prop(x,z,y,w,d,h,c,box,roof);
   block(-14,-13,8,.22,3.4);put(-14,-13,1.7,8,.22,3.4,0x922f21);
   put(-14,-10,.014,7.9,5.9,.026,0xb08149);
@@ -718,9 +385,8 @@ function ranchMission(){
   cap(-14,-6.74,3.69,1.42,.12,1.07,cream);cap(-14,-6.66,3.69,1.22,.09,.91,ink);
   batchParts(roof);
   for(const m of roof.children){m.material=m.material.clone();m.material.transparent=true}
-  block(-20,-10,2.8,2.8,6);put(-20,-10,2.8,2.8,2.8,5.6,0xb8b3a3,pole);
-  for(let i=0;i<8;i++)put(-20,-10,i*.79,2.89,2.89,.08,0x6f6860,pole);
-  put(-20,-10,5.63,2.94,2.94,1.53,0x92867a,ball);
+  }
+  homestead();
   // Split rail corral and cattle. Rails use the existing infantry step-over routes.
   function fence(x,z,w,d){
    const b={x,z,w,d,h:.95,rail:true};rails.push(b);blocks.push(b);
@@ -751,9 +417,10 @@ function ranchMission(){
   }
   cows.push(ranchCow(-34,31,.97,0x692d1a),ranchCow(-14,8,-.89,0x332a27),ranchCow(-23,18,2.67,0xa74d27));
   for(const cow of cows)Object.assign(cow,{livestock:true,civilian:true,p:cow.root.position,model:cow.root,aimHeight:1,hp:100,max:100});
-  block(14,-10,2.2,2.2,5.6);
-  const mill=site(14,-10);mill.scale.setScalar(1.4);
+  block(31,-14,2.2,2.2,5.6);
+  const mill=site(31,-14);mill.scale.setScalar(1.4);
   rotating=millWheel(mill);
+  {const put=(x,z,...a)=>yard(x+17,z-4,...a),block=(x,z,...a)=>solid(x+17,z-4,...a);
   block(17,-9.4,2.4,1.44,.94);
   // Galvanized trough, rolled rim, wooden sleepers and float valve.
   for(const s of [-1,1]){
@@ -770,9 +437,10 @@ function ranchMission(){
   put(16.12,-9.71,1.17,.1,.1,.22,iron,pole);
   put(16.32,-9.7,.81,.23,.18,.14,0xc18b42,ball);
   for(let i=0;i<6;i++)put(16.6+i*.25,-9.45+.4*Math.sin(i*4),.792,.18,.026,.006,0xb7dbbe);
+  }
   // Plow hitched behind the tractor at the headland, clear of the planted rows.
-  fence(-33,-20,12,.14);fence(-16,-20,13,.14);
-  const tractor=site(-25,-17.5,2.25,4.2,1.65);
+  fence(-41.2,-20,7.6,.14);fence(-21,-20,23,.14);
+  const tractor=site(-35,-17.5,2.25,4.2,1.65);
   const part=(x,z,y,w,d,h,c,g=box)=>prop(x,z,y,w,d,h,c,g,tractor);
   const red=0xa63820;
   part(0,0,.58,1,3,.32,ink);part(0,.65,1,.94,1.78,.76,red);
@@ -796,18 +464,18 @@ function ranchMission(){
    }
   }
   part(0,-1.92,.41,.16,1.23,.17,ink);part(0,-2.46,.44,3.27,.14,.16,red);
-  block(-25,-19.96,3.36,.65,.6);
+  block(-35,-19.96,3.36,.65,.6);
   for(let i=-3;i<=3;i++)part(i*.45,-2.48,.28,.51,.51,.078,0x655a4d,wheelDisk).rotation.set(.32,.53,1.55);
   batchParts(tractor);
   // A fork and spade hanging on the barn's east wall.
-  for(const z of [-9.4,-10.2]){
-   put(-9.78,z,1.13,.075,.075,1.56,0xd3a569,pole);
-   put(-9.78,z,.48,.08,.4,.07,ink);
-   if(z===-9.4)put(-9.78,z,.3,.08,.34,.41,0x564f46,ball);
-   else for(let j=-1;j<=1;j++)put(-9.78,z+.16*j,.29,.045,.045,.4,ink)
+  for(const z of [-11.4,-12.2]){
+   put(-21.78,z,1.13,.075,.075,1.56,0xd3a569,pole);
+   put(-21.78,z,.48,.08,.4,.07,ink);
+   if(z===-11.4)put(-21.78,z,.3,.08,.34,.41,0x564f46,ball);
+   else for(let j=-1;j<=1;j++)put(-21.78,z+.16*j,.29,.045,.045,.4,ink)
   }
   // Hay bales double as cover along both approaches.
-  for(const [x,z,n] of [[-7,6,2],[-9,1,1],[6,6,2],[11,1,1],[8,-10,2],[-18,-2,1],[6,-16,1],[-6,-12,1],[16,10,2]]){
+  for(const [x,z,n] of [[-7,6,2],[-9,1,1],[6,6,2],[11,1,1],[8,-10,2],[-18,-2.6,1],[-31,-3.4,2],[-19.6,-9.4,1],[24,-9.6,2],[27,-3.2,1],[-6,-12,1],[16,10,2],[36,-10.6,1]]){
    const stack=site(x,z);
    blocks.push(destructible({x,z,w:2.69,d:1,h:n*.89},'hay',[stack]));
    for(let j=0;j<n;j++)for(const k of [-1,1]){
@@ -825,17 +493,85 @@ function ranchMission(){
     batchParts(bale)
    }
   }
-  fieldProp('sedan',-7,-3,1);fieldProp('suv',14,3);fieldProp('fuel',12,-12);
+  fieldProp('sedan',-8,-3.4,1);fieldProp('pickup',20,-4.6);fieldProp('suv',8.4,-19.6,1);fieldProp('fuel',28,-15);fieldProp('drum',28.9,-15.4);fieldProp('fuel',-18.4,-13);
   fieldProp('sand',-5,1.3);fieldProp('sand',5,.4);
-  fieldProp('sand',-3,-9);fieldProp('sand',8,-4);
-  cache=medicalSupplies(17,4.6,fieldProp('crate',17,4.6));
+  fieldProp('sand',-3,-9);fieldProp('sand',8,-4);fieldProp('sand',-15,-7.4);fieldProp('sand',16,-1.6);
+  pump=holdSite(6.6,-31.4,2.2,'Fill the fuel can');fuelStop(7,-34);
+  pump.dock=V(6.35,-32.5);pump.yaw=Math.PI-.45;pump.grip=pump.crank;
+  filler=holdSite(2.9,4.4,1.9,'Fuel the bus');filler.circle.visible=false;
+  cache=medicalSupplies(20,6.6,fieldProp('crate',20,6.6));
   for(const site of sites)site.zone=fieldZone(site.x,site.z,2.35);
-  for(const [x,z,shirt,hair] of [[-15.4,-10.4,0xebe4d4,0xd4cdc1],[-12.6,-10.7,0x93acb4,0x644436],[-14,-11.85,0xb5bda4,0x897566]])
+  for(const [x,z,shirt,hair] of [[-27.4,-12.4,0xebe4d4,0xd4cdc1],[-24.6,-12.7,0x93acb4,0x644436],[-26,-13.85,0xb5bda4,0x897566]])
    workers.push({...ranchHand(x,z,shirt,hair),site:sites[0]});
-  workers.push({...ranchHand(15.2,-7.8,0xc4b697,0x574438),site:sites[1]});
+  workers.push({...ranchHand(32.2,-11.8,0xc4b697,0x574438),site:sites[1]});
   for(const w of workers)Object.assign(w,{civilian:true,hp:100,max:100,p:w.root.position,model:w.root});
   batchParts(pattern);for(const m of pattern.children)m.userData.selfLitInSight=true;
-  batchParts(standingWheat);batchParts(land);makeBus();bird=ptarmigan(-30,-29)
+  batchParts(standingWheat);batchParts(land);makeBus();bird=ptarmigan(-30,-29);glints=[glint(-30,.8,-29,6),glint(circle.x,1,circle.z,7)]
+ }
+ // Overhead diesel tank with a hand pump, north of the farmhouse.
+ function fuelStop(x,z){
+  const g=site(x,z,2.6,1.6,3.4),s=sculpt(27),steel=0x4b5559,red=0xb0392a;
+  for(const a of [-.9,.9])for(const b of [-.45,.45]){s.bar([a,0,b],[a*.86,1.75,b*.86],.09,steel);s.box(a,.05,b,.3,.1,.3,0x9d9585)}
+  for(const a of [-.9,.9]){s.bar([a,.3,-.45],[a*.88,1.5,.4],.05,steel);s.bar([a,.3,.45],[a*.88,1.5,-.4],.05,steel);s.box(a*.86,1.8,0,.12,.1,1.1,steel)}
+  s.bar([-1.25,2.3,0],[1.25,2.3,0],1.12,0xd8d3c2);for(const a of [-1.25,1.25]){s.geo(ball,a,2.3,0,.3,1.1,1.1,0xd8d3c2);s.bar([a*.9-.03,2.3,0],[a*.9+.03,2.3,0],1.16,red)}
+  s.rod(.3,2.93,0,.26,.14,steel);s.bar([-.6,2.8,0],[-.6,3.15,0],.07,steel);
+  s.bar([-.65,1.8,.3],[-.65,1.05,.85],.07,0x2b2f30);s.rod(-.65,.5,.95,.16,1,steel);s.box(-.65,1.1,.98,.34,.42,.3,red);s.rod(-.65,1.1,1.15,.24,.04,0xeee3c9,Math.PI/2);
+  s.bar([-.86,1.1,1],[-1.1,.7,1.1],.05,0x1d2021);s.bar([-1.1,.7,1.1],[-.95,.42,1.25],.05,0x1d2021);
+  for(let i=0;i<3;i++)s.box(1.05+i*.04,.24+(i>1?.5:0),1.05+(i%2)*.36,.3,.46,.22,[0x47533e,red,0x47533e][i]);
+  s.mesh(g);signBoard(g,'DIESEL',0,.59,2.3,1.3,'#7c2a20');
+  const crank=new T.Group();g.add(crank);crank.position.set(-.65,1.12,1.18);prop(.12,.05,0,.3,.04,.05,0x2b2f30,box,crank);
+  pump.crank=prop(.26,.1,0,.05,.05,.13,0xe5b04c,pole,crank);pump.crank.rotation.x=Math.PI/2;pump.arm=crank;
+  can=new T.Group();can.name='Fuel can';scene.add(can);const c=sculpt(6);c.box(0,.24,0,.36,.46,.19,red);c.box(0,.24,.1,.24,.3,.01,0x8a2a1f);for(const a of [-1,0,1])c.bar([-.1,.52,a*.05],[.1,.52,a*.05],.025,0x8a2a1f);c.bar([.15,.44,0],[.22,.54,0],.06,0x2b2f30);c.mesh(can);can.position.set(x-1.35,0,z+1.35)
+ }
+ function carry(dt,hostile,squad){
+  if(fueled)return;
+  if(!pump.done){
+   pump.arm.rotation.z=-pump.elapsed*Math.PI*8;
+   if(operatePanel(pump,dt)){
+    carrier=pump.last;filler.circle.visible=true;
+    say('Fuel can filled. Get it to the bus.');speak(carrier||ridge.hero,'Got the diesel. Cover me to the bus!',3);
+    raidFrom(-1.5,-46,[[2,-24],[-2,-22]]);herd=clock
+   }else pump.last=pump.worker||pump.last;
+   if(!pump.done)return;
+   lift()
+  }
+  if(carrier&&!alive(carrier)){scene.attach(can);can.position.set(carrier.p.x,0,carrier.p.z);can.rotation.set(0,1,0);carrier=null;say('Fuel can dropped. Send someone to pick it up.')}
+  if(!carrier){carrier=squad.find(u=>!u.tank&&D(u.p,can.position)<1.3);if(carrier){lift();say('Fuel can recovered.')}else return}
+  if(filler.update(dt,3,u=>u===carrier)){
+   fueled=true;carrier.root.remove(can);can.position.set(1.75,0,3.6);can.rotation.set(0,.5,0);scene.add(can);
+   report('valve',carrier.p);driverSays('That did it! She is running. Get everybody aboard!')
+  }
+ }
+ function lift(){
+  if(!carrier)return;
+  carrier.root.add(can);can.position.set(-.33*Math.sin(.59),.98,-.33*Math.cos(.59));can.rotation.set(0,.59,0)
+ }
+ function driverSays(text){
+  const driver={p:V(.5,8),root:bus,model:{position:{y:1.3}},hp:1,max:1};operation.speaker=driver;speak(driver,text,6)
+ }
+ // Farmhouse, grain silos and a machine shed around the working yard.
+ function homestead(){
+  const solid=(x,z,w,d,h)=>blocks.push({x,z,w,d,h});
+  const house=site(14,-21.5,7.4,5,4.4),h=sculpt(21);
+  buildingShell(h,7.4,5,0xd9cfb4,0x5d4a43,'house',4);h.mesh(house);
+  const s=sculpt(17),g=site(0,0);
+  const shed=site(-13,-13.6,6.4,4.4,3.6),m=sculpt(8);buildingShell(m,6.4,4.4,0x8d9a91,0x7a4a37,'metal',5);m.mesh(shed);
+  // Corrugated silos with ladders and a shared auger.
+  for(const [x,z,r,top] of [[-33.2,-12.4,1.7,6.4],[-37.2,-11.4,1.5,5.4]]){
+   solid(x,z,r*1.9,r*1.9,top+1);const rows=[[0,r+.16],[.3,r+.16,0x9f9786],[.3,r]];
+   for(let y=.3;y<top;y+=.27)rows.push([y+.13,r+.035,0xc2c0b2],[y+.27,r,0xa3a397]);
+   rows.push([top+.02,r+.14,0x7e7c72],[top+1.1,r*.32,0xb3b1a4],[top+1.25,r*.3,0x7e7c72],[top+1.42,.001,0x7e7c72]);s.turned(x,z,rows,0xb4b2a5,20);
+   for(let i=0;i<8;i++){const a=i*.785;s.box(x+(r+.03)*Math.sin(a),top/2,z+(r+.03)*Math.cos(a),.07,top,.06,0x7e7c72,0,a,0)}
+   for(const q of [-.2,.2])s.bar([x+q,.2,z+r+.2],[x+q,top+.4,z+r+.2],.05,0x5e5c55);for(let y=.4;y<top;y+=.32)s.box(x,y,z+r+.2,.4,.04,.04,0x5e5c55)
+  }
+  s.bar([-39.4,.5,-7.8],[-33.4,7.9,-12.2],.24,0xb5552f);s.box(-39.5,.4,-7.7,.7,.7,.7,0x5e5c55);s.bar([-38,0,-8.9],[-36.6,3.9,-9.9],.09,0x5e5c55);
+  // Propane tank, laundry line, porch path and vegetable beds beside the house.
+  s.bar([19.6,.72,-23],[21.6,.72,-23],.95,0xe4e0d0);for(const x of [19.6,21.6])s.geo(ball,x,.72,-23,.96,.96,.96,0xe4e0d0);for(const x of [19.9,21.3])s.box(x,.2,-23,.16,.4,.8,0x6d6a60);solid(20.6,-23,3,1,1.2);
+  for(const x of [8,11.6]){s.bar([x,0,-26.8],[x,2,-26.8],.1,0x7a5a3c);s.box(x,1.95,-26.8,.08,.08,1.2,0x7a5a3c)}
+  for(const z of [-27.3,-26.3])s.bar([8,1.95,z],[11.6,1.95,z],.02,0xd8d2c0);
+  for(const [x,w,c] of [[8.7,.8,0x9db4b8],[9.8,.9,0xd9cbb0],[10.8,.6,0x9a4c3a]])s.box(x,1.5,-27.3,w,.86,.03,c,.05);
+  for(let i=0;i<3;i++){s.box(18.6,.13,-17.4-i*1.3,3.2,.26,.8,0x6c4f35);for(let j=0;j<6;j++)plant('scrub',17.3+j*.52,-17.4-i*1.3,.42,1.1,.24)}
+  s.mesh(g)
  }
 
  function makeBus(display=false){
@@ -928,7 +664,7 @@ function ranchMission(){
   put(.56,2.28,1.89,1,1,1,ink,new T.TorusGeometry(.21,.024,5,22)).rotation.x=-.56;
   put(.56,2.3,1.77,.065,.065,.36,ink,pole).rotation.x=-.8;
   batchParts(bus);if(display)return bus;
-  const driver=ranchHand(0,0,0x91a7ac,0x83736a);
+  const driver=ranchHand(0,0,0x91a7ac,0x83736a,'driver');
   driver.root.name='Bus driver';bus.add(driver.root);driver.root.position.set(.56,.93,1.81);
   driver.pose(0,false,'seat');
   for(const {arm,elbow} of driver.arms){arm.rotation.set(-.85,0,0);elbow.rotation.set(-1.24,0,0)}
@@ -936,15 +672,15 @@ function ranchMission(){
  }
  function deploy(){
   fieldUnit('commander',-3.2,17);fieldUnit('rifle',-5,17);
-  fieldUnit('rifle',-1.7,17);fieldUnit('gunner',-4.45,19);fieldUnit('medic',-2.7,19);
-  for(const [x,z] of [[-16.6,-5.35],[5,-.53],[-12,-5.6],[13,-7]]){
+  fieldUnit('rifle',-1.7,17);fieldUnit('gunner',-4.45,19);fieldUnit('medic',-2.7,19);fieldUnit('scout',-.9,19);
+  for(const [x,z] of [[-29.4,-7.3],[5,-.53],[-23.6,-7.6],[29,-11.4],[4.6,-29.6],[9.6,-30.4]]){
    const guard=fieldUnit('rifle',x,z,true);guard.post=true;
    if(Math.abs(x)>10)guard.watch=true
   }
   patrolUnit(fieldUnit('rifle',-1,-6,true),[[-4,-4],[5,-3],[1,-9]]);
-  patrolUnit(fieldUnit('rifle',18,-3,true),[[18,2],[20,6],[19,-5]]);
+  patrolUnit(fieldUnit('rifle',34,-6,true),[[23,-2],[24,-7],[35,-7]]);
   const mg=fieldUnit('gunner',-2.6,-13.9,true);mg.watch=mg.post=true;
-  speak(ridge.hero,'Round up the ranch hands. We need that bus rolling south.',5)
+  speak(ridge.hero,'Four ranch hands, one bus, one road out. Spread out and bring them in.',5)
  }
  function waveIn(){
   wing=sites[0].when<sites[1].when?-1:1;
@@ -956,8 +692,8 @@ function ranchMission(){
  }
  function flank(){
   for(const z of [-2,1]){
-   const foe=fieldUnit('rifle',wing*28,z,true,-wing*Math.PI/2);
-   patrolUnit(foe,[[wing*10,z],[wing*3,4]],false)
+   const foe=fieldUnit('rifle',wing*42,z-3,true,-wing*Math.PI/2);
+   patrolUnit(foe,[[wing*24,-4],[wing*10,z],[wing*3,4]],false)
   }
   say('Second group on the '+(wing<0?'west':'east')+' flank!');wing=0
  }
@@ -981,7 +717,7 @@ function ranchMission(){
    }
   }
   bird.root.visible=inTeamSight(allies,bird.root.position);
-  const inside=u=>alive(u)&&Math.abs(u.p.x+14)<4&&Math.abs(u.p.z+10)<3.5;
+  const inside=u=>alive(u)&&Math.abs(u.p.x+26)<4&&Math.abs(u.p.z+12)<3.5;
   const reveal=units.some(u=>inside(u)&&(!u.enemy||inTeamSight(allies,sight(u))))||
    workers.some(w=>!w.seated&&inside(w)&&inTeamSight(allies,w.p));
   for(const {material:m} of roof.children){
@@ -1002,19 +738,21 @@ function ranchMission(){
    }
   }
   const allies=team(),hostile=units.filter(v=>v.enemy&&alive(v));
-  bird(dt,allies);
+  bird(dt,allies);glints[0].visible&&=!bird.found;glints[1].visible&&=!discovered;
   cache();
   for(const s of sites)if(!s.when&&allies.some(v=>D(v.p,s)<2.35)&&!hostile.some(v=>D(v.p,s)<4)){
    s.when=clock;s.zone.visible=false;
    if(s===sites[0]){
-    operation.speaker=workers[0];speak(operation.speaker,'Thank you!',2.5);
+    operation.speaker=workers[0];speak(operation.speaker,'Bless you! Lights came down over the northeast wheat last night. Go see for yourself.',6);
     say('Barn clear. Ranch hands headed to the bus.')
    }else{
-    operation.speaker=workers[3];speak(operation.speaker,'Thank you!',2.5);
+    operation.speaker=workers[3];speak(operation.speaker,'Thank you! Mind the white bird out west. It thinks it owns that wheat field.',6);
     say('Windpump secured. The ranch hand is headed to the bus.')
    }
   }
-  if(!wave&&sites.every(s=>s.when)){wave=clock;busZone.visible=true;waveIn()}
+  if(!told&&clock>6){told=1;driverSays('Blue drained my tank! There is diesel up north, behind the farmhouse. I can’t leave without it.')}
+  carry(dt,hostile,allies);
+  if(!wave&&fueled&&sites.every(s=>s.when)){wave=clock;busZone.visible=true;waveIn()}
   for(const [i,w] of workers.entries()){
    if(!w.hp||w.seated)continue;
    if(w.site.when&&clock-w.site.when>i*.65){
@@ -1052,7 +790,7 @@ function ranchMission(){
    for(const s of shots)s.m.visible=false;
    for(const e of effects)if(!e.rest&&!e.dry)e.m.visible=false;
    busZone.visible=false;busBlock.destroyed=true;sceneryVersion++;
-   sound(312,.062,.45);sound(398,.06,.45);
+   horn([312,398],.2,.45);
    rangeView(V(0,7,1.35),10,-1.21,23);
    driving=.001
   }
@@ -1068,19 +806,22 @@ function ranchMission(){
   if(driving&&clearing.some(v=>v.path.length))return 'Clearing the road for the bus.';
   if(driving)return 'All four aboard. The county road is open!';
   if(!wave){
-   const next=sites.filter(s=>!s.when).map(s=>s.name).join(' and ');
-   return 'Reach '+next+' and clear nearby guards. '+evacuated+'/4 aboard.'
+   const left=sites.filter(s=>!s.when).map(s=>s===sites[0]?'free the three hands in the barn':'reach the hand at the windpump');
+   if(!pump.done)left.push('fill the fuel can at the diesel tank (4 s)');else if(!fueled)left.push(carrier?'walk the fuel can to the bus (3 s)':'pick up the dropped fuel can');
+   const text=left.join(', ');
+   return text.charAt(0).toUpperCase()+text.slice(1)+'. Any order. '+evacuated+'/4 aboard.'
   }
   return 'Hold the gold ring by the bus. Keep Blue outside. '+Math.min(holdSeconds,Math.floor(defence))+'/'+holdSeconds+' s  ·  '+evacuated+'/4 aboard.'
  }
  function objectives(){
-  return {main:[...sites.map(s=>['Secure the '+s.name,s.when]),['Board ranch hands · '+evacuated+'/4',evacuated===workers.length],
+  return {main:[['Free three ranch hands in the barn',sites[0].when],['Reach the ranch hand at the windpump',sites[1].when],
+   ['Fill a fuel can at the diesel tank · 4 s',pump.done],['Carry the can to the bus · 3 s',fueled],['Board ranch hands · '+evacuated+'/4',evacuated===workers.length],
    wave&&['Hold the bus perimeter · '+holdSeconds+' s',defence>=holdSeconds]],
-   optional:[['Collect county emergency stores',cache.collected]]}
+   optional:[['Collect county emergency stores',cache.collected],['Keep all three cattle alive',driving&&cows.every(c=>c.hp),cows.some(c=>!c.hp)]]}
  }
- return {syncSight,gateAt,toggleGate,penEntry,gateLabel:()=>gate.open?'Right-click to close':'Right-click to open',get civilians(){return workers.concat(cows)},objectives,makeBus,inField,eggTotal:2,eggFound:()=>Number(!!bird.found)+Number(discovered),title:'Last Bus at Copper Ranch',brief:'The last county bus is waiting. Keep all four ranch hands alive. Enter the barn and secure the windpump, then defend the bus while the ranch hands board.',
-  ground:0x9b9b4f,edge:0x8a6343,clearEdge:(x,z)=>Math.abs(x)<5,build,deploy,tick,goal,
-  markers:()=>driving?[]:wave?[[-4,6,'Hold the bus']]:sites.filter(s=>!s.when).map(s=>[s.x,s.z,s.name])}
+ return {syncSight,gateAt,toggleGate,penEntry,gateLabel:()=>gate.open?'Right-click to close':'Right-click to open',get civilians(){return workers.concat(cows)},objectives,makeBus,inField,eggTotal:2,eggFound:()=>Number(!!bird.found)+Number(discovered),title:'Last Bus at Copper Ranch',brief:'Blue took Copper Ranch this morning. Four ranch hands are still here and so is the last county bus, but Blue drained its tank. Free three hands from the barn to the west, reach the fourth at the windpump to the east, and fill a can at the diesel tank behind the farmhouse to the north. Do it in any order and carry the can back to the bus. Once it starts, Blue will come for it, so hold the road for 21 seconds while everyone boards. Every ranch hand must survive.',work:workAtStation,workPose:panelPose,
+  region:'farmland',routes,tree:['oak'],stone:0x9a8a70,ground:0x9b9b4f,edge:0x8a6343,clearEdge:(x,z)=>Math.abs(x)<5,build,deploy,tick,goal,
+  markers:()=>driving?[]:wave?[[-4,6,'Hold the bus']]:[...sites.filter(s=>!s.when).map(s=>[s.x,s.z,s.name]),...(pump.done?fueled?[]:carrier?[filler.marker()]:[[can.position.x,can.position.z,'Fuel can']]:[pump.marker()])]}
 }
 
 

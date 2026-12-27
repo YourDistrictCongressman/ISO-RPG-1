@@ -565,6 +565,7 @@ function fadeFlare(e){
  e.m.material.opacity=.94*smooth(k*1.55)
 }
 function retireEffect(e){
+ if(e.step){e.step(e,0,true);return}
  if(e.spill){settleBags(e);return}
  if(e.flare){e.m.parent?.remove(e.m);muzzlePool.push(e.m);return}
  scene.remove(e.m);

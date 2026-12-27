@@ -5,7 +5,7 @@ function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&clear(sight(u),p,.01,true
 function inTeamSight(friends,p){return clearFog||friends.some(u=>canSee(u,p))}
 let fogObject=()=>{};
 function installVision(){
- const mask=document.createElement('canvas'),size=harbor||ambush||creek||fieldId==='ranch'||fieldId==='radar'?512:256,span=harbor?232:ambush?272:creek?160:fieldId==='ranch'?110:fieldId==='radar'?120:80;
+ const mask=document.createElement('canvas'),size=harbor||ambush||creek||operation?512:256,span=harbor?232:ambush?272:creek?160:operation?fieldLimit*2+20:80;
  mask.width=mask.height=size;
  const c=mask.getContext('2d'),texture=new T.CanvasTexture(mask);
  texture.flipY=false;texture.minFilter=T.LinearFilter;texture.generateMipmaps=false;
@@ -37,6 +37,8 @@ function installVision(){
   m.material=materials.get(m.material)
  });
  fogObject(scene);
+ // Rubble, chips and anything else dropped into the world later dims with it.
+ const add=scene.add;scene.add=(...list)=>{for(const m of list)if(m?.isObject3D)fogObject(m);return add.apply(scene,list)};
  // Later deployments must use the same fog-aware cloth as map sandbags.
  for(let i=0;i<sackCloth.length;i++)sackCloth[i]=materials.get(sackCloth[i])||sackCloth[i];
  let next=-1,signature='';
@@ -59,7 +61,7 @@ function installVision(){
   for(const u of observers){
    const a=sight(u),radius=visionRange(u);
    c.beginPath();
-   const nearby=blocks.filter(b=>!b.destroyed&&b.h>1.25&&Math.abs(b.x-a.x)<radius+b.w/2&&Math.abs(b.z-a.z)<radius+b.d/2);
+   const nearby=blocks.filter(b=>!b.destroyed&&b.h>1.25&&!b.wire&&Math.abs(b.x-a.x)<radius+b.w/2&&Math.abs(b.z-a.z)<radius+b.d/2);
    for(let i=0;i<144;i++){
     const x=Math.cos(i*Math.PI/72),z=Math.sin(i*Math.PI/72);
     let r=radius;
@@ -98,7 +100,7 @@ function sampleVision(u,state,tanks){
   if(state.version===sceneryVersion&&state.armor===armor&&state.origin.distanceToSquared(a)<.0225)return true;
   const nearby=[];
   for(const b of blocks){
-   if(b.destroyed||b.h<=1.25)continue;
+   if(b.destroyed||b.h<=1.25||b.wire)continue;
    const x=b.x-a.x,z=b.z-a.z,w=b.w*.5+.01,d=b.d*.5+.01;
    if(Math.abs(x)<=radius+w&&Math.abs(z)<=radius+d)nearby.push({x,z,w,d})
   }

@@ -1,11 +1,14 @@
 function check(){
- for(const b of blocks)if(Math.abs(b.x)<2.8+b.w/2||[14,-7].some(z=>Math.abs(b.z-z)<2.5+b.d/2))throw Error('Road blocked '+[b.x,b.z]);
+ const inRoad=blocks.filter(b=>Math.abs(b.x)<2.8+b.w/2||[-1,0,1].some(k=>nearRoute(operation.routes,b.x+k*b.w/2,b.z+k*b.d/2)<0));
+ if(inRoad.some(b=>!b.barricade))throw Error('Road blocked '+inRoad.map(b=>(b.kind||'')+[b.x,b.z,b.w,b.d]).join(' | '));
  if(process.argv.includes('--garage')){
   const u=ridge.hero,entry=operation.penEntry,door=hit(-23.5,6.1),table=scene.getObjectByName('Model railroad');
   if(!door||table.visible||!eggStatus().includes('0/1')||operation.gateAt(...at(entry)))throw Error('Garage exposed at spawn');
   u.p.copy(V(-20,8));focus.copy(u.p);camera();
   if(!operation.gateAt(...at(entry)))throw Error('Cannot press garage button');
   operation.toggleGate();
+  if(operation.eggFound())throw Error('Garage opened without power');
+  operation.repairAt(V(-15.6,3)).done=true;operation.runGarage(1/30);operation.toggleGate();
   const train=table.children.find(m=>m.isGroup);
   for(let i=0;i<45;i++)operation.tick(1/30);
   const p=train.position.clone();
@@ -46,7 +49,7 @@ function check(){
  }
  if(process.argv.includes('--routes')){
   const yard=V(9,27);
-  for(const [x,z] of [[0,0],[-16,3],[-16,-16],[6,-19],[28,-28],[-28,-28],[0,-29]]){
+  for(const [x,z] of [[0,0],[-16,3],[-16,-19],[6,-19],[28,-28],[-30,-31],[0,-39],[40,40],[-40,38]]){
    const path=route(V(x,z),yard);
    if(!path.length||D(path.at(-1),yard)>.1)throw Error('Incomplete route '+[x,z])
   }
@@ -58,7 +61,7 @@ function check(){
  const sequence=process.argv.indexOf('--sequence');
  if(sequence!==-1){
   const engineer=team().find(u=>u.role==='engineer');
-  const sites=[[-15.6,3],[17,3],[-15.6,-16]].map(p=>operation.repairAt(V(...p)));
+  const sites=[[-15.6,3],[20.4,2],[-17.6,-19]].map(p=>operation.repairAt(V(...p)));
   const step=n=>{for(let i=0;i<n&&!ended;i++)update(1/30)};
   const expect=(ok,msg)=>{if(!ok)throw Error(msg)};
   for(const u of units)if(u.enemy)damage(u,500,ridge.hero.p);
@@ -106,13 +109,13 @@ function check(){
   console.log(Math.round(clock),team().length,ridge.hero.hp,operation.goal())
  };
  if(process.argv.includes('--all')){
-  go(12,14,7);go(17,3,10);
-  if(operation.repairAt(V(17,3)))throw Error('Oak not repaired');
-  go(1,14,8);
+  go(12,11,9);go(20.4,2,12);
+  if(operation.repairAt(V(20.4,2)))throw Error('Oak not repaired');
+  go(1,14,10);
  }
- go(-9,14,6);go(-15.6,3,11);go(-15.6,-16,13);go(-4,-10,8);go(6,-19,47);
+ go(-9,14,8);go(-15.6,3,12);go(-17.6,-19,15);go(-4,-9,9);go(6,-19,52);
  if(process.argv.includes('--all')&&!operation.objectives().optional[0][1])throw Error('third repair missing');
  if(process.argv.includes('--lane')&&team().some(u=>u!==ridge.hero&&Math.abs(u.p.x)<2.8))throw Error('Soldier left in lane');
- if(!cleared||van.position.z<32)throw Error('Ambulance stopped short');
+ if(!cleared||van.position.z<42)throw Error('Ambulance stopped short');
  if(!ended||operation.result!=='Ambulance clear')throw Error(operation.result||'incomplete')
 }

@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.80
+# Orange Alarm / Texans campaign v0.83
 
 ## Campaign route checks
 
@@ -28,9 +28,9 @@ Press G and aim. The preview follows the nearest eligible thrower in the selecti
 
 Click Mission Log to expand or collapse the current, completed and optional objectives.
 
-Extract the complete folder and open index.html in a desktop browser with WebGL. Choose Campaign → Texans → New campaign. Continue opens the latest mission checkpoint in this browser. Winning unlocks the next checkpoint immediately. A new campaign replaces the checkpoint. Blue and Green campaigns are coming soon. Mission Select opens all ten Texans missions, the Test Range and the test battle without changing campaign progress.
+Extract the complete folder and open index.html in a desktop browser with WebGL. Choose Campaign → Texans → New campaign. Continue opens the latest mission checkpoint in this browser. Winning unlocks the next checkpoint immediately. A new campaign replaces the checkpoint. Blue and Green campaigns are coming soon. Mission Select opens all ten Texans missions, and the Test Range without changing campaign progress.
 
-Dry Creekbed, Ambush, Last Bus at Copper Ranch and Dead Freight report Easter Eggs Found after each mission. Units already visible to your side show a faction-colored silhouette through obstructions.
+Dry Creekbed, Ambush, Last Bus at Copper Ranch, Dead Freight, Fort Switchback, Twin Falls and Porch Lights report Easter Eggs Found after each mission. Units already visible to your side show a faction-colored silhouette through obstructions.
 
 Tutorial opens an eleven-step course. The Commander reports to each sergeant along the central trail. Practice targets are on the left, with a side path to the snake pens. Select the Commander. In the fenced lane to the right, right-click the gold square, the bullseye and the green exit in order, or hold Shift and queue all three right-clicks. At the green exit press C to heal the wounded Commander. You can move on as soon as healing starts. Gold dashes show movement and red dashes show the shot. Report within four tiles of the next instructor. Only when the Commander enters the wrong instructor’s zone while due to report, the camera briefly shows who called you and returns. Follow the fenced trail to cover, grenades, crossfire, overwatch, extraction, bounding, armor and breaching. Instructions stack until the next sergeant starts teaching. Click Reset on the pen label to restore the current drill. In the armor lesson, select each rifleman and right-click the tank. Once all three are in cover, move the tank to gold. In Protecting mode the tank slows to match the slowest escort. Its guns stay silent during this lesson so you can watch the outside pair return fire. Test Range keeps free access to the drills. If Quit cannot close the browser tab, use Ctrl + W.
 
@@ -44,18 +44,18 @@ The instructors share the rifleman’s skeleton, cloth atlas and idle movements.
 
 | Mission | Orders |
 | --- | --- |
-| 03 · Last Bus at Copper Ranch | Reach both pickup points and cover the last bus. |
+| 03 · Last Bus at Copper Ranch | Free three hands from the barn, reach the fourth at the windpump and carry a can of diesel to the drained bus, in any order. Then cover the bus while everyone boards. |
 | 04 · Dead Freight | Retake the yard and get the Commander aboard Train 404. |
-| 05 · Fort Switchback | Train reinforcements, upgrade the squad and defend the uplink against four waves. |
-| 06 · Twin Falls | Lower the bridge and escort the Behemoth to the north road exit. Losing the tank ends the mission. A second pump offers a safer crossing. |
+| 05 · Fort Switchback | Train 404's cargo is crossing the pass in three trucks. Keep the uplink on the air until they arrive, through four attacks. The board at the bottom of the screen shows the convoy, your supplies and every recruit in training. |
+| 06 · Twin Falls | Floodwater holds the lift bridge up by its sunken counterweights. Hold a pump to drain the pits and lower the span, then escort the Behemoth to the north road exit. Losing the tank ends the mission. Running both pumps opens the spillway and floods the east ford, so no Blue tank can cross it. Leave the ford dry and a tank attacks from the east once you are over the canal. |
 | 07 · Porch Lights | Send an engineer to any two substations, then defend the clinic. Losing all engineers before the second repair ends the mission. The third substation reveals patrols. The squad clears Main Street automatically for the ambulance. |
-| 08 · Last Flight Out | Free the pilot, fuel the courier plane and protect the launch crew. Hold the northwest relay for 5 seconds before turning the fuel valve. Your squad sends a false all-clear to Blue and calls a Texan tank. Otherwise the fuel alarm summons Blue armor. Everyone clears the runway before takeoff. |
+| 08 · Last Flight Out | Open the cell inside Holding, fuel the courier plane and protect the launch crew. The fuel alarm summons a Blue tank. Hold the northwest tower relay for 5 seconds to call in a bazooka trooper who can help stop it. Everyone clears the runway before takeoff. |
 | 09 · Dead Air | Send an engineer inside the LARK and KITE control rooms in either order. Each takes 4 seconds. Green lights confirm control. Avoid detonating the fuel drums, then transmit with the Commander. |
-| 10 · Last Tide | At Port Isabel, shoot the red drums to destroy both mobile guns. Move out of shell circles and hold the pier for the relief fleet. |
+| 10 · Last Tide | At Port Isabel, shoot the red drums to destroy both mobile guns. Move out of shell circles, fire the signal flare and hold the pier until the Navy arrives. |
 
 Space skips short camera cutaways, including the arrival of Train 404. Mission clocks pause during these shots. Keep the Commander alive. Use C to heal and Esc for a briefing. Scout (SC) has 85 HP, sees 26 metres and fires at 15. Press Z for Prone to tighten spread and extend range to 19.5 metres. Move to stand up. His five-round DMR doubles rifle damage and the interval between shots. Explicit attack orders pursue moving targets while visible. Engineer (EN) repairs up to 155 HP per nearby tank and restores a grenade per eligible carrier within four metres with Service, available every 24 seconds. Their five-shell pump shotgun is strongest up close and reloads one shell at a time. Engineers also accelerate pump and transformer repairs. Bazooka troops (AT) fire one rocket every 3.6 seconds at up to 15 metres, dealing 155 damage to front armor. Train one at Fort Switchback for five credits. One joins the Dead Air squad and another arrives with port security in Last Tide. All three specialists are available in the editor and in Test Range → Specialists. Neighbors shows the noncombatants.
 
-Right-click the gate on the east fence of the cattle pen to open or close it. Cattle are vulnerable to gunfire and explosions. On Copper Ranch, enter the open barn to release three ranch hands and rescue the fourth at the windpump to the east. Keep the ranch hands alive through boarding and hold the bus for 21 seconds against three waves. Each has 100 HP. Clear firing lanes before sending them back to the bus. Hay bales stop fire until a blast breaks them apart. The barn roof fades as soon as your squad sees someone inside. There are two Easter eggs on the ranch. The whole crop pattern appears when any part comes into sight and counts as discovered within 7.5 tiles. Losing sight hides the pattern again without resetting discovery. The crop circle plays a quiet one-time cue from [Alien Arrival](https://www.youtube.com/watch?v=dZipOstSTsg). Dry Creekbed’s nest of five grenades counts as discovered even if nobody can carry them.
+Right-click the gate on the east fence of the cattle pen to open or close it. Cattle are vulnerable to gunfire and explosions. On Copper Ranch, enter the open barn to release three ranch hands and rescue the fourth at the windpump to the east. Keep the ranch hands alive through boarding and hold the bus for 21 seconds against three waves. Each has 100 HP. Clear firing lanes before sending them back to the bus. Hay bales stop fire until a blast breaks them apart. The barn roof fades as soon as your squad sees someone inside. There are two Easter eggs on the ranch. The whole crop pattern appears when any part comes into sight and counts as discovered within 7.5 tiles. Losing sight hides the pattern again without resetting discovery. The crop circle plays a quiet one-time cue from [Alien Arrival](https://www.youtube.com/watch?v=dZipOstSTsg). Dry Creekbed’s clutch of grenades counts as discovered even if nobody can carry them.
 
 On Dead Freight, the first available soldier in each clear ring operates the switch or retrieves the manifest. Medical cases here and at Fort Switchback restore up to 35 HP per squad member. Black cases with yellow stripes also refill grenades. Open cases stay empty.
 
@@ -72,7 +72,9 @@ Settings → Enemy vision (debug) shows where visible enemies can see. Spotting 
 
 During missions, up to two free enemy infantry can investigate sounds outside sight. Pistols carry 19 m, carbines 20.5 m, machine guns 21.5 m, grenades 22.5 m, cannons 23.5 m and shell impacts 24.5 m. Overwatch and posted guards stay in place. Sounds provide a location, never a moving target. The setting for sound volume does not affect detection.
 
-The Ambush map has a wooded margin, rocky plains and an eroded plateau rim outside the playable diamond.
+The minimap shows the finished terrain from above. Objective labels point toward targets out of view.
+
+In Ambush, supplies wait at the crashed helicopter, the line shack and the forest lookout. The Ambush map has a wooded margin, rocky plains and an eroded plateau rim outside the playable diamond.
 
 ## Fighting tanks
 Press X or click Spread out to toggle 2.6 m infantry spacing. Idle infantry fan out immediately where clear. Moving units use the new spacing on their next group move. Explicit cover and escort positions take priority. Press X again to use compact spacing on the next move.
@@ -123,9 +125,7 @@ Right-click a bullseye or Blue unit, or use Fire lane to order each selected uni
 
 Run node tools/sim.cjs range to check the thirteen lanes, patient, suspension clearance and turret rotation.
 
-## Test battle
-Mission Select has a separate 12 vs 12 test battle below the numbered missions. Both teams use equal rifle stats here. The campaign favors the Texans. You can pause with Esc, restart from the pause screen or return to the menu.
-
+## Skirmish behaviour
 Stationary soldiers check for cover every 0.45 seconds. Engaged soldiers prefer free positions within 3.9 m with protection toward the target and a clear line of fire within 10.6 m. Move orders and Overwatch take priority. An enemy who sees a teammate hit within sight range investigates the incident unless already engaged.
 
 Dropping below 20% HP triggers a single retreat and breaks Overwatch. The soldier searches behind the front line for protective cover within 8 m, or runs away from the threat if there is no safe slot. A new direct order overrides the retreat. Watch for Falling back! over the unit.
@@ -164,6 +164,8 @@ On group moves with other infantry, medics prefer the back row relative to the d
 Run `node tools/sim.cjs range --compare 100` for 100 open and 100 covered duels. Run `node tools/sim.cjs ambush 43 --intro 60` to verify the live opening at 60 simulation steps per second. The opening protects the Commander at 50% HP until control returns.
 
 ## Shared visual effects
+The loading screen turns `art/loading-snake.webp`, a top-down picture of the in-game rattlesnake, while a map builds. CSS turns it, so it keeps moving while the page is busy. The markup is in `tools/mission-shell.html`, and `tools/build.cjs` puts the picture inside mission.html. Running and prone poses are in `motion.js`.
+
 The menu animation comes from the range's rattlesnake and the portrait map. After changing the snake, rebuild mission.html and run `node tools/export-rattler.cjs` from FreshStart to refresh all 64 frames. The exporter uses local Chrome. Set CHROME to override its path.
 
 Run `node tools/sim.cjs range --stains` to test localized hits, drying, medic treatment and mode changes. Run `node tools/sim.cjs range --drills` and `node tools/sim.cjs ambush 43 --impact` for the grenade and tank cases.
@@ -189,6 +191,8 @@ The rifleman and carbine total 4,794 triangles. Seventeen body joints drive the 
 Mr. Bell’s selection line uses the supplied MasterWayne-Fixed.wav, copied to audio/MasterWayne.wav.
 
 The six ptarmigan calls in audio/ were isolated from the supplied recording at https://www.youtube.com/shorts/SC_0XrwOQjA. The offline build embeds the WAV files.
+
+Gunshots, reloads, explosions, water and other effects are edited from public domain (CC0) recordings on OpenGameArt: [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), [Gun Reload Sound Effects](https://opengameart.org/content/gun-reload-sound-effects), [Handgun Reload Sound Effect](https://opengameart.org/content/handgun-reload-sound-effect), [Shotgun Reload Sound Effects](https://opengameart.org/content/shotgun-reload-sound-effects), [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx), [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx), [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects), [Fireplace Sound Loop](https://opengameart.org/content/fireplace-sound-loop). Run `node tools/soundbank.cjs --unpack` to write the clips to `audio/fx`. After adding or replacing one, run `node tools/soundbank.cjs`, then rebuild. Loudness and which clips a sound picks from are listed at the top of `sounds.js`.
 
 ## Field model workflow
 

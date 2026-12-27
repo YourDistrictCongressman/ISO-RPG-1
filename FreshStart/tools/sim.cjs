@@ -1,7 +1,7 @@
 // Deterministic walkthrough using the actual mission simulation in Node.
 const fs=require("fs"), THREE=require("../vendor/three.min.js");
 const field=["ranch","rail","base","locks","porch","airfield","radar","harbor"].includes(process.argv[2]);
-global.THREE=THREE;global.location={search:'?kids='+process.argv.includes('--kids')+'&battle='+(process.argv[2]==='battle')+'&mission='+(field?process.argv[2]:process.argv[2]==='range'?'range':['ambush','probe'].includes(process.argv[2])?'ambush':'dry')+'&seed='+(process.argv[3]||43)+(process.argv.includes('--debug')?'&autoContact=true&clearFog=true':'')};
+global.THREE=THREE;global.location={search:'?kids='+process.argv.includes('--kids')+'&mission='+(field?process.argv[2]:process.argv[2]==='range'?'range':['ambush','probe'].includes(process.argv[2])?'ambush':'dry')+'&seed='+(process.argv[3]||43)+(process.argv.includes('--debug')?'&autoContact=true&clearFog=true':'')};
 if(process.argv.includes('--tutorial'))location.search+='&tutorial=1';
 const inert=new Proxy(()=>{}, {get:()=>inert,apply:()=>inert});
 const world={style:{}},hint={};global.document={body:inert,getElementById:id=>id==='world'?world:id==='hint'?hint:inert,createElement:()=>inert};
@@ -24,10 +24,10 @@ const data=JSON.parse(blob.toString('utf8',20,end));
 delete data.images;delete data.textures;delete data.materials;
 for(const mesh of data.meshes)for(const p of mesh.primitives)delete p.material;
 data.buffers[0].uri='data:application/octet-stream;base64,'+blob.subarray(end+8).toString('base64');
-const logic=fs.readFileSync(process.argv.includes('--paths')?'tools/paths.js':process.argv.includes('--traps')?'tools/traps.js':field?'tools/'+process.argv[2]+'-test.js':process.argv.includes('--vision')?'tools/vision-check.js':process.argv[2]==='range'&&process.argv.includes('--audit')?'tools/drill-audit.js':['ambush','probe','range','motion','battle','combat'].includes(process.argv[2])?'tools/'+process.argv[2]+'.js':process.argv[2]==='corners'?'tools/corners.js':process.argv[2]==='field'?'tools/field.js':process.argv[2]==='tactics'?'tools/tactics.js':'tools/check.js','utf8').replace("document.body.innerHTML='<pre>'+JSON.stringify(result)+'</pre>'","console.log(JSON.stringify(result));if(hold<6)process.exitCode=1");
+const logic=fs.readFileSync(process.argv.includes('--paths')?'tools/paths.js':process.argv.includes('--traps')?'tools/traps.js':field?'tools/'+process.argv[2]+'-test.js':process.argv.includes('--vision')?'tools/vision-check.js':process.argv[2]==='range'&&process.argv.includes('--audit')?'tools/drill-audit.js':['ambush','probe','range','motion','combat'].includes(process.argv[2])?'tools/'+process.argv[2]+'.js':process.argv[2]==='corners'?'tools/corners.js':process.argv[2]==='field'?'tools/field.js':process.argv[2]==='tactics'?'tools/tactics.js':'tools/check.js','utf8').replace("document.body.innerHTML='<pre>'+JSON.stringify(result)+'</pre>'","console.log(JSON.stringify(result));if(hold<6)process.exitCode=1");
 const bytes=fs.readFileSync('models/frag.glb');
 new THREE.GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'',frag=>{
 new THREE.GLTFLoader().parse(JSON.stringify(data),'',g=>{
- new Function('g','frag',['gun.js','vision.js','interaction.js','effects.js','behemoth.js','ambush.js','settings.js','editor.js','campaign.js','missions.js','ranch.js','rail.js','base.js','airfield.js','radar.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+game+'\nfragModel=frag.scene;soldierAsset=g;deploy(g.scene,g.animations);\n'+logic+'\ncheck()')(g,frag);
+ new Function('g','frag',['gun.js','scenery.js','sounds.js','vision.js','motion.js','interaction.js','bounds.js','effects.js','behemoth.js','ambush.js','settings.js','editor.js','campaign.js','missions.js','falls.js','locks.js','harbor.js','people.js','animals.js','ranch.js','rail.js','base.js','airfield.js','radar.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+game+'\nfragModel=frag.scene;soldierAsset=g;deploy(g.scene,g.animations);\n'+logic+'\ncheck()')(g,frag);
 },err=>{console.error(err);process.exitCode=1});
 });

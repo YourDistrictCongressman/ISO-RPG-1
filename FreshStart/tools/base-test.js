@@ -1,18 +1,14 @@
 function check(){
  const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
- const train=name=>{
-  let action;
-  operation.actions((label,fn)=>{if(label.includes(name))action=fn;return {}});
-  assert(action,name);action()
- };
+ const train=name=>operation.order({Flak:'armor'}[name]||name.toLowerCase());
  const idle=process.argv.includes('--idle'),withdraw=process.argv.includes('--withdraw');
  const deploy=!idle&&!withdraw;
  const hero=ridge.hero,scout=team().find(u=>u.role==='scout');
  const send=(u,x,z)=>{select([u]);order(V(x,z),null,false)};
  if(process.argv.includes('--cache')){
-  const start=operation.goal(),spot=hero.p.clone();
-  for(let i=0;i<60&&operation.goal()===start;i++){operation.drop(spot);operation.tick(0)}
-  assert(operation.goal().includes('7 supplies'),'one supply per drop');
+  const stock=()=>operation.stock(),start=stock(),spot=hero.p.clone();
+  for(let i=0;i<60&&stock()===start;i++){clock+=.1;operation.drop(spot);operation.tick(0)}
+  assert(operation.stock()===7,'one supply per drop '+operation.goal());
   clock=16;operation.tick(0);clock=39;operation.tick(0);clock=56;assert(operation.markers().filter(m=>m[4]).length===2,'flank alerts');
   return
  }
@@ -40,7 +36,7 @@ function check(){
  }
  if(process.argv.includes('--armor')){
   train('Flak');train('Rifle');
-  assert(hero.max===210&&hero.hp===210&&!operation.goal().includes('rifle'),'jackets, no overspending');
+  assert(hero.max===210&&hero.hp===210&&!operation.queued().length,'jackets, no overspending');
   for(let i=0;i<485;i++)update(1/30);
   train('Rifle');
   for(let i=0;i<128;i++)update(1/30);
@@ -51,7 +47,7 @@ function check(){
   select(team());order(V(18,20),null,false)
  }
  if(deploy){
-  train('Gunner');train('Rifle');send(scout,9,-2)
+  train('Gunner');train('Rifle');send(scout,10.4,-2)
  }
 
  for(let t=0;t<160&&!ended;t++){

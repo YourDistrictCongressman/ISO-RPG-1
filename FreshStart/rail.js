@@ -3,9 +3,18 @@
 function railMission(){
  const brass=0xd8992d,steel=0x323b3e,rust=0x97472e,cream=0xf2dcac,glass=0x234651;
  const jobs=[
-  {x:-14,z:1,name:'SWITCH',time:0},
-  {x:14,z:-2,name:'MANIFEST',time:0},
+  {x:-21,z:3,name:'SWITCH',time:0},
+  {x:21,z:-7,name:'MANIFEST',time:0},
   {x:5,z:-15.7,name:'BOARD 404',time:0}
+ ];
+ // The highway bends into the yard. A dirt service road crosses it.
+ const routes=[
+  routeLine([[-30,118],[-26,84],[-15,60],[-12,42],[-7,28],[-1,16],[0,5],[0,-8.5]],7,'asphalt'),
+  routeLine([[-118,20],[-80,10],[-56,14],[-34,9],[-19,8],[-6,5],[8,5.5],[20,9],[34,6],[52,-1],[80,5],[118,-4]],4.8,'dirt'),
+  routeLine([[21,9],[25,2],[24,-6],[18,-10]],3.6,'dirt'),
+  {...routeLine([[-120,-20],[120,-20]],3,'rail'),inside:false},
+  {...routeLine([[-120,-26],[-20,-26],[24,-26],[60,-31],[120,-52]],3,'rail'),inside:false},
+  {...routeLine([[-120,-6],[-76,2],[-52,14],[-36,20],[-29,20.35],[-18.5,20.35]],3,'rail'),inside:false}
  ];
  let train,light,lever,ledger,stash,startPoint,viewStart,door;
  let departure=0,raidAt=0,raidSide=0,platformRaid=0;
@@ -80,13 +89,10 @@ function railMission(){
    put(2.38,.65,1.71,.44,.42,.84,iron);
    put(2.38,.65,2.15,.61,.61,.12,0x584536);
    put(2.1,.65,2.46,.1,.62,.72,0x584536);
-   const driver=ranchHand(0,0,0x455b76,0x604537,true);
+   const driver=ranchHand(0,0,0xd9d3c2,0x604537,'conductor');
    driver.root.name='Conductor';car.add(driver.root);driver.root.position.set(2.37,1.73,.65);
    driver.root.rotation.y=Math.PI/2;driver.pose(0,false,'seat');
    for(const {arm,elbow} of driver.arms){arm.rotation.x=-.85;elbow.rotation.x=-1.18}
-   prop(0,0,.335,.41,.43,.115,0x1e314b,wheelDisk,driver.head);
-   prop(0,0,.282,.4,.41,.028,brass,wheelDisk,driver.head);
-   prop(0,.212,.319,.086,.02,.062,brass,box,driver.head);
    for(const s of [-1,1]){
     put(2.91,.62+s*.16,2.75,.04,.04,.28,iron,pole).rotation.z=.35;
     put(2.86,.62+s*.16,2.89,.08,.08,.08,red,ball)
@@ -164,9 +170,9 @@ function railMission(){
   batchParts(car);return car
  }
  // A retired boxcar on a short, disconnected siding.
- let hopper,woke,reward;
+ let hopper,woke,reward,spark,smelled;
  function siding(){
-  const car=site(-16,14.35,7.5,2.52,3.65);
+  const car=site(-24,20.35,7.5,2.52,3.65);
   const put=(x,z,y,w,d,h,c,geo)=>prop(x,z,y,w,d,h,c,geo,car);
   for(let i=-7;i<=7;i++)put(i*.72,0,.05,.2,3,.1,iron);
   put(0,0,.86,7.5,2.55,.22,steel);
@@ -191,12 +197,10 @@ function railMission(){
   put(.91,.45,1.68,.06,.06,1.49,0x916234,pole).rotation.z=-.49;
   put(1.08,.43,1.56,.16,.16,.13,cream,rock);
   paintedMetal(car,new Map([[colors[rust],8]]));batchParts(car);
-  const man=ranchHand(-16,15.64,0x637986,0xb3aba1,true);
+  const man=ranchHand(-24,21.64,0x71808a,0xb3aba1,'hopper');
   man.root.name='Freight hopper';man.root.position.y=.97;
-  prop(0,.014,.432,.32,.3,.112,0x9e3924,rock,man.torso);
-  prop(.045,.159,.36,.15,.061,.21,0xbb4828,rock,man.torso).rotation.z=-.24;
   hopper=operation.speaker={...man,p:man.root.position,model:man.body,hp:1};
-  hopper.root.visible=false
+  hopper.root.visible=false;spark=glint(-24,2.3,21.9,4)
  }
  // The hopper sits just inside the open door. A grazing view down the
  // outside of the car must not reveal him through the sliding panels.
@@ -211,9 +215,10 @@ function railMission(){
   const {p,torso,arms,head,legs,body}=hopper;
   const nearby=squad.some(u=>D(u.p,p)<4.55&&throughDoor(u,p));
   if(woke===undefined&&nearby){
-   woke=clock;speak(hopper,"All that racket for one train? Here, take these.",3.3);
+   woke=clock;spark.visible=false;speak(hopper,"All that racket for one train? Here, take these.",3.3);
    reward=fieldCase(p.x,p.z,false,true,0x101216);fogObject(reward);reward.name='Hopper supplies';reward.visible=false
   }
+  if(!smelled&&clock>24&&woke===undefined){const u=squad.find(v=>v!==ridge.hero&&!v.tank);if(u){smelled=true;speak(u,'I smell beans cooking. Is somebody living in that old boxcar on the south siding?',5)}}
   const t=woke===undefined?0:clock-woke;
   const rise=smooth(t/.85),reach=smooth((t-.8)/.55)*(1-smooth((t-1.45)/.48));
   const salute=smooth((t-2.1)/.42)*(1-smooth((t-3.76)/.52));
@@ -222,7 +227,7 @@ function railMission(){
   for(const {thigh,knee,ankle} of legs){
    thigh.rotation.x=-bend;knee.rotation.x=bend;ankle.rotation.x=0
   }
-  body.position.y=-.397*(1-Math.cos(bend));
+  body.position.y=-personJoints.thigh[1]*(1-Math.cos(bend));
   torso.rotation.x+=.6*(1-rise)+.3*reach;
   head.rotation.x+=.44*(1-rise)-.11*salute;
   head.rotation.y*=1-salute;
@@ -248,7 +253,7 @@ function railMission(){
  }
  function industry(){
   // Boiler feed tower and insulated power lines continue beyond the fence.
-  const tower=site(16,-25);
+  const tower=site(19,-30.5,4,4,8);
   for(const x of [-1.3,1.3])for(const z of [-1.3,1.3]){
    prop(x,z,2.36,.27,.27,4.72,iron,box,tower);
    prop(x,0,2.4,.12,.17,4.76,rust,box,tower).rotation.x=x*.444;
@@ -263,13 +268,13 @@ function railMission(){
   label.geometry=new T.CylinderGeometry(1.94,1.94,.58,16,1,true,-.64,1.28);
   batchParts(tower);
   const yard=site(0,0);
-  for(let i=-2;i<=2;i++){
-   const x=13*i;
-   prop(x,-23,2.98,.2,.2,5.96,iron,pole,yard);
+  for(let i=-3;i<=3;i++){
+   const x=13*i-3;
+   prop(x,-23.1,2.98,.2,.2,5.96,iron,pole,yard);
    prop(x,-23,5.53,.19,2.84,.17,iron,box,yard);
    for(const s of [-1,1]){
     prop(x,-23+s,5.74,.16,.16,.32,cream,pole,yard);
-    if(i<2)for(let j=0;j<6;j++){
+    if(i<3)for(let j=0;j<6;j++){
      const y=k=>5.86-.73*Math.sin(k*Math.PI/6),a=y(j),b=y(j+1);
      prop(x+(j+.5)*13/6,-23+s,(a+b)/2,Math.hypot(13/6,b-a),.033,.033,steel,box,yard).rotation.z=Math.atan2(b-a,13/6)
     }
@@ -277,49 +282,70 @@ function railMission(){
   }
   // Keep scattered ballast, weeds and lumber out of the fighting lanes.
   for(let i=0;i<170;i++){
-   const x=(i%2?1:-1)*(20+4*Math.abs(Math.sin(23.3*i))),z=21*Math.sin(i*43.5);
+   const x=(i%2?1:-1)*(28+5*Math.abs(Math.sin(23.3*i))),z=31*Math.sin(i*43.5);
    for(let k=0;k<3;k++)prop(x+.14*k,z,.12,.1,.1,.32+.14*Math.cos(i+k),k?0xa7a14e:0x7d7d3f,leaf,yard).rotation.z=(1-k)*.6;
    prop(x,z+.47,.07,.31,.26,.21,0x8e6943,rock,yard)
   }
-  for(const [x,z] of [[-8,16.8],[15,-5],[10,-9],[-14,-7],[7,15.6]])for(let j=0;j<5;j++){
+  for(const [x,z] of [[-7,20.2],[15,-5],[10,-9],[-14,-9],[7,15.6],[28,-3]])for(let j=0;j<5;j++){
    prop(x,z,.044+.074*j,1.94,.57,.071,j%2?0x96673d:0x70472e,box,yard).rotation.y=.074*Math.sin(j*46)
   }
   batchParts(yard,true)
  }
+ // Coal heaps, a loader, fuel tanks and a crane over the main line.
+ function coalYard(){
+  const s=sculpt(31),g=site(0,0),coal=0x2b2a29;
+  for(const [x,z,r,h] of [[-27,-30.6,3.4,2.1],[-21.5,-31.2,3,1.8],[-15.6,-30.6,2.6,1.4]]){
+   s.turned(x,z,[[0,r],[h*.3,r*.78],[h*.66,r*.42],[h*.94,r*.14],[h,.001]],coal,15);
+   for(let i=0;i<46;i++){const a=s.roll()*6.28,q=r*(.35+.75*s.roll()),y=Math.max(.06,h*(1-q/r));s.geo(rock,x+q*Math.sin(a),y,z+q*Math.cos(a),.18+.24*s.roll(),.16+.16*s.roll(),.2+.2*s.roll(),i%3?0x343230:0x3f3c39,a,a)}
+  }
+  for(const x of [-30.9,-24.3,-18.5,-12.6]){s.box(x,.75,-31,.24,1.5,5.2,0x8c8676);s.box(x,1.52,-31,.32,.08,5.3,0xa49d8c)}
+  storageTank(s,1.5,-31,2.4,4.4,0xb9ad92,{band:0x9b3b27,stair:0});storageTank(s,7.6,-31.4,2.1,3.8,0xaca38c,{band:0x9b3b27,stair:.4});
+  pipeRun(s,[[1.5,.55,-28.3],[7.6,.55,-28.3],[12.5,.55,-28.3],[12.5,2.9,-28.3],[12.5,2.9,-24.6]],.13,0x9a5a3a);
+  // Travelling gantry with a chain hoist.
+  const steel=0xb8862f,x=-13;
+  for(const z of [-17.55,-23.4]){for(const q of [-1,1])s.bar([x+q*1.3,0,z],[x+q*.45,6.1,z],.24,steel);for(const y of [1.6,3.4])s.box(x,y,z,2.4-y*.26,.13,.13,steel);for(const q of [-1.3,1.3])s.box(x+q,.18,z,.7,.36,.5,0x35352f)}
+  for(const q of [-.45,.45]){s.box(x+q,6.2,-20.5,.2,.44,7.3,steel);for(let i=0;i<9;i++)s.bar([x-.45,6.2,-23.6+i*.76],[x+.45,6.2,-23.2+i*.76],.07,0x8c6726)}
+  s.box(x,6.55,-19.2,1.2,.5,1,0x4a5552);s.bar([x,6.3,-19.2],[x,4.9,-19.2],.05,0x2c2c29);s.box(x,4.8,-19.2,.3,.34,.2,0xb5352a);
+  // Buffer stop, relay cabinets and stacked spare sleepers.
+  for(const z of [19.6,21.1])s.bar([-18.2,0,z],[-18.2,1.1,z],.2,0x5a4c3c);s.box(-18.35,1,20.35,.28,.34,2.3,0x9b3323);
+  for(const [a,b] of [[-26.6,-7],[27.4,-10]]){s.box(a,.75,b,1.1,1.5,.7,0x7f897f);s.box(a,1.54,b,1.2,.09,.8,0x5f685f);s.box(a,.8,b+.37,.02,1.3,.03,0x4c534d);for(let i=0;i<4;i++)s.box(a-.28,1.2+i*.06,b+.36,.36,.025,.03,0x4c534d)}
+  blocks.push({x:-26.6,z:-7,w:1.2,d:.8,h:1.6},{x:27.4,z:-10,w:1.2,d:.8,h:1.6});
+  blocks.push({x:-21.7,z:-31,w:19,d:6,h:2},{x:4.4,z:-31,w:12,d:6,h:4});
+  for(const q of [-1.3,1.3])blocks.push({x:x+q,z:-17.55,w:.6,d:.45,h:3});
+  s.mesh(g);
+  // Two stock cars wait on the back road.
+  for(const at of [-3,24]){const old=railcar(at,false);if(old.parent)old.parent.remove(old);scene.add(old);old.position.set(at,0,-26)}
+ }
  function build(){
   industry();
-  // Paint ballast, a truck apron, loading lanes and diagonal no-parking stripes.
-  dc.save();dc.scale(2048/76,2048/76);dc.translate(38,38);
-  dc.fillStyle='#706d61';dc.fillRect(-19,-17.9,38,11);dc.fillRect(-4,-7,8,45);
-  for(let i=0;i<170;i++){
-   const x=22*Math.sin(11*i),z=5.98+2.83*Math.cos(3*i);
-   dc.fillStyle=i%2?'#79472233':'#b89b7233';dc.fillRect(x,z,.41+i%3,.26)
-  }
-  for(let j=0;j<16;j++){
-   dc.strokeStyle='#44392d44';dc.lineWidth=.12;dc.beginPath();
-   dc.moveTo(-25,4+j*.14);dc.bezierCurveTo(4,4+j*.14,-3+j*.137,6,-3+j*.137,-16);dc.stroke()
-  }
-  dc.fillStyle='#484a41';dc.fillRect(-38,-22.3,76,4.6);
-  dc.fillStyle='#594a36';dc.fillRect(-38,3.5,76,5.4);
-  for(let i=0;i<16000;i++){
-   dc.fillStyle=i%2?'#fff2bd29':'#17111230';
-   dc.fillRect(rand()*76-38,i%4?rand()*48-24:rand()*4.6-22.3,.05+rand()*.18,.09)
-  }
-  for(let z=-5;z<38;z+=2){
-   dc.fillStyle='#ebc378b3';dc.fillRect(-.084,z,.168,.91);
-   dc.fillStyle='#14161625';
-   for(const x of [-2.83,-1.52,1.52,2.83])dc.fillRect(x,z,.24,2)
-  }
-  dc.fillStyle='#e1c680';
-  for(let i=-6;i<=6;i++)dc.fillRect(i*2.88,-10,.094,2.84);
-  dc.fillRect(-18.5,-17.7,37,.15);
-  dc.translate(0,-17.6);dc.transform(1,0,.65,1,0,0);
-  for(let j=-20;j<20;j++)dc.fillRect(j*.9,0,.37,.57);
-  dc.restore();
+  // Cinder ballast, a loading apron and the scars of old sidings.
+  onGround(()=>{
+   const patch=(points,c)=>{dc.fillStyle=c;dc.beginPath();for(const [x,z] of points)dc.lineTo(x,z);dc.fill()};
+   patch([[-36,-34],[36,-34],[36,-22],[-36,-22]],'#6a6354aa');
+   dc.fillStyle='#4d4b42';dc.fillRect(-36,-22.4,72,4.7);dc.fillStyle='#565045';dc.fillRect(-36,-28,72,4.1);
+   patch([[-19,-17.7],[20,-17.7],[26,-14],[26,-7.5],[8,-6.6],[-9,-7.4],[-19,-10]],'#706d61');
+   for(let i=0;i<260;i++){
+    const x=34*Math.sin(11*i),z=-14+8*Math.cos(3*i);
+    dc.fillStyle=i%2?'#79472222':'#b89b7226';dc.fillRect(x,z,.41+i%3,.26)
+   }
+   for(let i=0;i<22000;i++){
+    dc.fillStyle=i%2?'#fff2bd26':'#1711122c';
+    const z=i%4?rand()*30-22:i%8?rand()*4.6-22.3:rand()*12-34;
+    dc.fillRect(rand()*72-36,z,.05+rand()*.18,.09)
+   }
+   dc.fillStyle='#e1c680';
+   for(let i=-3;i<=5;i++)dc.fillRect(i*2.88+1,-10.4,.094,2.6);
+   dc.fillRect(-15,-17.55,34,.15);
+   dc.translate(1.5,-17.45);dc.transform(1,0,.65,1,0,0);
+   for(let j=-17;j<18;j++)dc.fillRect(j*.9,0,.37,.57)
+  });
   const track=new T.Group();scene.add(track);
-  for(let i=-50;i<=50;i++)prop(i*.75,-20,.053,.22,3.08,.106,iron,box,track);
-  for(const side of [-1,1])prop(0,-20+side*.85,.128,76,.104,.11,0x817e74,box,track);
-  batchParts(track);blocks.push({x:0,z:-21.2,w:50,d:6.2,h:3.7});
+  for(let i=-46;i<=46;i++)prop(i*.75,-20,.053,.22,3.08,.106,iron,box,track);
+  for(const side of [-1,1])prop(0,-20+side*.85,.128,70,.104,.11,0x817e74,box,track);
+  batchParts(track);blocks.push({x:0,z:-21.2,w:70,d:6.2,h:3.7});
+  const spurs=sculpt(6);
+  for(const line of routes.slice(-2))layRoute(spurs,{...line,list:line.list.filter(p=>Math.abs(p.x)<36)},()=>0);
+  spurs.mesh();
   train=new T.Group();scene.add(train);train.position.set(3.66,0,-20);
   railcar(0,true);railcar(-10.93,false);railcar(-19.23,false);train.name="Freight 404";
   for(let i=0;i<12;i++){
@@ -327,51 +353,47 @@ function railMission(){
    puff.material=new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:0x4d4945});
    puff.castShadow=false;exhaust.push(puff)
   }
-  shed(-15,-4.4,'SIGNALS',0x496b66);
-  shed(15,-7.55,'FREIGHT',0xac603c);
-  shed(-8,14,'WELDING',0x876946);
+  shed(-22,-3.6,'SIGNALS',0x496b66);
+  shed(20.5,-13,'FREIGHT',0xac603c);
+  shed(-7,15.5,'WELDING',0x876946);
+  shed(13,19.5,'STORES',0x5d6a55);
+  coalYard();
   // Weighted semaphore arm and the shipping desk are visible from the rings.
-  prop(-16.72,1,1.78,.19,.19,3.56,steel,pole);
-  lever=new T.Group();lever.position.set(-16.72,3.42,1);scene.add(lever);
+  prop(-23.72,3,1.78,.19,.19,3.56,steel,pole);
+  lever=new T.Group();lever.position.set(-23.72,3.42,3);scene.add(lever);
   prop(.81,0,0,1.88,.15,.34,red,box,lever);
   prop(1.47,0,0,.35,.16,.35,cream,box,lever);
-  light=prop(-16.72,1.14,3.42,.38,.22,.38,red,ball);
+  light=prop(-23.72,3.14,3.42,.38,.22,.38,red,ball);
   light.material=new T.MeshBasicMaterial({color:0xff310b});
-  prop(16.8,-2,.52,1.35,.85,1.04,iron);
-  const stand=site(-16.14,1,.55,.54,.71);
+  prop(23.8,-7,.52,1.35,.85,1.04,iron);
+  const stand=site(-23.14,3,.55,.54,.71);
   prop(0,0,.33,.55,.54,.66,steel,box,stand);
   const handle=jobs[0].handle=new T.Group();stand.add(handle);handle.position.y=.65;
   prop(0,0,.28,.063,.063,.56,iron,pole,handle);
   jobs[0].grip=prop(0,0,.56,.32,.12,.12,red,box,handle);
   handle.rotation.x=-.78;
-  ledger=site(16.41,-2);ledger.position.y=1.07;ledger.rotation.y=.17;
+  ledger=site(23.41,-7);ledger.position.y=1.07;ledger.rotation.y=.17;
   prop(0,0,0,.36,.46,.04,cream,box,ledger);
   signBoard(ledger,'MANIFEST',0,-.161,.022,.31).rotation.x=-Math.PI/2;
   for(let i=0;i<7;i++)prop(-.022,-.091+i*.039,.022,i%3?.24:.18,.01,.003,steel,box,ledger);
   prop(.112,.155,.024,.058,.05,.004,red,box,ledger);
-  blocks.push({x:16.8,z:-2,w:1.35,d:.85,h:1.04},{x:-16.72,z:1,w:.24,d:.24,h:3.56});
-  for(const [x,z] of [[0,10],[-13,6],[11,3],[-4,-3],[4,-3],[0,-10],[9,-12],[-13,-12]])fieldProp('sand',x,z);
-  for(const [x,z,t] of [[-7,4,1],[7,6,1],[7,-7,1],[-7,-6,1],[15,13,0],[-17,10,0]])fieldProp('crate',x,z,t);
-  fieldProp('suv',9,14);fieldProp('wreck',0,2);fieldProp('sedan',-13,-9);
-  for(const [x,z] of [[-9,6],[9,4],[-4,-9],[12,-12]]){fieldProp('fuel',x,z);fieldProp('drum',x+.83,z)}
-  for(const [x,z] of [[-21,6],[-21,10],[-21,21],[19,13],[20,17],[18,18],[-19,-7],[20,-8],[18,-14],[-20,-2]])fieldProp('tree',x,z);
-  for(const [x,z] of [[-19,4],[20,3],[17,9],[-9,21],[12,19],[-21,-14]])fieldProp('rock',x,z);
-  siding();stash=medicalSupplies(-19,-11)
+  blocks.push({x:23.8,z:-7,w:1.35,d:.85,h:1.04},{x:-23.72,z:3,w:.24,d:.24,h:3.56});
+  for(const [x,z,turn] of [[-4,11,0],[-17,6.5,0],[13,2.6,0],[-5,-3,0],[4.5,-2,0],[0,-10,0],[10,-12,0],[-13,-12,0],[-14,0,1],[17.4,-3,1],[27,-1,0],[3,22,0]])fieldProp('sand',x,z,turn);
+  for(const [x,z,k] of [[-9,4,1],[8,8,1],[7,-7,1],[-9,-6,1],[26,13,0],[-26,11,0],[14.6,-9,0]])fieldProp('crate',x,z,k);
+  fieldProp('pickup',7,13,1);fieldProp('wreck',2.6,1.4);fieldProp('sedan',-14,-7.4,1);fieldProp('van',17,14.6);
+  for(const [x,z] of [[-11,8.4],[11,-1.2],[-4,-8.6],[14,-14.8],[27,4]]){fieldProp('fuel',x,z);fieldProp('drum',x+.83,z)}
+  for(const [x,z] of [[-30,5],[-31,13],[-28,28],[-20,29],[-16,25],[-26,31],[30,13],[27,21],[31,26],[22,29],[-31,-2],[-29,-9],[31,-5],[30,-14],[5,31],[15,28],[-17,13]])fieldProp('tree',x,z);
+  for(const [x,z] of [[-28,1],[29,9],[20,24],[-13,30],[8,27],[-31,-14],[-19,17]])fieldProp('rock',x,z);
+  outcrop(31,20,4,7,2.4,0x8d7558);outcrop(-31.5,25,3,5,2.2,0x8d7558);outcrop(24,32,7,3,2.3,0x8d7558);
+  siding();stash=medicalSupplies(-28,-12.6)
  }
 
  function deploy(){
-  fieldUnit('commander',0,18.8);
-  fieldUnit('gunner',2,19.8);
-  fieldUnit('medic',0,21);
-  fieldUnit('scout',-2,17.2);
-  fieldUnit('rifle',2,17.2);
-  fieldUnit('rifle',-2,19.8);
-  for(const [x,z] of [[-15,-1.5],[-10,-2],[12,-4.2],[16,-4.5],[-11,-13.6],[10,-14.6]]){
-   fieldUnit('rifle',x,z,true).post=true
-  }
-  const gun=fieldUnit('gunner',0,-10.9,true);gun.post=gun.watch=true;
-  patrolUnit(fieldUnit('rifle',-5,2,true),[[-11,4],[-6,-2],[4,-1],[-5,2]]);
-  patrolUnit(fieldUnit('rifle',6,1,true),[[11,1],[16,6],[6,1]]);
+  for(const [role,x,z] of [['commander',-7,27.6],['gunner',-5,28.8],['medic',-7.4,30],['scout',-8.6,25.8],['rifle',-4.6,25.6],['rifle',-9.4,28.6]])fieldUnit(role,x,z);
+  for(const [x,z] of [[-23,.6],[-16.6,-1],[17.4,-9.6],[24.6,-3.8],[-11,-14],[10,-14.6],[28.4,-7]])fieldUnit('rifle',x,z,true).post=true;
+  const gun=fieldUnit('gunner',0,-11.3,true);gun.post=gun.watch=true;
+  patrolUnit(fieldUnit('rifle',-6,3,true),[[-17,5],[-8,-2],[4,1],[-6,3]]);
+  patrolUnit(fieldUnit('rifle',9,3,true),[[16,3],[24,8],[9,3]]);
   jobs.forEach((j,i)=>{j.zone=fieldZone(j.x,j.z,2);j.zone.visible=i<2});
   speak(ridge.hero,'Train 404 has our supplies. Switch the track and get that manifest.',5)
  }
@@ -408,7 +430,7 @@ function railMission(){
   u.root.rotation.y=Math.PI-.59+turn*Math.PI/2;u.step=(u.step+dt*1.55)%1;
   pose(u,null,t<3.44,dt);u.carbine.visible=t<1.48;u.root.visible=true;
   if(t>=1.8&&t-dt<1.8||t>=2.36&&t-dt<2.36){
-   sound(285,.043,.96);sound(422,.027,.93)
+   horn([285,339,422],.16,.95)
   }
   train.position.x=3.66+travel;
   const pan=smooth(t/1.6),wide=smooth(roll/4.7);
@@ -431,13 +453,13 @@ function railMission(){
   const stop=train.position.x;
   cutaway(5.4,(t,prev)=>{
    const remaining=Math.max(0,1-t/4.55);
-   train.position.x=stop-25*remaining*remaining;
+   train.position.x=stop-42*remaining*remaining;
    diesel(t);
    focus.set(train.position.x+2.4-3.1*smooth(t/5),1.93,-19.8);
    angle=goalAngle=1.06-.61*smooth(t/5.4);cameraRise=14+8*smooth(t/5);
    zoom=8.7+3.4*smooth(t/5);
-   if(prev<.45&&t>=.45||prev<1.39&&t>=1.39)for(const hz of [227,284,341])sound(hz,.028,.73);
-   if(prev<4.42&&t>=4.42)sound(85,.058,.45)
+   if(prev<.45&&t>=.45||prev<1.39&&t>=1.39)horn([227,284,341],.16,.73);
+   if(prev<4.42&&t>=4.42)report('gate')
   },()=>{
    train.position.x=stop;diesel(0);focus.copy(ridge.hero.p);angle=goalAngle=0;
    zoom=22;cameraRise=46;camera()
@@ -455,14 +477,14 @@ function railMission(){
   if(departure)return;
   if(platformRaid&&clock>=platformRaid){
    platformRaid=0;
-   raidFrom(raidSide<0?-22:20,-16,[[3,-15.3],[7,-15.5]])
+   raidFrom(raidSide<0?-32:32,-15.8,[[3,-15.3],[7,-15.5]])
   }
   if(raidAt&&clock>=raidAt){
    raidAt=0;
    for(let i=0;i<3;i++){
-    const z=5.7+i*1.2;
-    const guard=fieldUnit('rifle',raidSide*22,z,true,-raidSide*Math.PI/2);
-    patrolUnit(guard,[[raidSide*19,4],[raidSide*14,raidSide<0?1:-2],[0,-3]],false)
+    const z=(raidSide<0?7.6:4.8)+i*1.2;
+    const guard=fieldUnit('rifle',raidSide*32,z,true,-raidSide*Math.PI/2);
+    patrolUnit(guard,[[raidSide*27,raidSide<0?6:2],[raidSide*20,raidSide<0?3:-7],[0,-4]],false)
    }
   }
   const squad=team();
@@ -477,21 +499,21 @@ function railMission(){
     if(j.worker.path.length)j.worker.skipJob=j;
     j.worker.carbine.visible=true;j.worker.stationJob=null;j.worker=null;j.time=0;
     if(j.handle)j.handle.rotation.x=-.78;
-    else {ledger.position.set(16.41,1.07,-2);ledger.scale.setScalar(1)}
+    else {ledger.position.set(23.41,1.07,-7);ledger.scale.setScalar(1)}
    }
-   const u=j.worker||squad.find(v=>eligible(v)&&(!board||v===ridge.hero));
+   const u=j.worker||squad.find(v=>eligible(v)&&staysIn(v,j,2)&&(!board||v===ridge.hero));
    j.blocked=u&&contested;
    if(!u||contested)continue;
    if(!board){
     if(!j.worker){
      takeControl(u);u.slot=u.focus=null;u.path=[];u.watch=false;
-     j.worker=u;u.stationJob=j;j.dock=V(j.handle?-15.49:15.74,j.z)
+     j.worker=u;u.stationJob=j;j.dock=V(j.handle?-22.49:22.74,j.z)
     }
     if(D(u.p,j.dock)>.04)continue;
     const pull=smooth((j.time-.48)/.85);
     if(j.handle)j.handle.rotation.x=-.78+1.56*pull;
     else {
-     ledger.position.set(16.41-.46*pull,1.07+.33*Math.sin(pull*2.5),-2);
+     ledger.position.set(23.41-.46*pull,1.07+.33*Math.sin(pull*2.5),-7);
      ledger.scale.setScalar(1-smooth((j.time-1.37)/.34))
     }
    }
@@ -509,8 +531,8 @@ function railMission(){
  }
  function markers(){
   const points=jobs.filter(j=>j.zone.visible).map(j=>[j.x,j.z,j.blocked?'CONTESTED':j.name+(j.time?' '+Math.floor(j.time*50)+'%':'')]);
-  if(raidAt)points.push([raidSide*22,6,'INCOMING  !','#ff4832',true]);
-  if(platformRaid)points.push([raidSide*21,-16,'INCOMING  !','#ff4832',true]);
+  if(raidAt)points.push([raidSide*32,6,'INCOMING  !','#ff4832',true]);
+  if(platformRaid)points.push([raidSide*32,-16,'INCOMING  !','#ff4832',true]);
   return points
  }
  function objectives(){
@@ -518,6 +540,6 @@ function railMission(){
    jobs[0].done&&jobs[1].done&&['Board Train 404 with the Commander',jobs[2].done]],
    optional:[['Collect medical supplies by the west fence',stash.collected]]}
  }
- return {syncSight,eggFound:()=>woke!==undefined,work:workAtStation,workPose,objectives,railcar,title:'Dead Freight',brief:'Reclaim our stolen supplies aboard Train 404. Take both yard controls and escort the Commander to the cab.',ground:0x8c7d5d,edge:0x6f6250,clearEdge:(x,z)=>Math.abs(z+20)<5,build,deploy,intro,tick,goal,markers}
+ return {syncSight,eggFound:()=>woke!==undefined,work:workAtStation,workPose,objectives,railcar,title:'Dead Freight',brief:'Reclaim our stolen supplies aboard Train 404. Take both yard controls and escort the Commander to the cab.',ground:0x8c7d5d,edge:0x6f6250,region:'badlands',stone:0x8d7558,tree:['mesquite','oak'],routes,country:{limitZ:34.4},paved:(x,z)=>z<-7&&Math.abs(x)<26||z<-18,clearEdge:(x,z)=>Math.abs(z+20)<5,build,deploy,intro,tick,goal,markers}
 }
 

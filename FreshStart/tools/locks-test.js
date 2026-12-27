@@ -64,17 +64,17 @@ function check(){
  }
  if(process.argv.includes('--west')){
   for(const u of units)if(u.enemy)damage(u,500,ridge.hero.p);
-  ridge.hero.p.copy(V(-13,9));
-  for(let i=0;i<165;i++)update(1/30);
+  ridge.hero.p.copy(V(-19,operation.markers()[0][1]));
+  for(let i=0;i<280;i++)update(1/30);
   for(const r of [.29,1.18]){
-   const west=V(-16,-8),path=route(V(0,2),west,r);
+   const west=V(-17,-20.6),path=route(V(0,2),west,r);
    if(!path.length||D(path.at(-1),west)>.2)throw Error('West exit blocked '+r)
   }
   const squad=team().filter(u=>!u.tank);
   squad.forEach((u,i)=>u.p.copy(V(i%3-1,Math.floor(i/3))));
-  select(squad);order(V(-16,-8),null,false);
-  for(let i=0;i<420;i++)update(1/30);
-  if(squad.some(u=>u.p.x>-10||u.p.z>-5.4))throw Error('Soldier stuck on bridge');
+  select(squad);order(V(-17,-20.6),null,false);
+  for(let i=0;i<700;i++)update(1/30);
+  if(squad.some(u=>u.p.x>-13||u.p.z>-9))throw Error('Soldier stuck on bridge');
   return
  }
  function go(x,z,t){
@@ -83,12 +83,12 @@ function check(){
   for(let i=0;i<t*30&&!ended;i++)update(1/30);
   console.log(clock.toFixed(1),x,z,operation.goal(),team().map(u=>[Math.round(u.p.x),Math.round(u.p.z),u.hp].join('/')).join(' '))
  }
- go(-10,17,4);go(-13,9,11);go(0,8,6);go(13,8,11);go(4,8,5);select(team().filter(u=>u.tank));order(V(0,-8),null,false);for(let i=0;i<330&&!ended;i++)update(1/30);go(0,6,5);go(0,-7,8);go(-5,-13,5);go(7,-16,10);
+ go(-10,17,5);go(-19,5.6,12);go(-2,18,9);go(20,17,9);go(25,13.6,9);go(4,20,9);select(team().filter(u=>u.tank));order(V(0,-10),null,false);for(let i=0;i<450&&!ended;i++)update(1/30);go(0,16,5);go(0,-8,18);go(0,-12,6);go(-4,-19,6);go(6,-21,10);go(6,-28,8);
  if(ended)throw Error('Infantry cannot finish alone');
- select([tank]);order(V(0,-31),null,false);
- for(let i=0;i<720&&!ended;i++){
+ select([tank]);order(V(3.6,-34.6),null,false);
+ for(let i=0;i<900&&!ended;i++){
   update(1/30);
-  if(D(tank.p,V(0,-31))<1.54&&!ended)throw Error('Tank waiting at exit')
+  if(D(tank.p,V(3.6,-34.6))<1.5&&!operation.cinematic)throw Error('Tank waiting at exit')
  }
  console.log('escort',tank.hp,tank.p,operation.result);
  if(!ended||!ridge.hero.hp||!operation.result.includes('secured'))throw Error('Locks '+operation.result)

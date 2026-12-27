@@ -21,9 +21,9 @@ function check(){
   tick(1);if(s.body.visible||denPrize.eggs.some(e=>e.m.visible))throw Error('den visible through fog');
   if(s.curl!==1)throw Error('no coil');
   units[0].p.copy(p);tick(.3);
-  if(!s.body.visible||!denPrize.eggs.every(e=>e.m.visible)||!eggStatus().includes('1/1')||pickups.length!==5)throw Error('full inventory discovery');
+  if(!s.body.visible||!denPrize.eggs.every(e=>e.m.visible)||!eggStatus().includes('1/1')||pickups.length!==11)throw Error('full inventory discovery');
   units[0].frags=1;tick(4);
-  if(s.group.visible||pickups.length!==4||units[0].frags!==2||!eggStatus().includes('1/1'))throw Error('reward');
+  if(s.group.visible||pickups.length!==10||units[0].frags!==2||!eggStatus().includes('1/1'))throw Error('reward');
   return
  }
  if(process.argv.includes('--cars')){
@@ -47,8 +47,22 @@ function check(){
  go(-8.5,4);result.scouts=tick(8);
  if(!phase||team().length!==5||!team().some(u=>u.role==='medic'))throw Error('regroup');
  tick(1);
+ // Frag the dug-in groups the way the field dialogue suggests, then walk on.
+ const frag=(x,z,count)=>{
+  if(process.argv.includes('--rush'))return;
+  for(let k=0;k<count&&!ended;k++){
+   if(!units.some(u=>u.enemy&&alive(u)&&D(u.p,V(x,z))<4))return;
+   const foe=units.filter(u=>u.enemy&&alive(u)&&D(u.p,V(x,z))<4)[0];
+   select(team().filter(u=>u.frags));if(!chosen().length)return;
+   toggleThrow();if(!grenading)return;
+   order(foe.p.clone(),null,false);for(let i=0;i<240&&thrower;i++)update(1/30)
+  }
+ };
  for(const [x,z,n] of [[-3,2,270],[1,-5,280],[-5,-12,270],[-6,-25,300],[-8,-34,300],[-5,-40,300],[-2,-50,300],[4,-55,300],[9,-59.5,380]]){
-  go(x,z);result[z]=tick(n/30)
+  go(x,z);result[z]=tick(n/30);
+  if(z===-5)frag(-3.4,-23,3);if(z===-34)frag(3.2,-41.4,4);if(z===-50){frag(2.2,-58.4,2);frag(9,-59.5,3)}
+  // Let the medic work before the next push.
+  if(!process.argv.includes('--rush'))tick(14)
  }
  document.body.innerHTML='<pre>'+JSON.stringify(result)+'</pre>'
 }

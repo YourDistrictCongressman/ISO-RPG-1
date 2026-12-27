@@ -1,30 +1,31 @@
 'use strict';
 // Ambush: horizontal distances in metres. North is negative Z.
-const ridge={ramps:[-58,-30,0,30,58],rise:6,foot:-33,crest:-55,alcoves:[-44,-15,15,44],groups:[],intro:0,story:[],pad:null,progress:0,seed:0,radio:false,
+const ridge={ramps:[-62,-26,0,37,60],rise:6,foot:-33,crest:-55,alcoves:[-44,-14,17,48.5],groups:[],intro:0,story:[],pad:null,progress:0,seed:0,radio:false,
  width:115.2*130/114,depth:114,scale:1.12,works:[]};
 function passX(r,z){
  const t=clamp((ridge.foot-z)/(ridge.foot-ridge.crest),0,1);
  const k=Math.PI*t;
- if(r===-58)return -58+3.6*Math.sin(2*k)+1.18*Math.sin(3*k);
- if(r===58)return 58-4.1*Math.sin(k)+1.6*Math.sin(3*k);
- if(r===-30)return -30-4.8*Math.sin(k)+1.1*Math.sin(2*k);
- if(r===30)return 30+3.9*Math.sin(2*k)-.8*Math.sin(3*k);
+ if(r===-62)return -62+3.6*Math.sin(2*k)+1.18*Math.sin(3*k);
+ if(r===60)return 60-4.1*Math.sin(k)+1.6*Math.sin(3*k);
+ if(r===-26)return -26-4.8*Math.sin(k)+1.1*Math.sin(2*k);
+ if(r===37)return 37+3.9*Math.sin(2*k)-.8*Math.sin(3*k);
  return 2.2*Math.sin(k)+1.3*Math.sin(2*k)
 }
 function passWidth(r,z){
  // Widen the cross section where the trail runs diagonally.
  const slope=(passX(r,z+.25)-passX(r,z-.25))*2;
- const width=r===0?6.15:r===-30?4.85:r===30?3.65:r<0?1.72:2.02;
+ const width=r===0?6.15:r===-26?4.85:r===37?3.65:r<0?1.72:2.02;
  const trail=(width+.32*Math.sin(z*.65+r)+.19*Math.cos(z*.92-r))*Math.sqrt(1+slope*slope);
  return Math.abs(r)>40?Math.min(trail,1.04+.13*Math.abs(z+(r<0?48:44))):trail
 }
-function nearestPass(x){return Math.abs(x)<15?0:Math.sign(x)*(Math.abs(x)<44?30:58)}
+function nearestPass(x){return x<-44?-62:x<-14?-26:x<17?0:x<48.5?37:60}
 function edgeZ(x){
  const edge=-46+2.1*Math.sin(x*.22)+1.24*Math.sin(x*.49)+.58*Math.cos(1.17*x);
- const d=Math.min(Math.abs(Math.abs(x)-15),Math.abs(Math.abs(x)-44));
+ const d=Math.min(...ridge.alcoves.map(a=>Math.abs(x-a)));
  return edge+(-46-edge)*smooth(1-d/3)
 }
 function heightAt(x,z){
+ if(operation?.height)return operation.height(x,z);
  if(!ambush||z>=ridge.foot)return 0;
  if(z<=ridge.crest)return ridge.rise;
  const r=nearestPass(x),t=(ridge.foot-z)/(ridge.foot-ridge.crest),d=Math.abs(x-passX(r,z));
@@ -52,7 +53,7 @@ function mountainSight(a,b){
 }
 function terrainPoint(){
  const planeHit=ray.ray.intersectPlane(plane,new T.Vector3());
- for(let y=ridge.rise;y>=0;y-=.075){
+ for(let y=operation?operation.rise:ridge.rise;y>=0;y-=.075){
   const p=planeHit.clone().addScaledVector(ray.ray.direction,y/ray.ray.direction.y);
   if(heightAt(p.x,p.z)>=y-.04)return groundV(p.x,p.z)
  }
@@ -168,8 +169,7 @@ function ridgeBorder(batch,vertices,colors){
    const [xx,,zz]=point(r,0);
    if(noise()<forest){
     const h=3+noise()*3.6,y=r*.13+roll*.6;
-    batch(pole,0x664632,xx,zz,y,.48,.48,h*1.25);
-    for(let k=0;k<3;k++)batch(leaf,[0x25483b,0x3b6849,0x668b4d][k],xx,zz,y+h*(.42+.19*k),h*(.73-.12*k),h*(.73-.12*k),h*.59,0,noise())
+    pineTree(batch,xx,zz,h*1.05,noise,y-.3)
    }else if(j<2&&r>10){
     const size=5+noise()*8;
     stone(point(r,base+1+roll-high*(r*.45+9)),size,size*.81,noise()<.5?0x884f3a:0x996342)
@@ -186,17 +186,70 @@ function ridgeBorder(batch,vertices,colors){
   }
  }
 }
-function pineTree(batch,x,z,h,roll){
-  batch(pole,0x664632,x,z,h*.32,.84,.84,h*.66);
-  const tint=roll()<.45?[0x25483b,0x3b6849,0x668b4d]:[0x2c533f,0x527446,0x81954c];
-  for(let j=0;j<3;j++){
-   const a=roll()*6.28,r=h*(.14-.027*j),dx=r*Math.sin(a),dz=r*Math.cos(a);
-   batch(leaf,tint[j],x,z,h*(.59+j*.154),r*4.4,r*4.4,h*.46,0,a);
-   for(const sign of [-1,1]){
-    batch(rock,tint[j],x+sign*dx,z+sign*dz,h*(.51+j*.16),r*2.1,r*1.68,r*1.31,.12,a,.16*sign);
-    batch(pole,0x513924,x+sign*.29*Math.sin(a),z+sign*.29*Math.cos(a),.44,.21,.21,1.02,.25,a,.29*sign)
-   }
-  }
+// Places worth walking to between the forest road and the ridge, and the ground
+// each lost squad has been holding. Nothing here draws on the battle's own dice.
+function landmarks(){
+ ridge.caches=[];
+ const olive=0x56604a,dark=0x3a4234,soot=0x25211e,wood=0x7c5f43;
+ const stand=(x,z,yaw=0)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=yaw;scene.add(g);return g};
+ const block=(x,z,w,d,h)=>blocks.push({x,z,w,d,h});
+ {
+  // A scout helicopter down on its side, tail snapped behind it.
+  const x=47,z=-11,s=sculpt(5),g=stand(x,z,.5),V3=(a,b,c)=>new T.Vector3(a,b,c);
+  const ring=(u,w,h,y)=>Array.from({length:10},(_,i)=>{const a=i*Math.PI/5;return V3(u,y+h*Math.cos(a),w*Math.sin(a))});
+  s.loft([ring(-3,.35,.3,1.1),ring(-2.7,.85,.8,1.05),ring(-1.6,1.15,1.15,1.1),ring(.6,1.18,1.2,1.1),ring(2,.9,.85,1.25),ring(3,.42,.42,1.45)],(i,j)=>i<=2&&(j<3||j>7)?0x26363d:i===3&&(j===2||j===7)?soot:j===5?dark:olive);
+  for(const q of [-1,1]){s.bar([-1.9,1.75,q*.7],[-1.3,2.2,q*.34],.07,dark);s.box(-.3,1.2,q*1.17,1.4,1.2,.04,soot);s.bar([-1.6,.15,q*1.3],[1.4,.1,q*1.5],.09,dark);for(const u of [-1,.8])s.bar([u,.2,q*1.4],[u,.6,q*.8],.08,dark)}
+  s.loft([ring(3.5,.4,.4,.7),ring(5.2,.27,.27,.45),ring(7.2,.14,.16,.3)],(i,j)=>olive);s.box(7.3,.95,0,.7,1.3,.1,olive,0,0,-.4);s.box(6.4,.4,0,.5,.06,1.7,dark);s.bar([7.35,1,.12],[8,1.7,.12],.09,0x1f2222);s.bar([7.35,1,.12],[6.9,.3,.12],.09,0x1f2222);
+  s.turned(.2,0,[[2.2,.5],[2.6,.42],[2.6,.16],[3.1,.12],[3.12,.001]],dark,10);s.bar([.2,3,0],[-4.6,2.1,-1.7],.17,0x2c3130);s.bar([-4.6,2.1,-1.7],[-6,.2,-2.3],.15,0x2c3130);s.bar([.2,3,0],[3,2.7,1.5],.17,0x2c3130);
+  for(let i=0;i<16;i++){const a=i*2.4,k=2.4+s.roll()*3.4;s.box(k*Math.sin(a),.06,k*Math.cos(a),.2+.6*s.roll(),.05,.15+.4*s.roll(),i%3?olive:soot,.3*s.roll(),a,.2)}
+  for(let i=0;i<14;i++)s.box(3+i*.55,.02,.1+.16*Math.sin(i*2),.7,.02,.9+.5*s.roll(),i%2?0x7f6442:0x6e5638);
+  s.mesh(g);block(x+.2,z,5.4,3.6,2.1);block(x+4.7,z-2.7,3.4,2.4,1);
+  ridge.wreckSmoke=V(x-1,z+.4,2.2);ridge.caches.push(fieldCache(x-5.4,z+3.2,'Crew survival kit'))
+ }
+ {
+  // An abandoned line shack with its dry windpump and what is left of a corral.
+  const x=-50,z=-9,s=sculpt(12),g=stand(x,z);
+  cabin(x,z,6,4.6,0x9a8468,'',0x6b5340,1,'house');
+  const post=(a,b,h,t=0)=>s.bar([a,0,b],[a+t,h,b+t*.4],.15,wood);
+  for(const [a,b,c,d,down] of [[5,-3,8.4,-3.2],[8.4,-3.2,11.8,-3],[11.8,-3,12,.4,1],[12,.4,12,3.8],[5,-3,5,.3,1],[12,3.8,8.6,4]]){post(a,b,1.3,.06);post(c,d,1.25,-.05);for(const y of down?[.45]:[.5,1])s.bar([a,y,b],[c,down?.05:y+.03,d],.1,0x8f7050);if(!down)block(x+(a+c)/2,z+(b+d)/2,Math.max(.3,Math.abs(a-c)),Math.max(.3,Math.abs(b-d)),1.1)}
+  s.box(8.6,.32,.6,2.2,.6,.9,0x8a7e6c);s.box(8.6,.6,.6,1.9,.05,.6,0x4d3f2e);block(x+8.6,z+.6,2.2,.9,.65);
+  const px=-6.6,pz=2.4,top=6.6;for(const a of [-1,1])for(const b of [-1,1]){s.bar([px+a,0,pz+b],[px+a*.16,top,pz+b*.16],.13,wood);for(const y of [0,2.1])s.bar([px+a*(1-y*.13),y+.2,pz-b*(1-y*.13)],[px+a*(1-(y+2)*.13),y+2,pz+b*(1-(y+2)*.13)],.06,wood)}
+  for(let i=0;i<12;i++)if(i%5!==3){const a=i*Math.PI/6;s.box(px+1.05*Math.sin(a),top+.2+1.05*Math.cos(a),pz+.4,.34,1.3,.05,i%2?0xa7a294:0x8f8a7c,0,.35,-a)}
+  s.bar([px,top+.2,pz-1.6],[px,top+.2,pz+.45],.09,0x5a564c);s.box(px,top+.25,pz-1.9,.05,.8,1.1,0x9c4a30);block(x+px,z+pz,2.2,2.2,3);
+  s.mesh(g);ridge.caches.push(fieldCache(x+1.2,z+4.6,'Line shack stores'))
+ }
+ {
+  // A forest lookout standing over the tree line.
+  const x=26,z=17,s=sculpt(31),g=stand(x,z,.2),top=8.6;
+  for(const a of [-1,1])for(const b of [-1,1]){s.bar([a*2,0,b*2],[a*1.35,top,b*1.35],.26,wood);s.box(a*2,.1,b*2,.7,.24,.7,0x9b9384)}
+  for(const y of [0,2.9,5.7]){const k=y=>2-.075*y,p=k(y+.1),q=k(y+2.7);for(const f of [-1,1]){s.bar([-p,y+.1,f*p],[q,y+2.7,f*q],.1,wood);s.bar([p,y+.1,f*p],[-q,y+2.7,f*q],.1,wood);s.bar([f*p,y+.1,-p],[f*q,y+2.7,q],.1,wood);s.bar([-q,y+2.7,f*q],[q,y+2.7,f*q],.13,wood);s.bar([f*q,y+2.7,-q],[f*q,y+2.7,q],.13,wood)}}
+  for(let i=0;i<9;i++)s.box(-2.1+i*.525,top+.1,0,.5,.12,4.7,i%2?0x93734f:0x84664a);
+  s.box(0,top+.65,0,3.2,1,3.2,0x8f7a55);for(let i=0;i<4;i++){const a=i*Math.PI/2;for(const u of [-1.5,-.5,.5,1.5])s.box(1.6*Math.sin(a)+u*Math.cos(a),top+1.7,1.6*Math.cos(a)-u*Math.sin(a),.1,1.2,.1,0x6a4f36,0,a);s.box(1.5*Math.sin(a),top+1.7,1.5*Math.cos(a),2.9,1.1,.04,0x2f4750,0,a);
+   for(const u of [-2.2,0,2.2])s.bar([2.25*Math.sin(a)+u*Math.cos(a),top+.1,2.25*Math.cos(a)-u*Math.sin(a)],[2.25*Math.sin(a)+u*Math.cos(a),top+1.1,2.25*Math.cos(a)-u*Math.sin(a)],.08,wood);s.bar([2.25*Math.sin(a)-2.2*Math.cos(a),top+1.1,2.25*Math.cos(a)+2.2*Math.sin(a)],[2.25*Math.sin(a)+2.2*Math.cos(a),top+1.1,2.25*Math.cos(a)-2.2*Math.sin(a)],.08,wood)}
+  s.loft([[2.35,2.3],[.12,3.6]].map(([w,y])=>[[-w,-w],[w,-w],[w,w],[-w,w]].map(([a,b])=>new T.Vector3(a,top+y,b))),(i,j)=>j%2?0x5d6b4a:0x6d7b55);
+  for(let i=0;i<16;i++)s.box(.5,.4+i*.52,2.5-i*.052,.62,.06,.1,wood);for(const u of [.2,.8])s.bar([u,.1,2.56],[u,top+.4,1.66],.08,wood);
+  s.bar([1.2,top+3,1.2],[1.2,top+5.4,1.2],.05,0x3a3f40);s.mesh(g);
+  for(const a of [-1,1])for(const b of [-1,1])block(x+a*1.95+b*.38,z+b*1.95-a*.38,.72,.72,3);
+  signBoard(stand(x-3.6,z+1.4,.4),'BLUEBONNET LOOKOUT',0,0,1.5,2);const q=sculpt(2);q.bar([x-4.4,0,z+1.7],[x-4.4,1.7,z+1.7],.1,wood);q.bar([x-2.8,0,z+1],[x-2.8,1.7,z+1],.1,wood);q.mesh();
+  ridge.caches.push(fieldCache(x+.2,z,'Ranger locker'))
+ }
+ // Burnt trucks where the column was caught, strung along the forest road.
+ for(const [x,z,t] of [[-4.8,33,1],[5.4,8,1]])fieldProp('wreck',x,z,t);
+ // The four holdouts. Everyone made do with what the convoy left.
+ for(const [i,g] of ridge.groups.entries()){
+  const {x,z}=g.p,s=sculpt(40+i),r=stand(x,z),crate=(a,b,c=0x6a7048)=>{s.box(a,.26,b,.95,.5,.6,c,0,a);s.box(a,.53,b,1,.06,.64,shadeHex(c,.75),0,a)};
+  const tarp=(a,b,w,c)=>{for(const q of [-1,1]){s.bar([a+q*w/2,0,b-1],[a+q*w/2,1.75,b-1],.09,wood);s.bar([a+q*w/2,0,b+1.2],[a+q*w/2,.5,b+1.2],.08,wood)}s.quad(new T.Vector3(a-w/2-.2,1.78,b-1.1),new T.Vector3(a-w/2-.2,.45,b+1.5),new T.Vector3(a+w/2+.2,.45,b+1.5),new T.Vector3(a+w/2+.2,1.78,b-1.1),c);for(const q of [-1,0,1])s.bar([a+q*w/2.2,1.8,b-1.1],[a+q*w/2.2,.47,b+1.5],.03,shadeHex(c,.7));block(x+a,z+b,w,2.4,1.6)};
+  const fire=(a,b)=>{for(let j=0;j<8;j++)stone(s,a+.5*Math.sin(j*.785),.1,b+.5*Math.cos(j*.785),.3,.24,.28,0x7d766a);for(let j=0;j<4;j++)s.bar([a+.35*Math.sin(j*1.6),.05,b+.35*Math.cos(j*1.6)],[a-.1*Math.sin(j*1.6),.3,b-.1*Math.cos(j*1.6)],.1,soot)};
+  if(i===0){tarp(3.9,-1.4,2.8,0x7b8058);s.box(3.8,.35,-1.2,1.9,.07,.62,0xb7b08c);for(const q of [-.27,.27])s.bar([2.7,.36,-1.2+q],[4.9,.36,-1.2+q],.06,wood);s.box(3.1,.45,-1.2,.4,.12,.5,0xe5dfca);crate(-3.6,-1.2,0xd9d2bd);s.box(-3.6,.57,-1.2,.34,.02,.1,0xb8322a,0,-3.6);s.box(-3.6,.572,-1.2,.1,.02,.34,0xb8322a,0,-3.6);crate(-3.2,2.9);block(x-3.6,z-1.2,1,.8,.6);block(x-3.2,z+2.9,1,.8,.6)}
+  else if(i===1){for(const [a,b,l,y] of [[3.6,-2,3.4,.28],[3.6,-1.65,3,.28],[3.6,-1.85,3.2,.72],[-1,-3.8,3.6,.28],[-1.2,-3.5,3,.28]]){s.bar([a-l/2,y,b],[a+l/2,y,b],.46,0x6f5138);for(const q of [-1,1])s.bar([a+q*l/2-.02,y,b],[a+q*l/2+.02,y,b],.4,0xc7a071)}block(x+3.6,z-1.84,3.4,.8,.9);block(x-1.1,z-3.65,3.6,.8,.55);for(const [a,b,k] of [[5,3.6,1.3],[-4.6,3.4,1]]){s.turned(a,b,[[.02,k*.9],[.16,k*.72],[.04,k*.4],[.03,.001]],0x4b3d2c,12);for(let j=0;j<9;j++)stone(s,a+k*Math.sin(j*.7),.08,b+k*Math.cos(j*.7),.3,.2,.26,0x5e4a35)}}
+  else if(i===2){fire(2.9,2.5);tarp(-3.9,-.8,2.7,0x6c6a4e);s.box(3.6,.72,-1.5,1.5,.07,.8,wood);for(const a of [-.62,.62])for(const b of [-.3,.3])s.bar([3.6+a,0,-1.5+b],[3.6+a,.7,-1.5+b],.07,wood);s.box(3.4,.96,-1.55,.7,.42,.4,0x4c5640);s.box(3.4,.98,-1.34,.5,.24,.02,0x23292a);for(let j=0;j<3;j++)s.rod(3.24+j*.16,.98,-1.32,.07,.03,0xd6d0ba,Math.PI/2);s.bar([3.72,1.1,-1.7],[4.1,4.4,-1.8],.03,0x3a3f40);block(x+3.6,z-1.5,1.6,.9,.8);for(const [a,b] of [[4.3,2.9],[2.6,3.9]]){s.bar([a-.7,.22,b],[a+.7,.22,b+.3],.42,0x6f5138);block(x+a,z+b+.15,1.5,.6,.44)}}
+  else{for(const [a,b,c] of [[4.4,-1,0x6b7048],[5,-.2,0x6b7048],[4.2,.1,0x9c4a30]]){s.turned(x*0+a,b,[[.02,.3],[.3,.3],[.32,.32],[.36,.3],[.62,.3],[.64,.32],[.68,.3],[.92,.3],[.93,.001]],c,12);block(x+a,z+b,.62,.62,.92)}crate(-4.4,-2.2);crate(-4.3,-1.2,0x7a5436);block(x-4.4,z-1.7,1.1,1.8,.6);for(let j=0;j<9;j++)s.box(-4.4+j*.31,.07,1.9+.05*Math.sin(j*3),.26,.09,.62,j%2?0x3b3a36:0x4b4841)}
+  s.mesh(r)
+ }
+}
+function pineTree(batch,x,z,h,roll,y=0){
+ const v=Math.floor(roll()*3)%3,turn=roll()*6.28;roll();roll();
+ batch(plantShape('pine',v),0xffffff,x,z,y,h*1.35,h*1.35,h*1.08,0,turn)
 }
 function buildRidge(){
  ground.visible=false;
@@ -225,7 +278,9 @@ function buildRidge(){
    const pass=nearestPass(x);
    const dist=Math.abs(x-passX(pass,zz));
    const track=dist<passWidth(pass,zz)+.36*Math.sin(x*1.86+zz);
-   let col=zz<ridge.crest?0xa89862:zz>30?0x819447:zz>5?0xb0ac59:0xbfa967;
+   // Ragged edges between grass, scrub and dry flats.
+    const drift=zz+15*(terrainNoise(x,zz,17,2)-.5)+7*(terrainNoise(x,zz,5,1)-.5);
+    let col=zz<ridge.crest?0xa89862:drift>32?0x819447:drift>25?0x98a050:drift>8?0xb0ac59:drift>2?0xb8aa60:0xbfa967;
    if(zz<ridge.foot&&zz>ridge.crest){
     const seam=Math.sin(zz*.87+x*.3)+.6*Math.sin(x*.8-zz*.51);
     col=track?(dist<2.1+.55*seam?0xd6a967:seam>.45?0xc99b5c:0xb98b54):
@@ -266,7 +321,7 @@ function buildRidge(){
   batch(rock,i%3?0xa5754a:0xca9764,x,z,heightAt(x,z),sz,sz*.86,sz*.77,.2,rand()*3)
  }
  // Dry flats and plateau have their own small clusters away from the passes.
- for(const [ox,oz] of [[-4,-2],[13,-14],[-18,-18],[4,-28],[-9,-65],[9,-75],[-10,-87],[6,-93],[-60,-8],[55,-15],[-95,-6],[91,-16],[-37,-23],[41,-22]]){
+ for(const [ox,oz] of [[-4,-2],[13,-14],[-18,-18],[4,-28],[-9,-65],[9,-75],[-10,-87],[6,-93],[-60,-8],[55,-15],[-95,-6],[91,-16],[-34,-25],[68,-24],[-78,-19],[19,-9]]){
   for(const [dx,dz,sz] of [[-2,0,1.2],[1.8,1,1.05],[3.4,.5,.67],[-.6,-1,.48]]){
    const x=ox+dx,z=oz+dz;
    if(!insideMap(x,z,.8))continue;
@@ -289,11 +344,12 @@ function buildRidge(){
   let x,z;
   do{
    x=roll()*92-46;z=24+roll()*54
-  }while(!insideMap(x,z,5)||Math.abs(x)<9||Math.hypot(x,z-91)<25||locations.some(([a,b])=>Math.hypot(x-a,z-b)<36));
+  }while(!insideMap(x,z,5)||Math.abs(x)<9||Math.hypot(x,z-91)<25||Math.hypot(x-26,z-17)<13||locations.some(([a,b])=>Math.hypot(x-a,z-b)<36));
   locations.push([x,z])
  }
  for(let i=3;i>0;i--){const j=Math.floor(roll()*(i+1));[locations[i],locations[j]]=[locations[j],locations[i]]}
  ridge.groups=locations.map(([x,z],i)=>({p:V(x,z),armor:i===3,members:[],found:false}));
+ landmarks();
  // Leave a winding firebreak from the armor clearing to the plains.
  // Keep clearance for the hull, trunk and the route grid's rounded waypoints.
  const armorStart=ridge.groups.find(g=>g.armor).p;
@@ -330,13 +386,13 @@ function buildRidge(){
   batch(leaf,z>30?0xcbc867:0xe7bd64,x,z,heightAt(x,z)+h*.43,.13,.16,h,rand()-.5,rand())
  }
  // Low fighting positions along the plateau lip. Leave the passes open.
- for(const [x,z,w] of [[-21,-56,5],[21,-56,5],[0,-60,5],[-11,-72,4],[11,-72,4],[-34,-59,4],[34,-59,4]])roadside(x,z,w,.65);
+ for(const [x,z,w] of [[-19,-58.6,5],[24,-57,5],[1,-60,5],[-14,-71,4],[9,-74,4],[-36,-60.4,4],[40,-60,4],[27,-69,4],[-3,-83,5]])roadside(x,z,w,.65);
  cargoTruck();
  owner=null;
  ridge.pad=groundV(0,-100);
  landingZone();
  for(const {geo,c,matrices} of groups.values()){
-  const batchMesh=new T.InstancedMesh(geo,new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear()}),matrices.length);
+  const batchMesh=new T.InstancedMesh(geo,geo.attributes.color?plantPaint():new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear()}),matrices.length);
   matrices.forEach((m,i)=>{batchMesh.setMatrixAt(i,m);bindInstance(m.owner,batchMesh,i,m);delete m.owner});
   batchMesh.castShadow=batchMesh.receiveShadow=true;scene.add(batchMesh)
  }
@@ -398,22 +454,23 @@ function ridgeDeploy(template,clips){
   const u=soldier(x,z-10,enemy);u.root.rotation.y=rand()*6;
   damage(u,110);fall(u,3);u.root.visible=true
  }
- for(const [x,z] of [[-26,-39],[-17,-38],[-12,-42],[-4,-39],[4,-39],[12,-42],[17,-38],[26,-39],[-18,-48],[-12,-46],[-4,-47],[4,-47],[12,-46],[18,-48],[-5,-56],[5,-56]]){
-  if(layout){layout.defaults.push({type:'rifle',x:x*1.4,z:z*1.4-7,turn:0,enemy:true});continue}
-  const u=soldier(x*1.4,z*1.4-7,true);u.defender=true;u.root.visible=false
+ // One strong post covers each way up. The gunner's side has the most guns.
+ for(const [x,z] of [[-37,-62],[-30,-65],[-22,-61.4],[-16,-62],[-5,-61.6],[6,-62],[13,-66],[21,-60.6],[28,-60.4],[42,-63],[-26,-74],[-12,-75],[4,-71],[11,-78],[24,-73],[-4,-85.6]]){
+  if(layout){layout.defaults.push({type:'rifle',x,z,turn:0,enemy:true});continue}
+  const u=soldier(x,z,true);u.defender=true;u.root.visible=false
  }
- for(const x of [-22,-6,6,22]){
-  if(layout){layout.defaults.push({type:'gunner',x:x*1.4,z:-64,turn:0,enemy:true,bags:true});continue}
-  const u=soldier(x*1.4,-64,true,'gunner');u.defender=true;u.root.visible=false;emplace(u,0,true)
+ for(const [x,z] of [[-33,-66],[-9,-64.4],[17,-65],[33,-63]]){
+  if(layout){layout.defaults.push({type:'gunner',x,z,turn:0,enemy:true,bags:true});continue}
+  const u=soldier(x,z,true,'gunner');u.defender=true;u.root.visible=false;emplace(u,0,true)
  }
- for(const x of [-15,15]){
-  if(layout){layout.defaults.push({type:'tank',x,z:-86,turn:0,enemy:true,guard:true});continue}
-  const u=behemoth(x,-86,true);u.defender=true;u.root.visible=false
+ for(const [x,z] of [[-18,-82],[13,-87]]){
+  if(layout){layout.defaults.push({type:'tank',x,z,turn:0,enemy:true,guard:true});continue}
+  const u=behemoth(x,z,true);u.defender=true;u.root.visible=false
  }
  // Pick a clear patch at the western treeline without reseeding the forest.
  for(let x=-86;x<=-60&&!ridge.hideout;x++)for(let z=20;z<=25;z++){
   if(insideMap(x,z,2)&&!hit(x,z,2.4)&&clear(V(x,z),V(x,18),.35)){
-   ridge.hideout=groundV(x,z);
+   ridge.hideout=groundV(x,z);ridge.glint=glint(x,ridge.hideout.y+1.1,z,3);
    const west=ridge.groups.reduce((a,b)=>a.p.x<b.p.x?a:b);
    const trail=new T.Group();scene.add(trail);
    for(let k=1;k<12;k++){
@@ -463,7 +520,7 @@ function butlerPose(u,t,remember){
  if(target&&age>=.19&&!u.punch.hit){
   u.punch.hit=true;
   if(alive(target)&&D(u.p,target.p)<unitRange(u)&&clear(u.p,target.p,.01)&&clearArmor(u,target)){
-   damage(target,35,u.p);sound(115,.045,.07)
+   damage(target,35,u.p);report('punch',target.p)
   }
  }
 }
@@ -1066,7 +1123,7 @@ function cigarPose(h,remember){
  l.quaternion.copy(h.model.getWorldQuaternion(new T.Quaternion()).invert().multiply(h.root.quaternion));
  c.flame.visible=t>.96&&t<1.49;
  c.flame.scale.y=.068+.013*Math.sin(53*t);
- if(t>.96&&!c.struck){c.struck=true;report('rack',h.p)}
+ if(t>.96&&!c.struck){c.struck=true;report('flick',h.p)}
 }
 function bellLine(selected=false){
  const guest=ridge.butler;
@@ -1085,15 +1142,15 @@ function ridgeTick(dt){
  if(ridge.hideout&&!ridge.butler&&allies.some(u=>D(u.p,ridge.hideout)<6*Math.sqrt(3)&&canSee(u,ridge.hideout))){
   const p=ridge.hideout;
   const guest=ridge.butler=kit(spawn(soldierAsset.scene,soldierAsset.animations,p.x,p.z),'butler');
-  guest.p.y=heightAt(p.x,p.z);guest.max=100;guest.selected=false;
+  ridge.glint.visible=false;guest.p.y=heightAt(p.x,p.z);guest.max=100;guest.selected=false;
   guest.root.rotation.y=1.15;refresh();
   bellLine()
  }
- cigarButton();
+ cigarButton();for(const f of ridge.caches)f();
  for(const g of ridge.groups)if(!g.found&&allies.some(u=>D(u.p,g.p)<9.5)){
   g.found=true;
   for(const v of g.members){v.lost=false;v.selected=true}
-  speak(g.members.find(v=>v.role==='medic'),g.armor?'Behemoth and medic reporting in.':'Squad reunited. Medic on duty.');sound(600,.05,.21);refresh()
+  speak(g.members.find(v=>v.role==='medic'),['Just in time, Commander. He was fading, but he can walk now.','They came out of the trees and we sent them back. Ready to move, Commander.','Radio has been dead since the road blew. We are with you, Commander.','Behemoth is fueled and running. Medic aboard, ready to roll.'][g.members[0].squad-1]+(ridge.hideout&&g===ridge.groups.reduce((a,b)=>a.p.x<b.p.x?a:b)?' Odd thing, somebody left a trail of tangerines going west.':''),7);sound(600,.05,.21);refresh()
  }
  const mg=ridge.sentry;
  if(mg.lost&&allies.some(u=>D(u.p,mg.p)<9.5)){
@@ -2021,13 +2078,13 @@ function desertShelters(){
   prop(0,-.66,1.36,2.85,1.99,1.03,0xc48757,rock,root);
   den.h=3.3
  }
- for(const s of [-1,1])for(const [x,z] of [[37,-9],[49,-25],[64,-16],[78,-28],[85,-6],[99,-14],[111,-2],[37,-74],[48,-63]]){
-  if(!insideMap(x*s,z,2))continue;
-  hollowSaguaro(x*s,z,s*.65,x%4);
-  rockDen((x+2.6)*s,z+1,1).pen=false;
-  plantAt('pear',(x-1.65)*s,z+.5,1.45,s)
+ for(const [x,z,s] of [[-33,-13,-1],[-71,-23,-1],[-84,-10,-1],[-101,-7,-1],[-93,-20,-1],[-58,3,-1],[31,-21,1],[58,-27,1],[66,-7,1],[79,-18,1],[94,-13,1],[108,-3,1],[38,5,1],[-30,-78,-1],[-48,-61,-1],[34,-77,1],[51,-61.5,1],[21,-92,1]]){
+  if(!insideMap(x,z,2))continue;
+  hollowSaguaro(x,z,s*.65,Math.abs(x)%4);
+  rockDen(x+2.6*s,z+1,1).pen=false;
+  plantAt('pear',x-1.65*s,z+.5,1.45,s)
  }
- for(const [x,z,sign] of [[-16,-35.7,1],[17,-35.7,1],[-17,-55.5,-1],[16,-55.5,-1],[-24,-14,1],[22,-5,1],[-9,0,1],[13,-12,1]]){
+ for(const [x,z,sign] of [[-15,-35.7,1],[19,-35.7,1],[-14,-55.5,-1],[19,-55.5,-1],[-22,-17,1],[25,-6,1],[-11,1,1],[14,-11,1]]){
   const den=rockDen(x,z,sign);den.pen=false;den.den=sign>0?0:Math.PI;
   const back=z+4.76*sign;
   hollowSaguaro(x,back,sign>0?Math.PI:0,Math.round(Math.abs(x))%4);
@@ -2356,7 +2413,8 @@ function shelterShadows(custom){
  const ctx=c.getContext('2d'),shade=ctx.createRadialGradient(48,48,0,48,48,48);
  shade.addColorStop(0,'#1b100bfa');shade.addColorStop(.43,'#29160bdc');shade.addColorStop(.73,'#411e0f74');shade.addColorStop(1,'#53270600');
  ctx.fillStyle=shade;ctx.fillRect(0,0,96,96);
- const m=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}),dens.length);
+ // Unlit brown would shine in unexplored ground, so darken it to black.
+ const m=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),color:0,opacity:.72,transparent:true,depthWrite:false}),dens.length);
  const o=new T.Object3D();o.rotation.x=-Math.PI/2;
  dens.forEach((b,i)=>{
   o.position.copy(groundV(b.x,b.z));o.position.y+=.017;
@@ -2482,29 +2540,106 @@ function dressRange(compose){
 }
 // Each cross-section follows the same winding trail a little after the head.
 // The body tapers into a banded tail with a vibrating rattle.
-// Cross-sections from neck through the venom glands to the rounded snout.
-// The head is rigid. The existing trail still drives its yaw and tongue.
+// Paint overlapping keeled scales. Across runs from the spine (0) to the middle
+// of the belly (1), so both flanks share one side and no seam runs down the back.
+function scaleSkin(w,h,across,along,shade,seed){
+ const cv=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+ const paint=cv(),relief=cv(),p=paint.getContext('2d'),r=relief.getContext('2d');
+ const noise=()=>((seed=seed*16807%2147483647)/2147483647);
+ const css=(c,k)=>'#'+[16,8,0].map(n=>Math.round(clamp((c>>n&255)*k,0,255)).toString(16).padStart(2,'0')).join('');
+ p.fillStyle='#2b170d';p.fillRect(0,0,w,h);r.fillStyle='#101010';r.fillRect(0,0,w,h);
+ const sw=w/across,sh=h/along;
+ // Start at the tail so every scale laps over the one behind it.
+ for(let j=along+1;j>=-1;j--)for(let i=-1;i<=across;i++){
+  const x=(i+(j&1?.5:0)+.5)*sw,y=(j+.3)*sh,u=clamp(x/w,0,1),v=clamp(y/h,0,1);
+  const [color,belly]=shade(u,v);if(belly)continue;
+  const k=.9+.2*noise(),a=sw*.56,b=sh*1.12;
+  for(const [g,rim,fill,ridge] of [[p,css(color,.52),css(color,k),css(color,k*1.22)],[r,'#1c1c1c','#9a9a9a','#ffffff']]){
+   const leaf=n=>{g.beginPath();g.moveTo(x,y-b*.62*n);g.quadraticCurveTo(x+a*1.15*n,y-b*.3*n,x+a*.8*n,y+b*.25*n);
+    g.quadraticCurveTo(x+a*.45*n,y+b*.72*n,x,y+b*.95*n);g.quadraticCurveTo(x-a*.45*n,y+b*.72*n,x-a*.8*n,y+b*.25*n);
+    g.quadraticCurveTo(x-a*1.15*n,y-b*.3*n,x,y-b*.62*n);g.fill()};
+   g.fillStyle=rim;leaf(1.04);g.fillStyle=fill;leaf(.84);
+   g.fillStyle=ridge;g.fillRect(x-sw*.055,y-b*.3,sw*.11,b*.85)
+  }
+ }
+ // Broad plates cross the underside from flank to flank.
+ for(let j=0;j<along;j+=2)for(let i=0;i<8;i++){
+  const u=(i+.5)/8,v=(j+1)/along,[color,belly]=shade(u,v);
+  if(!belly)continue;
+  const x=i*w/8,y=j*sh;
+  p.fillStyle=css(color,.93+.1*noise());p.fillRect(x,y,w/8+1,sh*2);p.fillStyle=css(color,.62);p.fillRect(x,y+sh*1.75,w/8+1,sh*.25);
+  r.fillStyle='#8c8c8c';r.fillRect(x,y,w/8+1,sh*2);r.fillStyle='#222';r.fillRect(x,y+sh*1.75,w/8+1,sh*.25)
+ }
+ return {paint,relief,finish(){
+  return [paint,relief].map((c,i)=>{const t=new T.CanvasTexture(c);t.flipY=false;t.anisotropy=8;if(!i)t.encoding=T.sRGBEncoding;return t})
+ }}
+}
+const rattlerRows=50,rattlerSkin={};
+function rattlerMaterial(part){
+ const [map,bumpMap]=rattlerSkin[part]??=part==='body'?bodySkin():headSkin();
+ return new T.MeshStandardMaterial({map,bumpMap,bumpScale:.006,vertexColors:true,side:T.DoubleSide,roughness:.72})
+}
+function bodySkin(){
+ const skin=scaleSkin(256,2048,11,118,(u,v)=>{
+  const row=v/.98*rattlerRows;
+  if(row>=42)return [(row-42)%4<2?0x2c211b:0xf5e6c2,u>.8];
+  if(u>.76)return [0xf3d9a4,true];
+  const step=Math.abs((row+1.5)%7-3.5)/3.5,m=step+u/.4;
+  if(m<.42)return [0x8a5630];if(m<.86)return [0x4b2816];if(m<1.02)return [0x23110a];if(m<1.24)return [0xffe0a0];
+  // Smaller side blotches sit between the diamonds.
+  if(Math.hypot((1-step)*1.5,(u-.6)/.11)<1)return [0x6a3b1d];
+  return [u>.66?0xdcae6c:0xc68a48]
+ },91);
+ // White ends let cut faces use the same material without any scales.
+ const g=skin.paint.getContext('2d');g.fillStyle='#fff';g.fillRect(0,2020,256,28);
+ const r=skin.relief.getContext('2d');r.fillStyle='#777';r.fillRect(0,2020,256,28);
+ return skin.finish()
+}
+// v runs from the neck (0) to the snout (1).
+function headSkin(){
+ const skin=scaleSkin(512,512,15,21,(u,v)=>{
+  if(u>.74)return [0xf6dfb0,true];
+  if(u>.60)return [0xf0cf94];
+  // Pale lines edge the dark stripe that runs from the eye to the jaw.
+  const line=.38+.03*Math.sin(v*5);
+  if(v<.66&&u>line)return [0x3f2113];
+  if(v<.7&&u>line-.07)return [0xffdf9f];
+  if(v>.66&&v<.78&&u>.3)return [0xe9c486];
+  if(v<.42&&u>.07&&u<.2)return [0x5a3219];
+  if(v<.5&&u<.26)return [0xb07840];
+  return [(v>.8?0xb98a4e:0xcb9550)]
+ },37);
+ const g=skin.paint.getContext('2d'),r=skin.relief.getContext('2d');
+ for(const [c,color] of [[g,'#2a120a'],[r,'#000']]){
+  c.strokeStyle=color;c.lineWidth=9;c.beginPath();c.moveTo(345,120);c.quadraticCurveTo(352,300,322,512);c.stroke()
+ }
+ return skin.finish()
+}
+// The skull narrows into the neck, inside the first rings of the body.
+// The existing trail still drives its yaw and tongue.
 function rattlerHead(head){
- const rings=[[-.132,.046,.048],[-.094,.085,.062],[-.054,.137,.078],[-.014,.139,.08],[.045,.112,.074],[.089,.092,.068],[.137,.074,.054],[.158,.048,.042],[.167,.003,.006]];
- const xyz=[],tints=[],indices=[],count=32;
- for(let i=0;i<rings.length;i++){
-  const [z,w,h]=rings[i];
+ const key=[[-.168,.034,.034],[-.137,.05,.046],[-.12,.065,.053],[-.092,.104,.063],[-.055,.133,.074],[-.018,.136,.078],[.03,.117,.075],[.075,.098,.07],[.115,.086,.063],[.146,.066,.052],[.163,.041,.036],[.17,.003,.004]];
+ const rings=[];
+ for(let i=0;i<key.length-1;i++)for(let k=0;k<3;k++){
+  const [a,b,c,d]=[-1,0,1,2].map(j=>key[clamp(i+j,0,key.length-1)]),t=k/3;
+  rings.push(b.map((_,m)=>.5*(2*b[m]+(c[m]-a[m])*t+(2*a[m]-5*b[m]+4*c[m]-d[m])*t*t+(3*b[m]-a[m]-3*c[m]+d[m])*t**3)))
+ }
+ rings.push(key.at(-1));
+ const xyz=[],uvs=[],tints=[],indices=[],count=40,white=new T.Color(0xffffff);
+ rings.forEach(([z,w,h],i)=>{
   for(let j=0;j<count;j++){
    const phi=j*Math.PI*2/count,c=Math.cos(phi),s=Math.sin(phi);
-   const y=h*Math.sign(c)*Math.pow(Math.abs(c),.7);
-   xyz.push(w*s,y,z);
-   const dark=c<.47&&c>-.21&&i<=4;
-   const shade=c<-.28?0xffe1ad:dark?0x502919:c>.8&&i<3?0x9c5426:0xdca252;
-   const col=new T.Color(shade).convertSRGBToLinear().multiplyScalar(.86+.12*Math.sin(i*54+j*23));
-   tints.push(...col.toArray());
+   // Flat crown, full cheeks, shallow jaw.
+   xyz.push(w*Math.sign(s)*Math.pow(Math.abs(s),.86),h*Math.sign(c)*Math.pow(Math.abs(c),c>0?.72:.8)*(c<0?.86:1),z);
+   uvs.push(Math.min(j,count-j)/(count/2),(z+.168)/.338);tints.push(...white.toArray());
    const a=i*count+j,b=i*count+(j+1)%count;
    if(i)indices.push(a-count,a,b,b,b-count,a-count)
   }
- }
+ });
  const geo=new T.BufferGeometry();
- geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
  geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));geo.setIndex(indices);geo.computeVertexNormals();
- const skull=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));head.add(skull);skull.castShadow=true;
+ const skull=new T.Mesh(geo,rattlerMaterial('head'));head.add(skull);skull.castShadow=true;
  const details=[],o=new T.Object3D();
  function spot(x,z,y,w,d,h,c,yaw=0,tilt=0){
   o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,yaw,tilt,'YXZ');o.updateMatrix();
@@ -2512,41 +2647,31 @@ function rattlerHead(head){
  }
  for(const sign of [-1,1]){
   const yaw=-sign*.44;
-  spot(.098*sign,.067,.031,.045,.053,.051,0x402619,yaw);
-  spot(.105*sign,.071,.031,.039,.048,.046,0xeac05e,yaw);
-  spot(.122*sign,.079,.031,.009,.01,.037,0x1a1009,yaw);
-  spot(.122*sign,.084,.041,.006,.009,.009,0xffffff);
-  spot(.089*sign,.066,.056,.046,.08,.024,0xe4af65,yaw,-sign*.28);
-  spot(.079*sign,.117,.002,.018,.022,.016,0x341708,yaw);
-  spot(.05*sign,.145,.029,.014,.017,.011,0x412015);
-  for(let i=1;i<=6;i++){
-   const [z,w,h]=rings[i];
-   spot(sign*w*.94,z,-.024,.023,.062,.006,0x4c2516,i>2?yaw:-yaw);
-   spot(sign*w*.79,z,-.039,.038,.052,.029,0xf2c784,i>2?yaw:-yaw);
-   for(let j=0;j<4;j++){
-    const a=.16+j*.26;
-    spot(sign*w*Math.sin(a),z,h*Math.pow(Math.cos(a),.7)-.004,.028,.034,.012,
-      (i+j)%4===0?0xb87f42:0xd99e51,0,-sign*a*.65)
-   }
-  }
+  spot(.092*sign,.069,.03,.044,.052,.05,0x2a170e,yaw);
+  spot(.098*sign,.073,.03,.039,.046,.044,0xe5b04a,yaw);
+  spot(.1155*sign,.081,.03,.008,.009,.034,0x120a06,yaw);
+  spot(.116*sign,.085,.039,.006,.008,.008,0xffffff);
+  // A heavy brow plate gives the glare.
+  spot(.082*sign,.066,.057,.052,.088,.02,0xb98246,yaw,-sign*.3);
+  spot(.072*sign,.122,.006,.017,.02,.015,0x2a130a,yaw);
+  spot(.036*sign,.152,.022,.012,.014,.01,0x2a130a)
  }
- const scales=new T.InstancedMesh(ball,new T.MeshStandardMaterial(),details.length);
+ const scales=new T.InstancedMesh(ball,new T.MeshStandardMaterial({roughness:.5}),details.length);
  details.forEach(([m,c],i)=>{scales.setMatrixAt(i,m);scales.setColorAt(i,c)});head.add(scales)
 }
 function makeRattler(){
  const group=new T.Group();scene.add(group);group.visible=false;
- const rows=50,n=10,g=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array((rows+1)*n*3),3);
+ const rows=rattlerRows,n=20,g=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array((rows+1)*n*3),3);
  pos.setUsage(T.DynamicDrawUsage);
- const faces=[],colors=[];
+ const faces=[],colors=[],uvs=[];
  for(let i=0;i<=rows;i++)for(let j=0;j<n;j++){
   const a=i*n+j,b=i*n+(j+1)%n;
   if(i<rows)faces.push(a,b,a+n,b,b+n,a+n);
-  const band=Math.min(j,n-j),diamond=Math.abs(i%7-3)+band;
-  const color=i>=42?(i%4<2?0x30231b:0xffdb94):band>3?0xfcd784:diamond<3?0x462013:diamond===3?0xffca7f:0xb36c36;
-  colors.push(...new T.Color(color).convertSRGBToLinear().toArray())
+  colors.push(1,1,1);uvs.push(Math.min(j,n-j)/(n/2),i/rows*.98)
  }
- g.setAttribute('position',pos);g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(faces);
- const body=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide}));
+ g.setAttribute('position',pos);g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.setIndex(faces);
+ const body=new T.Mesh(g,rattlerMaterial('body'));
  body.frustumCulled=false;body.castShadow=true;group.add(body);
  const head=new T.Group();group.add(head);
  rattlerHead(head);
@@ -2556,8 +2681,13 @@ function makeRattler(){
  for(const s of [-1,1]){
   prop(s*.013,.099,0,.01,.068,.009,0xb92a35,box,tongue).rotation.y=s*.4
  }
+ // Interlocked horn buttons, wider than tall, the oldest and smallest last.
  const rattle=new T.Group();group.add(rattle);
- for(let i=0;i<5;i++)prop(0,-i*.039,0,.094-i*.009,.063,.085-i*.007,i%2?0xc08b43:0xf7d888,ball,rattle);
+ for(let i=0;i<8;i++){
+  const w=.094-i*.0065;
+  prop(0,-.004-i*.025,0,w,.034,w*.74,i%2?0xb88a4c:0xe2c284,ball,rattle);
+  prop(0,-.016-i*.025,0,w*.7,.03,w*.5,0x7d5527,ball,rattle)
+ }
  fogObject(group);
  return {group,head,tongue,rattle,body,pos,rows,n,next:9,side:1}
 }
@@ -2741,7 +2871,7 @@ function rangeWildlife(trail,s=rangeSnake){
    const burrow=den?.den!=null
     ? .38*(1-smooth(gap/.29))-.13*smooth(1-Math.abs(gap-.46)/.41)
     : s.track ? .38*(1-smooth(gap/.44)) : 0;
-   const neck=smooth(1-i/7),tail=smooth((i-42)/8);
+   const neck=smooth(1-(i-3)/7),tail=smooth((i-42)/8);
    const y=ground+.076+.12*arch+(.089-.071*settle+curl*(1-settle)*(.022+.009*Math.sin(age*2.4)))*neck+(.076-.106*settle)*tail-burrow;
    if(i===aimRow&&s.target)s.target.p.set(x,ground,z);
    if(!i){
@@ -2751,8 +2881,11 @@ function rangeWildlife(trail,s=rangeSnake){
     tongue.rotation.x=-.46*flip;
     tongue.scale.z=s.down?1.58*flip:.81+.21*Math.sin(43*age)
    }
+   // Point the skull along the neck behind it, so the two meet on a tight bend.
+   if(i===3)head.rotation.y=Math.atan2(head.position.x-x,head.position.z-z)+.16*curl*Math.sin(age*1.57);
    if(i===rows){rattle.position.set(x,y,z);rattle.rotation.set(.4*(1-settle)+.22*arch,yaw+.29*Math.sin(age*46)*(1-settle)*(1-curl),roll,'YXZ')}
-   const radius=.076-.041*smooth((i-31)/19);
+   // Slim behind the jaws, thickest a third of the way down.
+   const radius=(.043+.037*smooth((i-1.5)/9))*(1-.52*smooth((i-24)/26));
    for(let j=0;j<n;j++){
     const phi=j*2*Math.PI/n-roll,offset=radius*Math.sin(phi);
     pos.setXYZ(i*n+j,x+cs*offset,y+radius*Math.cos(phi),z-sn*offset)

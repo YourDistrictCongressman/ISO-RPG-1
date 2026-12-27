@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const sharedModels={
  'game.js':['millWheel','gasPump','radioMast','windPump','sandSack','civilianVehicle'],
  'ranch.js':['millWheel'],
- 'editor.js':['millWheel','gasPump','radioMast','pineTree','hollowSaguaro','cargoTruck'],
+ 'editor.js':['millWheel','gasPump','radioMast','plantShape','hollowSaguaro','cargoTruck'],
  'tools/convoy.js':['windPump'],
  'ambush.js':['pineTree','sandSack','cargoTruck']
 };
@@ -14,7 +14,7 @@ const shell=fs.readFileSync('tools/mission-shell.html','utf8');
 fs.writeFileSync('splash.html',shell);
 const routes=require('node:crypto').createHash('sha256');
 for(const file of ['tools/path-scan.cjs','tools/paths.js','tools/sim.cjs'])routes.update(fs.readFileSync(file));
-const html=shell.replace(/<script src="([^"]+)"><\/script>/g,(_,path)=>{
+const html=shell.replace('art/loading-snake.webp','data:image/webp;base64,'+fs.readFileSync('art/loading-snake.webp').toString('base64')).replace(/<script src="([^"]+)"><\/script>/g,(_,path)=>{
  let src=fs.readFileSync(path,'utf8');
  if(!path.startsWith('vendor/'))routes.update(src);
  for(const name of sharedModels[path]||[]){
@@ -26,7 +26,8 @@ const html=shell.replace(/<script src="([^"]+)"><\/script>/g,(_,path)=>{
  return '<script>\n'+src.replace(/<\/script/gi,'<\\/script')+'\n//# sourceURL='+path+'\n</script>'
 });
 const cache=require('node:path').join(require('node:os').tmpdir(),'oa-paths-'+routes.digest('hex'));
-if(!fs.existsSync(cache)){
+// Pass --draft to preview unfinished layouts without the route scan.
+if(!process.argv.includes('--draft')&&!fs.existsSync(cache)){
  require('node:child_process').execFileSync(process.execPath,['tools/path-scan.cjs'],{stdio:'inherit'});
  fs.writeFileSync(cache,'ok')
 }

@@ -32,7 +32,7 @@ function parseLayout(text){
 function readLayout(params){
  const map=params.get('editor')||params.get('test');
  if(!map)return null;
- if(!Object.hasOwn(mapTitles,map)||ambush!==(map==='ambush')||battle!==(map==='blank')||practice)throw Error('Unknown map template.');
+ if(!Object.hasOwn(mapTitles,map)||ambush!==(map==='ambush')||practice)throw Error('Unknown map template.');
  const editing=params.has('editor');
  const state={map,editing,collect:true,ticks:[],props:[],defaults:[],name:mapTitles[map]};
  if(!editing){
@@ -115,7 +115,7 @@ function portForklift(){
 function buildLayoutProp(o){
  const {x,z,type,turn}=o,yaw=turn*Math.PI/2;
  if(type==='fuel'||type==='drum')return oilDrum(x,z,type==='fuel',turn);
- if(['ice','sand','wreck','sedan','suv'].includes(type)){
+ if(['ice','sand','wreck','sedan','suv','pickup','van'].includes(type)){
   const l=o.length??(type==='ice'?2.6:type==='suv'?4.96:4.5),d=o.depth??.58;
   const b=roadside(x,z,turn%2?d:l,turn%2?l:d,type==='sand'?.94:1.86,type,o.paint);
   if(!b.row)b.meshes[0].rotation.y=yaw;return b
@@ -174,12 +174,14 @@ function buildLayoutProp(o){
   const b=destructible({x,z,w,d,h},'wreck',[g]);blocks.push(b);return b
  }else if(type==='tree'){
   kind='tree';w=.86;h=3.6;
-  let seed=x*13+z*37;
-  pineTree((geo,c,a,b,y,w,d,h,rx=0,ry=0,rz=0)=>add(a,b,y,w,d,h,c,geo).rotation.set(rx,ry,rz),0,0,5.5,()=>.5+.5*Math.sin(seed++))
+  const spot=Math.abs(Math.round(x*3+z)),kinds=operation?.tree||['pine'],form=kinds[spot%7%kinds.length];
+  // Pines run from young growth to old giants. Everything else varies a little.
+  const [tall,wide]={pine:[7.6,8.4],oak:[5.6,5.6],mesquite:[3.7,3.9],palm:[6.4,6.4]}[form],size=form==='pine'?.8+(spot*7%11)*.06:.9+spot%5*.06;
+  const m=new T.Mesh(plantShape(form,spot%3),plantPaint());m.scale.set(wide*size,tall*size,wide*size);m.rotation.y=x*7+z;m.castShadow=m.receiveShadow=true;g.add(m)
  }else if(type==='rock'){
   w=1.83;h=1.24;kind='stone';
-  add(0,0,.46,2.08,1.89,1.56,0xb57450,rock).rotation.z=.24;
-  add(.56,.51,.26,.92,.86,.74,0xd69661,rock)
+  const s=sculpt(x*3+z*7),tone=operation?.stone||0xa8693f;
+  stone(s,-.1,.42,-.06,2,1.75,1.8,tone);stone(s,.62,.24,.52,1,.9,.95,tone);stone(s,-.8,.13,.7,.5,.4,.5,tone);s.mesh(g)
  }else if(type==='pump'){
   w=.8;h=1.6;
   gasPump(g)
@@ -223,7 +225,7 @@ function deployLayout(){
 }
 function editorURL(map,test){
  const params=new URLSearchParams(options);
- params.delete('editor');params.delete('test');params.set('battle',String(map==='blank'));
+ params.delete('editor');params.delete('test');params.delete('battle');
  params.set('mission',map);params.set('seed','43');params.set(test?'test':'editor',map);
  return 'mission.html?'+params
 }

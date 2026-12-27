@@ -33,7 +33,7 @@ function reportFailure(reason){
 window.onerror=(msg,file,line,col,err)=>reportFailure((err?.message||msg)+' ('+(file||'mission').split('/').pop()+' '+line+')');
 window.onunhandledrejection=e=>reportFailure(e.reason);
 </script>
-<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script><script src="gun.js"></script><script src="models/embedded.js"></script><script src="vision.js"></script><script src="behemoth.js"></script><script src="ambush.js"></script><script src="settings.js"></script><script src="game.js"></script><script>
+<script src="vendor/three.min.js"></script><script src="vendor/GLTFLoader.js"></script><script src="vendor/SkeletonUtils.js"></script><script src="gun.js"></script><script src="models/embedded.js"></script><script src="vision.js"></script><script src="motion.js"></script><script src="behemoth.js"></script><script src="ambush.js"></script><script src="settings.js"></script><script src="game.js"></script><script>
 function verify(){
  if(!ready)return requestAnimationFrame(verify);
  const press=key=>dispatchEvent(new KeyboardEvent('keydown',{key}));

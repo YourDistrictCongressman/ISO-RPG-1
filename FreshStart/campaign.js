@@ -9,7 +9,7 @@ const fieldDispatch={
  porch:'The ambulance brought out a flight mechanic. He says Blue is holding a courier pilot at the county airstrip.',
  airfield:'The courier’s logs confirm it. Blue hacked two of our coastal radar stations. Take them back so our pilots can cover the fleet.',
  radar:'Air patrols report the channel is clear. Two shore guns still command the harbor. The relief fleet is standing by.',
- harbor:'The first cutters have tied up. The county bus is waiting on the quay to take the first relief crews inland. Welcome home, Commander.'
+ harbor:'The destroyer has her brow down on the pier and both frigates are standing by. The county bus is waiting on the quay to take the first relief crews inland. Welcome home, Commander.'
 };
 // Three-by-three painted atlas. Inset each swatch so filtering stays inside it.
 function fieldAtlas(){
@@ -83,34 +83,32 @@ function fieldBuild(){
   dc.fillStyle=i%2?'#ffddaa16':'#362c281a';
   dc.fillRect(rand()*2048,rand()*2048,rand()*12,rand()*7)
  }
- if(!harbor)for(let i=0;i<160;i++){
-  const a=i*Math.PI/80,r=(fieldLimit+5+rand()*(fieldLimit>22?1:7))/Math.max(Math.abs(Math.sin(a)),Math.abs(Math.cos(a)));
-  const x=r*Math.sin(a),z=r*Math.cos(a);
-  if(operation.clearEdge?.(x,z))continue;
-  prop(x,z,.28,2+rand()*4,2+rand()*4,1+rand()*5,operation.edge||0x926c50,rock).rotation.y=a
- }
+ const saved0=seed,routes=operation.routes||[];
+ captureSoil();
+ if(harbor)horizon.middle=2;
+ paintRoutes(routes);layHorizon(operation.region||'desert',routes,operation.country);
+ seed=saved0;
  operation.build();
  // Keep set dressing independent from combat rolls and mission placement.
  const saved=seed,grass=site(0,0);
  dc.save();dc.scale(2048/groundSpan,2048/groundSpan);dc.translate(groundSpan/2,groundSpan/2);
- for(let i=0;i<450;i++){
-  const x=(rand()-.5)*(harbor?178:fieldLimit*2+16),z=(rand()-.5)*(harbor?170:fieldLimit*2+16);
-  if(operation.inField?.(x,z)||fieldId==='porch'&&(Math.abs(x)<3.4||Math.abs(z+7)<3.5||Math.abs(z-14)<3.5)||fieldId==='locks'&&(Math.abs(z)<5.5||Math.abs(z-12)<2.55))continue;
+ for(let i=0;i<(harbor?1100:450);i++){
+  const x=(rand()-.5)*fieldLimit*2,z=(rand()-.5)*fieldLimit*2;
+  if(operation.inField?.(x,z)||nearRoute(routes,x,z)<.5)continue;
   dc.fillStyle=i%3?'#43271007':'#ffedb00c';
   dc.beginPath();dc.ellipse(x,z,.4+rand()*2.7,.25+rand()*.94,rand()*3,0,7);dc.fill();
-  if(Math.abs(x)<3||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.15&&Math.abs(b.z-z)<b.d/2+.15))continue;
-  const pavement=fieldId==='harbor'&&z< -9||
-   fieldId==='airfield'&&Math.abs(x)<7||fieldId==='radar'&&Math.abs(z)<3||
-   fieldId==='rail'||fieldId==='base'||fieldId==='ranch';
-  if(harbor&&(z< -42||Math.abs(Math.abs(x)-46)<4||Math.abs(z-25)<4))continue;
-  if(pavement&&Math.max(Math.abs(x),Math.abs(z))<23)continue;
+  if(blocks.some(b=>Math.abs(b.x-x)<b.w/2+.15&&Math.abs(b.z-z)<b.d/2+.15))continue;
+  if(operation.paved?.(x,z))continue;
   for(let j=-1;j<=1;j++){
    const h=.11+rand()*.26;
    prop(x+.06*j,z+rand()*.21,h*.4,.085,.11,h,j===1?0xb3a856:0x817736,leaf,grass).rotation.z=-j*.48
   }
   prop(x+.33,z,.03,.16,.13,.11,0x88684c,rock,grass)
  }
- dc.restore();batchParts(grass,true);seed=saved;tex.needsUpdate=true
+ dc.restore();batchParts(grass,true);seed=saved;
+ softenEdge(regions[operation.region||'desert'].edge,fieldLimit*(harbor?7:4));
+ edgeFence(operation.region||'desert',routes);closeRoads(routes);
+ flushPlants();tex.needsUpdate=true
 }
 function fieldMarkers(){
  const scale=mapScale();

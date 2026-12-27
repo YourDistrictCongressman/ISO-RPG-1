@@ -55,7 +55,7 @@ function changeMode(enabled){
   }else pose(u,null,false,0)
  }
  seed=oldSeed;refresh();
- if(!practice&&!operation)$('brief').querySelector('small').textContent=(kids?'SPLASH TEAM':ambush?'TEXANS CAMPAIGN':'ORANGE ALARM')+(ambush?' / 02':battle?' / 12 VS 12':' / 01')
+ if(!practice&&!operation)$('brief').querySelector('small').textContent=(kids?'SPLASH TEAM':ambush?'TEXANS CAMPAIGN':'ORANGE ALARM')+(ambush?' / 02':battle?' / SKIRMISH':' / 01')
 }
 function currentPrefs(){
  return {kids,volume:Math.round(100*volume),shadows:renderer.shadowMap.enabled,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits}

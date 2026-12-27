@@ -17,7 +17,7 @@ function bindInstance(b,m,i,matrix){
 // Both the rattler and saguaro use indexed rings with vertex colours.
 function cutRings(g,n,lo,hi,inside,rounded=false){
  const piece=new T.BufferGeometry(),start=lo*n,end=(hi+1)*n;
- const {position,color}=g.attributes;
+ const {position,color,uv}=g.attributes,flat=uv&&Array.from(uv.array.subarray(start*2,end*2));
  const xyz=Array.from(position.array.subarray(start*3,end*3));
  const rgb=Array.from(color.array.subarray(start*3,end*3));
  const ids=Array.from(g.index.array.subarray(start*6,hi*n*6),i=>i-start);
@@ -29,13 +29,15 @@ function cutRings(g,n,lo,hi,inside,rounded=false){
    const p=new T.Vector3().fromBufferAttribute(position,row*n+i);
    center.add(p);xyz.push(...p.toArray());
    rgb.push(...flesh.clone().multiplyScalar(i%2?.8:1.12).toArray());
+   flat?.push(.5,.996);
    const a=base+i,b=base+(i+1)%n;
    if(row===lo)ids.push(base+n,b,a);else ids.push(base+n,a,b)
   }
-  xyz.push(...center.divideScalar(n).toArray());rgb.push(...flesh.clone().multiplyScalar(.56).toArray())
+  xyz.push(...center.divideScalar(n).toArray());rgb.push(...flesh.clone().multiplyScalar(.56).toArray());flat?.push(.5,.996)
  }
  piece.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
  piece.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+ if(flat)piece.setAttribute('uv',new T.Float32BufferAttribute(flat,2));
  piece.setIndex(ids);piece.computeVertexNormals();return piece
 }
 function groundFragment(m,x,z){
@@ -50,6 +52,32 @@ function settleBags(e){
   bag.position.set(s*.31*t,.083+.46*(1-t)+.52*arc,s*.36*t);
   bag.rotation.set(.06+arc,s*1.12*t,.1+s*.8*arc)
  }
+}
+// A burst drum: the split shell on its side, its lid, hoops, a scorch or a puddle.
+function drumRemains(b){
+ const g=new T.Group(),fuel=!!b.fuel,paint=fuel?0xb32a1b:0x2f7d78,char=0x3d2d25,s=sculpt(Math.round(b.x*7+b.z*3)+90),turn=(b.x*3.7+b.z*1.9)%6.28;
+ scene.add(g);g.position.copy(groundV(b.x,b.z));g.rotation.y=turn;
+ const stain=new T.Mesh(new T.CircleGeometry(1,40),new T.MeshStandardMaterial({color:fuel?0x1c1512:0x3b2f22,transparent:true,opacity:fuel?.5:.36,depthWrite:false,roughness:fuel?1:.25}));
+ stain.rotation.x=-Math.PI/2;stain.position.y=.014;stain.scale.set(fuel?1.5:1.15,fuel?1.25:.8,1);stain.receiveShadow=true;
+ const edge=stain.geometry.attributes.position;for(let i=1;i<edge.count;i++){const a=(i-1)/(edge.count-2)*6.283,k=1+.17*Math.sin(a*5+turn)+.1*Math.sin(a*11);edge.setX(i,edge.getX(i)*k);edge.setY(i,edge.getY(i)*k)}g.add(stain);
+ // Half cylinder lying on the ground, torn along both edges.
+ const n=11,rows=6,at=(i,j,r)=>{const a=-.95+i/n*4.9,rag=i===0||i===n?.12*Math.sin(j*4.1+i):0;return new T.Vector3(r*Math.cos(a+rag)-.1,.33+r*Math.sin(a+rag)*-1*.96,(j/rows-.5)*1.02+(j===0||j===rows?.05*Math.sin(i*3.3):0))};
+ for(let i=0;i<n;i++)for(let j=0;j<rows;j++){
+  const burnt=fuel&&(i<2||i>n-3||s.roll()<.14),hoop=j===1||j===4,c=burnt?shadeHex(char,1+.5*s.roll()):hoop?0x4b4640:paint;
+  s.quad(at(i,j,.35),at(i,j+1,.35),at(i+1,j+1,.35),at(i+1,j,.35),c);s.quad(at(i,j,.325),at(i+1,j,.325),at(i+1,j+1,.325),at(i,j+1,.325),fuel?0x57382a:0x7f8984)
+ }
+ // Petals bent outward where it burst.
+ for(let i=0;i<5;i++){const a=i*1.26+.4,r=.34;s.box(-.1+r*Math.cos(a),.36+r*Math.sin(a)*.9,.56+.05*(i%2),.17,.02,.24,i%2?paint:char,.7*Math.sin(a),0,a+1.57)}
+ // Lid, base disc, loose hoop and curled scraps.
+ s.rod(.82,.03,.3,.69,.035,paint,.05,0,.04);s.rod(.82,.052,.3,.6,.02,shadeHex(paint,.8),.05,0,.04);s.rod(.95,.08,.42,.09,.04,iron);s.rod(-.72,.13,-.62,.67,.035,fuel?char:0x55605c,.34,0,.2);
+ for(let i=0;i<16;i++){const a=i*Math.PI/8,b=(i+1)*Math.PI/8;s.bar([.3+.36*Math.cos(a),.03+(i%3)*.012,-.86+.33*Math.sin(a)],[.3+.36*Math.cos(b),.03+((i+1)%3)*.012,-.86+.33*Math.sin(b)],.035,0x4b4640)}
+ for(let i=0;i<11;i++){const a=i*2.4,r=.7+.55*s.roll();s.box(r*Math.cos(a),.03,r*Math.sin(a),.08+.16*s.roll(),.018,.06+.12*s.roll(),[paint,char,0x4b4640][i%3],.4*s.roll(),a,.5*s.roll())}
+ s.mesh(g);
+ for(const [w,h,c] of [[.66,.03,paint],[.2,.02,char],[.16,.02,paint],[.24,.02,0x4b4640]]){
+  const m=prop(b.x,b.z,heightAt(b.x,b.z)+.9,w,w,h,c,w>.5?pole:box),a=Math.random()*6.28,k=w>.5?1.2:2.8;fogObject(m);
+  effects.push({m,v:V(k*Math.sin(a),k*Math.cos(a),4+Math.random()*2.5),spin:V(9*Math.sin(a),5,8*Math.cos(a)),ttl:.75+Math.random()*.4})
+ }
+ return g
 }
 // Keep a low, passable visual remnant after the gameplay blocker is gone.
 function remains(b){
@@ -85,12 +113,14 @@ function remains(b){
    m.rotation.y=i*1.79;
    if(i<24){
     const piece=m.clone();scene.add(piece);piece.position.copy(g.position).y+=.43;
-    piece.rotation.z=a;effects.push({m:piece,v:V(2*r*Math.sin(a),2*r*Math.cos(a),1+i%4),ttl:.4+i%4*.14})
+    fogObject(piece);piece.rotation.z=a;effects.push({m:piece,v:V(2*r*Math.sin(a),2*r*Math.cos(a),1+i%4),ttl:.4+i%4*.14})
    }
   }
   batchParts(g);return g
  }
+ if(b.kind==='wreck')return strippedFrame(b);
  if(b.kind==='wall')return masonry(b,true);
+ if(b.kind==='fixture'&&b.w<.8&&b.h<1.1)return drumRemains(b);
  if(b.saguaro!=null){
   const rubble=new T.Group();scene.add(rubble);
   brokenCacti[b.saguaro].forEach((source,i)=>{
@@ -140,14 +170,97 @@ function remains(b){
  }
  chips.castShadow=chips.receiveShadow=true;scene.add(chips);return chips
 }
+// ---- Vehicles go in two steps. The first hit that counts blows one apart and
+// leaves a burnt hull, still good cover. The second leaves a stripped frame.
+const charred=new WeakMap();
+const char=m=>{if(!charred.has(m)){const c=m.clone();c.color.multiplyScalar(.2).lerp(new T.Color(0x1c120c),.25);c.map=null;c.roughness=1;charred.set(m,c)}return charred.get(m)};
+function throwPart(m,b,contact,v,ttl=6){
+ scene.add(m);effects.push({m,contact,debris:true,v,spin:V(5*(Math.random()-.5)+4,9*(Math.random()-.5),6*(Math.random()-.5)),ttl})
+}
+function carPart(kind,paint){
+ const s=sculpt(Math.floor(Math.random()*999)+7),g=new T.Group(),burnt=c=>kids?c:shadeHex(s.roll()<.3?0x74432a:c,.34+.3*s.roll());
+ let w=.92,h=.09,d=.6;
+ if(kind==='door'){for(let i=0;i<3;i++)s.box(-.3+i*.3,0,.02,.31,.055,.56,burnt(paint));s.box(0,-.034,.02,.8,.02,.46,0x1b1816);for(const q of [-1,1])s.bar([q*.43,0,-.26],[q*.3,0,-.66],.05,burnt(paint));s.bar([-.3,0,-.66],[.3,0,-.66],.05,burnt(paint));s.box(.26,.04,-.14,.16,.03,.04,0xa8a294);d=.95}
+ if(kind==='hood'){w=1.25;d=1.05;h=.2;for(let i=0;i<4;i++)s.box(-.47+i*.31,.05*Math.sin(i*1.1),0,.33,.04,1.02,burnt(paint),0,0,.22*Math.cos(i*1.1))}
+ if(kind==='trunk'){w=.75;d=1.1;h=.14;for(let i=0;i<3;i++)s.box(-.24+i*.24,.03*Math.sin(i*1.5),0,.26,.04,1.08,burnt(paint),0,0,.2*Math.cos(i*1.5))}
+ if(kind==='wheel'){w=.7;d=.7;h=.22;s.rod(0,0,0,.7,.2,0x1b1a19);s.rod(0,.02,0,.4,.2,kids?0xc9c6b6:0x5d574d);for(let i=0;i<5;i++)s.geo(sceneryBall,.13*Math.sin(i*1.26),.12,.13*Math.cos(i*1.26),.025,.02,.025,0x24211e)}
+ if(kind==='bumper'){w=1.7;d=.14;h=.14;s.box(-.4,0,.02,.9,.13,.09,0x8d877a,0,.1);s.box(.42,0,0,.85,.13,.09,0x77715f,0,-.22)}
+ s.mesh(g);
+ const contact=[];for(const x of [-w/2,w/2])for(const y of [-h/2,h/2])for(const z of [-d/2,d/2])contact.push(new T.Vector3(x,y,z));
+ return {m:g,contact}
+}
+const carOf=b=>{let c=null;b.meshes[0]?.traverse(m=>c??=m.userData.car);return c};
+function partsFrom(b,kinds,paint,power=1){
+ const root=b.meshes[0],long=Math.max(b.w,b.d)/2;
+ for(const [kind,x,z,y] of kinds){
+  const {m,contact}=carPart(kind,paint),out=new T.Vector3(x*long*.5,0,z).applyQuaternion(root.quaternion);
+  m.position.copy(groundV(b.x,b.z)).add(out);m.position.y+=y;m.rotation.set(z?1.5*z:0,root.rotation.y,0);
+  const v=out.clone().setY(0).normalize().multiplyScalar((2.4+2.6*Math.random())*power);v.y=(3.2+3.4*Math.random())*power;throwPart(m,b,contact,v)
+ }
+ // Glass and flakes of trim.
+ for(let i=0;i<26;i++){
+  const a=i*2.4,m=prop(b.x+.7*Math.sin(a),b.z+.7*Math.cos(a),heightAt(b.x,b.z)+.8+.3*(i%3),.05+.09*(i%4)/3,.05+.06*(i%3),.02,i%3===0?0x8fb0b4:i%3===1?paint:0x2b2622,box);
+  effects.push({m,v:V((2+3*Math.random())*Math.sin(a),(2+3*Math.random())*Math.cos(a),2+4*Math.random()),spin:V(9,7,8),ttl:.6+Math.random()*.6})
+ }
+}
+function scorch(b,parent){
+ const stain=new T.Mesh(new T.CircleGeometry(1,44),new T.MeshStandardMaterial({color:0x14100d,transparent:true,opacity:kids?0:.5,depthWrite:false,roughness:1})),edge=stain.geometry.attributes.position;
+ for(let i=1;i<edge.count;i++){const a=(i-1)/(edge.count-2)*6.283,k=1+.13*Math.sin(a*5+b.x)+.09*Math.sin(a*11);edge.setX(i,edge.getX(i)*k);edge.setY(i,edge.getY(i)*k)}
+ stain.rotation.x=-Math.PI/2;stain.position.y=.016;stain.scale.set(Math.max(b.w,b.d)*.68,Math.min(b.w,b.d)*.85,1);parent.add(stain)
+}
+function burnVehicle(b){
+ const root=b.meshes[0],car=carOf(b),g=new T.Group(),hull=new T.Group(),light=!!car;
+ g.position.copy(root.position);g.quaternion.copy(root.quaternion);g.add(hull);
+ if(light){
+  const m=new T.Mesh(carShape(car.form,car.paint,!kids),plantPaint());m.castShadow=m.receiveShadow=true;m.scale.set(Math.max(b.w,b.d)/4.86,.94,1);m.userData.car={...car,wreck:true};hull.add(m);
+  // Dark openings where the doors were.
+  const s=sculpt(3);for(const q of [-1,1])s.box(.15,.68,q*.9,.92,.5,.09,0x15110f);s.mesh(hull)
+ }else{
+  const copy=root.clone();copy.position.set(0,0,0);copy.quaternion.identity();if(!kids)copy.traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(char):char(m.material)});hull.add(copy)
+ }
+ scorch(b,g);root.visible=false;scene.add(g);
+ b.burnt={meshes:b.meshes,h:b.h};b.meshes=[g];b.h=light?Math.min(b.h,1.3):b.h*.92;b.integrity=b.durability*.85;sceneryVersion++;
+ // The body kicks up on the blast, then drops onto its rims.
+ const lean=(Math.random()<.5?-1:1)*(light?.055:.03),drop=light?-.1:-.05,power=light?1:.45;
+ effects.push({m:new T.Object3D(),ttl:1.15,step(e,dt,done){
+  const t=done?1.15:1.15-e.ttl,up=t<.62?4*.62*.62/.3844*(t/.62)*(1-t/.62):t<.86?.16*Math.sin((t-.62)/.24*Math.PI):0,k=clamp(t/.62,0,1);
+  hull.position.y=drop*k+.62*up*power;hull.rotation.z=.2*power*Math.sin(Math.PI*k)+lean*.5*k;hull.rotation.x=lean*k-.24*power*Math.sin(Math.PI*k)
+ }});
+ const paint=car?.paint??0x6b6a55;
+ partsFrom(b,light?[['door',.2,1,.8],['door',.2,-1,.8],...(car.form==='pickup'?[]:[['door',-.5,1,.8]]),['hood',1.4,.1,1.1],['trunk',-1.6,-.1,1.1],['wheel',1.2,1,.5],['wheel',-1.2,-1,.5],['bumper',1.9,0,.5]]:[['door',.9,1,1.4],['door',.9,-1,1.4],['hood',1.6,.2,1.3],['wheel',.9,1,.6],['wheel',-.9,-1,.6],['bumper',1.9,0,.6],['trunk',-1.2,.4,1.6]],paint);
+ const p=groundV(b.x,b.z);p.y+=.7;detonate(p,null,true);
+ if(!kids){b.lit=clock;b.flameAt=b.smokeAt=clock+.25;b.fireOrigin=null;if(!burningCars.includes(b))burningCars.push(b)}
+}
+// What is left when even the hull goes: ladder frame, axles, engine and panels.
+function strippedFrame(b){
+ const g=new T.Group(),root=b.meshes[0],car=carOf(b),paint=car?.paint??0x6b6a55,L=Math.max(b.w,b.d),W=Math.min(b.w,b.d,2.6),s=sculpt(Math.round(b.x*5+b.z*3)+40);
+ const rust=()=>kids?0x6d6a60:[0x3a2a21,0x4b3325,0x2a221e,0x5a3b28][Math.floor(s.roll()*4)],skin=()=>shadeHex(paint,kids?.9:.35+.25*s.roll());
+ g.position.copy(root.position);g.quaternion.copy(root.quaternion);
+ for(const q of [-1,1])s.bar([-L*.45,.1,q*W*.24],[L*.44,.13,q*W*.26],.12,rust());
+ for(let i=0;i<5;i++)s.box(-L*.4+i*L*.2,.12,0,.12,.09,W*.55,rust(),0,.08*Math.sin(i*3));
+ for(const x of [-.3,.31]){s.bar([x*L,.14,-W*.44],[x*L+.08,.12,W*.42],.1,rust());for(const q of [-1,1])if(s.roll()<.7){s.rod(x*L+.1*q,.09,q*W*.47,.66,.17,0x1a1918,.12*q);s.rod(x*L+.1*q,.11,q*W*.47,.36,.18,0x4a443c,.12*q)}}
+ s.box(L*.33,.2,.03,.62,.3,.48,rust(),.1,.2,.12);for(let i=0;i<4;i++)s.rod(L*.33-.2+i*.13,.37,.05,.08,.1,0x57524a);
+ for(let i=0;i<4;i++)s.box(-L*.2+i*.33,.075+.03*(i%2),-.1,.36,.03,W*.62,skin(),.05,0,.16*Math.cos(i*2));
+ for(const q of [-1,1]){s.box(-.35,.13,q*.36,.5,.08,.42,0x2c211b,0,.2*q);s.bar([-.6,.1,q*.55],[-.72,.27,q*.2],.03,0x6b6358)}
+ for(let i=0;i<22;i++){const a=i*2.4,r=.35+.5*s.roll();s.box(r*L*.62*Math.sin(a),.03,r*W*.95*Math.cos(a),.1+.3*s.roll(),.025,.08+.2*s.roll(),i%3?rust():skin(),.3*s.roll(),a,.4*s.roll())}
+ s.mesh(g);scorch(b,g);scene.add(g);
+ partsFrom(b,[['door',.4,1,.6],['wheel',1,-1,.4],['trunk',-.8,.3,.7]],paint,.8);
+ const p=groundV(b.x,b.z);p.y+=.4;if(!kids)for(let i=0;i<5;i++)billow(p.clone(),V(Math.sin(i*1.3)*1.4,Math.cos(i*1.3)*1.4,1.5),'soot',1.7,1.4,.8);
+ return g
+}
 function setBroken(b,broken,silent=false){
+ if(broken&&!silent&&b.kind==='wreck'&&!b.burnt&&!b.destroyed&&!carOf(b)?.wreck&&!layout?.editing)return burnVehicle(b);
+ if(!broken&&b.burnt){
+  scene.remove(b.meshes[0]);b.meshes=b.burnt.meshes;b.h=b.burnt.h;b.burnt=null;
+  if(burningCars.includes(b))burningCars.splice(burningCars.indexOf(b),1)
+ }
  b.destroyed=broken;b.integrity=broken?0:b.durability;
  for(const m of b.meshes)m.visible=!broken;
  for(const {m,i,matrix} of b.instances){
   m.setMatrixAt(i,broken?new T.Matrix4().makeTranslation(0,-1000,0):matrix);
   m.instanceMatrix.needsUpdate=true
  }
- if(broken&&!silent&&!b.rubble)b.rubble=remains(b);
+ if(broken&&!silent&&!b.rubble){b.rubble=remains(b);fogObject(b.rubble)}
  if(b.rubble)b.rubble.visible=broken&&!silent;
  sceneryVersion++;
  if(!broken)return;

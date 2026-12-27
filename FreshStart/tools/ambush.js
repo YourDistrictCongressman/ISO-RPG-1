@@ -343,7 +343,7 @@ function check(){
  assert(h.hp>108,'healing '+h.hp);
  console.log('Ambush',ridge.seed,'recruited',team().length);
  if(process.argv.includes('--short'))return;
- go(-30,-31,16);go(-33,-47,9);go(-31,-56,12);
+ go(-26,-31,16);go(-29,-47,9);go(-26,-56,12);
  // Lead the plateau push with armor instead of sending the Commander first.
  const armor=team().find(v=>v.tank);
  if(armor){select([armor]);order(groundV(-23,-63),null,false);tick(6)}
