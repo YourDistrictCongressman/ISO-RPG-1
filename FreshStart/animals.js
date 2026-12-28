@@ -63,6 +63,62 @@ function skinMesh(parent,g){
  hideMaterial??=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,side:T.DoubleSide});
  const m=new T.Mesh(g,hideMaterial);m.castShadow=m.receiveShadow=true;parent.add(m);return m
 }
+// Keep the part of a skin on the open side of each plane and close every cut
+// with a ragged, recessed wound. Points stay in the skin's own space.
+function sliceSkin(source,planes){
+ const {position,normal,color}=source.attributes,ids=source.index?.array,n=ids?ids.length:position.count,read=(a,i)=>new T.Vector3().fromBufferAttribute(a,i);
+ let tris=Array.from({length:n},(_,k)=>{const i=ids?ids[k]:k;return {p:read(position,i),n:read(normal,i),c:read(color,i)}});
+ const deep=new T.Vector3(.1,.006,.005),raw=new T.Vector3(.33,.022,.016);
+ for(const [o,axis] of planes){
+  const kept=[],rim=[],gap=v=>v.p.clone().sub(o).dot(axis);
+  for(let i=0;i<tris.length;i+=3){
+   const face=[],ends=[];
+   for(let j=0;j<3;j++){
+    const a=tris[i+j],b=tris[i+(j+1)%3],da=gap(a),db=gap(b);
+    if(da>=0)face.push(a);
+    if(da>=0!==db>=0){
+     const k=da/(da-db),q={p:a.p.clone().lerp(b.p,k),n:a.n.clone().lerp(b.n,k),c:a.c.clone().lerp(b.c,k)};
+     q.p.addScaledVector(axis,.03*Math.sin(41*q.p.x+29*q.p.y)*Math.cos(37*q.p.z-17*q.p.y));face.push(q);ends.push(q)
+    }
+   }
+   if(ends.length===2)rim.push(...ends);
+   for(let j=2;j<face.length;j++)kept.push(face[0],face[j-1],face[j])
+  }
+  if(rim.length&&kept.length){
+   const mid=rim.reduce((s,v)=>s.add(v.p),new T.Vector3()).multiplyScalar(1/rim.length),out=axis.clone().negate();
+   const wound=(p,c)=>({p,n:out,c});
+   for(let i=0;i<rim.length;i+=2){
+    // Two rings: raw muscle at the edge, darker toward the middle.
+    const [a,b]=[rim[i],rim[i+1]].map(v=>v.p),lump=p=>p.clone().lerp(mid,.45).addScaledVector(axis,.02+.03*Math.sin(53*p.x+61*p.y+47*p.z)),A=lump(a),B=lump(b);
+    kept.push(wound(b,raw),wound(a,raw),wound(A,deep),wound(b,raw),wound(A,deep),wound(B,deep),wound(B,deep),wound(A,deep),wound(mid.clone().addScaledVector(axis,.05),raw))
+   }
+   for(const v of kept)if(!v.stained){const d=gap(v);if(d<.13&&v.n!==out){v.stained=true;v.c=v.c.clone().lerp(raw,.85*(1-d/.13))}}
+  }
+  tris=kept
+ }
+ const g=new T.BufferGeometry();
+ for(const [name,key] of [['position','p'],['normal','n'],['color','c']])g.setAttribute(name,new T.Float32BufferAttribute(tris.flatMap(v=>v[key].toArray()),3));
+ return g
+}
+// Throw one piece of an animal. Parts are [geometry, matrix, material].
+function flingPiece(parts,p,power,region){
+ const m=new T.Group(),bounds=new T.Box3(),contact=[];
+ for(const [g,matrix,material] of parts){
+  if(!g.attributes.position.count)continue;
+  const o=new T.Mesh(g.clone().applyMatrix4(matrix),material.clone());o.castShadow=true;m.add(o);bounds.expandByObject(o)
+ }
+ if(!m.children.length)return;
+ const center=bounds.getCenter(V(0,0)),total=m.children.reduce((s,o)=>s+o.geometry.attributes.position.count,0),stride=Math.ceil(total/160);
+ for(const o of m.children){
+  o.geometry.translate(-center.x,-center.y,-center.z);const a=o.geometry.attributes.position;
+  for(let i=0;i<a.count;i+=stride)contact.push(new T.Vector3().fromBufferAttribute(a,i))
+ }
+ m.position.copy(center);scene.add(m);fogObject(m);
+ const away=center.clone().sub(p);away.y=0;if(away.lengthSq()<.01)away.set(Math.random()-.5,0,Math.random()-.5);
+ const a=Math.atan2(away.x,away.z)+(Math.random()-.5)*1.1,s=power*(.75+.6*Math.random());
+ effects.push({m,region,contact,debris:true,ttl:7,v:V(Math.sin(a)*s,Math.cos(a)*s,power*(.9+.7*Math.random())),spin:V((Math.random()-.5)*9,(Math.random()-.5)*7,(Math.random()-.5)*9)});
+ return m
+}
 const both=list=>list.flatMap(p=>{const q=p.slice();q[1]=-q[1];if(p[0]==='c')q[5]=-q[5];return [p,q]});
 // A tapering horn, ear or tail switch along a curve.
 function taper(s,points,radii,color,flat=1){
@@ -94,27 +150,34 @@ function ranchCow(x,z,yaw,hide){
   return z<.35?coat(x,y+1.13,z+.62,up):[up<-.3?dark:hide,.94+.12*up]
  };
  const {flank}=skinMesh(head,skin('cow head'+hide,[
-  ['c',0,.09,-.08,.24,0,.3,.36,.145,.1],['e',0,-.06,.1,.045,.2,.22,.08],['e',0,.09,.32,.035,.13,.14,.07],['e',0,.38,.44,.125,.1,.1,.07],['e',0,.34,.54,.125,.12,.14,.06],
-  ['c',0,.31,.58,.105,0,.13,.85,.078,.06],['e',0,.1,.9,.094,.07,.06,.04],['c',0,.21,.55,.085,0,.05,.82,.055,.05],
-  ...both([['e',.095,.39,.57,.045,.04,.06,.04],['e',.095,.24,.57,.035,.07,.08,.05],['e',.055,.125,.93,.032,.03,.025,.02]])
+  // A broad skull: wide poll and brow, heavy cheeks, and a square muzzle.
+  ['c',0,.09,-.08,.26,0,.3,.34,.185,.1],['e',0,-.06,.1,.06,.2,.22,.08],['e',0,.09,.32,.07,.15,.15,.07],['e',0,.38,.44,.175,.11,.12,.07],['e',0,.34,.54,.172,.13,.15,.06],
+  ['c',0,.31,.58,.142,0,.14,.85,.108,.06],['e',0,.105,.9,.13,.082,.066,.04],['c',0,.2,.55,.125,0,.05,.82,.075,.05],
+  ...both([['e',.13,.395,.57,.055,.045,.065,.04],['e',.125,.23,.54,.06,.095,.11,.05],['e',.08,.13,.93,.04,.036,.03,.02]])
  ],.024,face)).geometry.userData;
  const s=sculpt(hide%50+3);
  for(const q of [-1,1]){
-  animalEye(head,q,flank(.335,.625)-.004,.335,.625,1.12,.034,hide,true);
+  animalEye(head,q,flank(.335,.625)-.004,.335,.625,1.12,.037,hide,true);
   // Long horns sweep out, forward, then up to dark tips.
-  taper(s,[[q*.07,.44,.44],[q*.26,.46,.45],[q*.5,.45,.54],[q*.68,.58,.6],[q*.76,.78,.56]],[.046,.043,.036,.025,.006],t=>t>.86?0x3b2d24:t>.62?0xb59a72:0xe2d2ac);
-  taper(s,[[q*.11,.36,.43],[q*.2,.35,.4],[q*.3,.31,.39],[q*.36,.27,.4]],[.022,.062,.05,.006],(t,j)=>j>2&&j<7?hide:pink,.35);
-  s.geo(sceneryBall,q*.05,.115,.957,.017,.013,.012,0x2a1b18);
-  s.box(q*.15,.3,.39,.012,.05,.04,0xe0a93b)
+  taper(s,[[q*.11,.44,.44],[q*.28,.46,.45],[q*.5,.45,.54],[q*.68,.58,.6],[q*.76,.78,.56]],[.056,.05,.04,.027,.006],t=>t>.86?0x3b2d24:t>.62?0xb59a72:0xe2d2ac);
+  taper(s,[[q*.15,.36,.43],[q*.24,.35,.4],[q*.34,.31,.39],[q*.4,.27,.4]],[.026,.066,.053,.006],(t,j)=>j>2&&j<7?hide:pink,.35);
+  s.geo(sceneryBall,q*.072,.12,.968,.021,.015,.012,0x2a1b18);
+  s.box(q*.2,.3,.39,.012,.05,.04,0xe0a93b)
  }
- for(let i=0;i<11;i++)s.geo(leaf,(s.roll()-.5)*.11,.47+.03*s.roll(),.5+.07*s.roll(),.035,.13,.035,i%3?hide:lite,1.9+.5*s.roll(),(s.roll()-.5)*1.4,0);
+ for(let i=0;i<11;i++)s.geo(leaf,(s.roll()-.5)*.17,.47+.03*s.roll(),.5+.07*s.roll(),.035,.13,.035,i%3?hide:lite,1.9+.5*s.roll(),(s.roll()-.5)*1.4,0);
  s.mesh(head);
  const t=sculpt(8);taper(t,[[0,0,0],[0,-.1,-.1],[0,-.42,-.12],[0,-.68,-.1]],[.044,.036,.026,.022],hide);for(let i=0;i<12;i++){const a=i*2.4;t.geo(leaf,.022*Math.sin(a),-.8-.05*s.roll(),-.1+.022*Math.cos(a),.05,.3,.05,i%3?dark:cream,.12*Math.cos(a),0,-.12*Math.sin(a))}t.mesh(tail);
  for(const q of [-1,1])for(const f of [1,-1]){
   const leg=new T.Group();legs.push(leg);cow.add(leg);leg.position.set(q*.205,.87,f>0?.52:-.74);
   const ground=y=>y-.87,stock=(x,y,z,up)=>y<-.77?hoof:y<-.44?[cream,y<-.7?.85:1]:coat(q*.2+x,y+.87,z+(f>0?.52:-.74),up);
-  skinMesh(leg,skin('cow leg'+f+hide,f>0?[['c',0,.1,-.01,.125,0,-.22,.0,.082,.05],['c',0,-.2,0,.08,0,-.4,.015,.06,.04],['e',0,-.42,.02,.062,.07,.066,.04],['c',0,-.45,.012,.05,0,-.68,.002,.042,.03],['e',0,-.7,.004,.055,.05,.056,.03],['c',0,-.7,.005,.048,0,-.78,.04,.052,.03],...both([['c',.03,-.79,.045,.044,.034,-.825,.062,.05,.012]])]:
-   [['c',0,.12,-.02,.15,0,-.12,.06,.115,.07],['c',0,-.1,.05,.11,0,-.36,-.09,.058,.05],['e',0,-.38,-.105,.055,.075,.062,.04],['c',0,-.42,-.095,.05,0,-.68,-.05,.043,.03],['e',0,-.7,-.045,.055,.05,.056,.03],['c',0,-.7,-.045,.048,0,-.78,-.01,.052,.03],...both([['c',.03,-.79,-.005,.044,.034,-.825,.012,.05,.012]])],.024,stock))
+  // The shin hangs from its own joint, so the leg can fold when the animal drops.
+  const shin=new T.Group(),bend=f>0?[-.42,.018]:[-.38,-.1],whole=f>0?[['c',0,.1,-.01,.125,0,-.22,.0,.082,.05],['c',0,-.2,0,.08,0,-.4,.015,.06,.04],['e',0,-.42,.02,.062,.07,.066,.04],['c',0,-.45,.012,.05,0,-.68,.002,.042,.03],['e',0,-.7,.004,.055,.05,.056,.03],['c',0,-.7,.005,.048,0,-.78,.04,.052,.03],...both([['c',.03,-.79,.045,.044,.034,-.825,.062,.05,.012]])]:
+   [['c',0,.12,-.02,.15,0,-.12,.06,.115,.07],['c',0,-.1,.05,.11,0,-.36,-.09,.058,.05],['e',0,-.38,-.105,.055,.075,.062,.04],['c',0,-.42,-.095,.05,0,-.68,-.05,.043,.03],['e',0,-.7,-.045,.055,.05,.056,.03],['c',0,-.7,-.045,.048,0,-.78,-.01,.052,.03],...both([['c',.03,-.79,-.005,.044,.034,-.825,.012,.05,.012]])];
+  // Both halves carry the joint itself. Everything past it belongs to the shin.
+  const joint=2,high=whole.slice(0,joint+1),low=whole.slice(joint);
+  skinMesh(leg,skin('cow thigh'+f+hide,high,.024,stock));
+  leg.add(shin);shin.position.set(0,bend[0],bend[1]);leg.shin=shin;
+  skinMesh(shin,skin('cow shin'+f+hide,low,.024,stock)).position.set(0,-bend[0],-bend[1])
  }
  function tick(t){
   const pace=t*.57+yaw,step=.47*Math.sin(pace);
@@ -124,6 +187,57 @@ function ranchCow(x,z,yaw,hide){
   tail.rotation.z=.45*Math.sin(3*t)*Math.cos(.68*t);
   legs.forEach((p,i)=>p.rotation.x=(i===0||i===3?1:-1)*.17*Math.cos(pace)*Math.sin(4*t))
  }
+ // Knees buckle, the hindquarters go, and the weight rolls onto one side. The
+ // head and legs arrive late and settle on their own.
+ let from;
+ tick.fall=(t,side=1)=>{
+  from??={head:head.quaternion.clone(),legs:legs.map(p=>p.rotation.x),tail:tail.rotation.z};
+  const e=(a,b)=>smooth((t-a)/(b-a)),drop=(a,b)=>clamp((t-a)/(b-a),0,1)**2,ring=(at,rate,f)=>t<at?0:Math.exp(-rate*(t-at))*Math.sin(f*(t-at));
+  const knees=e(0,.36),hips=e(.2,.62),roll=drop(.42,1.02),slack=e(.3,1.15),shake=ring(1.02,5,17);
+  cow.rotation.order='YXZ';
+  cow.rotation.z=side*(1.47*roll-.07*Math.abs(shake));cow.rotation.x=.24*knees*(1-hips);
+  cow.position.y=(-.34*knees-.12*hips)*(1-roll)+.36*roll+.02*Math.abs(shake);
+  legs.forEach((leg,i)=>{
+   const front=i%2===0,upper=(i<2?-1:1)===side,k=front?knees:hips;
+   const folded=front?[-.62,1.75]:[-.75,1.25],limp=front?(upper?[-.62,.75]:[-.2,.3]):(upper?[.02,.55]:[.3,.24]);
+   leg.rotation.x=from.legs[i]*(1-k)+k*(folded[0]+(limp[0]-folded[0])*roll)+(upper?.2:.07)*shake;
+   leg.shin.rotation.x=k*(folded[1]+(limp[1]-folded[1])*roll)-(upper?.3:.1)*shake;
+   leg.rotation.z=-side*(upper?.33:.09)*e(.8,1.2)-side*(upper?.12:.03)*ring(1.2,6,19)
+  });
+  // The skull lies flatter than the ribs because the lower horn props it up.
+  const lag=drop(.5,1.17),flop=ring(1.17,6,15),pose=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),-side*(.78*lag+.05*flop));
+  pose.multiply(new T.Quaternion().setFromEuler(new T.Euler(.34*slack-.5*knees*(1-hips)+.09*flop,-side*.34*lag,0)));
+  head.quaternion.copy(from.head).slerp(pose,e(0,.4));
+  tail.rotation.z=from.tail*(1-slack)-side*(.36*lag+.12*flop);tail.rotation.x=.35*slack
+ };
+ // A blast takes the animal apart at the neck, the ribs, and the joints. The
+ // middle of the barrel and some of the legs do not survive it.
+ tick.tear=p=>{
+  cow.updateMatrixWorld(true);cow.visible=false;
+  const at=(y,z)=>new T.Vector3(0,y,z),ahead=at(0,1),back=at(0,-1),heart=cow.localToWorld(at(1.03,-.1));
+  const stub=(o,x,y,z,r,l,rx,rz)=>{const s=sculpt(5);s.rod(x,y,z,r,l,0xe6d8bd,rx,0,rz);s.geo(sceneryBall,x,y,z,r*1.5,r*1.3,r*1.5,0x7c1712);return [s.build(),o.matrixWorld,sceneryPaint]};
+  const hidePart=(m,planes)=>[planes?sliceSkin(m.geometry,planes):m.geometry,m.matrixWorld,m.material],trunk=cow.children.find(o=>o.isMesh);
+  const fling=(parts,power,name)=>{const m=flingPiece(parts,p,power,name);if(m)spray(m.position,false,.95,p);return m};
+  const skull=[];head.traverse(m=>{if(m.isMesh)skull.push(m===head.children[0]?hidePart(m,[[at(.17,.13),at(.35,1).normalize()]]):hidePart(m))});
+  fling([...skull,stub(head,0,.19,.15,.07,.22,1.35,0)],3.1,'head');
+  fling([hidePart(trunk,[[at(1,.2),ahead]]),stub(cow,0,1.24,.16,.08,.24,1.57,0),...[-1,1].map(q=>stub(cow,q*.25,.95,.17,.035,.2,1.5,q*.2))],1.7,'chest');
+  const rump=[hidePart(trunk,[[at(1,-.55),back]]),stub(cow,0,1.25,-.5,.08,.22,1.57,0)];tail.traverse(m=>{if(m.isMesh)rump.push(hidePart(m))});fling(rump,1.9,'rump');
+  // One slab of ribs is all that is left of the barrel.
+  const q=Math.random()<.5?-1:1;
+  fling([hidePart(trunk,[[at(1,-.02),back],[at(1,-.34),ahead],[new T.Vector3(q*.2,1,0),new T.Vector3(q,0,0)]]),...[0,1,2].map(i=>stub(cow,q*.27,1.27,-.08-i*.1,.03,.26,0,q*.5))],2.7,'ribs');
+  const lost=Math.floor(Math.random()*4);
+  legs.forEach((leg,i)=>{
+   if(i===lost)return;
+   fling([hidePart(leg.shin.children[0]),stub(leg.shin,0,.03,0,.05,.16,0,0)],3.3,'shin');
+   if(i!==(lost+2)%4)fling([hidePart(leg.children[0],[[at(.02,0),new T.Vector3(0,-1,0)]]),stub(leg,0,.03,0,.055,.18,0,0)],2.6,'thigh')
+  });
+  for(let i=0;i<13;i++){
+   const s=sculpt(i+11),r=.05+.06*s.roll();s.geo(sceneryBall,0,0,0,r*1.4,r*.75,r,i%3?0x8c1d17:0x5e100e,0,0,0,.2);if(i%4===0)s.rod(0,r*.3,0,.03,r*3,0xe6d8bd,1.2,0,.4);
+   const where=heart.clone().add(new T.Vector3(Math.random()-.5,.5*(Math.random()-.5),Math.random()-.5));
+   flingPiece([[s.build(),new T.Matrix4().setPosition(where),sceneryPaint]],p,3.6,'meat')
+  }
+  spray(heart,false,1.9,p);spray(heart.clone().addScaledVector(Y,-.3),false,1.5)
+ };
  tick.root=cow;return tick
 }
 // ---------------------------------------------------------------- Shepherd

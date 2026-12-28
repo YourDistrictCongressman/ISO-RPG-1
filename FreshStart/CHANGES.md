@@ -24,6 +24,18 @@ None.
 
 Newest first.
 
+### 2026-12-27 22:55 PST | Claude | 0.85.4: Ambush, Last Bus, Dead Freight and Fort Switchback notes
+- Files: ambush, animals, base, game, huey, interaction, menu, rail, ranch, soundrange, sounds, audio/soundbank, README, tools/ambush, tools/rail-test, tools/ranch-test, mission.html
+- What and why:
+  - Ambush: `aircrew()` in huey.js models the pilots. The Commander ducks in, sits (`u.seat`, `seatPose`) and stays visible for the flight out.
+  - Last Bus: wheat is instanced tufts (`wheatTuft`, `sow`). `pressed()` decides what lies flat, so the crop circle is laid, bent and cut wheat instead of discs. The bus has a fuel door and `fillPose`. Trough has a real tap.
+  - Cows: wider skull, jointed shins, `cow.fall` for a limp death, `cow.tear` for blasts (`sliceSkin`, `flingPiece`).
+  - Awebo: `awebos` list with `aweboHit`, `blastAwebos`. A shot leaves a bird and feathers, a blast leaves a roast on a plate. The range flock returns after 12 seconds.
+  - Dead Freight: recorded horn on arrival and departure, no door sound, hobo has slower lines, resting hands, a salute, and gives no supplies.
+  - Fort Switchback: the overlook is a tower for three (`addTower`). `humvee()` replaces the convoy cars.
+- Tested: path scan 0 failures on ten maps, 25 of 26 sims (harbor seed 43 loses its battle, as before), menu check, load check and renders of the changed maps.
+- Good to know: `trainhorn` and `busleave` are CC BY 3.0 recordings by Mike Koenig. Keep the credit in README.
+
 ### 2026-12-27 22:15 PST | Claude | 0.85.3: invisible soldiers fixed, faster maps, Dry Creekbed notes, campaign intro
 - Files: ambush, creek, falls, game, menu, motion, scenery, soundrange, sounds, audio/soundbank, index.html, README, tools/check.js, mission.html
 - What and why:

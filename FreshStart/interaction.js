@@ -300,7 +300,7 @@ function blastCover(p,shell){
  return radius
 }
 function blastScenery(p,shell){
- const radius=blastCover(p,shell);
+ const radius=blastCover(p,shell);blastAwebos(p,radius*.8);
  for(const s of [rangeSnake,farSnake,...penSnakes,...fallenSnakes]){
   if(!s?.group.visible||!s.target||D(s.target.p,p)>=radius)continue;
   const fallen=!!s.down;
@@ -335,6 +335,7 @@ function forcePick(x,y,list){
    if(Math.hypot(x-a,y-b)<Math.max(9,.15*height/zoom))return s.target
   }
  }
+ for(const t of awebos)if(t.hp&&t.root.visible){const [a,b]=at(t.awebo.body.getWorldPosition(V(0,0)));if(Math.hypot(x-a,y-b)<Math.max(13,.3*height/zoom))return t}
  let best,dist=Infinity;
  for(const u of units){
   if(u.tank||u.dummy||!alive(u)||!u.root.visible||!near(u,x,y))continue;
@@ -370,7 +371,7 @@ function forceOrder(list,t){
  for(const u of list){
   if(tutorial&&u.tank&&u.station===drills[6])continue;
   if(u.role==="butler"||u===t||u.toss||!u.tank&&t.ground&&!t.b?.fuel&&!t.b?.vat&&!(u.role==='bazooka'&&t.b)||u.tank&&!t.ground&&!t.enemy)continue;
-  if(!t.ground&&!t.snake&&u.station!==t.station)continue;
+  if(!t.ground&&!t.snake&&!t.awebo&&u.station!==t.station)continue;
   takeControl(u);u.focus=null;u.forced=t;u.path=[];u.watch=false;u.post=false;
   if(D(u.p,t.p)>=unitRange(u)){
    const dir=u.p.clone().sub(t.p);dir.y=0;
@@ -385,7 +386,7 @@ function forceOrder(list,t){
 function forceAim(u){
  const t=u.forced;
  if(!t)return null;
- if(t.hp<=0||t.b?.destroyed||t.root&&!t.root.visible||!t.ground&&!t.snake&&!t.civilian&&!units.includes(t)){
+ if(t.hp<=0||t.b?.destroyed||t.root&&!t.root.visible||!t.ground&&!t.snake&&!t.awebo&&!t.civilian&&!units.includes(t)){
   u.forced=null;u.path=[];return null
  }
  if(D(u.p,t.p)>=unitRange(u)){
@@ -396,7 +397,7 @@ function forceAim(u){
  return t
 }
 function forceCursor(t,x,y){
- const label=t?.ground?(t.b?.fuel?'Right-click to ignite':t.b?.vat?t.b.label+' • '+Math.ceil(100*t.b.integrity/t.b.durability)+'%':t.b?'Demolish':'Fire salvo'):t?.snake?'Target snake':t?(t.enemy?'Force attack':'Friendly fire'):'No target';
+ const label=t?.ground?(t.b?.fuel?'Right-click to ignite':t.b?.vat?t.b.label+' • '+Math.ceil(100*t.b.integrity/t.b.durability)+'%':t.b?'Demolish':'Fire salvo'):t?.snake?'Target snake':t?.awebo?'Target awebo':t?.livestock?'Target cow':t?(t.enemy?'Force attack':'Friendly fire'):'No target';
  const c=kids?'#89f5ff':'#ff9556';
  ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.stroke();
  for(const i of [-1,1]){
@@ -432,6 +433,7 @@ function highlightObject(t,healing=false){
    for(const root of t.b.meshes)root.traverse(m=>{if(m.isMesh)add(m)});
    for(const {m,matrix} of t.b.instances)add(m,matrix)
   }else if(t?.snake)t.snake.group.traverse(m=>{if(m.isMesh)add(m)});
+  else if(t?.awebo||t?.livestock)t.root.traverse(m=>{if(m.isMesh&&!m.material.transparent)add(m)});
   else if(t?.model)t.model.traverse(m=>{if(m.isSkinnedMesh)add(m)})
  }
  if(!overlays.length)return;

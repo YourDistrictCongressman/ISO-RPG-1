@@ -41,15 +41,12 @@ function check(){
   const h=ridge.hero,guest=operation.speaker;
   assert(!guest.root.visible,'hopper hidden behind door frame at spawn');
   assert(eggStatus().includes('0/1')&&route(h.p,V(-24,25)).at(-1).z>24,'hidden and accessible');
-  h.p.copy(V(-23,25.9));h.frags=0;tick(1.25);
-  const pack=scene.getObjectByName('Hopper supplies');
-  assert(guest.root.visible&&eggStatus().includes('1/1')&&pack.visible&&pack.position.y>1,'supply drop');
-  tick(1.5);
-  guest.root.updateMatrixWorld(true);
-  const hand=guest.arms[0].elbow.localToWorld(new T.Vector3(0,-.4,0));
-  assert(pack.position.y===0&&hand.distanceTo(guest.head.localToWorld(new T.Vector3(-.15,.24,.17)))<.14,'salute after landing');
-  h.p.copy(pack.position);tick(.7);assert(pack.parent&&!pack.userData.contents.visible&&h.frags===fragLimit(h),'collected');
-  h.frags=0;tick(4);assert(!h.frags&&pack.userData.lid.rotation.x<-1.8,'once only');return
+  h.p.copy(V(-23,25.9));h.frags=0;h.hp-=20;const hp=h.hp;tick(3);
+  const gap=()=>{guest.root.updateMatrixWorld(true);return guest.arms[0].elbow.localToWorld(new T.Vector3(0,-.4,0)).distanceTo(guest.head.localToWorld(new T.Vector3(-.15,.24,.17)))};
+  assert(guest.root.visible&&eggStatus().includes('1/1')&&guest.line.until>clock,'awake and talking');
+  assert(gap()>.5,'arms at rest before the salute '+gap());
+  tick(5);assert(gap()<.14,'salute '+gap());tick(4);assert(gap()>.5,'back to rest');
+  assert(!h.frags&&h.hp===hp&&!scene.getObjectByName('Hopper supplies'),'no early supplies');return
  }
  status('deployed');
  move(team(),a[0]*.7,11,12);status('first');

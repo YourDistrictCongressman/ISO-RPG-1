@@ -64,9 +64,86 @@ function musterBoard({roster,waves,deadline,buy,recruit}){
   }
  }
 }
+// The M998 as it left South Bend in 1985: a wide, flat-sided body, a slotted nose
+// with round lamps, X-ribbed doors and an upright split windshield. Faces +x.
+function humvee(root,style='slant',paint=0x566443){
+ const s=sculpt(paint%89+style.length),V3=(x,y,z)=>new T.Vector3(x,y,z),lite=shadeHex(paint,1.14),low=shadeHex(paint,.8),dark=shadeHex(paint,.6),black=0x1c1d1a,glass=0x2c444c,shine=0x6f929b,r=.47,axles=[-1.65,1.65];
+ // Everything rides high: the frame and geared hubs sit above the axle line.
+ s.box(0,.6,0,4.1,.18,.95,black);for(const x of axles){s.bar([x,.52,-.8],[x,.52,.8],.12,0x2b2b27);s.box(x,.56,0,.4,.26,.5,0x2b2b27)}s.bar([-1.5,.5,.2],[1.5,.52,.1],.09,0x33332e);
+ // The hull, notched over all four wheels.
+ for(const q of [-1,1]){
+  s.box(0,.72,q*.98,2.06,.5,.18,paint);s.box(-2.17,.8,q*.98,.1,.36,.18,paint);
+  // Flat fender tops with a squared arch cut below them.
+  s.box(1.65,1.06,q*.9,1.3,.09,.36,lite);s.box(1.65,1.0,q*1.06,1.3,.08,.05,low);s.box(1.07,.84,q*.94,.1,.42,.26,paint);s.box(2.24,.86,q*.94,.1,.4,.26,paint);
+  s.box(-1.65,1.06,q*.98,1.2,.12,.2,paint);s.box(1.65,.8,q*.7,1.16,.5,.06,black);s.box(-1.65,.8,q*.7,1.16,.5,.06,black);
+  s.box(0,.47,q*1.0,1.9,.07,.14,dark)
+ }
+ s.box(-.75,.99,0,3,.12,1.9,paint);s.box(-2.2,.88,0,.09,.4,1.95,paint);
+ // One long tilting hood that drops toward the nose.
+ s.loft([[2.3,.7,.98,.74],[2.27,.7,1.03,.76],[1.5,.78,1.16,.79],[.62,.86,1.26,.82]].map(([x,a,b,w])=>[[-w,a],[-w*1.0,b-.05],[-w*.95,b],[w*.95,b],[w,b-.05],[w,a]].map(([z,y])=>V3(x,y,z))),(i,j)=>j===2?lite:j===5?black:paint);
+ s.box(1.45,1.175,0,1.2,.02,.5,low,0,0,-.12);for(const q of [-1,1])for(let i=0;i<5;i++)s.box(1.05+i*.1,1.23-i*.012,q*.42,.05,.03,.28,dark,0,0,-.12);
+ for(const q of [-1,1])s.bar([2.0,1.1,q*.6],[2.0,1.17,q*.6],.05,black);
+ // Seven slots, round headlamps, blackout lamp and amber markers.
+ s.box(2.305,.85,0,.03,.26,.92,dark);for(let i=-3;i<=3;i++)s.box(2.325,.85,i*.12,.02,.22,.055,black);
+ for(const q of [-1,1]){s.rod(2.3,.87,q*.6,.25,.06,low,0,0,Math.PI/2);s.rod(2.33,.87,q*.6,.19,.04,0xfff2c8,0,0,Math.PI/2);s.box(2.3,.95,q*.9,.05,.1,.13,0xe0862a);s.box(2.3,.8,q*.9,.05,.1,.13,black)}
+ s.rod(2.31,.98,-.36,.08,.05,black,0,0,Math.PI/2);
+ s.box(2.44,.62,0,.14,.17,1.9,black);for(const q of [-.62,.62]){s.box(2.35,.66,q,.2,.1,.09,black);s.geo(sceneryRod,2.53,.6,q,.13,.05,.13,0x77766c,Math.PI/2)}for(const q of [-.3,.3])s.bar([2.5,.62,q],[2.5,1.02,q],.045,black);s.bar([2.5,1.02,-.3],[2.5,1.02,.3],.045,black);
+ // Upright two-pane windshield in a heavy frame.
+ const top=1.86,wx=.6,wt=.44,W=.93,quad=(a,b,c,d,t)=>s.quad(V3(...a),V3(...b),V3(...c),V3(...d),t);
+ for(const q of [-1,1]){quad([wx,1.26,q*.05],[wx,1.26,q*W],[wt,top,q*(W-.06)],[wt,top,q*.05],glass);quad([wx+.006,1.32,q*.3],[wx+.006,1.32,q*.42],[wt+.02,top-.06,q*.68],[wt+.02,top-.06,q*.56],shine);s.bar([wx,1.24,q*W],[wt,top,q*(W-.05)],.09,paint);s.bar([wx+.03,1.3,q*.18],[wx-.06,1.62,q*.5],.018,black)}
+ s.bar([wx,1.24,0],[wt,top,0],.08,paint);s.bar([wx,1.25,-W],[wx,1.25,W],.09,paint);s.bar([wt,top,-W],[wt,top,W],.09,paint);
+ const canvas=0x77714d,cargo=style==='cargo',cab=cargo?-.42:-1.12,cover=cargo?canvas:lite;
+ // Roof, then doors with the pressed X and square windows.
+ s.loft([[wt+.03,W],[cab,W]].map(([x,w])=>[[-w,top-.04],[-w+.06,top+.03],[w-.06,top+.03],[w,top-.04]].map(([z,y])=>V3(x,y,z))),(i,j)=>j===1?cover:cargo?shadeHex(canvas,.86):paint);
+ const doors=cargo?[[-.4,.5]]:[[-.3,.55],[-1.12,-.34]];
+ for(const q of [-1,1]){
+  for(const [x0,x1] of doors){
+   const z=q*1.075,m=(x0+x1)/2,w=x1-x0-.05;
+   s.box(m,.98,z,w,.52,.04,paint);for(const [a,b] of [[.77,1.19],[1.19,.77]])s.bar([m-w*.42,a,z+q*.02],[m+w*.42,b,z+q*.02],.035,lite);s.box(m,1.235,z,w,.03,.055,low);s.box(m-w*.36,1.1,z+q*.035,.13,.035,.03,black);
+   for(const x of [x0+.03,x1-.03])s.bar([x,1.24,z],[Math.min(x,wt+.02),top-.05,q*(W-.02)],.055,paint);
+   quad([x0+.04,1.25,z*.995],[x1-.05,1.25,z*.995],[Math.min(x1-.06,wt),top-.06,q*(W-.03)],[x0+.04,top-.06,q*(W-.03)],glass);quad([m-.16,1.27,z*1.001],[m-.05,1.27,z*1.001],[m+.12,top-.08,q*(W-.02)],[m+.01,top-.08,q*(W-.02)],shine)
+  }
+  s.bar([.66,1.2,q*1.0],[.7,1.5,q*1.2],.03,black);s.box(.7,1.55,q*1.22,.05,.3,.2,black);s.box(.672,1.55,q*1.22,.012,.24,.15,0x8fa9ad)
+ }
+ if(cargo){
+  // Troop bed: drop sides under a canvas tilt, tied down over the bows.
+  s.box(cab-.02,1.44,0,.06,.86,W*2,paint);
+  for(const q of [-1,1]){s.box(-1.33,1.2,q*1.03,1.75,.34,.06,paint);for(let i=0;i<4;i++)s.box(-2.05+i*.5,1.2,q*1.07,.05,.34,.03,lite)}
+  s.box(-2.21,1.18,0,.05,.34,2,paint);s.box(-2.24,1.18,0,.02,.22,1.5,low);
+  const arch=[[-1.02,1.34],[-1.04,1.9],[-.86,2.16],[-.4,2.27],[.4,2.27],[.86,2.16],[1.04,1.9],[1.02,1.34]];
+  s.loft([-.46,-.9,-1.34,-1.78,-2.2].map((x,i)=>arch.map(([z,y])=>V3(x,y-(i%2?.035:0),z*(i%2?.985:1)))),(i,j)=>j===7?null:j===3?0x837d57:j%2?canvas:shadeHex(canvas,.92),false);
+  s.loft([arch.map(([z,y])=>V3(-.46,y,z)),arch.map(([z,y])=>V3(-.47,y,z))],shadeHex(canvas,.8));
+  for(let i=0;i<5;i++)for(const q of [-1,1])s.bar([-.55-i*.4,1.42,q*1.045],[-.55-i*.4,1.26,q*1.075],.014,0xc9bd92);
+  // Crates and sacks show under the open tail.
+  s.box(-1.9,1.5,-.45,.5,.5,.8,0xa77b45);s.box(-1.9,1.5,-.45,.53,.08,.83,0xc79a5c);s.box(-1.88,1.42,.5,.52,.36,.7,0x66704c);s.box(-1.86,1.76,.42,.5,.3,.6,0xb48a50);for(const z of [.2,.65])s.box(-2.13,1.76,z,.02,.3,.05,0x6e4f2b)
+ }else{
+  // Sloping back with its cargo hatch, plus a ring mount and machine gun.
+  const rear=[[cab,top+.03,W-.05],[cab-.5,1.74,.93],[-2.2,1.2,.98]];
+  for(let i=1;i<3;i++){const [a,b,c]=rear[i-1],[d,e,f]=rear[i];quad([a,b,-c],[a,b,c],[d,e,f],[d,e,-f],lite);for(const q of [-1,1])quad([a,b,q*c],[d,e,q*f],[d,1.03,q*1.0],[a,1.03,q*1.0],paint)}
+  s.box(-1.9,1.49,0,.62,.03,1.3,low,0,0,.62);for(const q of [-.5,.5])s.box(-2.12,1.33,q,.16,.05,.08,black,0,0,.62);
+  s.turned(-.32,0,[[top+.02,.44],[top+.1,.44],[top+.1,.36],[top+.03,.35]],low,16);s.turned(-.32,0,[[top+.035,.34],[top+.04,.001]],black,16);
+  s.bar([-.02,top+.08,0],[.02,top+.32,0],.05,black);s.bar([-.28,top+.36,0],[.72,top+.38,0],.05,0x24262a);s.box(-.12,top+.36,0,.4,.1,.08,0x24262a);s.box(-.38,top+.34,0,.16,.1,.05,0x24262a);s.box(-.05,top+.26,.13,.2,.16,.14,0x4d583a)
+ }
+ // Tail lamps, bumperettes, jerrycan, raised exhaust and bowed whip aerials.
+ for(const q of [-1,1]){s.box(-2.25,.98,q*.84,.04,.12,.2,0x9f2419);s.box(-2.25,.86,q*.84,.04,.07,.2,0xe0862a);s.box(-2.3,.66,q*.7,.12,.2,.4,black)}
+ s.box(-2.33,.98,.3,.17,.42,.32,0x4b5638);s.bar([-2.33,1.22,.2],[-2.33,1.22,.4],.03,0x3b442d);s.bar([-1.0,.62,-1.02],[-1.35,.62,-1.08],.08,0x4b463f);
+ s.bar([.95,1.1,-.9],[.95,1.62,-.9],.09,black);s.box(.95,1.66,-.9,.16,.08,.16,black);
+ for(const q of cargo?[1]:[-1,1]){let last=[-2.1,1.18,q*.95];for(let i=1;i<=6;i++){const p=[-2.1-.06*i-.012*i*i,1.18+.36*i,q*.95];s.bar(last,p,.022-.002*i,black);last=p}}
+ s.mesh(root).name='Vehicle humvee';
+ root.userData.wheels=[];
+ for(const x of axles)for(const q of [-1,1]){
+  // Big lugged tyres on plain two-piece rims.
+  const w=sculpt(3),n=20,rows=[[-.15,.2],[-.15,r*.88],[-.1,r],[.1,r],[.15,r*.88],[.15,r*.56],[.09,r*.52],[.05,r*.3],[.12,r*.24],[.125,.001]];
+  w.loft(rows.map(([d,k])=>Array.from({length:n},(_,j)=>{const a=j*2*Math.PI/n;return V3(k*Math.sin(a),k*Math.cos(a),q*d)})),k=>k<=5?0x1d1d1b:low,false);
+  for(let j=0;j<n;j++){const a=(j+.5)*2*Math.PI/n;for(const e of [-1,1])w.box((r+.005)*Math.sin(a+e*.05),(r+.005)*Math.cos(a+e*.05),e*.075,.07,.04,.12,0x262623,0,0,-a)}
+  for(let j=0;j<8;j++){const a=j*Math.PI/4;w.geo(sceneryRod,r*.42*Math.sin(a),r*.42*Math.cos(a),q*.095,.03,.03,.03,black,Math.PI/2)}
+  const hub=new T.Group();hub.position.set(x,r,q*.875);root.add(hub);w.mesh(hub);root.userData.wheels.push(hub)
+ }
+ return root
+}
 // The switchyard is the only defensible patch of level ground between three passes.
 function baseMission(){
- const hub=V(0,6),radius=3.8,deadline=112,caches=[],drops=[];
+ const hub=V(0,6),radius=3.8,deadline=112,caches=[],drops=[],wheels=[];
  const waves=[
   [16,'North road',{N:'rrrrr'}],
   [39,'West pass',{W:'rrgrr',N:'rr'}],
@@ -75,7 +152,7 @@ function baseMission(){
  ];
  const gates={N:[-5.5,-32.5],W:[-32.5,-7],E:[32.5,9.5]};
  const roster=[['rifle','Rifle',2,4],['medic','Medic',3,5],['gunner','Gunner',4,6],['bazooka','Bazooka',5,7]];
- let credits=6,wave=0,breach=0,losing=false,queue=[],armor=false,door,dish,beacon,zone,signal=0,convoy,departed,stash,board,hermit,serial=0,calls=0;
+ let credits=6,wave=0,breach=0,losing=false,queue=[],armor=false,door,dish,beacon,zone,signal=0,convoy,departed,stash,board,hermit,overlook,spotted=false,serial=0,calls=0;
  const radio=[[27,'Convoy: “Three trucks, no headlights. Tell us where the road is.”'],[51,'Convoy: “Past the washout. That was close.”'],[76,'Convoy: “We can see your dish from here. Keep talking.”'],[103,'Convoy: “Last bend. Clear the yard!”']];
  // Three passes climb out of the yard. The convoy road runs behind the barracks.
  const convoyZ=x=>21+5*smooth((-12-x)/26)-4*smooth((x-13)/24);
@@ -101,17 +178,26 @@ function baseMission(){
    for(let i=0;i<60;i++){dc.fillStyle=i%2?'#7e6f5722':'#c4ae8426';dc.beginPath();dc.ellipse(22+7*Math.sin(i*3.1),-18+6*Math.cos(i*5.3),1+i%4*.6,.6+i%3*.4,i,0,7);dc.fill()}
   })
  }
- // An observation post watches the east road from a rock shelf.
+ // An observation post over the east road. Three soldiers fit behind its rail.
  function lookout(x,z){
-  const g=site(x,z,2.5,2.5,3.6),s=sculpt(9),wood=0x7a5a3c;
-  for(const a of [-1,1])for(const b of [-1,1])s.bar([a*1.15,0,b*1.15],[a*.95,3.3,b*.95],.2,wood);
-  for(const a of [-1,1]){s.bar([a*1.1,.4,-1.1],[a,2.9,1],.09,0x8f6d4a);s.bar([-1.1,.4,a*1.1],[1,2.9,a],.09,0x8f6d4a)}
-  s.box(0,3.3,0,2.7,.14,2.7,0x8d6b47);for(let i=0;i<7;i++)s.box(-1.15+i*.385,3.39,0,.34,.05,2.6,i%2?0x9a7650:0x84623f);
-  for(const a of [-1,1])for(const b of [-1,1])s.bar([a*1.2,3.3,b*1.2],[a*1.2,5.2,b*1.2],.11,wood);
-  for(let i=0;i<4;i++){const a=i*Math.PI/2;for(const y of [3.62,3.9,4.14])s.box(1.24*Math.sin(a),y,1.24*Math.cos(a),i===2&&y<4?1.2:2.5,.2,.08,[0x5e6a4a,0x6a7551,0x566244][Math.round(y*7)%3],0,a,0)}
-  for(const q of [-1,1])s.box(0,5.45,q*.78,3.1,.09,1.7,0x5b6357,q*.24);
-  for(let i=0;i<11;i++)s.box(0,.3+i*.29,1.36-i*.018,.55,.05,.06,wood);for(const q of [-.3,.3])s.bar([q,0,1.4],[q,3.4,1.2],.06,wood);
-  s.rod(.7,3.9,.6,.18,.5,0x2f3430,.4);s.mesh(g)
+  const g=site(x,z,2.5,2.5,3.6),s=sculpt(9),wood=0x7a5a3c,lid=sculpt(10),floor=3.42;
+  for(const a of [-1,1])for(const b of [-1,1])s.bar([a*1.25,0,b*1.25],[a*1.15,3.3,b*1.15],.2,wood);
+  for(const a of [-1,1]){s.bar([a*1.22,.4,-1.2],[a*1.17,2.9,1.15],.09,0x8f6d4a);s.bar([-1.2,.4,-1.22],[1.15,2.9,-1.17],.09,0x8f6d4a)}
+  s.box(0,3.3,0,3,.14,3,0x8d6b47);for(let i=0;i<8;i++)s.box(-1.33+i*.38,3.39,0,.34,.05,2.95,i%2?0x9a7650:0x84623f);
+  // Boards on three sides. The fourth has a gap at the head of the ladder.
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;for(const y of [3.62,3.9,4.14])for(const [u,w] of i?[[0,2.9]]:[[-.93,1.04],[.93,1.04]])s.box(1.42*Math.sin(a)+u*Math.cos(a),y,1.42*Math.cos(a)-u*Math.sin(a),w,.2,.08,[0x5e6a4a,0x6a7551,0x566244][Math.round(y*7)%3],0,a,0)}
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;for(let j=0;j<(i?4:2);j++)s.geo(sceneryBall,1.42*Math.sin(a)+(i?-1.05+j*.7:j?.95:-.95)*Math.cos(a),4.3,1.42*Math.cos(a)-(i?-1.05+j*.7:j?.95:-.95)*Math.sin(a),.34,.1,.16,j%2?0xb39c6c:0xa58e60,0,a,0)}
+  for(const a of [-1,1])for(const b of [-1,1])lid.bar([a*1.38,3.4,b*1.38],[a*1.38,5.62,b*1.38],.1,wood);
+  for(const q of [-1,1])lid.box(0,5.8,q*.86,3.5,.09,1.9,0x5b6357,q*.24);for(let i=0;i<8;i++)for(const q of [-1,1])lid.box(-1.6+i*.457,5.86,q*.86,.05,.05,1.88,0x6d766a,q*.24);
+  for(let i=0;i<11;i++)s.box(0,.3+i*.29,1.66-i*.012,.58,.05,.07,wood);for(const q of [-.3,.3])s.bar([q,0,1.7],[q,4.35,1.52],.07,wood);
+  // A spotting scope on its post and an ammunition crate.
+  s.bar([1.05,3.4,-1.05],[1.05,4.55,-1.05],.06,0x2f3430);s.bar([.98,4.6,-.86],[1.15,4.64,-1.32],.12,0x3b423b);s.box(-1.1,3.56,1.08,.5,.3,.32,0x5b6444);s.mesh(g);
+  const cap=new T.Group();lid.mesh(cap);g.add(cap);cap.traverse(m=>{if(m.isMesh)m.material=m.material.clone()});
+  const tower=addTower({name:'Road overlook',base:0,gap:.58,guard:.6,yaw:Math.PI,away:V(0,1),block:blocks.at(-1),
+   way:[{p:V(x,z+2.2)},{p:V(x,z+2,floor),ladder:true},{p:V(x,z+.9,floor)}],
+   spots:[V(x+.62,z-.62,floor),V(x-.68,z-.62,floor),V(x+.68,z+.6,floor)],
+   boxes:[new T.Box3(V(x-1.6,z-1.6,3.1),V(x+1.6,z+1.6,5.9)),new T.Box3(V(x-.7,z+1.2),V(x+.7,z+2.5,3.3))]});
+  cap.traverse(m=>{if(m.isMesh)tower.roof.push(m)});return tower
  }
  function barracks(x=0,z=15){
   const hut=site(x,z,8,4,3.3);
@@ -164,7 +250,7 @@ function baseMission(){
    [14,-6],[10,-14],[31,1],[29,-4],[19,14],[25,13],[30,16],[16,17],[12,-27],[17,-31],[27,-30],[8,-32],[-6,-14],[32.6,-10.4]])fieldProp('tree',x,z);
   for(const [x,z] of [[-12,-6],[-16,11],[-25,-3],[8,-8],[15,-1.5],[12,14.5]])fieldProp('rock',x,z);
   for(const [x,z,w,d,h] of [[24,-22,9,5,3.4],[18,-24,4,6,2.6],[29,-17,5,8,3],[21,-13,3.4,2.6,1.7],[-32,-29,6,6,3.4],[-16,-33,5,3,2.4],[33,24,5,7,3],[-33,27,5,5,2.6]])outcrop(x,z,w,d,h,0x8d8070);
-  lookout(16.5,3);
+  overlook=lookout(16.5,3);
   for(const [x,z,turn] of [[-5.9,5.65,1],[6.1,4.6,1],[.4,1.35,0],[-9.6,12.6,1],[9.4,13,1],[-13,.4,1],[13,9.6,1],[-2.5,-11.5,0],[5.4,-15,0]])fieldProp('sand',x,z,turn);
   fieldProp('crate',-7.9,11);fieldProp('crate',8.2,9.4);fieldProp('drum',6.7,12);fieldProp('drum',-6.4,11.4);fieldProp('drum',9.7,9.5);
   fieldProp('fuel',-15,1.5);fieldProp('fuel',14.4,6.2);
@@ -249,18 +335,20 @@ function baseMission(){
    const t=clock-departed;
    for(const [i,car] of convoy.children.entries()){
     const x=t*9-23-i*7;car.position.set(x,0,convoyZ(x));
-    car.rotation.y=-Math.atan2(convoyZ(x+1)-convoyZ(x-1),2)
+    car.rotation.y=-Math.atan2(convoyZ(x+1)-convoyZ(x-1),2);car.rotation.z=.008*Math.sin(t*7+i*2);car.rotation.x=.011*Math.sin(t*5.3+i)
    }
+   for(const w of wheels)w.rotation.z=-t*9/.47;
    if(t>1)focus.x=13*smooth((t-1)/5);
    if(t>6.1)fieldWin('Convoy through the pass');
    return
   }
+  const friends=team();
   train(dt);
   if(calls<radio.length&&clock>=radio[calls][0])say(radio[calls++][1],4);
+  if(!spotted&&clock>8){spotted=true;if(!overlook.riders.length){const u=friends.find(v=>v.role==='scout')||friends0();if(u)speak(u,'That overlook has a clear view of the east road. Right-click it and I will climb up.',6)}}
   if(calls===1&&!hermit.told&&clock>31){hermit.told=true;const u=friends0();if(u)speak(u,'Something keeps raiding the stores. It left prints by the west cache. Big ones.',6)}
   if(hermit.update(dt,team())){credits+=3;say('It left the stolen crate. +3 supplies.',4);refresh()}
   dish.rotation.y=Math.sin(clock*.83)*1.17;
-  const friends=team();
   stash();
   for(let i=drops.length-1;i>=0;i--){
    const g=drops[i];
@@ -294,16 +382,10 @@ function baseMission(){
    if(signal>=3){
     operation.cinematic=true;departed=clock;
     rangeView(V(0,19,1.25),12,-.37,21);
-    convoy=site(0,0);
+    convoy=site(0,0);wheels.length=0;
     for(let i=0;i<3;i++){
      const car=new T.Group();convoy.add(car);car.position.set(-23-i*7,0,convoyZ(-23-i*7));
-     civilianVehicle(car,'suv',4.97,[0x506147,0xd6c390,0x506147][i]);
-     prop(-.53,0,2.02,1.98,1.64,.11,iron,box,car);
-     for(const z of [-.44,.44]){
-      prop(-.53,z,2.28,1.76,.74,.49,0xb79457,box,car);
-      for(const x of [-1.1,.05])prop(x,z,2.29,.1,.77,.51,0x51452d,box,car)
-     }
-     batchParts(car)
+     humvee(car,i===1?'cargo':'slant',[0x566443,0x5b6847,0x52603f][i]);wheels.push(...car.userData.wheels)
     }
     horn([277,351,462],.22,.6)
    }

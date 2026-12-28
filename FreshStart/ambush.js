@@ -3073,7 +3073,8 @@ function pickupTick(dt){
  ship.rotation.z=.12*Math.sin(Math.PI*arrive)-.15*Math.sin(Math.PI*depart);
  ship.rotation.y=-.51*approach-.43*depart;
  x.main.rotation.y=t*29;x.tail.rotation.z=-t*47;
- x.door.position.x=1.72*(step(6.2,7.15)-step(9,10));
+ // The doors stay open for the flight, so the Commander can be seen on the bench.
+ x.door.position.x=1.72*step(6.2,7.15);for(const c of x.crew)c.look(t);
  const wash=step(3.5,6)*(1-step(10.4,12.8));
  x.dust.children.forEach((m,j)=>{
   const f=(t*.67+j*.619)%1,r=1.7+5.4*f,a=j*2.4+t*.14;
@@ -3085,9 +3086,21 @@ function pickupTick(dt){
  for(const {u,goal} of x.passengers){
   if(!alive(u)||!u.root.visible)continue;
   if(u===h){
+   // Up over the skid, across the floor, then down onto the bench facing forward.
+   if(t>=8.4){
+    x.boarded??={p:ship.worldToLocal(u.p.clone()),yaw:u.root.rotation.y-ship.rotation.y};
+    const walk=step(8.4,9.25),turn=step(8.8,9.5),yaw=x.boarded.yaw+wrap(-Math.PI/2-x.boarded.yaw)*turn;
+    const sit=step(9.35,10.05);u.seat={k:sit,drop:.51,stoop:step(7.9,8.5)*(1-sit)};
+    u.p.copy(ship.localToWorld(x.boarded.p.clone().lerp(new T.Vector3(.72,.605,.25),walk).add(new T.Vector3(.27*sit,0,0))));
+    ship.updateMatrixWorld(true);
+    u.root.quaternion.copy(ship.quaternion).multiply(new T.Quaternion().setFromAxisAngle(Y,yaw));
+    const stride=x.boarded.p.distanceTo(new T.Vector3(.72,.605,.25))*(walk-(x.boarded.walk||0));x.boarded.walk=walk;
+    u.step=(u.step+stride/1.4)%1;
+    if(sit>.3&&!x.rifle){x.rifle=u.carbine.clone();ship.add(x.rifle);x.rifle.position.set(.93,1.0,-.12);x.rifle.quaternion.setFromEuler(new T.Euler(-1.45,0,0));u.carbine.visible=false}
+    pose(u,null,stride>.001,dt);continue
+   }
    goal.z=pad.z+2.75-2.32*board;
-   u.p.y=pad.y+.02+.59*step(7.73,8.23);
-   if(t>=8.91){u.root.visible=false;continue}
+   u.p.y=pad.y+.02+.59*step(7.73,8.23)
   }
   const delta=goal.clone().sub(u.p);delta.y=0;
   const move=Math.min(delta.length(),dt*(u.tank?2.5:3.3));

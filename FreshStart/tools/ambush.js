@@ -157,7 +157,7 @@ function check(){
   assert(ridge.flight&&!ridge.outline.visible,'pickup starts');
   assert(alive(enemy)&&!enemy.root.visible,'pickup perimeter clear without kill credit');
   tick(6.4);assert(ridge.flight.root.position.y-ridge.pad.y<.1&&!ended,'landed');
-  tick(3);assert(!h.root.visible&&!ended,'boarded');
+  tick(3);assert(h.seat?.k===1&&h.root.visible&&!ended,'boarded');
   tick(6);assert(ended&&ridge.flight.root.position.y>10,'departed');
   console.log('Contested, reset, hold, pickup, boarding and departure passed');return
  }
@@ -350,7 +350,7 @@ function check(){
  const armor=team().find(v=>v.tank);
  if(armor){select([armor]);order(groundV(-23,-63),null,false);tick(6)}
  go(-21,-64,12);go(-11,-73,12);go(-4,-81,10);go(-4,-91,10);go(0,ridge.pad.z,16);
- if(ridge.flight){assert(!ended,'early win');tick(16);assert(!h.root.visible,'boarded')}
+ if(ridge.flight){assert(!ended,'early win');tick(16);assert(h.seat?.k===1,'boarded')}
  console.log('LZ',ridge.progress,'survivors',team().length,'remaining defenders',units.filter(u=>u.defender&&alive(u)).length);
  assert(ended&&ridge.progress>=2,'LZ not secured')
 }

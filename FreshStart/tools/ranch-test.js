@@ -52,7 +52,7 @@ function check(){
   assert(!clearGate(),'closed gate');operation.toggleGate();tick(30);
   assert(clearGate(),'open gate');operation.toggleGate();tick(30);assert(!clearGate(),'closed again');
   const cow=operation.civilians.find(w=>w.livestock);
-  detonate(cow.p.clone());tick(30);assert(!cow.hp&&!ended&&cow.root.rotation.z>1.5,'livestock casualty');return
+  detonate(cow.p.clone());tick(30);assert(!cow.hp&&!ended&&cow.torn&&!cow.root.visible&&effects.some(e=>e.region==='head'),'livestock casualty');return
  }
  if(process.argv.includes('--stores')){
   const h=ridge.hero;
@@ -80,12 +80,12 @@ function check(){
   assert(roof.children[0].material.opacity>.98,'back wall hides villagers');
   let calls=0;
   global.Audio=class{constructor(src){if(src==='audio/Arrival.wav')calls++}async play(){}};
-  h.p.copy(V(38,-18));tick(1);
+  h.p.copy(V(36.4,-15.8));tick(1);
   assert(calls===1&&eggStatus().includes('1/2'),'sound and credit at first sight');
-  assert(!canSee(h,V(38,-38.75))&&pattern.visible&&!wheat.visible,'outer arm reveals entire circle');
-  h.p.copy(V(38,-29));tick(1);
+  assert(!canSee(h,V(36.4,-37.4))&&pattern.visible&&!wheat.visible,'outer arm reveals entire circle');
+  h.p.copy(V(36.4,-28));tick(1);
   assert(pattern.visible&&!wheat.visible&&calls===1,'no duplicate cue');
-  h.p.copy(V(38,-32));tick(1);
+  h.p.copy(V(36.4,-31));tick(1);
   assert(eggStatus().includes('1/2'),'retained credit');
   h.p.copy(V(-3,17));tick(1);
   assert(!pattern.visible&&wheat.visible&&eggStatus().includes('1/2'),'fog conceals without resetting credit');
@@ -115,7 +115,7 @@ function check(){
   assert(h.hp===h.max&&!h.aware&&!h.focus,'noncombat display');
   h.p.copy(V(-3,17));tick(165);
   assert(!bird.visible&&eggStatus().includes('1/2'),'bird discovery retained');
-  h.p.copy(V(38,-39));tick(1);assert(eggStatus().includes('2/2'),'crop circles found');
+  h.p.copy(V(36.4,-37.4));tick(1);assert(eggStatus().includes('2/2'),'crop circles found');
   assert(D(bird.position,V(-30,-29))<1.7,'returns home '+[bird.position.x,bird.position.z,bird.userData.action]);console.log([...actions]);return
  }
  const hands=scene.children.filter(m=>m.name==='Ranch hand');

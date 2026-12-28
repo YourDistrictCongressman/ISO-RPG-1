@@ -170,7 +170,7 @@ function railMission(){
   batchParts(car);return car
  }
  // A retired boxcar on a short, disconnected siding.
- let hopper,woke,reward,spark,smelled;
+ let hopper,woke,saluted,spark,smelled;
  function siding(){
   const car=site(-24,20.35,7.5,2.52,3.65);
   const put=(x,z,y,w,d,h,c,geo)=>prop(x,z,y,w,d,h,c,geo,car);
@@ -209,31 +209,32 @@ function railMission(){
  }
  function syncSight(squad){
   hopper.root.visible=clearFog||squad.some(u=>throughDoor(u,hopper.p));
-  if(reward)reward.visible=clock-woke>.83&&inTeamSight(squad,reward.position)
  }
  function visit(squad){
   const {p,torso,arms,head,legs,body}=hopper;
   const nearby=squad.some(u=>D(u.p,p)<4.55&&throughDoor(u,p));
   if(woke===undefined&&nearby){
-   woke=clock;spark.visible=false;speak(hopper,"All that racket for one train? Here, take these.",3.3);
-   reward=fieldCase(p.x,p.z,false,true,0x101216);fogObject(reward);reward.name='Hopper supplies';reward.visible=false
+   woke=clock;spark.visible=false;speak(hopper,'All that racket for one train? I was asleep in here.',5.6)
   }
   if(!smelled&&clock>24&&woke===undefined){const u=squad.find(v=>v!==ridge.hero&&!v.tank);if(u){smelled=true;speak(u,'I smell beans cooking. Is somebody living in that old boxcar on the south siding?',5)}}
   const t=woke===undefined?0:clock-woke;
-  const rise=smooth(t/.85),reach=smooth((t-.8)/.55)*(1-smooth((t-1.45)/.48));
-  const salute=smooth((t-2.1)/.42)*(1-smooth((t-3.76)/.52));
+  // Up from his seat, a word, then a salute with the second line. No supplies:
+  // he is only here to be found.
+  const rise=smooth(t/1.1),salute=smooth((t-6)/.55)*(1-smooth((t-9.6)/.7));
+  if(t>5.9&&!saluted){saluted=true;speak(hopper,'Give them hell, soldier. And you never saw me.',6)}
   hopper.pose(clock,false,'safe');
   const bend=1.5*(1-rise);
   for(const {thigh,knee,ankle} of legs){
    thigh.rotation.x=-bend;knee.rotation.x=bend;ankle.rotation.x=0
   }
   body.position.y=-personJoints.thigh[1]*(1-Math.cos(bend));
-  torso.rotation.x+=.6*(1-rise)+.3*reach;
+  torso.rotation.x+=.6*(1-rise);
   head.rotation.x+=.44*(1-rise)-.11*salute;
   head.rotation.y*=1-salute;
-  for(const [i,{arm,elbow}] of arms.entries()){
-   arm.rotation.x-=1.07*reach+.41*(1-rise);
-   elbow.rotation.x-=.34*reach+1.3*(1-rise);
+  for(const [i,{arm,elbow,hand}] of arms.entries()){
+   const q=i?1:-1;
+   // Seated hands rest on the knees. Standing, both arms hang loose at his sides.
+   arm.rotation.set(-.41*(1-rise)+.03,0,q*.13);elbow.rotation.set(-.16-1.46*(1-rise),0,-q*.04);hand.rotation.set(-.06,0,0);
    if(!i&&salute){
     const down=V(0,0,-1),upper=new T.Quaternion().setFromUnitVectors(down,new T.Vector3(-.76,.4,.23).normalize());
     const lower=new T.Quaternion().setFromUnitVectors(down,new T.Vector3(.83,.55,.06).normalize());
@@ -241,15 +242,6 @@ function railMission(){
     elbow.quaternion.slerp(upper.invert().multiply(lower),salute)
    }
   }
-  if(!reward)return;
-  const drop=clamp((t-1.39)/.62,0,1);
-  reward.position.set(p.x, (2.08+.14*reach)*(1-drop*drop),p.z+.53*reach*(1-drop)+2.98*drop);
-  if(t<2.02||!reward.opened&&!squad.some(u=>D(u.p,reward.position)<1.24))return;
-  reward.opened??=clock;openSupply(reward,(clock-reward.opened)*2);
-  if(reward.userData.contents.visible)return;
-  reward=null;
-  for(const u of squad){u.frags=fragLimit(u);u.hp=Math.min(u.max,u.hp+35)}
-  say('Boxcar supplies • Grenades refilled and up to 35 HP restored.');refresh()
  }
  function industry(){
   // Boiler feed tower and insulated power lines continue beyond the fence.
@@ -429,9 +421,7 @@ function railMission(){
   u.p.y=rise*1.29;u.p.z-=rise*.47+enter*1.22;u.p.x+=travel-turn*.98;
   u.root.rotation.y=Math.PI-.59+turn*Math.PI/2;u.step=(u.step+dt*1.55)%1;
   pose(u,null,t<3.44,dt);u.carbine.visible=t<1.48;u.root.visible=true;
-  if(t>=1.8&&t-dt<1.8||t>=2.36&&t-dt<2.36){
-   horn([285,339,422],.16,.95)
-  }
+  if(t>=1.6&&t-dt<1.6)report('train');
   train.position.x=3.66+travel;
   const pan=smooth(t/1.6),wide=smooth(roll/4.7);
   focus.lerpVectors(viewStart.p,V(5+travel*.37,-19.42,1.51),pan);
@@ -458,8 +448,7 @@ function railMission(){
    focus.set(train.position.x+2.4-3.1*smooth(t/5),1.93,-19.8);
    angle=goalAngle=1.06-.61*smooth(t/5.4);cameraRise=14+8*smooth(t/5);
    zoom=8.7+3.4*smooth(t/5);
-   if(prev<.45&&t>=.45||prev<1.39&&t>=1.39)horn([227,284,341],.16,.73);
-   if(prev<4.42&&t>=4.42)report('gate')
+   if(prev<.45&&t>=.45)report('train')
   },()=>{
    train.position.x=stop;diesel(0);focus.copy(ridge.hero.p);angle=goalAngle=0;
    zoom=22;cameraRise=46;camera()

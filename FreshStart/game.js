@@ -1515,6 +1515,7 @@ function collectFrags(friends){
 }
 function blastBodies(p,shell,station){
  if(kids)return;
+ for(const u of operation?.civilians||[])if(u.livestock&&!u.hp&&!u.torn&&D(u.p,p)<outer*.7)tearLivestock(u,p);
  for(const list of [units,rangeRemains])for(const u of list){
   if(u.hp>0||u.shattered||u.tank||u.dummy||!u.death||practice&&u.station!==station)continue;
   const center=worldPos(u.bones.pelvis);
@@ -1986,11 +1987,18 @@ function fightingPosition(s,t){
  const origin=s.out?s.p.clone().addScaledVector(s.out,.24):s.p;
  return protection(s,t.p)&&D(origin,t.p)<10.6&&clear(origin,sight(t),.025,true)
 }
+// Only a blast has no point of impact. It leaves pieces, and so does a second one.
+function tearLivestock(u,p){if(u.torn)return;u.torn=true;u.tear(p||u.p)}
 function damage(u,power,source,heavy=false,forced=false,impact=null){
  if(u.civilian){
   if(u.hp<=0)return;
   if(u.livestock){
-   u.hp=Math.max(0,u.hp-power);if(!u.hp)u.fell=clock;
+   u.hp=Math.max(0,u.hp-power);
+   if(impact)spray(impact,kids,.92,source);
+   if(!u.hp){
+    u.fell=clock;u.side=source&&(source.x-u.p.x)*Math.cos(u.root.rotation.y)-(source.z-u.p.z)*Math.sin(u.root.rotation.y)<0?-1:1;
+    if(!impact&&!kids)tearLivestock(u,source)
+   }
    return
   }
   u.hp=Math.max(0,u.hp-power);u.flinch=clock+.45;
@@ -2189,12 +2197,23 @@ function pose(u,t,moving,dt){
  if(!u.rest.has(u.spine))u.rest.set(u.spine,u.spine.quaternion.clone());
  swivel(u.spine,new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(u.root.quaternion),-.26*r.back))
 }
+// Seated on a bench: knees bent, back straight, hands resting on the thighs.
+function seatPose(u,remember){
+ const {k,stoop=0}=u.seat,axis=X.clone().applyQuaternion(u.root.quaternion),bend=(b,a)=>swivel(remember(b),new T.Quaternion().setFromAxisAngle(axis,a));
+ u.model.position.y=-u.seat.drop*k;
+ bend(u.spine,(.34*Math.sin(Math.PI*k)+.03)*k+.5*stoop);bend(u.bones.neck,-.05*k-.3*stoop);
+ for(const side of ['L','R']){bend(u.bones['thigh.'+side],-1.47*k-.38*stoop);bend(u.bones['shin.'+side],1.5*k+.7*stoop);bend(u.bones['foot.'+side],-.03*k-.32*stoop)}
+ u.model.position.y-=.07*stoop;if(k<=0)return;
+ const rest=s=>u.p.clone().add(new T.Vector3(s*.15,.62,.3).applyQuaternion(u.root.quaternion));
+ reachLeft(u,remember,rest(1),k,V(.8,-.2,-.6));reachLeft(u,remember,rest(-1),k,V(-.8,-.2,-.6),'R')
+}
 function aimPose(u,t,moving,dt){
  const remember=b=>{if(!u.rest.has(b))u.rest.set(b,b.quaternion.clone());return b};
  u.kick=Math.max(0,(u.kick||0)-dt);
  const peek=corner(u);
  u.raise=clamp((u.raise||0)+(t||u.watch||peek?dt:-dt),0,.133);
  sample(u,moving,remember);
+ if(u.seat){seatPose(u,remember);return}
  if(u.stationJob){(u.stationJob.own?relayPose:operation.workPose)(u,remember);return}
  if(cargo.runner===u&&cargo.elapsed){supplyPose(u,remember);return}
  if(u.climb){clearHandset(u);climbPose(u,remember);return}
@@ -3192,6 +3211,7 @@ function update(dt){
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
     if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&!b.wire&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
     if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
+    if(s.forced?.awebo&&aweboHit(s.forced,p)){s.forced.awebo.kill(s.u.p);s.ttl=0;break}
     let victim=units.find(o=>alive(o)&&(o.enemy!==s.u.enemy||o===s.forced)&&o.station===s.u.station&&!o.tank&&!(o.tower&&p.y<o.p.y-.05)&&(o.exposed&&p.y>o.p.y+1?D(o.exposed,p)<.225:D(o.p,p)<.34-.035*(o.kneel||0)));
     victim??=operation?.civilians?.find(w=>alive(w)&&D(w.p,p)<(w.livestock?.52:.27)&&p.y>w.p.y);
     if(victim){
