@@ -309,7 +309,7 @@ function baseMission(){
   speak(u,'Ready for orders!',2);refresh()
  }
  function attack([,name,lanes]){
-  horn([311,370],.12,.55);say('Contact! '+name);
+  say('Contact! '+name);
   for(const [lane,roster] of Object.entries(lanes)){
    const side=lane==='E'?1:lane==='W'?-1:0;
    [...roster].forEach((type,i)=>{
@@ -388,7 +388,6 @@ function baseMission(){
      const car=new T.Group();convoy.add(car);car.position.set(-23-i*7,0,convoyZ(-23-i*7));
      humvee(car,i===1?'cargo':'slant',[0x566443,0x5b6847,0x52603f][i]);wheels.push(...car.userData.wheels)
     }
-    horn([277,351,462],.22,.6)
    }
   }else signal=0
  }

@@ -313,7 +313,9 @@ function twinFallsWater(bend,exits){
     const yaw=Math.atan2(nx-fx,nz-fz),bend=wrap(yaw-Math.atan2(fx-bx,fz-bz));
     f.position.set(fx,leap?.12+1.15*Math.sin(Math.PI*leap):.115+.012*Math.sin(clock*1.1+i),fz);
     f.rotation.set(leap?-1.15*Math.cos(Math.PI*leap):0,yaw,leap?dir*.9*Math.sin(Math.PI*leap):-.35*bend,'YXZ');
-    f.userData.flex(clock*(leap?1.3:.34+.1*Math.cos(clock*.8+i*2))+i,leap?.9:.75);
+    // Add up the beat, so easing the pace never whips the tail.
+    const step=clamp(clock-(f.userData.last??clock),0,.1);f.userData.last=clock;
+    f.userData.flex(f.userData.beat=(f.userData.beat??i)+step*(leap?.62:.2+.018*i+.07*Math.cos(clock*.8+i*2)),leap?.9:.75);
     // One ring as it breaks the surface and a splash where it comes down.
     rings.forEach((m,j)=>{const t=(cycle-(j?.96:.03))/1.5;m.visible=t>0&&t<1;if(!m.visible)return;if(cycle<1||j&&!m.userData.set){m.position.set(fx,level+.012,fz);m.userData.set=j}if(t>.9)m.userData.set=0;m.scale.setScalar(.4+(j?2.6:1.5)*t);m.material.opacity=.75*(1-t)});
     drops.forEach((m,j)=>{const t=(cycle-.97)/.5;m.visible=t>0&&t<1;if(m.visible){const b=j*.9,o=rings[1].position;m.position.set(o.x+.5*t*Math.sin(b),level+(1+.4*(j%3))*2.2*t*(1-t)*.5,o.z+.5*t*Math.cos(b));m.scale.setScalar(.06*(1-t)+.012)}})
@@ -343,7 +345,7 @@ function twinFallsWater(bend,exits){
     body.rotation.x=-.12-.16*crouch+.02*Math.sin(clock*1.3+i);
     // A run of croaks, then quiet. Eyes shut for a moment every few seconds.
     if(clock>croak+2.2)croak=clock+3+6*r();
-    const c=clock>croak&&!flying?Math.max(0,Math.sin((clock-croak)*8.6)):0;throat.scale.set(.055+.05*c,.04+.045*c,.05+.05*c);
+    const c=clock>croak&&!flying?Math.max(0,Math.sin((clock-croak)*8.6)):0;throat.scale.set(.055+.024*c,.037+.018*c,.045+.024*c);throat.position.set(0,.069-.021*c,.117+.01*c);
     const blink=(clock+i*1.37)%3.4<.13||flying&&u>.75;for(const l of lids)l.visible=blink;
     if(clock>snap+.24)snap=clock+4+7*r();const lick=clock>snap&&!flying&&t>air?Math.sin(Math.PI*(clock-snap)/.24):0;tongue.visible=lick>.05;tongue.scale.z=.2*lick+.001;tongue.position.z=.15+.1*lick;
     const w=(t-air)/1.1;wave.visible=w>0&&w<1;if(wave.visible){wave.position.set(from.x,level+.01,from.z);wave.scale.setScalar(from.r*2+1.5*w);wave.material.opacity=.6*(1-w)}

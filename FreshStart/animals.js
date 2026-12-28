@@ -397,32 +397,42 @@ function sasquatch(x,z,trail,home){
   leg.rotation.x=-(a+A);shin.rotation.x=A+B;foot.rotation.x=pitch-lean-B+a
  }
  const spark=glint(x+.2,1.5,z+.5,2),yaw=.75,turnTo=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;root.rotation.y=yaw;
+ // Turning on the spot takes real steps: one foot lifts and replants, then the
+ // other, and the body comes round between them.
+ const STEP=.3,strides=(a,b)=>Math.max(1,Math.ceil(Math.abs(wrap(b-a))/.72)),pivot=(a,b,time)=>{
+  const n=strides(a,b),way=wrap(b-a),first=way>0?1:0;
+  return [0,1].map(i=>{
+   const k=clamp((time/STEP-(i===first?0:1))/2,0,n),m=Math.min(n-1,Math.floor(k)),swing=clamp((k-m)*2,0,1);
+   return {turn:a+way*(m+smooth(swing))/n,lift:.13*Math.sin(Math.PI*swing)}
+  })
+ };
  let pace=0,height=.7;
  const s={found:false,root,plants,
   update(dt,friends){
    if(!s.found){
     const seen=friends.find(u=>D(u.p,root.position)<7.5&&clear(u.p,root.position,.1));
-    if(seen){s.found=true;s.at=clock;s.face=Math.atan2(seen.p.x-x,seen.p.z-z);spark.visible=false;sound(92,.3,.5);sound(70,.3,.7);speak(seen,'Nobody at headquarters is going to believe this.',5)}
+    if(seen){s.found=true;s.at=clock;s.face=Math.atan2(seen.p.x-x,seen.p.z-z);s.late=Math.max(0,.6+2*STEP*strides(yaw,s.face)-1.9);s.leave=2*STEP*strides(s.face,plants[0].turn);spark.visible=false;sound(92,.3,.5);sound(70,.3,.7);speak(seen,'Nobody at headquarters is going to believe this.',5)}
    }
-   const t=s.found?clock-s.at:0,walk=Math.max(0,t-4.6),rise=smooth(clamp(t/1.1,0,1)),breath=Math.sin(clock*1.9);
-   if(t>2.1&&!s.given){s.given=true;scene.attach(crate);crate.position.set(x+Math.sin(s.face)*1.1,0,z+Math.cos(s.face)*1.1);crate.rotation.set(0,s.face,0);report('punch',crate.position)}
+   const t=s.found?clock-s.at:0,walk=Math.max(0,t-4.6-(s.late||0)),rise=smooth(clamp(t/1.1,0,1)),breath=Math.sin(clock*1.9);
+   if(t>2.1+s.late&&!s.given){s.given=true;scene.attach(crate);crate.position.set(x+Math.sin(s.face)*1.1,0,z+Math.cos(s.face)*1.1);crate.rotation.set(0,s.face,0);report('punch',crate.position)}
    if(s.given&&!s.taken){const near=friends.some(u=>D(u.p,crate.position)<1.5);if(near)s.opening??=clock;if(s.opening!==undefined){openSupply(crate,(clock-s.opening)*3);if(!crate.userData.contents.visible){s.taken=true;return true}}}
    if(!root.visible)return;
    // pace counts footfalls. Foot i is down for one count, then swings for one.
    const last=plants.length-1,now=Math.floor(pace);
-   if(walk>.9){
+   if(walk>s.leave){
     const here=plants[Math.min(now,last)],stepLong=now<last?Math.hypot(plants[now+1].x-here.x,plants[now+1].z-here.z):1;
-    pace+=dt*smooth(clamp((walk-.9)/1.2,0,1))*(2.1-.75*clamp(here.slope,0,1))/stepLong;
+    pace+=dt*smooth(clamp((walk-s.leave)/1.2,0,1))*(2.1-.75*clamp(here.slope,0,1))/stepLong;
     for(let k=now+1;k<=Math.floor(pace)&&k<=last;k++)print(k,k%2);
     if(pace>=last-1){root.visible=false;return}
    }
    const b=Math.max(0,pace-.5),k=Math.floor(b),A=plants[k],B=plants[Math.min(last,k+1)],w=b-k;
    root.position.set(A.x+(B.x-A.x)*w,0,A.z+(B.z-A.z)*w);root.position.y=land(root.position.x,root.position.z);
-   root.rotation.y=!s.found?yaw+.16*Math.sin(clock*.7):!walk?turnTo(yaw,s.face,rise):pace>0?turnTo(turnTo(s.face,plants[0].turn,smooth(clamp(walk/1.1,0,1))),turnTo(A.turn,B.turn,w),smooth(clamp(pace,0,1))):turnTo(s.face,plants[0].turn,smooth(clamp(walk/1.1,0,1)));
+   const shuffle=!s.found||pace>0?null:walk?pivot(s.face,plants[0].turn,walk):pivot(yaw,s.face,t-.6);
+   root.rotation.y=!s.found?yaw+.05*Math.sin(clock*.7):shuffle?(shuffle[0].turn+shuffle[1].turn)/2:turnTo(plants[0].turn,turnTo(A.turn,B.turn,w),smooth(clamp(pace,0,1)));
    const facing=root.rotation.y,hold=!s.given,squat=1-rise,feet=[0,1].map(i=>{
     // Foot 1 leaves first: it lands on every odd count, foot 0 on every even one.
     const land0=Math.floor((pace-i)/2)*2+i,u=pace-land0,from=Math.max(0,land0),to=Math.min(last,land0+2),swing=clamp(u-1,0,1),e=smooth(swing);
-    const a=from?footing(from,i):footing(0,i,facing),c=swing?footing(to,i):a,lift=swing?.2*Math.sin(swing*Math.PI):0;
+    const a=from||pace>0?footing(from,i):footing(0,i,shuffle?shuffle[i].turn:facing),c=swing?footing(to,i):a,lift=swing?.2*Math.sin(swing*Math.PI):shuffle?shuffle[i].lift:0;
     const px=a.x+(c.x-a.x)*e-root.position.x,pz=a.z+(c.z-a.z)*e-root.position.z,peel=u>.55&&pace>0?smooth(clamp((u-.55)/.45,0,1))*(1-smooth(clamp(swing*1.8,0,1))):0;
     return {f:px*Math.sin(facing)+pz*Math.cos(facing),u:a.y+(c.y-a.y)*e+lift+HEEL+.13*peel-root.position.y,pitch:-Math.atan(a.slope+(c.slope-a.slope)*e)*(pace>0?1:0)+.62*peel-.3*Math.sin(clamp(swing,0,1)*Math.PI)*(swing>.4?1:0)}
    });
@@ -430,11 +440,11 @@ function sasquatch(x,z,trail,home){
    // Stand as tall as the lower foot allows.
    let tall=1.1-.42*squat+.012*breath-(pace>0?.05:0);for(const f of feet)tall=Math.min(tall,f.u+.06+Math.sqrt(Math.max(.05,.88-(f.f+.02)**2)));
    height+=(tall-height)*Math.min(1,dt*14);if(height>tall)height=tall;
-   body.position.y=height;body.rotation.x=lean;feet.forEach((f,i)=>stand(i,f,f.pitch,lean,height));
+   body.position.y=height;body.rotation.x=lean;feet.forEach((f,i)=>{stand(i,f,f.pitch,lean,height);legs[i].foot.rotation.y=shuffle?wrap(shuffle[i].turn-facing):0});
    // Arms counter the legs. Once, on the first rise, it looks back over its shoulder.
-   const gait=pace>0?clamp(pace,0,1):0,reach=(feet[1].f-feet[0].f)*.95*gait,wave=clamp(Math.min(t-2.6,4.4-t)*3,0,1),back=smooth(clamp(Math.min(pace-12,20-pace)/1.6,0,1));
+   const gait=pace>0?clamp(pace,0,1):0,reach=(feet[1].f-feet[0].f)*.95*gait,wave=clamp(Math.min(t-2.6-(s.late||0),4.4+(s.late||0)-t)*3,0,1),back=smooth(clamp(Math.min(pace-12,20-pace)/1.6,0,1));
    body.rotation.y=-.18*reach+.5*back;body.rotation.z=.025*Math.sin(pace*Math.PI)*gait;
-   head.rotation.set(-.06-.22*squat-lean*.5,(s.found?.08:.3)*Math.sin(clock*.9)+.95*back,0);
+   head.rotation.set(-.06-.22*squat-lean*.5,(s.found?.08:.3)*Math.sin(clock*.9)+.95*back+(shuffle?clamp(wrap((walk?plants[0].turn:s.face)-facing),-.6,.6)*smooth(clamp(t/.6,0,1)):0),0);
    arms.forEach(({arm,fore,hand},i)=>{const q=i?1:-1,up=i?wave:0,sway=i?reach:-reach;
     arm.rotation.set(hold?-.86:sway-.02-2.5*up,0,q*(hold?.2:.1+.35*up));fore.rotation.set(hold?-1.02:-.3-.35*Math.max(0,-sway)-.3*up,0,-q*(hold?.72:0)+up*.45*Math.sin(clock*7));hand.rotation.set(hold?-.5:.12,0,-q*.12+up*.2*Math.sin(clock*7-.6))})
   }};

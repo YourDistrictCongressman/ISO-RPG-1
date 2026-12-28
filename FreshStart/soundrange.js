@@ -79,7 +79,6 @@ function buildSoundRange(template,clips){
    ['Rescue Huey',p=>{const h=huey();h.root.position.set(p.x,0,p.z);h.root.scale.setScalar(.5);h.root.rotation.y=.25;root.add(h.root);const beat={};ticks.push(dt=>{if(loops.has('huey')){h.main.rotation.y+=dt*29;h.tail.rotation.z-=dt*47;beat.t=(beat.t||0)+dt;rotorBeat(beat,beat.t,1)}});
     return [['Start / stop',()=>{loops.has('huey')?loops.delete('huey'):loops.set('huey',null)},'huey']]}]]],
   ['Horns',[
-   ['Convoy truck',p=>{truck(0x6b7046,'pickup',4)(p);return [['Contact',()=>horn([311,370],.12,.55)],['Arrival',()=>horn([277,351,462],.22,.6)]]}],
    ['County bus',p=>{truck(0xe3a62d,'suv',4)(p);return [['Pull away',()=>report('bus')]]}],
    ['Train 404',p=>{shape(p,s=>{hornPost(0xe0a02c)(s)});return [['Horn',()=>report('train')]]}],
    ['Landing craft',p=>{shape(p,hornPost(0x4f7184));return [['New wave',()=>horn([220,277],.16,.7,.8)]]}],

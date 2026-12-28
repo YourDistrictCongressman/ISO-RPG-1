@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 2026-12-27 23:35 PST | Claude | 0.85.7: Fort Switchback horns, Sasquatch turn, pond life
+- Files: animals, base, falls, menu, soundrange, README, mission.html
+- What and why:
+  - Fort Switchback: no horn when a wave arrives or the convoy passes. The Last Tide wave horn is unchanged.
+  - Sasquatch: turns on the spot in real steps (`pivot` in animals.js), one foot at a time, both when he faces you and when he leaves.
+  - Twin Falls: koi tail beats are added up frame by frame. Before, the rate climbed the longer the mission ran. A croaking frog's throat now fills forward and below the mouth.
+- Tested: path scan 0 failures on ten maps; menu check; sims base, locks and range.
+- Good to know: never multiply `clock` by a rate that changes over time. Accumulate the phase instead.
+
 ### 2026-12-27 23:25 PST | Claude | 0.85.6: cell door, bomb suit, Dry Creekbed balance, train switch, fog, patrols
 - Files: airfield, ambush, base, campaign, creek, editor, effects, game, gun, menu, people, rail, ranch, soundrange, sounds, suit (new), vision, splash, audio/soundbank, audio/fx/signal.mp3, README, tools/check, mission-shell, rail-test, ranch-test, sim, mission.html
 - What and why:
