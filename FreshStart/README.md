@@ -186,6 +186,10 @@ Run node tools/sim.cjs from this directory to check a deterministic route throug
 
 Run node tools/sim.cjs motion to check stride continuity and movement through a bend. Run node tools/sim.cjs ambush 43 for the full second mission, append --kit to check weapons and grip, --systems to check the tank, sandbags, retreat and medic behavior, or append --recovery to check healing and interruption.
 
+## Relay fuse
+
+On Dry Creekbed the soldier who takes the fuse from the truck carries it on their pack, with a fuse badge above their health bar. Only they can repair the relay. If they fall, the fuse drops and any soldier on foot can pick it up. The code is in the Relay fuse section of `creek.js`.
+
 ## Climbing and towers
 
 `route()` compares walking around low cover with climbing it, and takes the quicker (`quickRoute` and `climbCost` in `game.js`). `towers.js` holds places soldiers can climb: the Bluebonnet lookout on Ambush and the storage tanks on Last Tide. `addTower()` takes a line of points from the ground to the floor, standing places and any roof that should fade. Range and sight from a tower are measured along the ground, with a boost (`towerRange`, `towerSight`).

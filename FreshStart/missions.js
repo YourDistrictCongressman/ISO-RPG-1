@@ -128,7 +128,7 @@ function staysIn(u,j,r){return !u.path.length||D(u.path.at(-1),j)<r}
 // One operator at the controls. A new move order releases them immediately.
 function operatePanel(j,dt,engineer=false){
  if(j.done)return false;
- const crew=team(),eligible=u=>alive(u)&&!u.tank&&(!engineer||u.role==='engineer')&&!u.toss&&!u.reload&&!u.climb&&!u.tower&&!u.fleeing&&!u.openCase&&D(u.p,j)<j.r;
+ const crew=team(),eligible=u=>alive(u)&&!u.tank&&(!engineer||u.role==='engineer')&&(!j.only||j.only(u))&&!u.toss&&!u.reload&&!u.climb&&!u.tower&&!u.fleeing&&!u.openCase&&D(u.p,j)<j.r;
  const contested=units.some(u=>u.enemy&&alive(u)&&D(u.p,j)<j.r+.7);
  for(const u of crew)if(u.skipJob===j&&(!u.path.length||D(u.p,j)>j.r))u.skipJob=null;
  const release=u=>{u.carbine.visible=true;u.stationJob=j.worker=null};

@@ -182,3 +182,107 @@ function creekWild(){
  }
  s.mesh().name='Creek stone';flushPlants()
 }
+// ---------------------------------------------------------------- Relay fuse
+// One soldier carries the fuse from the truck and only they can fit it. If they
+// go down it lies where they fell until someone picks it up.
+const relay={carrier:null,dropped:null,model:null,job:null,time:0};
+const repairSeconds=6;
+function fuseModel(){
+ const g=new T.Group(),s=sculpt(404);
+ s.bar([0,-.15,0],[0,.15,0],.115,0xefe3c8);s.bar([0,-.055,0],[0,.055,0],.122,0xf0761f);
+ for(const q of [-1,1]){s.bar([0,q*.13,0],[0,q*.2,0],.135,0xc9963c);s.bar([0,q*.2,0],[0,q*.27,0],.06,0xe2b85a)}
+ s.mesh(g);scene.add(g);return g
+}
+function takeFuse(u,recovered){
+ relay.carrier=u;relay.model??=fuseModel();
+ if(relay.dropped){scene.remove(relay.dropped.ring,relay.dropped.glint);relay.dropped=null}
+ relay.model.scale.setScalar(1);
+ speak(u,recovered?'I have the fuse. Heading for the relay!':'Got the fuse! Watch for a machine gun at the relay.');
+ if(recovered)sound(860,.06,.28);refresh()
+}
+function dropFuse(){
+ const u=relay.carrier;relay.carrier=null;freeRepair();
+ // Keep it out of walls and inside the edge of play, where someone can reach it.
+ let p=u.climb?.start?.clone()||u.p.clone();
+ for(let i=1;i<=60&&(hit(p.x,p.z,.3)||outOfPlay(p)>0);i++)p=u.p.clone().add(V(Math.sin(i*2.4),Math.cos(i*2.4)).multiplyScalar(.35*Math.sqrt(i)));
+ p=groundV(p.x,p.z);
+ const mark=ring(.62,0xffc34d);mark.position.copy(p);mark.position.y+=.05;
+ relay.dropped={p,ready:clock+1.2,ring:mark,glint:glint(p.x,p.y+.5,p.z,1)};
+ relay.model.position.copy(p);relay.model.position.y+=.09;relay.model.rotation.set(0,.7,Math.PI/2);relay.model.scale.setScalar(1.7);relay.model.visible=true;
+ say('Fuse carrier down. Send someone to pick up the fuse.',5);sound(170,.05,.2);refresh()
+}
+function freeRepair(){
+ const j=relay.job;if(!j?.worker)return;
+ const u=j.worker;u.carbine.visible=true;u.stationJob=j.worker=null;j.time=0
+}
+const canCarry=u=>alive(u)&&!u.tank&&!u.toss&&!u.climb&&!u.fleeing;
+function relayTick(friends,dt){
+ if(relay.carrier&&!alive(relay.carrier))dropFuse();
+ const d=relay.dropped;
+ if(d){
+  d.ring.scale.setScalar(1+.07*Math.sin(clock*5));
+  const near=friends.filter(canCarry).sort((a,b)=>D(a.p,d.p)-D(b.p,d.p))[0];
+  if(clock<d.ready);
+  else if(near&&D(near.p,d.p)<.95)takeFuse(near,true);
+  // Anyone standing about nearby steps over to it.
+  else if(near&&D(near.p,d.p)<4&&!near.path.length&&!near.aware&&!near.focus&&!near.watch&&!near.aid&&!near.reload&&!(clock<d.next)){d.next=clock+1.5;near.slot=null;near.path=route(near.p,d.p.clone())}
+ }
+ repair(friends,dt)
+}
+function repair(friends,dt){
+ const c=relay.carrier;
+ relay.job??={x:radio.x,z:radio.z,r:3.3,dock:V(9,-60.5),yaw:Math.PI,own:true,time:0,only:u=>u===relay.carrier,
+  update(dt){this.time+=dt;hold=Math.min(repairSeconds,hold+dt);return hold>=repairSeconds}};
+ contested=units.some(u=>u.enemy&&alive(u)&&D(u.p,radio)<4);
+ if(hold<repairSeconds)operatePanel(relay.job,dt);
+ workers=c&&relay.job.worker===c?1:0;
+ if(!relay.job.worker)relay.job.time=0
+}
+// Open the panel, pull the burnt fuse, fit the new one, then bring the set up.
+const repairSpan=(a,b)=>smooth((hold-a)/(b-a));
+function relayPose(u,remember){
+ const j=u.stationJob,k=smooth(j.time/.35),axis=X.clone().applyQuaternion(u.root.quaternion);
+ const bend=(b,a)=>swivel(remember(b),new T.Quaternion().setFromAxisAngle(axis,a));
+ u.model.position.y=0;u.carbine.visible=k<.12;
+ const wiggle=Math.sin(hold*9)*repairSpan(3.1,3.4)*(1-repairSpan(5,5.3)),reach=repairSpan(.5,.9)*(1-repairSpan(5.2,5.6));
+ bend(u.spine,(.2+.2*reach)*k);bend(u.bones.neck,(.1+.1*reach)*k);
+ for(const [side,a] of [['L',.34],['R',.12]]){bend(u.bones['thigh.'+side],-a*k);bend(u.bones['shin.'+side],a*1.7*k);bend(u.bones['foot.'+side],-a*.7*k)}
+ // The right hand works in the box. The left holds the door, then steadies.
+ const socket=V(9.02,-60.86,.84),pocket=u.p.clone().add(V(.24,.1,.86).applyAxisAngle(Y,u.root.rotation.y+Math.PI));
+ const inside=repairSpan(.9,1.3)*(1-repairSpan(1.6,2))+repairSpan(2.5,3)*(1-repairSpan(5,5.4));
+ const right=pocket.lerp(socket.add(V(.05*wiggle,0,.03*Math.cos(hold*9)*Math.abs(wiggle))),clamp(inside,0,1));
+ reachLeft(u,remember,right,k,V(-.8,-.2,-.5),'R');
+ reachLeft(u,remember,relayDoor.localToWorld(new T.Vector3(.5,0,.06)),k,V(.8,-.2,-.5))
+}
+let relayDoor;
+function relayBox(){
+ const s=sculpt(77);s.box(0,0,0,.02,.02,.02,0x222222);
+ relayDoor=new T.Group();relayDoor.position.set(8.72,.84,-60.9);
+ const d=sculpt(78);d.box(.29,0,0,.58,.46,.035,0x3f7f7b);d.box(.29,0,.02,.5,.38,.012,0x4e938e);d.box(.52,0,.035,.04,.12,.03,0xd8c9a0);d.box(.29,.1,.03,.2,.07,.01,0xf0a030);d.mesh(relayDoor);scene.add(relayDoor);
+ // The bay behind the door, with the fuse clips and wiring.
+ const b=sculpt(79);b.box(9.01,.84,-60.93,.56,.44,.03,0x1c2224);for(const q of [-1,1])b.box(9.02,.84+q*.17,-60.9,.1,.05,.05,0xc9963c);for(let i=0;i<4;i++)b.bar([8.8+.03*i,.66,-60.91],[8.83+.04*i,1.02,-60.91],.016,[0xc2372b,0xe0b23c,0x3c74b0,0x4f8f4a][i]);b.mesh()
+}
+// Runs after everyone has been posed, so the fuse follows the body.
+function relayShow(){
+ if(!relayDoor)return;
+ const open=repairSpan(.15,.7)*(1-repairSpan(5.2,5.8));relayDoor.rotation.y=-1.9*open;
+ const m=relay.model,u=relay.carrier;if(!m||!u)return;
+ const working=relay.job?.worker===u;
+ if(hold>2.95){m.visible=hold<5.8;m.scale.setScalar(.72);m.position.set(9.02,.84,-60.88);m.rotation.set(0,0,0)}
+ else if(working&&hold>2){m.visible=true;m.scale.setScalar(.8);m.position.copy(worldPos(u.bones['hand.R']));m.rotation.set(0,0,.2)}
+ else{
+  // Strapped across the top of the pack.
+  m.visible=u.root.visible;m.scale.setScalar(1.25);
+  m.position.copy(worldPos(u.bones.chest)).add(V(0,-.36,.2).applyAxisAngle(Y,u.root.rotation.y));m.rotation.set(0,u.root.rotation.y,Math.PI/2,'YXZ')
+ }
+ if(working&&!kids&&hold>1.05&&clock>(relay.spark||0)&&(hold<1.5||hold>3&&hold<4.6)){relay.spark=clock+.35+.3*Math.random();sparks(V(9.02,-60.84,.88),4,0x9fe3ff);report('impact',radio,'',.35)}
+ const stage=[.15,1,2.95,5.2].filter(t=>hold>t).length;
+ if(working&&stage>(relay.stage||0))report(['valve','click','lock','gate'][stage-1],radio,'',.8);
+ relay.stage=stage
+}
+// A small fuse on the tag of whoever has it.
+function fuseBadge(x,y,s=1){
+ ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+ chip(-13,-9,26,18,'#231d16f0',4);ctx.strokeStyle='#ffbf4b';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.fillStyle='#e2b85a';ctx.fillRect(-9,-2,18,4);ctx.fillStyle='#d49a36';ctx.fillRect(-7,-4.5,14,9);ctx.fillStyle='#fff3da';ctx.fillRect(-4.5,-4.5,9,9);ctx.fillStyle='#ff7a1f';ctx.fillRect(-1.8,-4.5,3.6,9);ctx.restore()
+}

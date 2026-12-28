@@ -133,11 +133,14 @@ function check(){
  u.p.copy(radio);e.p.copy(V(22,22));
  const blockers=units.filter(x=>x.enemy&&D(x.p,radio)<4);
  for(const x of blockers)x.p.copy(V(22,22));
- repair([u],1);assert(hold===1,'one worker');
- u.p.copy(base);repair([u],5);assert(hold===1&&workers===0,'empty ring');
- v.p.copy(radio);repair([v],1);assert(hold===2,'replacement');
- u.p.copy(radio);repair([u,v],1);assert(hold===3.5,'extra worker');
- e.p.copy(radio);repair([u,v],1);assert(contested&&hold===3.5,'contested');
+ // Only the soldier with the fuse can work on the relay.
+ v.lost=false;phase=2;takeFuse(u);const work=(who,n)=>{for(let i=0;i<n*30;i++){repair(who,1/30);for(const w of who)if(w.stationJob)workAtStation(w,1/30)}};
+ work([v],1);const bare=hold;u.path=[];work([u],2);const half=hold;assert(bare===0||workers,'carrier only');assert(half>1&&workers===1&&u.stationJob,'carrier repairs '+half);
+ u.p.copy(base);work([u],1);assert(hold===half&&!workers,'empty ring');
+ u.p.copy(V(0,0));const hp=u.hp;u.hp=0;relayTick([v],1/30);assert(relay.dropped&&!relay.carrier&&hold===half,'dropped fuse');
+ v.p.copy(relay.dropped.p);relay.dropped.ready=0;relayTick([v],1/30);assert(relay.carrier===v&&!relay.dropped,'picked up');u.hp=hp;
+ v.path=[];v.p.copy(radio);work([v],1);assert(hold>half&&v.stationJob,'replacement');
+ const now=hold;e.p.copy(radio);work([v],1);assert(contested&&hold===now&&!v.stationJob,'contested');phase=0;v.lost=true;relay.carrier=null;relay.model.visible=false;
  hold=0;units.forEach((x,i)=>x.p.copy(V(...starts[i].slice(0,2))));
  u.nextSmoke=0;tick(210);
  const stick=u.smoke.stick;

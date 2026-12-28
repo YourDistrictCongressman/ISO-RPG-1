@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 03:40 UTC | Claude | Dry Creekbed relay fuse, still v0.85.2
+- Files: `README.md`, `creek.js`, `game.js`, `missions.js`, `tools/check.js`, `tools/field.js`, and the generated `mission.html`.
+- What and why: Matt asked for the fuse to belong to one soldier. The carrier has a fuse on their pack and a badge above their health bar, and only they can repair the relay, with an animation. If they fall, the fuse drops and another soldier can pick it up.
+- Tested: full build with the path scan (0 failed routes), menu check, the field check, Dry Creekbed played to the end on eight seeds and in Kid's Mode, and the drop, pickup and repair viewed in Chrome with no errors.
+- Good to know: the repair always takes six seconds now, because helpers no longer speed it up. `relay` in `creek.js` holds the carrier and the dropped fuse. The version number was not raised, since this is one request. Originals are in `backups/2026-12-28-Claude/0340/`.
+
 ### 2026-12-28 02:15 UTC | Claude | Huey, towers to climb, sound range and cheats, v0.85.2
 - Files: `README.md`, `AGENTS.md`, `ambush.js`, `bounds.js`, `campaign.js`, `game.js`, `harbor.js`, `locks.js`, `menu.js`, `missions.js`, `ranch.js`, `scenery.js`, `settings.js`, `sounds.js`, `vision.js`, new `huey.js`, `towers.js` and `soundrange.js`, `tools/menu-check.cjs`, `tools/mission-shell.html`, `tools/sim.cjs`, `audio/soundbank.js`, `audio/fx/tank1.mp3` and `tank2.mp3`, and the generated `mission.html` and `splash.html`.
 - What and why: Matt's requests after 0.85.1. The Ambush helicopter and its wreck are a detailed UH-1D. The out-of-bounds mark has one slash. The original tank shot is back, and rivers, fires and the rattle are quieter. Soldiers climb over cover only when it is quicker than walking around. The Ambush lookout and the Last Tide storage tanks can be climbed. The test range has a Sound range board. Cheats are hidden until the FPS counter is switched five times, and god mode is new.

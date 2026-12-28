@@ -406,7 +406,7 @@ function supplyTick(friends,dt){
  leaveTruck(u);
  const refill=creek?0:fragLimit(u)-u.frags;
  if(creek){
-  phase=2;speak(u,"Got the fuse! Watch for a machine gun at the relay.")
+  phase=2;takeFuse(u)
  }else u.frags=fragLimit(u);
  if(refill)say('+'+refill+(kids?' water balloon':' grenade')+(refill>1?'s':''));
  refresh();sound(860,.06,.28)
@@ -691,7 +691,7 @@ for(let i=0;i<(creek?96:46);i++){
  blocks.push(destructible({x,z,w:1.1*s,d:.89*s,h:.83*s},"stone",[stone]))
 }
 if(creek){
- creekWild();const kept=seed,wash=[];for(let z=-190;z<130;z+=.6)wash.push([creekCenter(z),z]);
+ creekWild();relayBox();const kept=seed,wash=[];for(let z=-190;z<130;z+=.6)wash.push([creekCenter(z),z]);
  horizon.middle=creekLand.z;horizon.across=creekLand.x;
  layHorizon('desert',[{...routeLine([[0,130],[0,22],[0,-70],[0,-130],[8,-160],[14,-190]],6.2,'county',false)},{...routeLine(wash,4,'wash',false)}],{limitX:38.6,limitZ:creekLand.deep/2-1.4});
  const lanes=[routeLine([[0,70],[0,22],[0,-70],[0,-96]],6.2,'county'),{...routeLine(wash.filter(p=>p[1]>-90&&p[1]<40),8.6,'wash',false)}];closeRoads(lanes);creekEdges();
@@ -2175,7 +2175,7 @@ function aimPose(u,t,moving,dt){
  const peek=corner(u);
  u.raise=clamp((u.raise||0)+(t||u.watch||peek?dt:-dt),0,.133);
  sample(u,moving,remember);
- if(u.stationJob){operation.workPose(u,remember);return}
+ if(u.stationJob){(u.stationJob.own?relayPose:operation.workPose)(u,remember);return}
  if(cargo.runner===u&&cargo.elapsed){supplyPose(u,remember);return}
  if(u.climb){clearHandset(u);climbPose(u,remember);return}
  if(u.tower&&(u.tower.rungs||u.tower.hold)){clearHandset(u);if(ladderPose(u,remember))return}
@@ -2930,18 +2930,14 @@ function idleMotion(u,idle,dt,remember){
  }
 }
 let workers=0,contested=false;
-function repair(friends,dt){
- workers=friends.filter(u=>D(u.p,radio)<2.6).length;
- contested=units.some(u=>u.enemy&&alive(u)&&D(u.p,radio)<4);
- if(workers&&!contested)hold=Math.min(6,hold+dt*(1+.5*(workers-1)));
-}
 function missionObjectives(){
  if(operation)return operation.objectives();
  if(ambush)return ridgeObjectives();
  const medic=units.find(u=>u.role==='medic'&&!u.enemy);
  return {main:[['Find the separated squad',phase],
   phase&&['Recover the fuse from the truck',phase>=2],
-  phase>=2&&['Repair the radio relay',hold>=6]],
+  phase>=2&&relay.dropped&&['Pick up the dropped fuse',false],
+  phase>=2&&['Repair the radio relay with the fuse carrier',hold>=6]],
   optional:[phase&&medic&&['Keep the medic alive',medic.hp>0&&hold>=6,medic.hp<=0],['Clear all enemies',!units.some(u=>u.enemy&&alive(u))]]}
 }
 // Only authored labels and numeric counters go into this markup.
@@ -2982,14 +2978,15 @@ function briefing(){
  $('goal').textContent=[
   "They cut the relay and set a trap for our convoy. Find your squad at the gold star.",
   "Recover a spare fuse from the cargo truck up the road. Take the roadblock head-on or follow the dry wash on the left.",
-  "Flank the relay gunner or press G to throw over the wreck. Hold the gold ring to warn the convoy."
+  "Flank the relay gunner or press G to throw over the wreck. Bring the fuse carrier to the gold ring to fix the radio."
  ][phase];
+ if(phase===2&&relay.dropped)$('goal').textContent='The fuse carrier is down. Pick up the fuse at the gold marker, then take it to the relay.';
  $('repair').hidden=phase!==2;
  if(phase!==2)return;
- $('repairLabel').textContent=hold===6?'Warning sent':!workers?(hold?'Repair paused':'Reach the tower'):contested?'Contested':'Repairing radio';
+ $('repairLabel').textContent=hold===6?'Warning sent':contested?'Contested':relay.dropped?'Fuse dropped':!workers?(hold?'Repair paused':'Fuse carrier needed'):'Repairing radio';
  $('progress').value=hold;
  $('percent').textContent=Math.floor(100*hold/6)+'%';
- $('detail').textContent=hold===6?'Transmission sent':!workers?'Move into the gold ring to '+(hold?'resume.':'begin.'):contested?'Blue is within 4 m. Check behind the mast.':workers+(kids?(workers===1?' helper':' helpers'):(workers===1?' rifleman':' riflemen'))+'  /  '+(1+.5*(workers-1)).toFixed(1)+'x repair speed';
+ $('detail').textContent=hold===6?'Transmission sent':contested?'Blue is within 4 m. Check behind the mast.':relay.dropped?'Send someone to pick it up.':!workers?'Only the soldier with the fuse can fix it.':'Fitting the new fuse';
 }
 // A short camera insert freezes orders, combat and objective timers together.
 let insert=null;
@@ -3056,7 +3053,7 @@ function update(dt){
   if(u.lost){if(u.triage&&u.aid)u.aid.elapsed=.45+.15*Math.sin(clock*4);u.root.visible=clearFog||!!(u.triage&&friends.some(v=>D(v.p,u.p)<12&&canSee(v,u.p)));if(u.root.visible&&!u.tank)pose(u,null,false,dt)}if(!alive(u))continue;
   if(u.rangeBlue){if(!u.tank)pose(u,null,false,dt);continue}
   u.root.visible=clearFog||!!u.station||!u.enemy||friends.some(f=>canSee(f,sight(u),u));
-  if(u.stationJob){operation.work(u,dt);continue}
+  if(u.stationJob){(u.stationJob.own?workAtStation:operation.work)(u,dt);continue}
   if(u.repairing||u.openCase){
    const dock=u.openCase?.dock,p=dock||u.openCase?.g.position;
    u.cd-=dt;u.moving=!!dock;face(u,p?Math.atan2(p.x-u.p.x,p.z-u.p.z):-Math.PI/2,dt);
@@ -3145,7 +3142,7 @@ function update(dt){
   if(u.tank)tankPose(u,t,dt,travel);else pose(u,t,u.moving,dt);
   u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy
  }
- towerTick(dt);
+ towerTick(dt);if(creek)relayShow();
  operation?.afterMove?.();
  if(ended)return;
  for(let i=shots.length-1;i>=0;i--){
@@ -3207,7 +3204,7 @@ function update(dt){
   if(u){denPrize.told=true;speak(u,'Radio crew swore a rattler moved into the dry wash, about halfway up, and will not leave its eggs. Watch the rocks.',6)}
  }
  if(creek&&phase===2){
-  const squad=team();repair(squad,dt);
+  relayTick(team(),dt);if(ended)return;
   if(hold>=6){
    relayLamp.color.setHex(0x63ff84);
    relaySignal()
@@ -3288,7 +3285,7 @@ function refresh(){
    el=rows.get(id)
   }
   const label=u.role==='butler'?'Mr. Bell':({scout:'SC',bazooka:'AT',engineer:'ENG',tank:'TANK',gunner:'MG',commander:'CO',medic:'MED'}[u.role]||'R')+(ambush?'':String(i+1).padStart(2,'0'));
-  button(label+'<i style="width:'+100*u.hp/(u.max||100)+'%"></i>',()=>{select([u]);focus.copy(u.p)},u.selected)
+  button(label+(creek&&relay.carrier===u&&hold<6?' · Fuse':'')+'<i style="width:'+100*u.hp/(u.max||100)+'%"></i>',()=>{select([u]);focus.copy(u.p)},u.selected)
  });
  if(practice){el=range;practiceButtons(button)}
  el=actions;
@@ -3874,6 +3871,7 @@ function unitTag(u,x,y,col,tags){
   ctx.fillStyle=badge==='+'?'#75ffc1':u.enemy?'#bfe4ff':'#fff1b6';ctx.font='bold 10px Segoe UI';ctx.textAlign='center';ctx.fillText(badge,x-w/2+10,y+3.5)
  }
  if(u.watch){ctx.strokeStyle='#7ff0d6';ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-1,y-h/2-1,w+2,h+2);if(u.prone){ctx.fillStyle='#7ff0d6';ctx.font='bold 10px Segoe UI';ctx.textAlign='center';ctx.fillText('Z',x+w/2+7,y+3.5)}}
+ if(creek&&relay.carrier===u&&hold<6)fuseBadge(x,y-h/2-13);
  return y
 }
 function pin(p,label,color='#ffbf4b',placed,warning=false){
@@ -4001,7 +3999,7 @@ function hud(){
  }
  for(const u of units)if(alive(u)&&u.root.visible&&u.slot&&(!practice||zoom<38||u.station===activeDrill)&&(u.sheltered||u.selected&&u.path.length))shield(u.slot);
  briefing();
- if(operation)fieldMarkers();else if(ambush)ridgePins();else if(!battle&&!practice){if(phase)pin(flag.position,phase===1?"02   SPARE FUSE":"03   NORTH RELAY");else contactPin(rally);
+ if(operation)fieldMarkers();else if(ambush)ridgePins();else if(!battle&&!practice){if(phase===2&&relay.dropped)pin(relay.dropped.p,'DROPPED FUSE');if(phase)pin(flag.position,phase===1?"02   SPARE FUSE":"03   NORTH RELAY");else contactPin(rally);
   const gun=units.find(u=>u.enemy&&u.role==="gunner"&&alive(u));if(gun&&!layout)contactPin(gun.p,true,3.2)}
  if(kids)for(const s of [rangeSnake,farSnake,...penSnakes])if(s?.down&&clock-s.down.at<9)snooze({bones:{head:s.head}});
  hoverOrders();throwOverlay();if(!practice||zoom<38)dialogue();
