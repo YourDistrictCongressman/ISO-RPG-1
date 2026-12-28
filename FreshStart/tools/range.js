@@ -270,9 +270,20 @@ function check(){
   assert(has(engineer,'Shell carrier')===!kids,'shell belt');
   assert(has(at,'Visor')&&has(at,'Bomb suit')&&!has(at,'Field harness'),'EOD gear');
   assert(has(trainees[1],'Bandolier')===!kids,'gunner belts');
-  for(const [i,name] of [[0,'Canvas roll'],[2,'Aid roll'],[3,'Dispatch case'],[10,'Trail pack'],[11,'Tool pack']])
+  for(const [i,name] of [[0,'Canvas roll'],[2,'Aid satchel'],[3,'Dispatch case'],[10,'Trail pack'],[11,'Tool pack']])
    assert(has(trainees[i],name)&&has(trainees[i],'Canvas roll')===(i===0),'loadout '+name);
   assert(has(trainees[1],'Ammunition frame')===!kids&&has(at,'Rocket carrier')===!kids,'heavy packs');
+  assert(trainees[2].model.getObjectByName('Field pack').scale.x===.8&&!has(trainees[2],'Aid roll'),'compact medic pack');
+  lightUp(at);assert(!at.smoke,'sealed EOD helmet');
+  if(!kids){
+   at.reload={start:clock,duration:reloadTime(at),wait:0};
+   const start=clock;
+   for(let i=0;i<=30;i++){
+    clock=start+3.6*i/30;pose(at,null,false,1/30);
+    if(i===15)assert(at.mag.visible&&at.carbine.position.z>.37,'clearance at loading pose')
+   }
+   assert(!at.reload&&at.ammo===1&&!at.mag.visible,'AT reload completed')
+  }
   console.log('Uniforms passed');return
  }
  if(process.argv.includes('--specialists')){

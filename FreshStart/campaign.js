@@ -193,7 +193,7 @@ function shoulderMark(g,kind,enemy){
 // Jaw width, chin drop and nose projection. Do not stretch the eye strip.
 const faceCuts={
  rifle:[0,0,0],gunner:[0,0,0],medic:[-.19,.003,-.006],
- commander:[-.06,.006,.004],scout:[-.13,.002,.002],engineer:[-.07,-.005,.007],bazooka:[-.12,.005,-.003]
+ commander:[-.06,.006,.004],scout:[-.13,.002,.002],engineer:[-.155,.008,.003],bazooka:[-.12,.005,-.003]
 };
 function faceDetail(g,role){
  g.save();g.translate(661,0);
@@ -204,7 +204,9 @@ function faceDetail(g,role){
  }
  if(role==='engineer'){
   for(const side of [-1,1]){
-   stroke('#65341c',5,[side*2,74],[side*13,74],[side*23,77],[side*26,79]);
+   stroke('#8c472c',1.6,[side*21,58],[side*34,55],[side*39,53]);
+   stroke('#b4653c',2,[side*19,68],[side*26,77]);
+   stroke('#713c26',2,[side*12,90],[side*20,88]);
    stroke('#401f15',4,[side*12,43],[side*31,39],[side*44,41])
   }
  }else if(role==='medic'){
@@ -258,9 +260,16 @@ function fatigueMap(src,enemy,kind,maps,role){
   for(let j=0;j<3;j++)p[i+j]=dye[j]*shade
  }
  if(role==='engineer'||role==='gunner'){
-  for(let y=298;y<324;y++)for(let x=826;x<(role==='gunner'?858:895);x++){
+  for(let y=298;y<324;y++)for(let x=826;x<895;x++){
    const i=(1024*y+x)*4;
-   p[i]=x<858?101:65;p[i+1]=x<858?69:47;p[i+2]=x<858?40:32
+   const f=(role==='engineer'?1:.74)*(.82+roll()*.26+.18*Math.cos(x*.57))*(y===304||y===317?.5:1);
+   p[i]=119*f;p[i+1]=86*f;p[i+2]=54*f
+  }
+  // A continuous cuff spans the two forearm UV islands.
+  for(let y=637;y<678;y++)for(let x=0;x<656;x++){
+   const i=(1024*y+x)*4,edge=y<641||y>655&&y<660;
+   const f=(edge?.33:y===643||y===653?1.19:.76)*(.92+roll()*.16)*(role==='gunner'?.74:1);
+   p[i]=120*f;p[i+1]=88*f;p[i+2]=58*f
   }
  }
  for(let y=328;y<502;y++)for(let x=0;x<656;x++){
@@ -303,6 +312,10 @@ function fitSleeves(u,role){
    const g=src.clone(),{position:p,uv}=g.attributes;
    for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),v=uv.getY(i);
+    if((role==='engineer'||role==='gunner')&&Math.abs(x)>.39&&y<1.03&&uv.getX(i)>.8&&v<.32){
+     uv.setXY(i,(830+60*clamp((z+.04)/.13,0,1))/1024,(300+21*clamp((1.015-y)/.145,0,1))/1024);
+     continue
+    }
     if(v<.12&&uv.getX(i)>.545&&y>1.55){
      // Taper only below the eye sockets. Keep eyelids on their original UVs.
      const jaw=clamp((1.66-y)/.085,0,1),nose=Math.max(0,1-Math.abs(y-1.645)/.025)*clamp((z-.1)/.03,0,1);
@@ -313,7 +326,7 @@ function fitSleeves(u,role){
     // Ease the jacket's outer corners into the armhole under the straps.
     if(v<.1&&uv.getX(i)<.545&&y>1.39&&Math.abs(x)>.17){
      const ease=clamp((Math.abs(x)-.17)/.08,0,1);
-     p.setXYZ(i,x*(1-.08*ease),y-.022*ease,z*(1-.09*ease));
+     p.setXYZ(i,x*(1-.024*ease),y-.012*ease,z*(1-.035*ease));
      continue
     }
     if(v<.319||v>.49||uv.getX(i)>.645||y<1.24||Math.abs(x)<.1)continue;
@@ -321,7 +334,16 @@ function fitSleeves(u,role){
     const d=Math.abs(uv.getX(i)*1024-(x<0?163:492));
     const lift=kind==='plate'?clamp((101-d)/30,0,1)*clamp((427-v*1024)/23,0,1):
      kind==='armor'?clamp((64-d)/20,0,1)*clamp((v*1024-345)/27,0,1)*clamp((483-v*1024)/24,0,1):0;
-    p.setXYZ(i,x+Math.sign(x)*(.011*lift-.043*k*outer),y-.018*k*outer+.007*lift-.019*clamp((y-1.448)/.046,0,1),z*(1-.22*k)*(1+.105*lift)*(role==='gunner'?1+.12*(1-k):1))
+    p.setXYZ(i,x+Math.sign(x)*(.011*lift-.043*k*outer),y-.015*k*outer+.009*lift+.009*k*(1-outer),z*(1-.12*k)*(1+.105*lift)*(role==='gunner'?1+.12*(1-k):1))
+   }
+   if(role==='medic'){
+    // Isolated right hip pouch. Leave the trouser pocket and left pouch intact.
+    const keep=[];
+    for(const part of garments(g).parts){
+     if(part.hi[0]<-.12&&part.lo[1]>.88&&part.hi[1]<1.11&&part.v>.73)continue;
+     for(const i of part.ids)keep.push(i)
+    }
+    g.setIndex(keep)
    }
    g.computeVertexNormals();cache.set(src,g)
   }

@@ -428,7 +428,9 @@ function kit(u,role){
  if(role==='commander'){commanderKit(u);if(!kids)equipWeapon(u,'M249')}
  if(role==='medic'){
   replacePack(u,'Field pack');
-  u.bones.chest.add(equipment('Aid roll'));
+  const pack=u.bones.chest.getObjectByName('Field pack');
+  pack.scale.setScalar(.8);pack.position.set(0,.025,-.031);
+  u.bones.chest.add(equipment('Aid satchel'));
   if(!kids){equipWeapon(u,'M1911');pistolHolster(u)}
  }
  if(role==='gunner'){

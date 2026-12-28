@@ -1514,7 +1514,7 @@ function fitUniformMesh(g){
   }
   if(v<125||v>232||uv.getX(i)<.545||p.getY(i)<1.62)continue;
   if(normal.getY(i)<-.06||v>225)uv.setXY(i,(595+160*x)/1024,(178+90*z)/1024);
-  else uv.setXY(i,(660+860*x)/1024,(141+(v-128)*.69)/1024)
+  else uv.setXY(i,(675+4*clamp((149-v)/21,0,1)+860*x)/1024,(141+(v-128)*.69)/1024)
  }
  p.needsUpdate=uv.needsUpdate=true;g.computeVertexNormals()
 }
@@ -3025,6 +3025,7 @@ function fall(u,dt){
  if(k===1){u.settled=true;u.impact=null}
 }
 function lightUp(u){
+ if(u.role==='bazooka')return;
  const stick=new T.Group();
  u.bones.head.add(stick);
  stick.position.set(.021,.036,.089);
@@ -3067,7 +3068,7 @@ function litter(dt){
 function idleMotion(u,idle,dt,remember){
  u.quiet=idle?u.quiet+dt:0;
  u.relax=clamp(u.relax+(idle?dt*1.7:-dt*6),0,1);
- if(!kids&&!u.actor&&u.role!=="commander"&&!u.smoke&&u.quiet>6&&clock>=u.nextSmoke)lightUp(u);
+ if(!kids&&!u.actor&&u.role!=="commander"&&u.role!=='bazooka'&&!u.smoke&&u.quiet>6&&clock>=u.nextSmoke)lightUp(u);
  cigarette(u,idle);
  if(!u.relax)return;
  const t=clock+u.seed,w=smooth(u.relax);

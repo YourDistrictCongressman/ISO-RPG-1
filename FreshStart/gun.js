@@ -96,7 +96,6 @@ function equipment(type){
   }
   part(g,c,x,y,z,1,1,1,...rot);g.dispose()
  }
- if(type==='Field harness'){
   // Each row runs across the strap. The upper rows wrap over the shoulder.
   function panel(rows,c){
    const g=new T.BufferGeometry(),ix=[];
@@ -104,6 +103,7 @@ function equipment(type){
    g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(),3));g.setIndex(ix);
    part(g,c,0,0,0,1,1,1);g.dispose()
   }
+ if(type==='Field harness'){
   for(const side of [-1,1]){
    const path=[[.145,.125,.154],[.149,.206,.139],[.143,.247,.112],[.132,.267,.062],[.132,.272,-.026],[.131,.245,-.121],[.12,.18,-.148]];
    for(const [offset,w,color] of [[0,.056,0x49361f],[0,.047,0xc6934c],[-.018,.003,0xf2ce83],[.018,.003,0xf2ce83]]){
@@ -219,17 +219,18 @@ function equipment(type){
   const shells=type==='Shell carrier',tip=new T.CylinderGeometry(.5,0,1,7);
   for(const s of shells?[1]:[-1,1]){
    const belt=new T.CatmullRomCurve3([[.136,.274,.113],[.11,.207,.186],[.041,.122,.209],[-.068,.027,.193],[-.165,-.008,.14],[-.226,.001,.062]].map(([x,y,z])=>new T.Vector3(s*x,y,z)));
-   const count=shells?13:19;
+   const count=shells?13:23;
    for(let i=0;i<count;i++){
     const t=i/(count-1),p=belt.getPointAt(t),dir=belt.getTangentAt(t);
     // Across the webbing, with the brass heads along the inside edge.
     const a=Math.atan2(-s*dir.y,-s*dir.x),{x,y}=p;
-    const z=p.z+(s<0?.041*Math.exp(-((t-.47)**2)/.032):0);
+    const scale=shells?1:.69;
+    const z=p.z-(shells?0:.018*Math.sin(Math.PI*t))+(s<0?.022*Math.exp(-((t-.47)**2)/.032):0);
     const diam=shells?.032:.019;
     function round(g,c,h,d,offset){
-     part(g,c,x-Math.sin(a)*offset,y+Math.cos(a)*offset,z,d,h,d,0,0,a)
+     part(g,c,x-Math.sin(a)*offset*scale,y+Math.cos(a)*offset*scale,z,d*scale,h*scale,d*scale,0,0,a)
     }
-    block(black,x,y,z-.014,shells?.048:.032,.042,.012,0,0,a);
+    block(black,x,y,z-.009,shells?.048:.02,.031,.012,0,0,a);
     if(shells&&i===8){
      block(steel,x,y,z,.046,.054,.023,0,0,a);
      block(black,x,y,z+.013,.023,.035,.007,0,0,a);
@@ -355,7 +356,11 @@ function equipment(type){
    block(0x49351e,x,.072,-.258,.029,.21,.012);
    block(brass,x,.076,-.268,.039,.038,.01);
    block(bag,x,.076,-.275,.025,.022,.005);
-   block(0x49351e,x,.199,-.162,.028,.017,.089)
+   // Continue the shoulder webbing to the flap and fasten it under the buckle.
+   block(0x49351e,x,.218,-.164,.042,.023,.105,.47,0,side*.12);
+   block(0xc6934c,x,.228,-.164,.034,.009,.104,.47,0,side*.12);
+   block(0x49351e,x,.184,-.223,.03,.024,.083,.55);
+   block(0x49351e,x,.15,-.255,.03,.055,.014)
   }
   if(scout){
    soft(0x837943,0,-.04,-.241,.169,.095,.073,.023);
@@ -363,11 +368,17 @@ function equipment(type){
    part(tube,olive,.184,.011,-.17,.079,.159,.079);
    part(tube,black,.184,.103,-.17,.047,.033,.047)
   }else{
-   part(tube,0xe0bb78,0,.051,-.281,.05,.363,.05,0,0,Math.PI/2);
-   for(const x of [-.108,.108])part(tube,bag,x,.051,-.281,.062,.026,.062,0,0,Math.PI/2);
-   block(bag,0,.064,.18,.037,.47,.015,-.06,0,-.72);
-   block(brass,.09,.163,.18,.048,.038,.017,0,0,-.72);
-   block(bag,.09,.163,.19,.028,.02,.006,0,0,-.72)
+   const strap=[[.144,.237,.133],[.145,.19,.172],[.106,.144,.19],[.018,.072,.198],[-.083,-.004,.184],[-.16,-.069,.158],[-.201,-.105,.096],[-.212,-.108,0],[-.174,-.062,-.139]];
+   for(const [w,d,c] of [[.022,0,0x3c2014],[.018,.002,bag]]){
+    panel(strap.map(([x,y,z],i)=>{
+     const dx=i<2?w:i<5?w*.65:0,dy=i<2?0:i<5?w*.76:w;
+     return [x-dx,y+dy,z+d,x+dx,y-dy,z+d]
+    }),c)
+   }
+   block(brass,.105,.144,.194,.048,.034,.01,0,0,-.82);
+   block(bag,.105,.144,.2,.031,.018,.005,0,0,-.82);
+   block(brass,0,.106,-.268,.043,.038,.009);
+   block(steel,0,.105,-.274,.011,.017,.006)
   }
  }else if(type==='Ammunition frame'){
   block(0x413e27,0,.047,-.157,.345,.39,.098);
@@ -381,9 +392,14 @@ function equipment(type){
    }
    for(let j=0;j<3;j++)block(0xd4bb69,0,y+.018-.019*j,-.313,.103-.022*j,.009,.006)
   }
-  part(tube,steel,.213,.069,-.231,.042,.664,.042);
-  for(const y of [-.088,.132,.349])part(tube,black,.213,y,-.231,.055,.051,.055);
-  for(const y of [-.04,.152])block(0x52422a,.206,y,-.231,.08,.038,.072)
+  for(const s of [-1,1])for(const y of [-.044,.149]){
+   const x=s*.19;
+   block(steel,x,y+.024,-.231,.012,.08,.059);
+   block(edge,x+s*.006,y+.053,-.231,.009,.018,.071);
+   block(black,x+s*.006,y+.013,-.231,.009,.028,.039);
+   for(const z of [-.286,-.176])block(0x90864e,x,y-.008,z,.009,.113,.012);
+   block(0x504a2c,s*.069,y,-.313,.009,.119,.007)
+  }
  }else if(type==='Rocket carrier'){
   soft(olive,.019,.04,-.199,.274,.416,.122,.038);
   for(const x of [-.044,.083]){
@@ -397,26 +413,13 @@ function equipment(type){
    block(edge,.018,y,-.346,.061,.046,.013);
    block(steel,.018,y,-.355,.04,.028,.007)
   }
- }else if(type==='Aid roll'){
-  part(tube,0xb4ad83,0,.248,-.225,.11,.447,.11,0,0,Math.PI/2);
-  for(const s of [-1,1]){
-   part(tube,0x624731,s*.133,.248,-.225,.119,.036,.119,0,0,Math.PI/2);
-   for(const z of [-.245,-.205])part(tube,0x80613a,s*.222,.248,z,.031,.078,.031,0,0,Math.PI/2)
-  }
+ }else if(type==='Aid satchel'){
   block(0x845f37,0,.068,.178,.034,.459,.014,-.09,0,.7);
   soft(0xb09663,.175,-.104,.13,.164,.141,.087,.024);
   block(0xffe8bb,.175,-.104,.176,.091,.091,.01);
   block(0xb02219,.175,-.104,.183,.024,.072,.005);
   block(0xb02219,.175,-.104,.183,.072,.024,.005)
  }else if(type==='Canvas roll'){
-  // Folding spade secured to the rifle pack below the bedroll.
-  block(0x774a23,0,.008,-.277,.029,.306,.031);
-  for(const s of [-1,1])block(steel,s*.03,.127,-.277,.014,.076,.023,0,0,-s*.59);
-  block(0x533a21,0,.159,-.277,.113,.02,.027);
-  soft(0x525438,0,-.073,-.285,.141,.161,.054,.024);
-  block(0x33362c,0,-.066,-.314,.137,.032,.011);
-  block(0x8d8858,0,-.066,-.321,.037,.043,.009);
-  block(0x513f27,0,.078,-.256,.094,.027,.093);
   const roll=(x,d,len,c)=>part(tube,c,x,.251,-.178,d,len,d,0,0,Math.PI/2);
   roll(0,.142,.355,0xaf9157);
   soft(0x937139,0,.268,-.245,.349,.032,.014,.007);
@@ -454,8 +457,8 @@ function equipment(type){
  for(const [name,data,size] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])geom.setAttribute(name,new T.Float32BufferAttribute(data,size));
  geom.computeVertexNormals();
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.69});
- if(type==='Field harness')mat.side=T.DoubleSide;
- if(['Trail pack','Dispatch case','Ammunition frame','Aid roll','Rocket carrier','Field pack','Tool pack','Canvas roll','Field harness'].includes(type)){
+ if(type==='Field harness'||type==='Dispatch case')mat.side=T.DoubleSide;
+ if(['Trail pack','Dispatch case','Ammunition frame','Aid satchel','Rocket carrier','Field pack','Tool pack','Canvas roll','Field harness'].includes(type)){
   const n=128,bytes=new Uint8Array(n*n*4);
   for(let i=0;i<n*n;i++){
    const grain=Math.sin(i*375.3)*4191.47;
@@ -493,7 +496,14 @@ function engineerKit(u){
   prop(.131*Math.sin(a),.155*Math.cos(a)-.009,.157,.026,.013,.035,i%2?0x88734c:0x605b3f,box,helmet).rotation.y=a
  }
  prop(0,-.009,.154,.269,.318,.023,0x444934,pole,helmet);
- prop(0,.112,.137,.205,.091,.014,canvas,box,helmet).rotation.x=.1;
+ const peak=sculpt(38);
+ for(let i=-8;i<8;i++){
+  const at=(j,t,h)=>new T.Vector3(j*.0125,.143-.019*t-.01*(j/8)**2+h,.079+t*(.089-.053*(j/8)**2));
+  peak.quad(at(i,0,0),at(i,1,0),at(i+1,1,0),at(i+1,0,0),canvas);
+  peak.quad(at(i,1,0),at(i,1,-.009),at(i+1,1,-.009),at(i+1,1,0),0x393825);
+  peak.quad(at(i,0,-.009),at(i+1,0,-.009),at(i+1,1,-.009),at(i,1,-.009),0x535335)
+ }
+ peak.mesh(helmet);
  for(const s of [-1,1]){
   // The fabric skirt tapers above padded hearing protectors.
   prop(.103*s,-.036,.127,.06,.169,.117,canvas,ball,helmet).material=shell.material;
@@ -603,15 +613,15 @@ function bazookaPose(u,remember){
  const lower=ease(.025,.33)*(1-ease(.76,1));
  const ready=smooth(u.raise/.133),low=smooth(u.kneel||0);
  // Keep the muzzle above ground when reloading on one knee.
- gun.rotation.set(.24*(1-ready)*(1-lower)+(1.19-.54*low)*lower,.59-(.37-.45*low)*lower,0,'YXZ');
- gun.position.set(-.266+.112*lower,.367-(.257-.045*low)*lower,.324*lower);
+ gun.rotation.set(.24*(1-ready)*(1-lower)+(1.19-.54*low)*lower,.59-(.47-.19*low)*lower,0,'YXZ');
+ gun.position.set(-.286+.036*lower,.384-(.284-.045*low)*lower,.411*lower);
  gun.position.y+=.056*Math.sin(lower*Math.PI);
  const hand=localPoint(gun,V(-.052,.24,-.16));
- const support=localPoint(gun,V(.05+.021*lower,.411-.252*lower,-.146+.09*lower));
- reachLeft(u,remember,support,1);
- const outside=localPoint(u.bones.chest,V(-.51,.22,-.17));
+ const support=localPoint(gun,V(.05+.101*lower,.411-.237*lower,-.146+.116*lower));
+ reachLeft(u,remember,support,1,V(.73,.52*lower,-1));
+ const outside=localPoint(u.bones.chest,V(-.54,.32,-.13));
  const align=ease(.26,.48),seat=ease(.51,.72);
- const lift=.09*Math.sin(align*Math.PI);
+ const lift=.052*Math.sin(align*Math.PI);
  round.visible=t>=.235&&t<.725;
  if(round.visible){
   const center=outside.clone().lerp(localPoint(gun,V(0,-.54+.379*seat)),align);
@@ -623,7 +633,7 @@ function bazookaPose(u,remember){
  palm.lerp(outside,ease(.19,.25));
  palm.lerp(localPoint(gun,V(-.064,-.604+.266*seat,-.016)),align);
  palm.y+=lift;
- palm.lerp(localPoint(u.bones.chest,V(-.49,.25,.16)),ease(.72,.82));
+ palm.lerp(localPoint(u.bones.chest,V(-.51,.38,.13)),ease(.72,.82));
  palm.lerp(hand,ease(.82,.98));
  reachLeft(u,remember,palm,1,V(-1,0,-.65),'R');
  if(r&&t>=1-1e-7){u.reload=null;u.ammo=1}
@@ -771,8 +781,8 @@ function commanderKit(u){
   lock([[s*.008,.107,.113,.006],[s*.033,.112,.105,.009],[s*.061,.11,.084,.001]],0xc4bdaf)
  }
  finish('Stetson',head);
- stitch([oval(.079,.089,.035),oval(.087,.1,.055),oval(.073,.093,.079)],0xb32719);
- for(const s of [-1,1])lock([[0,.052,.101,.033],[s*.025,-.012,.137,.025],[s*.066,-.098,.176,.002]],s===1?0xbe3522:0x96261a);
+ stitch([oval(.078,.086,.052),oval(.083,.092,.065),oval(.073,.09,.079)],0xb32719);
+ for(const s of [-1,1])lock([[0,.052,.101,.033],[s*.069,.039,.085,.017],[s*.093,.002,.083,.002]],s===1?0xbe3522:0x96261a);
  finish('Kerchief',u.bones.neck)
 }
 
@@ -1270,7 +1280,7 @@ function instructorIdle(u,dt){
 function pistolHolster(doc){
  const belt=new T.Group();belt.name='M1911 belt holster';
  doc.bones.pelvis.add(belt);doc.holster=belt;
- belt.position.set(-.227,.135,.008);belt.rotation.set(-.17,.04,-.105);
+ belt.position.set(-.211,.177,.008);belt.rotation.set(-.17,.04,-.105);
  if(equipmentCache.has('Holster leather')){
   belt.add(equipmentCache.get('Holster leather').clone());return
  }

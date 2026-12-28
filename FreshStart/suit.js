@@ -8,16 +8,22 @@ const suitCells={cloth:[4,4,248,248],molle:[260,4,248,248],shell:[4,260,120,120]
 function suitMaterial(enemy){
  if(suitPaint.has(enemy))return suitPaint.get(enemy);
  const c=document.createElement('canvas');c.width=c.height=512;
- const g=c.getContext('2d'),roll=sceneryRandom(77),tones=enemy?{cloth:'#3f5672',dark:'#2c3e55',light:'#58718f',shell:'#4a617c',line:'#1d2a3a'}:{cloth:'#797342',dark:'#51402e',light:'#b89659',shell:'#807650',line:'#342c20'};
+ const g=c.getContext('2d'),roll=sceneryRandom(77),tones=enemy?{cloth:'#3f5672',dark:'#2c3e55',light:'#58718f',shell:'#4a617c',line:'#1d2a3a'}:{cloth:'#847036',dark:'#47331d',light:'#be9149',shell:'#59512d',line:'#342c20'};
  const fill=(k,color)=>{const [x,y,w,h]=suitCells[k];g.fillStyle=color;g.fillRect(x-4,y-4,w+8,h+8)};
  const grain=(k,n,a)=>{const [x,y,w,h]=suitCells[k];for(let i=0;i<n;i++){g.fillStyle=(i%2?'rgba(255,248,214,':'rgba(16,18,8,')+a+')';g.fillRect(x+roll()*w,y+roll()*h,2+roll()*9,1+roll()*2)}};
  fill('cloth',tones.cloth);grain('cloth',900,.07);
+ // Broad angled folds under the stitched channels, in the field uniform palette.
+ for(let i=0;i<85;i++){
+  const x=roll()*246,y=roll()*246;
+  g.fillStyle=i%3?'#261b0e29':'#ffda812b';
+  g.beginPath();g.moveTo(x,y);g.lineTo(Math.min(252,x+roll()*72),y-12);g.lineTo(x+9,y+6);g.fill()
+ }
  // Quilted seams.
  g.strokeStyle=tones.dark;g.lineWidth=2;for(let i=1;i<4;i++){const y=4+i*62;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(80,y+5,170,y-5,256,y);g.stroke();g.strokeStyle='#ffffff1c';g.beginPath();g.moveTo(0,y+3);g.lineTo(256,y+3);g.stroke();g.strokeStyle=tones.dark}
  // Rows of laser-cut webbing slots.
  fill('molle',enemy?'#425b71':'#706137');grain('molle',500,.06);
- for(let j=0;j<8;j++){
-  const y=22+j*28;g.fillStyle=tones.light;g.fillRect(270,y-6,228,14);g.fillStyle='#0000002e';g.fillRect(270,y+7,228,3);
+ for(let j=0;j<5;j++){
+  const y=31+j*46;g.fillStyle=tones.light;g.fillRect(270,y-6,228,14);g.fillStyle='#0000002e';g.fillRect(270,y+7,228,3);
   for(let i=0;i<8;i++){g.fillStyle=tones.line;g.fillRect(276+i*28,y-2,19,5)}
  }
  fill('shell',tones.shell);grain('shell',160,.05);
@@ -29,7 +35,7 @@ function suitMaterial(enemy){
  fill('sleeve',tones.cloth);grain('sleeve',300,.085);
  g.save();g.translate(448,448);g.scale(.72,.85);shoulderMark(g,'at',enemy);g.restore();
  fill('helmet',enemy?'#697a85':'#83875c');grain('helmet',320,.055);
- fill('boot','#26231f');grain('boot',160,.07);
+ fill('boot','#55331f');grain('boot',160,.07);
  // Edge binding, reinforced canvas and scuffed hard plates.
  for(const k of ['molle','shell','cloth','team','web']){
   const [x,y,w,h]=suitCells[k];
@@ -132,7 +138,7 @@ function cutSuit(meshes){
  const body=/jacket/,low=[0,.86,.0],top=[0,1.5,.0];
  // Torso: chest plate over a belly plate, a shorter flap, and the back.
  pad(body,low,top,[0,0,1],.12,.62,.92,.03,'molle',{nt:9,na:13});
- pad(body,low,top,[0,0,1],.55,.985,.86,.043,'molle',{nt:9,na:13,taper:.12});
+ pad(body,low,top,[0,0,1],.55,.985,.86,.043,'shell',{nt:9,na:13,taper:.12});
  pad(body,low,top,[0,0,1],.93,1.03,.62,.056,'web',{nt:4,na:11});
  pad(/jacket|trousers/,[0,1,0],[0,.72,0],[0,0,1],-.02,.72,.6,.03,'cloth',{taper:.45,nt:7,na:9});
  pad(body,low,top,[0,0,-1],.18,.97,.95,.03,'molle',{nt:11,na:13});
@@ -140,7 +146,7 @@ function cutSuit(meshes){
  for(const s of [-1,1]){
   const o={side:s},hip=[s*.12,.93,0],knee=[s*.171,.617,.017],ankle=[s*.184,.12,.0],elbow=[s*.385,1.192,0],wrist=[s*.487,1.005,.008],arm=[s*.285,1.4,0];
   pad(body,low,top,[s,0,.12],.2,.72,.5,.02,'web',o);
-  pad(/trousers/,hip,knee,[s*.55,0,.84],.16,.8,1.05,.022,'molle',{...o,taper:.12});
+  pad(/trousers/,hip,knee,[s*.55,0,.84],.16,.8,1.05,.022,'web',{...o,taper:.12});
   pad(/trousers/,knee,ankle,[0,0,1],-.2,.2,1,.034,'shell',{...o,nt:7,tile:.82});
   pad(/trousers|boot/,knee,ankle,[s*.12,0,1],.2,.93,.98,.024,'shell',{...o,taper:.06});
   pad(/trousers|boot/,knee,ankle,[s*.12,0,-1],.24,.9,1.9,.012,'cloth',{...o,na:15});
