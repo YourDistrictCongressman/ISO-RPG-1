@@ -89,6 +89,7 @@ def bake(rows,flip,back):
  global section
  section+=1
  X,Y,W,H=parts[section]
+ if section==14:return lambda j,h:((4.5+317*j)*1.5,333.5+339*(h-178)/279)
  kind=(section-9)%5 if section>=9 else -1
  top,end=rows[0][0],rows[-1][0]
  angle=np.linspace(0,np.pi*2,W)[None,:]
@@ -129,9 +130,56 @@ def bake(rows,flip,back):
   if section==0:blend=blend*(1-smooth((hh-110)/28))
   blend=(blend*valid)[:,:,None]
   data=data*(1-blend)+profileRGB*blend
+ if section==9:
+  # Continue folded olive cloth underneath the separate plates.
+  fabric=sample(sheet,309+u*23,704+25*np.sin(.135*hh+2*u))
+  fabric[:,:,:3]*=(.93+.17*np.cos(.135*hh+u*4))[:,:,None]
+  data=np.where((hh<298)[:,:,None],fabric,data)
+  cuff=sample(sheet,275+u*27,775+(hh-314)*.48)
+  cuff[:,:,:3]*=(.94+.2*(hh<304)-.28*(hh>325))[:,:,None]
+  data=np.where(((hh>=298)&(hh<334))[:,:,None],cuff,data)
+  data=np.where(((hh>=331)&(hh<356))[:,:,None],sample(sheet,177+u*21,363+(hh-345)*.6),data)
  canvas[Y-3:Y+H+3,X-3:X+W+3]=np.pad(data,((3,3),(3,3),(0,0)),mode='edge')
  return lambda j,h:((X+.5+(W-1)*j)*1.5,Y+.5+(H-1)*(h-top)/(end-top))
 section=-1
+# The sleeves share one island. Spend the other on the face, in frontal
+# projection, so facial landmarks stay in turnaround coordinates.
+def portrait():
+ y,x=np.mgrid[0:340,0:318]
+ h=70+(y-4)/4.4
+ t=(x-159)/3.48
+ a=np.abs(t)
+ sx=383+t
+ ix=sx.astype(int);iy=h.astype(int)
+ def row(r):
+  return sheet[r,ix,:3]+(sheet[r,ix+1,:3]-sheet[r,ix,:3])*(sx-ix)[:,:,None]
+ rgb=row(iy)+(row(iy+1)-row(iy))*(h-iy)[:,:,None]
+ def paint(mask,color,opacity=1):
+  k=(opacity*mask)[:,:,None]
+  rgb[:]+=k*(np.array(color)-rgb)
+ # Preserve the shadow under the brim, with a crisp angular brow and lid.
+ eye=a-15.2
+ rim=(eye/6.45)**2+((h-84+.082*eye)/2.38)**2
+ paint(smooth((1.54-rim)*3),[.2,.093,.046],.9)
+ paint(smooth((1-rim)*5),[.89,.751,.58],.73)
+ iris=(eye**2+(h-83.4)**2)
+ paint(smooth((1-rim)*6)*smooth((9-iris)*.8),[.176,.093,.045])
+ paint(smooth((3.5-iris)*1.7),[.078,.04,.023])
+ paint(smooth((.31-(eye+1.2)**2-(h-82.8)**2)*3),[1,.87,.63])
+ paint(smooth((82.7-h-.1*eye)*1.6)*smooth((1.55-rim)*2),[.14,.067,.023],.94)
+ arch=79.25-.19*(a-6)+.5*np.maximum(a-22,0)
+ paint(smooth((2.05-abs(h-arch))*2)*smooth(a-3)*smooth(29-a),[.119,.059,.026],.83)
+ lip=111.8+5.1*(a/17)**2+.9*np.exp(-(a/2.4)**2)
+ paint(smooth((1.01-abs(h-lip))*1.8)*smooth(17.5-a),[.29,.09,.035],.68)
+ paint(smooth((1.4-abs(h-lip-1.95)))*smooth(16-a),[1,.714,.41],.48)
+ paint(smooth((1-((a-6.8)/2.8)**2-((h-100.7)/1.5)**2)*2),[.235,.075,.025],.83)
+ # The temple falls into the same warm shadow as the ear.
+ forehead=smooth((34-a)/28)
+ paint(smooth((77-h)/5),np.array([.5,.216,.10])+forehead[:,:,None]*[.28,.18,.075])
+ edge=smooth((a-32)/7)
+ paint(edge,[.53,.252,.117],.94)
+ canvas[330:676,330:654,:3]=np.pad(rgb,((3,3),(3,3),(0,0)),mode='edge')
+portrait()
 def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
  project=bake(rows,flip,backOnly)
  offset=len(points);coords=[]
@@ -144,30 +192,43 @@ def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
    if section in (11,16):
     # Narrow shaft, squared-off welt, flat instep and projecting toe box.
     xc=np.interp(h,[793,877,910,955,989],[286,284,283,280,280])
-    radius=np.interp(h,[793,841,877,895,913,925,934,948,961,969,989],[33,29,25,26,29,30,32,34,35,38,38])
+    radius=np.interp(h,[793,841,877,895,913,925,934,948,961,969,989],[37,28,26,30,27,31,35,38,38,42,42])
     x=xc+radius*np.sign(u)*abs(u)**(.68 if h>=925 else .9)
     if h>=925:d=(b+f)*.5+(f-b)*.5*np.sign(w)*abs(w)**.66
+    # Raised leather counter and toe cap, tapering into the welt.
+    if 917<=h<=961 and w<-.4:d-=3*(-w)
+    if 938<=h<=961 and w>.4:
+     d+=2*w
+     x+=2*u
    if custom:d=custom(x,h,d,w)
    if section==1:
     x=383+(x-383)*1.19
     d*=1.08
    if section==0:
-    # Flatter cheek planes, heavy square jaw and a forward chin.
-    x=383+(x-383)*np.interp(h,[45,78,102,126,138,144],[1.12,1.17,1.17,1.31,1.51,1.35])
-    d=d*1.07+max(0,w)*np.interp(h,[70,80,86,112,134,144],[0,4,-1,2,8,7])
+    # Wide at the temples, with a distinct plane turning back to the ear.
+    if w>=-1e-6:
+     x=383+(x-383)*(.98+.055*abs(u))
+     d+=max(0,w)*np.interp(h,[70,80,85,111,138,144],[0,1,0,2,6,5])
+     d+=abs(u)**2*max(0,w)*19
+     d-=max(0,abs(u)-.87)*56
+    if h==138:x=383+(x-383)*1.18
    if section==2:
-    x=383+(x-383)*1.14
+    x=383+(x-383)*.964
    if section==3:
-    x=383+(x-383)*np.interp(h,[155,186,239,305,409],[1,1.22,1.28,1.12,.95])
+    x=383+(x-383)*np.interp(h,[155,186,239,305,409],[1,1.19,1.18,1.12,.95])
     d*=1+.16*float(smooth((390-h)/146))
    texX=766-x if flip else x
    if section in (9,14):
-    # Shoulder cap drapes over the axilla, with the sleeve tapering into the elbow.
-    x+=np.interp(h,[178,208,240,281,322,365,445],[-10,-29,-28,-22,-15,-10,0])
-    bulk=np.interp(h,[178,196,237,281,344,379,427,448],[1,1.19,1.27,1.18,1.13,1.19,1.08,1])
+    x+=np.interp(h,[178,208,240,281,322,365,445],[-6,-4,1,-11,-13,-10,0])
+    bulk=np.interp(h,[178,208,240,263,281,305,322,344,379,427,448],[.86,.81,.86,.97,1.04,1.03,1.04,1.13,1.19,1.08,1])
     x+=u*(r-l)*.5*(bulk-1)
     d*=bulk
-   lift=float(np.interp(h,[178,194,220,270],[0,9,8,0])) if section in (9,14) else 0
+    if 240<h<305:d+=4*cos(3*angle+i)
+   lift=-float(np.interp(h,[178,208,240,268],[11,12,5,0])) if section in (9,14) else 0
+   if section in (9,14) and 288<=h<=344:
+    # Cuff cuts across the hanging arm at an angle.
+    lift=-u*14-(3 if h==322 else 0)
+   if section in (11,16) and h==938 and w>.4:lift=2*w
    if flip:x=766-x
    points.append(v(x,h-lift+((7-13*w-10*w*w)*float(smooth((h-27)/48)) if section==1 else 0),d));weights.append(skin(h,chain))
    if section in (9,14) and h<276:
@@ -185,6 +246,15 @@ def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
   x,y=np.mean(uv,axis=0)
   R,G,B,_=atlas[int(y),int(x)]
   uv=[project(j/n,rows[i][0]) for i,j in items]
+  if section==1:
+   uv=[((675+4*float(smooth((149-y)/21))+860*(x-383)*S)*1.5,141+(y-128)*.69)
+       if y<225 else (595*1.5,178) for (x,h),(_,y) in zip([coords[i][j%n] for i,j in items],uv)]
+  if section==0:
+   # Keep the scalp and side planes clear of the repurposed plate island.
+   uv=[((492+148*np.sign(cos(2*pi*j/n)))*1.5,337+4.4*max(0,rows[i][0]-70)) for i,j in items]
+   if not front:uv=[(1.5*(916 if y<=111 else 864),270)]*len(items)
+  if section==0 and front and max(abs(j-n//4) for i,j in items)<=n*.19:
+   uv=[((492+3.48*(coords[i][j%n][0]-383))*1.5,337+4.4*max(0,rows[i][0]-70)) for i,j in items]
   if not flip:ids.reverse();uv.reverse()
   face(ids,uv,int(red and R>G*1.6 and R>.46))
  for i in range(1,len(rows)):
@@ -197,22 +267,23 @@ def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
 def sculpt(x,h,d,w):
  if w<0:return d
  t=abs(x-383)
- return d+max(0,1-t/14)*{80:3,90:8,97:13,102:6}.get(h,0)-max(0,1-abs(t-19)/12)*{80:4,85:5}.get(h,0)
-trace([(45,348,418,-38,40),(70,338,428,-50,53),(80,339,427,-50,55),(85,340,426,-50,54),(90,341,425,-49,56),(97,342,424,-48,56),(102,343,423,-45,54),(111,345,421,-42,55),(125,348,418,-26,56),(138,358,408,0,56),(144,369,397,23,48)],'head',20,custom=sculpt)
+ return d+max(0,1-t/14)*{80:3,90:8,97:10,102:6}.get(h,0)-max(0,1-abs(t-19)/12)*{80:2,85:3}.get(h,0)
+trace([(45,348,418,-38,40),(70,338,428,-50,53),(80,339,427,-50,55),(85,340,426,-50,54),(90,341,425,-49,56),(97,342,424,-48,56),(102,343,423,-45,54),(111,345,421,-42,55),(125,348,418,-26,56),(138,358,408,0,56),(144,369,397,23,48)],'head',28,custom=sculpt)
 trace([(14,370,396,-15,16),(18,354,412,-35,35),(30,342,424,-49,51),(50,331,435,-57,60),(65,328,438,-62,68),(70,323,443,-65,76),(74,320,446,-68,81),(78,320,446,-68,81),(79,342,424,-44,47)],'head',24,red=True)
 trace([(111,351,415,-36,30),(151,346,420,-38,32),(187,338,428,-43,41)],['head',(139,12,'neck'),(169,14,'chest')])
 body=['chest',(302,49,'spine'),(419,38,'pelvis')]
 trace([(155,341,425,-50,36),(174,298,468,-59,54),(196,266,500,-64,71),(234,261,505,-62,79),(273,267,499,-61,78),(310,282,484,-59,74),(332,279,487,-60,80),(387,281,485,-59,82),(408,290,476,-58,70),(451,276,490,-62,75),(480,271,495,-64,75),(509,327,439,-43,39)],body,16,red=True)
 trace([(173,301,465,-121,-57),(221,286,480,-133,-47),(332,290,476,-130,-53),(361,311,455,-109,-59)],'chest',12,backOnly=True)
-trace([(145,296,470,-108,-68),(153,288,478,-125,-53),(178,285,481,-136,-46),(196,290,476,-125,-57),(203,297,469,-110,-73)],'chest',12,backOnly=True)
+# Canvas roll is a separate chest attachment.
+section+=1
 for l,r in [(284,323),(328,373),(426,481)]:
  trace([(322,l+6,r-6,43,83),(333,l,r,48,102),(385,l,r,49,99),(396,l+5,r-5,57,89)],'spine',8)
 for flip,L in [(False,'.R'),(True,'.L')]:
  armchain=['upper_arm'+L,(341,29,'forearm'+L),(449,17,'hand'+L)]
- trace([(178,274,298,-21,20),(188,244,298,-41,45),(208,227,295,-55,58),(240,207,284,-62,60),(263,208,278,-53,53),(281,192,272,-50,46),(305,176,266,-53,49),(322,162,247,-51,48),(344,166,225,-40,43),(361,144,213,-41,46),(391,131,203,-36,45),(423,114,163,-22,33),(448,100,138,-17,27),(457,98,132,-12,21)],armchain,10,flip,True)
+ trace([(178,274,298,-21,20),(188,244,298,-41,45),(208,227,295,-55,58),(240,207,284,-62,60),(263,208,278,-53,53),(281,192,272,-50,46),(295,189,258,-44,44),(299,175,269,-54,55),(305,172,267,-57,55),(322,162,252,-55,52),(330,163,241,-51,48),(333,171,229,-39,39),(344,166,225,-40,43),(361,144,213,-41,46),(391,131,203,-36,45),(423,114,163,-22,33),(448,100,138,-17,27),(457,98,132,-12,21)],armchain,10,flip,True)
  leg=['thigh'+L,(651,36,'shin'+L),(888,27,'foot'+L)]
  trace([(450,288,381,-50,51),(485,269,384,-61,63),(514,271,381,-57,62),(551,261,373,-54,57),(604,249,365,-48,59),(634,257,359,-41,59),(658,259,354,-37,56),(683,255,345,-42,48),(717,233,348,-58,50),(740,236,350,-55,49),(766,243,337,-42,46),(790,231,341,-51,49),(806,244,328,-39,37)],leg,12,flip)
- trace([(793,252,322,-37,32),(824,252,320,-42,36),(861,253,314,-39,35),(883,248,316,-33,30),(903,250,316,-36,37),(917,245,317,-40,47),(924,243,317,-41,58),(930,240,317,-42,89),(938,236,317,-43,102),(950,234,318,-44,106),(961,233,319,-45,107),(965,228,323,-48,110),(974,228,323,-48,111),(989,228,323,-48,110)],leg,12,flip)
+ trace([(793,252,322,-37,32),(818,252,320,-43,39),(824,252,320,-38,32),(861,253,314,-39,35),(883,248,316,-33,30),(893,248,316,-41,41),(903,250,316,-33,32),(915,245,317,-38,45),(917,245,317,-40,47),(924,243,317,-41,58),(930,240,317,-42,89),(935,238,317,-43,98),(938,236,317,-43,102),(950,234,318,-44,106),(961,233,319,-45,107),(965,228,323,-48,110),(969,228,323,-48,111),(979,228,323,-48,110)],leg,12,flip)
  trace([(402,265,305,-38,32),(419,256,306,-42,55),(486,243,293,-39,52),(498,256,287,-30,39)],'pelvis',8,flip)
  trace([(519,269,310,-15,28),(554,252,306,-27,45),(609,242,295,-31,43),(631,251,294,-21,35)],'thigh'+L,8,flip)
 # Paint compact islands in the free strip next to the neck.
@@ -227,7 +298,7 @@ for sign,L in [(-1,'.R'),(1,'.L')]:
  outline=[(-12,95),(-4,89),(6,91),(10,98),(8,111),(4,120),(-4,118),(-11,108)]
  for x,r in [(40,1),(52,.94),(54,.62),(49,.38)]:
   for d,h in outline:
-   points.append(v(383+sign*(x*1.11+(106-h)*.17),105+(h-105)*r,d*r-2))
+   points.append(v(383+sign*(x*.9+(106-h)*.15),105+(h-105)*r,d*r-2))
    weights.append({'head':1})
  for row in range(3):
   for j in range(8):
@@ -239,7 +310,7 @@ for sign,L in [(-1,'.R'),(1,'.L')]:
  first=len(points)
  for h,w,t in [(82,6,3),(90,6,3),(92,5,2.5),(158,5,2.5),(159,6,3.3),(165,6,3.3),(168,4,2.5)]:
   for dx,d in [(-t,-w),(t,-w),(t,w),(-t,w)]:
-   points.append(v(383+sign*(58+dx+(h-85)*.043),h,18+d+(.08 if sign==1 else .14)*(h-85)))
+   points.append(v(383+sign*(48+dx+(h-85)*.065),h,18+d+(.08 if sign==1 else .14)*(h-85)))
    weights.append({'strap'+L:1})
  for row in range(6):
   for j in range(4):
@@ -247,10 +318,86 @@ for sign,L in [(-1,'.R'),(1,'.L')]:
    detail([a,b,b+4,a+4], [3,5,4 if j in (1,3) else 3,6,5,3][row])
  detail(list(range(first,first+4)),3)
  detail(list(range(first+24,first+28)),3)
+# Paired enamel plates. Three transverse sections per leaf follow the
+# deltoid. The underside and exposed lip have their own dark edge.
+def plate(sign,L):
+ for leaf,rows in enumerate([[(83,166,60),(114,170,65),(142,182,64)],[(136,177,66),(161,202,66),(173,238,54)]]):
+  start=len(points)
+  for under in [0,1]:
+   for j,(x,h,depth) in enumerate(rows):
+    for k in range(7):
+     q=(k-3)/3
+     drop=q*q*(45 if not leaf else 26)
+     a=x-(19 if leaf else 2)*q*q
+     points.append(v(383+sign*(a-under*4),h+drop+under*5,depth*q*(1-under*.055)))
+     f=float(smooth((h+drop*.39-175)/99))
+     weights.append({'chest':1-f,'upper_arm'+L:f})
+  for layer in [0,1]:
+   for j in range(2):
+    for k in range(6):
+     i=start+21*layer+7*j+k
+     ids=[i,i+1,i+8,i+7]
+     if layer:detail(ids,6)
+     else:
+      face(ids,[((570+dk*60)*1.5,8+dj*52) for dj,dk in [(j,k),(j,k+1),(j+1,k+1),(j+1,k)]],1)
+  rim=[0,1,2,3,4,5,6,13,20,19,18,17,16,15,14,7]
+  for a,b in zip(rim,rim[1:]+rim[:1]):
+   detail([start+a,start+b,start+b+21,start+a+21],6)
+
+def tread(flip,L):
+ for z,length,width in [(-33,18,33),(-10,19,38),(29,13,37),(49,13,39),(69,13,38),(94,18,31)]:
+  start=len(points)
+  for h in (977,989):
+   for dx,dz in [(-1,-1),(1,-1),(1,1),(-1,1)]:
+    x=280+(width-(h-977)*.13)*dx+dz*2
+    points.append(v(766-x if flip else x,h,z+dz*length/2))
+    weights.append({'foot'+L:1})
+  for j in range(4):
+   a=start+j;b=start+(j+1)%4
+   detail([a,b,b+4,a+4],3 if j%2 else 6)
+  detail(list(range(start+4,start+8)),6)
+
+for sign,L in [(-1,'.R'),(1,'.L')]:
+ plate(sign,L)
+ tread(sign>0,L)
+# Wrapped plate paint, highlights, chipped lips, fastener heads.
+y,x=np.mgrid[0:116,0:390]
+q=(x-187)/180
+shade=.97-.27*q*q-.14*y/116+.035*np.sin(.08*x+.12*y)
+shade-=.18*(y>102)+.17*(abs(q)>.966)
+shade+=.21*(abs(y-11)<2)+.14*(abs(abs(q)-.93)<.009)
+shade-=.16*(abs(abs(q)-.33)<.008)
+shade+=.12*(abs(abs(q)-.35)<.006)
+shade+=.025*np.cos(x*.057-y*.094)+.012*np.sin(x*.31+y*.19)
+for i in (-1,1):
+ r=np.hypot(x-187-i*150,y-96)
+ shade-=.35*(r<6)
+ shade+=.49*(np.hypot(x-186-i*150,y-93)<3)
+canvas[4:120,563:953,:3]=shade[:,:,None]*[.935,.22,.16]
+# Roll around a horizontal axis with compressed straps and spiral ends.
+start=len(points)
+roll=[(-100,30),(-96,35),(-68,36),(-61,33),(-46,33),(-42,36),(42,36),(46,33),(61,33),(68,36),(96,35),(100,30)]
+for i,(x,r) in enumerate(roll):
+ for j in range(12):
+  a=j*pi/6
+  points.append(v(383+x,174-r*cos(a),-101-r*sin(a)))
+  weights.append({'chest':1})
+  if i:
+   p=start+12*i+j;q=start+12*i+(j+1)%12
+   face([p-12,p,q,q-12],[((542+1.69*dx)*1.5,904-41*cos(k*pi/6)) for dx,k in [(roll[i-1][0],j),(x,j),(x,j+1),(roll[i-1][0],j+1)]])
+for i in [0,len(roll)-1]:
+ face([start+i*12+j for j in range(12)],[((405+29*sin(j*pi/6))*1.5,987-29*cos(j*pi/6)) for j in range(12)])
 # Carbine island below the boots.
 canvas[901:1017,4:360]=side[np.ix_(np.linspace(345,659,116).astype(int),np.linspace(330,1509,356).astype(int))]
 for i,rgb in enumerate([(.843,.468,.253),(.782,.39,.20)]):
  canvas[300:321,829+37*i:855+37*i]=[*rgb,1]
+# Spiral and canvas swatches for the roll.
+canvas[862:947,370:715]=sheet[np.ix_(np.linspace(143,201,85).astype(int),np.linspace(1055,1247,345).astype(int))]
+canvas[951:1023,370:442]=side[143:215,69:141]
+# Palm and finger planes drawn from the turnaround knuckles.
+for x in [829,866]:
+ canvas[298:325,x:x+28]=sheet[461:488,92:120]
+canvas[298:325,866:894,:3]*=.87
 # Preserve value separation under the game's warm lighting.
 canvas[:,:,:3]=np.clip((canvas[:,:,:3]-.38)*1.09+.38,0,1)
 img.pixels.foreach_set(canvas[::-1].copy().ravel())
@@ -263,6 +410,8 @@ def make(name,skinned):
  if skinned:mesh.materials.append(team)
  uv=mesh.uv_layers.new()
  for p,tex,slot in zip(mesh.polygons,maps,slots):
+  # Let the painted socket planes carry the value change across short rows.
+  if skinned and max(p.vertices)<28*9:p.use_smooth=True
   p.material_index=slot
   for j,xy in zip(p.loop_indices,tex):uv.data[j].uv=xy
  if skinned:
@@ -334,16 +483,25 @@ def handMesh(L,loops,sides=5,preferred=(0,1,0)):
  start=len(points)
  centers=[Vector(l[:3]) for l in loops]
  for k,(_,_,_,r,t) in enumerate(loops):
+  if sides==5 and k==len(loops)-1:r*=.91;t*=.88
   tangent=(centers[min(k+1,len(loops)-1)]-centers[max(0,k-1)]).normalized()
   a=Vector(preferred);a=(a-tangent*tangent.dot(a)).normalized()
   b=tangent.cross(a)
   for i in range(sides):
    theta=2*pi*i/sides+pi/sides
-   points.append(B @ ((centers[k]+a*r*cos(theta)+b*t*sin(theta))*.001))
+   joint=centers[k].copy()
+   if k==0 and sides==5:joint+=(centers[0]-centers[1])*.32
+   points.append(B @ ((joint+a*r*cos(theta)+b*t*sin(theta))*.001))
    weights.append({name:1})
+ # Seat the metacarpal end in the palm in bind space, leaving the grip fixed.
+ if sides==5 and L=='.R' and loops[0][2]<0:
+  high=max(p.z for p in points[start:])
+  for p in points[start:]:
+   f=float(smooth((p.z-high+.048)/.036))
+   p.x+=(-.494-p.x)*f*.23;p.z+=f*.012;p.y+=(-.012-p.y)*f*.27
  def skinface(ids,shade):
   x=841+shade*37
-  face(ids,[((x+6*cos(i*2*pi/len(ids)))*1.5,310+6*sin(i*2*pi/len(ids))) for i in range(len(ids))])
+  face(ids,[((x+9*cos(i*2*pi/len(ids)))*1.5,311+9*sin(i*2*pi/len(ids))) for i in range(len(ids))])
  for k in range(len(loops)-1):
   for i in range(sides):
    a=start+k*sides+i;b=start+k*sides+(i+1)%sides
@@ -358,11 +516,12 @@ for i in range(3):
 handMesh('.R',[(-44,-20,9,14,15),(-35,-49,9,13,14),(-32,-77,15,12,12),(-26,-103,20,9,10)],5,(0,0,1))
 handMesh('.R',[(-43,28,6,20,17),(-29,24,39,17,18),(0,13,49,15,15),(23,-6,31,12,13)],5)
 # Support palm beneath the fore-end, fingers curled up the opposite cheek.
-handMesh('.L',[(75,-209,-39,32,35),(53,-231,-21,42,31),(24,-257,-9,52,26),(-6,-271,-4,46,20)],8)
+handMesh('.L',[(75,-209,-39,33,35),(53,-231,-21,43,32),(24,-257,-9,53,29),(-6,-271,-4,48,23)],8)
 for i in range(4):
  y=-309+23*i
- handMesh('.L',[(12,y,-5,14,15),(-19,y,0,14,15),(-33,y+2,24,14,14),(-28,y+5,48-i*3,10,11)],5)
+ handMesh('.L',[(12,y,-4,14,15),(-17,y,-1,14,15),(-30,y+1,16,13,14),(-32,y+2,34-i,12,13),(-26,y+5,51-i*3,10,11)],5)
 handMesh('.L',[(47,-234,1,18,19),(37,-252,29,17,16),(31,-283,45,15,14),(26,-318,50,10,12)],5,(0,0,1))
+assert len(weights)==len(points) and all(abs(sum(w.values())-1)<1e-5 for w in weights)
 soldier=make('Infantry',True)
 bpy.context.view_layer.objects.active=soldier;soldier.select_set(True)
 bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.normals_make_consistent(inside=False);bpy.ops.object.mode_set(mode='OBJECT')

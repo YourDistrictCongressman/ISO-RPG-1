@@ -267,9 +267,14 @@ function check(){
   const width=shoulderWidth(scout);
   assert(width>.34&&width<.38,'trimmed scout sleeve');
   for(const i of [2,10])assert(shoulderWidth(trainees[i])===width,'flush patch '+i);
-  for(const i of [0,1,3,11]){
+  for(const i of [1,3,11]){
    const lift=shoulderWidth(trainees[i])-width;
    assert(lift>.005&&lift<.02,'fitted shoulder guard '+i)
+  }
+  for(const i of [0,5]){
+   const u=trainees[i];let tris=0;
+   u.model.traverse(m=>{if(m.isMesh)tris+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3});
+   assert(has(u,'Rifle harness')&&tris<(kids?7942:6574)*1.15,'rifle loadout budget '+tris)
   }
   assert(has(scout,'Aviators'),'scout glasses');
   assert(has(scout,'Field harness')&&has(engineer,'Field harness'),'field straps');
@@ -277,8 +282,8 @@ function check(){
   assert(has(engineer,'Shell carrier')===!kids,'shell belt');
   assert(has(at,'Visor')&&has(at,'Bomb suit')&&!has(at,'Field harness'),'EOD gear');
   assert(has(trainees[1],'Bandolier')===!kids,'gunner belts');
-  for(const [i,name] of [[0,'Canvas roll'],[2,'Aid satchel'],[3,'Dispatch case'],[10,'Trail pack'],[11,'Tool pack']])
-   assert(has(trainees[i],name)&&has(trainees[i],'Canvas roll')===(i===0),'loadout '+name);
+  for(const [i,name] of [[0,'Rifle harness'],[2,'Aid satchel'],[3,'Dispatch case'],[10,'Trail pack'],[11,'Tool pack']])
+   assert(has(trainees[i],name)&&!has(trainees[i],'Canvas roll'),'loadout '+name);
   assert(has(trainees[1],'Ammunition frame')===!kids&&has(at,'Rocket carrier')===!kids,'heavy packs');
   assert(trainees[2].model.getObjectByName('Field pack').scale.x===.8&&!has(trainees[2],'Aid roll'),'compact medic pack');
   assert(has(trainees[2],'Pistol thumb')===!kids,'medic wrist');
@@ -709,7 +714,8 @@ function check(){
   const d=drills[4];openDrill(d,true);
   const [u,partner,med,blue]=d.units;
   const hit=()=>damage(u,1,blue.p,false,false,u.bones['upper_arm.L'].getWorldPosition(V(0,0)));
-  select([u]);order(V(d.x-2.2,d.z+4.6),null,false);tick(90);
+  // Sample before live drill fire can also wound the control soldier.
+  select([u]);order(V(d.x-2.2,d.z+4.6),null,false);tick(1);
   hit();
   if(kids){assert(!wounded.size,'no stains');console.log('Clean mode passed');return}
   assert(wounded.has(u)&&!wounded.has(partner),'individual hit');

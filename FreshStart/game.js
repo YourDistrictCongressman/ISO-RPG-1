@@ -726,7 +726,7 @@ function deploy(scene,clips){
  if(layout?.map==='blank'){deployLayout();return}
  for(const [x,z,enemy,lost,role] of starts){
   if(layout&&enemy){layout.defaults.push({type:role||'rifle',x,z,turn:0,enemy:true,guard:z<=-20,bags:role==='gunner'});continue}
-  const u=spawn(scene,clips,x,z,!!enemy,!!lost);
+  const u=spawn(scene,clips,x,z,!!enemy,!!lost,false,role||'rifle');
   u.max=u.hp;if(role)kit(u,role);
   if(role==='gunner'){
    u.hp=u.max=140;u.root.rotation.y=-.59;emplace(u,0,true)
@@ -1416,7 +1416,7 @@ const factionPaint={Blue:[43,138,246],Green:[49,190,94]};
 const fieldSkins=new WeakMap();
 // Field atlas, 1024 square. Keep the throat and hands out of the sleeve repaint.
 const fieldShirts=new WeakMap();
-function fieldShirt(src){
+function fieldShirt(src,rifle){
  if(!src?.image)return src;
  if(fieldShirts.has(src))return fieldShirts.get(src);
  const map=src.clone(),c=document.createElement('canvas');c.width=c.height=1024;
@@ -1436,11 +1436,13 @@ function fieldShirt(src){
  g.beginPath();g.moveTo(119,24);g.quadraticCurveTo(142,41,165,24);
  g.strokeStyle='#a18b4a';g.lineWidth=3;g.stroke();
  // Palm and knuckle islands beside the neck, with padding for mipmaps.
+ if(!rifle){
  g.fillStyle='#f49152';g.fillRect(826,298,32,26);
  g.fillStyle='#dc7740';g.fillRect(863,298,32,26);
+ }
  map.image=c;map.needsUpdate=true;fieldShirts.set(src,map);return map
 }
-function factionSkin(source,faction){
+function factionSkin(source,faction,rifle){
  if(!source?.image||!factionPaint[faction])return source;
  if(!fieldSkins.has(source))fieldSkins.set(source,{});
  const cache=fieldSkins.get(source);
@@ -1453,7 +1455,7 @@ function factionSkin(source,faction){
  for(let y=0;y<c.height*.44;y++)for(let x=0;x<c.width;x++){
   const u=x/c.width,v=y/c.height;
   const helmet=u>.545&&v>.123&&v<.225;
-  const pads=u<.645&&v>.319&&v<.436;
+  const pads=rifle?u>.545&&v<.12:u<.645&&v>.319&&v<.436;
   if(!helmet&&!pads)continue;
   const i=(y*c.width+x)*4,r=data[i],green=data[i+1],blue=data[i+2];
   const mask=clamp((r-green*1.3-3)/16,0,1)*clamp((blue-green*.52+9)/10,0,1);
@@ -1530,9 +1532,12 @@ function fitUniformMesh(g){
  }
  p.needsUpdate=uv.needsUpdate=true;g.computeVertexNormals()
 }
-function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false){
+let rifleModel;
+function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
+ const rifle=role==='rifle';
+ if(rifle)template=rifleModel;
  const model=T.SkeletonUtils.clone(template),root=new T.Group();root.add(model);scene.add(root);root.position.set(x,0,z);
- model.traverse(o=>{if(o.isSkinnedMesh){fitUniformMesh(o.geometry);bootTread(o.material.map)}});
+ if(!rifle)model.traverse(o=>{if(o.isSkinnedMesh){fitUniformMesh(o.geometry);bootTread(o.material.map)}});
  if(!wardrobe&&hit(x,z))throw Error('Blocked mission spawn '+x+','+z)
  const mixer=new T.AnimationMixer(model);
  let carbine;const bones={};
@@ -1542,8 +1547,8 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false){
  o.castShadow=true;o.frustumCulled=false;
  if(enemy||o.isSkinnedMesh)o.material=o.material.clone();
  if(o.isSkinnedMesh){
-  const shirt=fieldShirt(o.material.map);
-  o.material.map=enemy?factionSkin(shirt,'Blue'):shirt
+  const shirt=fieldShirt(o.material.map,rifle);
+  o.material.map=enemy?factionSkin(shirt,'Blue',rifle):shirt
  }
  });
  if(kids)carbine=waterBlaster(carbine);
@@ -1552,8 +1557,11 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false){
  const neutral=Object.entries(bones).filter(([name])=>/^(thigh|shin|foot)/.test(name)).map(([,b])=>[b,b.quaternion.clone()]);
  const hipY=bones.pelvis.position.y;
  mixer.setTime(.2);const circle=ring(.61,0xffd754),u={root,model,mixer,clip,neutral,hipY,carbine,bones,muzzle:socket(carbine),pivot:0,turnSpeed:0,rest:new Map(),twist:0,trim:new T.Quaternion(),spine:model.getObjectByName("spine"),circle,p:root.position,enemy,lost,hp:100,frags:2,cd:rand()*.45,path:[],selected:!enemy&&!lost,ammo:weapons.capacity,focus:null,auto:false,scan:0,step:(units.length*.381966)%1};
- fitSleeves(u,'rifle');
- u.bones.chest.add(equipment('Canvas roll'),equipment('Field harness'));
+ if(rifle)u.bones.chest.add(equipment('Rifle harness'));
+ else{
+  fitSleeves(u,'rifle');
+  u.bones.chest.add(equipment('Canvas roll'),equipment('Field harness'))
+ }
  fitMagazine(u);u.seed=units.length*5.37+1;u.relax=u.quiet=0;u.nextSmoke=24+((units.length*37+17)%68);
  circle.visible=false;root.rotation.y=enemy?-.525:Math.PI-.825;units.push(u);return u
 }
@@ -2915,7 +2923,9 @@ function closeEyes(u){
   canvas.width=canvas.height=1024;
   const c=canvas.getContext('2d');c.drawImage(map.image,0,0);
   for(const side of [-1,1]){
-   c.save();c.translate(660+side*29,47);c.scale(side,1);
+   c.save();
+   if(u.model.getObjectByName('Rifle harness')){c.translate(492+side*53,399);c.scale(side*1.45,1.62)}
+   else{c.translate(660+side*29,47);c.scale(side,1)}
    const lid=c.createLinearGradient(0,-6,0,8);
    lid.addColorStop(0,'#301505');lid.addColorStop(.56,'#af5b29');lid.addColorStop(1,'#e38647');
    c.fillStyle=lid;c.beginPath();c.moveTo(-17,-3);c.quadraticCurveTo(4,-8,19,-4);
@@ -4271,7 +4281,8 @@ function fpsMeter(el,enabled,start){
 function loadGLB(data){
  return new Promise((resolve,reject)=>new T.GLTFLoader().parse((Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0))).buffer,'',resolve,reject))
 }
-Promise.all([loadGLB(window.RIFLE),loadGLB(window.FRAG),loadCivilianFaces()]).then(([g,frag])=>{
+Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE),loadCivilianFaces()]).then(([g,frag,rifle])=>{
+ rifleModel=rifle.scene;
  fragModel=frag?.scene;soldierAsset=g;
 
  deploy(g.scene,g.animations);

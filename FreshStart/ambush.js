@@ -444,7 +444,7 @@ function kit(u,role){
 }
 function ridgeDeploy(template,clips){
  function soldier(x,z,enemy=false,role='rifle',lost=false){
-  const u=kit(spawn(template,clips,x,z,enemy,lost),role);u.p.y=heightAt(x,z);u.selected=false;
+  const u=kit(spawn(template,clips,x,z,enemy,lost,false,role),role);u.p.y=heightAt(x,z);u.selected=false;
   u.max=u.hp=infantryHP(role);
   return u
  }
@@ -1649,7 +1649,7 @@ function populateDrill(d){
  if(!d.units.length){
   for(const enemy of [false,true])for(const [dx,dz,role='rifle',hp] of enemy?d.blue:d.red){
    const x=d.x+dx,z=d.z+dz;
-   const u=role==='tank'?behemoth(x,z,enemy):kit(spawn(soldierAsset.scene,soldierAsset.animations,x,z,enemy),role);
+   const u=role==='tank'?behemoth(x,z,enemy):kit(spawn(soldierAsset.scene,soldierAsset.animations,x,z,enemy,false,false,role),role);
    Object.assign(u,{station:d,max:u.tank?u.hp:infantryHP(role),post:enemy||!!d.matched,selected:false});
    if(d.manual&&enemy)u.holdFire=true;
    u.hp=hp||u.max;
@@ -1815,7 +1815,7 @@ function laneTarget(slot){
  return d
 }
 function rangeBlue(i,x,z){
- const v=i===9?behemoth(x,z,true):kit(spawn(soldierAsset.scene,soldierAsset.animations,x,z,true),'rifle');
+ const v=i===9?behemoth(x,z,true):kit(spawn(soldierAsset.scene,soldierAsset.animations,x,z,true,false,false,'rifle'),'rifle');
  v.rangeBlue=true;v.post=true;v.selected=false;v.max=v.hp;v.root.rotation.y=v.tank?0:-.59;
  return v
 }
@@ -1933,7 +1933,7 @@ function instructorLabels(){
 function newTrainee(i,template,clips){
  const role=i>=10?['scout','engineer','bazooka'][i-10]:['rifle','gunner','medic','commander','tank'][i%5];
  const x=i>=10?36+5*(i-10):(i-4.5)*5.8;
- const u=role==='tank'?behemoth(x,4,false):kit(spawn(template,clips,x,i>=10?-10:4),role);
+ const u=role==='tank'?behemoth(x,4,false):kit(spawn(template,clips,x,i>=10?-10:4,false,false,false,role),role);
  if(!u.tank)u.max=u.hp=infantryHP(role);
  u.root.rotation.y=Math.PI-(u.tank?0:.59);
  u.watch=u.post=false;u.selected=false;u.lane=i;

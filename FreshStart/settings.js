@@ -42,7 +42,7 @@ function changeMode(enabled){
    continue
   }
   if(u.drop)scene.remove(u.carbine);
-  const copy=spawn(soldierAsset.scene,soldierAsset.animations,0,ambush?8:19,u.enemy,false,true);
+  const copy=spawn(soldierAsset.scene,soldierAsset.animations,0,ambush?8:19,u.enemy,false,true,u.role||'rifle');
   if(u.role)kit(copy,u.role);
   units.pop();scene.remove(copy.circle,copy.root);
   if(copy.bags)scene.remove(copy.bags);

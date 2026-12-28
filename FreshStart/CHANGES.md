@@ -22,6 +22,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 12:51 -08:00 | Codex | Stage 1 Rifleman
+- Files: tools/rifleman.py effects.js game.js ambush.js gun.js tools/range.js tools/validate.cjs tools/sim.cjs tools/embed.cjs models/infantry.glb settings.js editor.js soundrange.js models/Rifleman.blend models/field.png models/rifleman.glb models/embedded.js, mission.html, splash.html, review/stage1*
+- What and why: Rebuilt Rifleman face UVs, scalp, hair, shoulders, armor, cuffs, hands, straps, roll and boots for concept review. No version or release.
+- Tested: Blender export, embed/build (1482 routes), validate, range 43, uniform both modes, moving-fire, stains both modes, drills, motion, ambush kit/impact, ranch, airfield, rail and harbor 43. Same-camera review in review/stage1-review.html. Slope contact failed once then passed twice. Stains also failed on HEAD when live fire wounded the control, so sample before crossfire.
+- Good to know: Approval gate before Ranch 2. Body 5654 triangles, equipped 6942 vs 6574. models/infantry.glb preserves the previous base for all remaining roles until migration. Check civilian head/body balance, sole thickness, knee bend and idle motion in Stage 2.
+
 ### 2026-12-28 12:09 -08:00 | Codex | Civilian head planes and Neighbors
 - Files: ambush.js, tools/range.js, people.js, mission.html, splash.html, review/kit88Skull* and review/kit88Blend* captures
 - What and why: Fit the four civilian skulls to the new low-poly references and compare unpainted and dressed profiles. Also lighten skin and refine civilian hands. Also add labeled campaign civilians to Test Range.

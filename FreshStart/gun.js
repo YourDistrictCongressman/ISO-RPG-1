@@ -103,19 +103,34 @@ function equipment(type){
    g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(),3));g.setIndex(ix);
    part(g,c,0,0,0,1,1,1);g.dispose()
   }
- if(type==='Field harness'){
+ const rifle=type==='Rifle harness';
+ if(type==='Field harness'||rifle){
   for(const side of [-1,1]){
    const path=[[.145,.125,.154],[.149,.206,.139],[.143,.247,.112],[.132,.267,.062],[.132,.272,-.026],[.131,.245,-.121],[.12,.18,-.148]];
+   if(rifle)path.splice(2,4,[.148,.244,.109],[.143,.268,.063],[.142,.27,-.026],[.137,.231,-.121]);
    for(const [offset,w,color] of [[0,.056,0x49361f],[0,.047,0xc6934c],[-.018,.003,0xf2ce83],[.018,.003,0xf2ce83]]){
     const rise=w===.056?0:w===.047?.003:.005;
     panel(path.map(([x,y,z],i)=>[(x+offset)*side-w/2,y+rise,z+(i<4?rise:-rise),(x+offset)*side+w/2,y+rise,z+(i<4?rise:-rise)]),color)
    }
    const x=side*.147;
+   if(rifle){
+    // Raised brass frame surrounding the web, with a leather tongue.
+    for(const dx of [-.031,.031])block(0xd6b378,x+dx,.158,.16,.006,.057,.012,-.18);
+    for(const dy of [-.026,.026])block(dy>0?0xffdfa3:0xb78951,x,.158+dy,.161-dy*.18,.066,.006,.012);
+    block(0x6a4825,x,.16,.159,.052,.039,.009,-.18);
+    block(0xe0a752,x,.159,.163,.044,.03,.009,-.18);
+    block(0xf4cf84,x,.173,.169,.044,.003,.003,-.18);
+    panel(path.map(([x,y,z],i)=>[(x+.028)*side,y,z,(x+.026)*side,y-.008,z+(i<4?-.007:.007)]),0x583b22)
+   }else{
    for(const dx of [-.028,.028])block(steel,x+dx,.158,.155,.007,.044,.011,-.18);
    for(const dy of [-.018,0,.018])block(dy?0x977349:0xe9c071,x,.158+dy,.157-dy*.18,.06,.007,.012);
+   }
    const lapel=[[.025,.177,.175,.11,.203,.168],[.052,.235,.162,.122,.221,.158],[.079,.29,.093,.114,.259,.108],[.085,.303,.01,.12,.27,.018],[.072,.293,-.072,.119,.259,-.058],[0,.293,-.098,0,.263,-.125]];
+   if(rifle)lapel.splice(0,2,[.03,.171,.181,.119,.203,.169],[.058,.234,.164,.124,.221,.156]);
    const rows=lapel.map(r=>r.map((v,i)=>i%3?v:v*side));
-   panel(rows,0x94834a);
+   panel(rows,rifle?0x77632e:0x94834a);
+   if(rifle)panel([rows[0],[.035*side,.175,.184,.114*side,.204,.172]],0xc3a256);
+   if(rifle)panel(rows.slice(0,3).map(([x,y,z])=>[x,y,z+.001,x+side*.004,y+.001,z+.002]),0xd8b764);
    panel(rows.slice(0,3).map(([x,y,z])=>[x,y,z,x-side*.006,y-.004,z-.003]),0x514426);
    panel(rows.map(([x,y,z,a,b,d])=>[a,b,d,a,b-.013,d-.009]),0x463a22);
    panel([rows[0],[.024*side,.169,.169,.109*side,.196,.16]],0x443824)
@@ -457,8 +472,8 @@ function equipment(type){
  for(const [name,data,size] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])geom.setAttribute(name,new T.Float32BufferAttribute(data,size));
  geom.computeVertexNormals();
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.69});
- if(type==='Field harness'||type==='Dispatch case')mat.side=T.DoubleSide;
- if(['Trail pack','Dispatch case','Ammunition frame','Aid satchel','Rocket carrier','Field pack','Tool pack','Canvas roll','Field harness'].includes(type)){
+ if(rifle||type==='Field harness'||type==='Dispatch case')mat.side=T.DoubleSide;
+ if(rifle||['Trail pack','Dispatch case','Ammunition frame','Aid satchel','Rocket carrier','Field pack','Tool pack','Canvas roll','Field harness'].includes(type)){
   const n=128,bytes=new Uint8Array(n*n*4);
   for(let i=0;i<n*n;i++){
    const grain=Math.sin(i*375.3)*4191.47;

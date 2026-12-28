@@ -21,7 +21,7 @@ function buildSoundRange(template,clips){
  const bellPost=color=>(s)=>{post(s,color);s.turned(0,0,[[1.35,.3],[1.42,.27],[1.6,.19],[1.72,.12],[1.76,.01]],0xd9a93c,14);s.geo(sceneryBall,0,1.34,0,.06,.06,.06,dark)};
  const truck=(color,type,length)=>p=>{const g=new T.Group();g.position.copy(p);g.rotation.y=Math.PI/2;root.add(g);civilianVehicle(g,type,length,color)};
  const soldier=(role,reloads=true)=>p=>{
-  const u=gather(()=>kit(spawn(template,clips,p.x,p.z),role));units.pop();root.remove(u.circle);
+  const u=gather(()=>kit(spawn(template,clips,p.x,p.z,false,false,false,role),role));units.pop();root.remove(u.circle);
   u.max=u.hp=100;u.root.rotation.y=-Math.PI/2-.59;u.selected=false;u.watch=u.post=false;u.actor=true;u.cd=99;
   const aim={p:groundV(p.x-14,p.z),hp:1,ground:true,aimHeight:1.3};
   ticks.push(dt=>{u.cd=99;pose(u,u.reload||role==='butler'?null:aim,false,dt);if(u.cycle)cycleShotgun(u)});

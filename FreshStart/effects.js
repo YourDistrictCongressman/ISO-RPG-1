@@ -153,7 +153,9 @@ function tearRegion(u,key,tris,marks){
 // A high-and-tight cut in head-bone space. The low rear edge covers
 // the original atlas where the helmet was painted into the scalp.
 const scalpMaps=new WeakMap();
-function uncoveredHead(source){
+function uncoveredHead(source,u){
+ // The Rifleman has a painted forehead. His armor now occupies the old face island.
+ if(u?.model.getObjectByName('Rifle harness'))return source;
  if(!source?.image)return source;
  if(scalpMaps.has(source))return scalpMaps.get(source);
  const c=document.createElement('canvas');c.width=c.height=1024;
@@ -176,12 +178,14 @@ function uncoveredHead(source){
  g.fillStyle='#a04b29';g.fillRect(830,252,17,36);
  const map=source.clone();map.image=c;map.needsUpdate=true;scalpMaps.set(source,map);return map
 }
-let crewGeometry,crewMaterial;
-function crewCut(){
- if(!crewGeometry){
+const crewStyles=[];
+function crewCut(u){
+ const rifle=!!u?.model.getObjectByName('Rifle harness');
+ let style=crewStyles[+rifle];
+ if(!style){
   // Follow the skull's taper below the ears. The front edge rises at
   // the temples, leaving the forehead clear beneath the longer top.
-  const p=[],c=[],uv=[],ids=[],n=64;
+  const p=[],c=[],uv=[],ids=[],n=rifle?24:64;
   const hairline=new T.Color(0x2e1b12).convertSRGBToLinear();
   const layers=[
    // half width, depth, back height, front height, fade colour (mm)
@@ -199,8 +203,9 @@ function crewCut(){
     const k=row<5?temple:(1+z)/2;
     // Roll the fringe up and to one side, breaking the edge into small locks.
     const curl=[0,0,.2,.65,1,1,.75,.38,.12,0,0][row]*Math.max(0,z)**3;
-    const lock=Math.cos(23*a+row*.53)+.55*Math.sin(14*a-row*.32);
-    const y=back+(front-back)*k+curl*(9-7*x+2.2*lock);
+    const lock=Math.cos((rifle?8:23)*a+row*.53)+.55*Math.sin(14*a-row*.32);
+    const fringe=rifle?Math.max(0,z)*(row<2?6:3)*lock:0;
+    const y=back+(front-back)*k+curl*(9-7*x+2.2*lock)+fringe;
     const px=x*w+curl*7,pz=z*d+3+curl*(9+2*lock);
     p.push(px*.001,y*.001,pz*.001);
     const col=new T.Color(color).convertSRGBToLinear();
@@ -212,7 +217,7 @@ function crewCut(){
     if(row)ids.push(j-n,b-n,j,j,b-n,b)
    }
   });
-  crewGeometry=new T.BufferGeometry();
+  const crewGeometry=new T.BufferGeometry();
   crewGeometry.setAttribute('position',new T.Float32BufferAttribute(p,3));
   crewGeometry.setAttribute('color',new T.Float32BufferAttribute(c,3));
   crewGeometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
@@ -225,9 +230,10 @@ function crewCut(){
    g.beginPath();g.moveTo(i,0);
    g.bezierCurveTo(i-18,84,i+4*Math.sin(i*2),171,i+9,256);g.stroke()
   }
-  crewMaterial=new T.MeshStandardMaterial({map:new T.CanvasTexture(canvas),vertexColors:true,roughness:.94,side:T.DoubleSide})
+  const material=new T.MeshStandardMaterial({map:new T.CanvasTexture(canvas),vertexColors:true,flatShading:rifle,roughness:.94,side:T.DoubleSide});
+  style=crewStyles[+rifle]=new T.Mesh(crewGeometry,material)
  }
- const hair=new T.Mesh(crewGeometry,crewMaterial);
+ const hair=style.clone();
  hair.name='Crew cut';hair.castShadow=true;return hair
 }
 const detachHelmets=true;
@@ -293,7 +299,7 @@ function breakApart(u,helmetOnly=false,grounded=false){
    const stains=freshMarks();
    cuts.forEach((p,i)=>stains[i].set(p.x,p.y,p.z,1));
    const mat=stainedMaterial(m.material,stains,true);mat.skinning=false;mat.side=T.DoubleSide;mat.emissive.setHex(0);
-   if(key==='head'&&separate&&!grounded)mat.map=uncoveredHead(mat.map);
+   if(key==='head'&&separate&&!grounded)mat.map=uncoveredHead(mat.map,u);
    const chunk=new THREE.Mesh(geo,mat);chunk.castShadow=true;
    if(!groups.has(key))groups.set(key,new T.Group());
    groups.get(key).add(chunk);
@@ -302,12 +308,12 @@ function breakApart(u,helmetOnly=false,grounded=false){
   }
  });
  if(separate){
-  const hair=crewCut();
+  const hair=crewCut(u);
   if(helmetOnly){
    u.bones.head.add(hair);
    for(const m of indexHelmet(u)){
     if(!u.fabrics?.has(m))m.material=m.material.clone();
-    m.material.map=uncoveredHead(m.material.map)
+    m.material.map=uncoveredHead(m.material.map,u)
    }
   }
   else if(groups.has('head')){
