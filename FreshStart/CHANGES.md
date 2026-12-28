@@ -22,6 +22,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 12:09 -08:00 | Codex | Civilian head planes and Neighbors
+- Files: ambush.js, tools/range.js, people.js, mission.html, splash.html, review/kit88Skull* and review/kit88Blend* captures
+- What and why: Fit the four civilian skulls to the new low-poly references and compare unpainted and dressed profiles. Also lighten skin and refine civilian hands. Also add labeled campaign civilians to Test Range.
+- Tested: Rebuilt both pages, 1,482 routes clear. Checked 20 body/head combinations, ranch --stance, range --neighbors, Chrome front and side captures and all 17 label hit targets.
+- Good to know: 1d19123 includes lower hats and a continuous bearded jaw. 9d4c327 places 15 human looks plus cow and dog in Neighbors. Click names for close-ups. Keep the roster in sync when adding civilian looks. No release.
+
 ### 2026-12-28 11:32 -08:00 | Codex | Civilian shoulders and neck
 - Files: people.js, mission.html, splash.html, review/kit88Tailor* captures
 - What and why: Reshape sleeve transitions, open shirt collars, match neck skin to portraits and refine head anatomy.
