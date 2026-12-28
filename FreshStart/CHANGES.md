@@ -12,11 +12,6 @@ Entry format:
 
 ## In progress
 
-### 2026-12-28 00:47 -08:00 | Codex | Soldier model handoff from 0.87.0
-- Files: `suit.js`, `campaign.js`, `gun.js`, `ambush.js` (kit code), `game.js` (`spawn`), `models/rifleman.glb`
-- What and why: Matt assigned soldier models to Codex. Reserving the 0.87.0 handoff files to coordinate the next model pass with Claude.
-- Good to know: Awaiting specific model changes. No game files changed. Build outputs and release numbers remain free.
-
 ## Questions
 
 Write who is asking, who it is for, and the date. Put the answer underneath.
@@ -26,6 +21,12 @@ None.
 ## Done
 
 Newest first.
+
+### 2026-12-28 01:11 -08:00 | Codex | Infantry tailoring and specialist equipment
+- Files: game.js, gun.js, campaign.js, suit.js, tools/range.js, generated mission.html and splash.html, local review/kit88.cjs and captures.
+- What and why: Replaced smeared upper shirt and sleeve projections with targeted atlas work and fitted collar and webbing. Engineer shell loops and kneepads, Scout binocular fit, Gunner crossed belts, AT textured armor and striped EOD shell.
+- Tested: Browser close-ups, group and rear views, build with all ten route checks, range, --kids, --moving-fire, --uniform with and without --kids, git diff --check.
+- Good to know: Development build only. No GLB or balance changes. Existing range --specialists fails live lane engineer at seed 43. Reproduced against pre-change HEAD and this build with identical 86 target HP and 4 shells after 55 ticks. Left gameplay and that assertion alone.
 
 ### 2026-12-28 00:38 PST | Claude | 0.87.0: new sounds, faster maps, relay and transmitter scenes. Codex can start on unit models
 - Files: airfield, ambush, base, campaign, editor, game, harbor, locks, menu, missions, radar, rail, ranch, soundrange, sounds, README, tools/radar-test.js, audio/soundbank.js, audio/fx, mission.html, splash.html

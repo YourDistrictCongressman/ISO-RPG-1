@@ -1414,6 +1414,23 @@ function sparks(p,n,c){
 // follow the painted stripe. Mask only the helmet and shoulder UV islands.
 const factionPaint={Blue:[43,138,246],Green:[49,190,94]};
 const fieldSkins=new WeakMap();
+// Field atlas, 1024 square. Keep the throat and hands out of the sleeve repaint.
+const fieldShirts=new WeakMap();
+function fieldShirt(src){
+ if(!src?.image)return src;
+ if(fieldShirts.has(src))return fieldShirts.get(src);
+ const map=src.clone(),c=document.createElement('canvas');c.width=c.height=1024;
+ const g=c.getContext('2d');g.drawImage(src.image,0,0);
+ const roll=sceneryRandom(37),im=g.getImageData(0,0,558,97),p=im.data;
+ for(let y=0;y<97;y++)for(let x=0;x<558;x++){
+  const i=(558*y+x)*4,t=clamp((97-y)/32,0,1);
+  const fold=Math.sin(.13*x+.22*y)+.5*Math.sin(.21*x-.36*y);
+  const s=.92+.09*Math.cos(.046*x)+.04*fold+.08*roll()-.18*y/97;
+  for(let j=0;j<3;j++)p[i+j]+=t*([134,119,59][j]*s-p[i+j])
+ }
+ g.putImageData(im,0,0);
+ map.image=c;map.needsUpdate=true;fieldShirts.set(src,map);return map
+}
 function factionSkin(source,faction){
  if(!source?.image||!factionPaint[faction])return source;
  if(!fieldSkins.has(source))fieldSkins.set(source,{});
@@ -1502,17 +1519,19 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false){
  if(o.name==='Carbine')carbine=o; if(o.isBone)bones[o.name.replace(/([LR])$/,'.$1').replace('..','.')]=o;
  if(!o.isMesh)return;
  o.castShadow=true;o.frustumCulled=false;
- if(enemy){
- o.material=o.material.clone();
- if(o.isSkinnedMesh)o.material.map=factionSkin(o.material.map,'Blue')
- }});
+ if(enemy||o.isSkinnedMesh)o.material=o.material.clone();
+ if(o.isSkinnedMesh){
+  const shirt=fieldShirt(o.material.map);
+  o.material.map=enemy?factionSkin(shirt,'Blue'):shirt
+ }
+ });
  if(kids)carbine=waterBlaster(carbine);
  const clip=clips[0];if(clip)mixer.clipAction(clip).play();
  mixer.setTime(255.2/30);
  const neutral=Object.entries(bones).filter(([name])=>/^(thigh|shin|foot)/.test(name)).map(([,b])=>[b,b.quaternion.clone()]);
  const hipY=bones.pelvis.position.y;
  mixer.setTime(.2);const circle=ring(.61,0xffd754),u={root,model,mixer,clip,neutral,hipY,carbine,bones,muzzle:socket(carbine),pivot:0,turnSpeed:0,rest:new Map(),twist:0,trim:new T.Quaternion(),spine:model.getObjectByName("spine"),circle,p:root.position,enemy,lost,hp:100,frags:2,cd:rand()*.45,path:[],selected:!enemy&&!lost,ammo:weapons.capacity,focus:null,auto:false,scan:0,step:(units.length*.381966)%1};
- u.bones.chest.add(equipment('Canvas roll'));
+ u.bones.chest.add(equipment('Canvas roll'),equipment('Field harness'));
  fitMagazine(u);u.seed=units.length*5.37+1;u.relax=u.quiet=0;u.nextSmoke=24+((units.length*37+17)%68);
  circle.visible=false;root.rotation.y=enemy?-.525:Math.PI-.825;units.push(u);return u
 }

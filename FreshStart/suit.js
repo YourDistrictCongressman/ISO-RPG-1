@@ -8,14 +8,14 @@ const suitCells={cloth:[4,4,248,248],molle:[260,4,248,248],shell:[4,260,120,120]
 function suitMaterial(enemy){
  if(suitPaint.has(enemy))return suitPaint.get(enemy);
  const c=document.createElement('canvas');c.width=c.height=512;
- const g=c.getContext('2d'),roll=sceneryRandom(77),tones=enemy?{cloth:'#3f5672',dark:'#2c3e55',light:'#58718f',shell:'#4a617c',line:'#1d2a3a'}:{cloth:'#565f3d',dark:'#3e462d',light:'#717b50',shell:'#626b45',line:'#2a301f'};
+ const g=c.getContext('2d'),roll=sceneryRandom(77),tones=enemy?{cloth:'#3f5672',dark:'#2c3e55',light:'#58718f',shell:'#4a617c',line:'#1d2a3a'}:{cloth:'#797342',dark:'#51402e',light:'#b89659',shell:'#807650',line:'#342c20'};
  const fill=(k,color)=>{const [x,y,w,h]=suitCells[k];g.fillStyle=color;g.fillRect(x-4,y-4,w+8,h+8)};
  const grain=(k,n,a)=>{const [x,y,w,h]=suitCells[k];for(let i=0;i<n;i++){g.fillStyle=(i%2?'rgba(255,248,214,':'rgba(16,18,8,')+a+')';g.fillRect(x+roll()*w,y+roll()*h,2+roll()*9,1+roll()*2)}};
  fill('cloth',tones.cloth);grain('cloth',900,.07);
  // Quilted seams.
  g.strokeStyle=tones.dark;g.lineWidth=2;for(let i=1;i<4;i++){const y=4+i*62;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(80,y+5,170,y-5,256,y);g.stroke();g.strokeStyle='#ffffff1c';g.beginPath();g.moveTo(0,y+3);g.lineTo(256,y+3);g.stroke();g.strokeStyle=tones.dark}
  // Rows of laser-cut webbing slots.
- fill('molle',tones.cloth);grain('molle',500,.06);
+ fill('molle',enemy?'#425b71':'#706137');grain('molle',500,.06);
  for(let j=0;j<8;j++){
   const y=22+j*28;g.fillStyle=tones.light;g.fillRect(270,y-6,228,14);g.fillStyle='#0000002e';g.fillRect(270,y+7,228,3);
   for(let i=0;i<8;i++){g.fillStyle=tones.line;g.fillRect(276+i*28,y-2,19,5)}
@@ -27,6 +27,22 @@ function suitMaterial(enemy){
  fill('lining',tones.line);grain('lining',150,.05);
  fill('team',enemy?'#2f6fd0':'#d2281c');grain('team',200,.08);
  fill('boot','#26231f');grain('boot',160,.07);
+ // Edge binding, reinforced canvas and scuffed hard plates.
+ for(const k of ['molle','shell','cloth','team','web']){
+  const [x,y,w,h]=suitCells[k];
+  const fade=g.createLinearGradient(x,y,x+w,y+h);
+  for(const [t,c] of [[0,'#130d0755'],[.35,'#fff2bc26'],[.57,'#ffeaaa08'],[1,'#1a0e0666']])fade.addColorStop(t,c);
+  g.fillStyle=fade;g.fillRect(x,y,w,h);
+  if(k==='molle'||k==='shell'){
+   for(const [inset,color,width] of [[3,tones.line,6],[7,'#e2ca8d',2]]){
+    g.strokeStyle=color;g.lineWidth=width;g.strokeRect(x+inset,y+inset,w-inset*2,h-inset*2)
+   }
+   for(const dx of [13,w-17])for(const dy of [13,h-17]){
+    g.fillStyle='#302c22';g.fillRect(x+dx,y+dy,6,6);g.fillStyle='#c2a972';g.fillRect(x+dx,y+dy,5,3)
+   }
+  }
+  grain(k,w*3,.13)
+ }
  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.flipY=false;map.anisotropy=4;
  const m=new T.MeshStandardMaterial({map,roughness:.93,skinning:true,side:T.DoubleSide});m.name='Bomb suit';
  suitPaint.set(enemy,m);return m
@@ -122,7 +138,7 @@ function cutSuit(meshes){
   const o={side:s},hip=[s*.12,.93,0],knee=[s*.171,.617,.017],ankle=[s*.184,.12,.0],elbow=[s*.385,1.192,0],wrist=[s*.487,1.005,.008],arm=[s*.285,1.4,0];
   pad(body,low,top,[s,0,.12],.2,.72,.5,.02,'web',o);
   pad(/trousers/,hip,knee,[s*.55,0,.84],.16,.8,1.05,.022,'molle',{...o,taper:.12});
-  pad(/trousers/,knee,ankle,[0,0,1],-.2,.2,1,.034,'shell',{...o,nt:7,tile:.18});
+  pad(/trousers/,knee,ankle,[0,0,1],-.2,.2,1,.034,'shell',{...o,nt:7,tile:.82});
   pad(/trousers|boot/,knee,ankle,[s*.12,0,1],.2,.93,.98,.024,'shell',{...o,taper:.06});
   pad(/trousers|boot/,knee,ankle,[s*.12,0,-1],.24,.9,1.9,.012,'cloth',{...o,na:15});
   pad(/sleeve/,elbow,wrist,[s*.9,.1,-.4],.14,.92,1.1,.014,'shell',{...o,nt:7,na:9});
@@ -134,6 +150,34 @@ function cutSuit(meshes){
   const row=[];for(let j=0;j<=24;j++){const a=j/24*Math.PI*2,front=(1+Math.cos(a))/2;row.push(vertex(V(Math.sin(a)*r*1.05,Math.cos(a)*r*.98-.006+.02*front,y-dip*front*front),inner?'lining':'cloth',j/24,(y-1.45)*4,[chest,0,0,0],[1,0,0,0]))}rings.push(row)
  }
  for(let i=1;i<rings.length;i++)for(let j=1;j<=24;j++){const [a,b,c,d]=[rings[i-1][j-1],rings[i-1][j],rings[i][j-1],rings[i][j]];ids.push(a,b,c,b,d,c)}
+ // One continuous EOD shell, flared at the nape. Split the UVs along
+ // the painted center stripe while keeping the edge vertices coincident.
+ const head=meshes[0].skeleton.bones.findIndex(b=>b.name==='head');
+ const dome=[[.166,1.727,.12],[.17,1.746,.113],[.164,1.749,.11],[.157,1.798,.065],[.133,1.837,.031],[.086,1.86,.008],[.04,1.866,0],[0,1.869,0]];
+ for(let j=0;j<24;j++){
+  const stripe=j===0||j===23||j===11||j===12;
+  function ring(i,cell){
+   const [r,y,dip]=dome[i],row=[];
+   for(const k of [j,j+1]){
+    // Widen the stripe's angle as the crown narrows.
+    const quadrant=Math.floor(k/6),step=k%6;
+    const edge=Math.asin(Math.min(.86,.039/(r||1)));
+    const offset=quadrant%2?6-step:step;
+    const angle=offset?edge+(offset-1)*(Math.PI/2-edge)/5:0;
+    const a=quadrant%2?(quadrant+1)*Math.PI/2-angle:quadrant*Math.PI/2+angle;
+    const z=Math.cos(a),back=clamp(.78-z,0,1);
+    const p=V(Math.sin(a)*r,z*r*1.11+.004,y-back*dip);
+    row.push(vertex(p,cell,k/24,i/7,[head,0,0,0],[1,0,0,0]))
+   }
+   return row
+  }
+  for(let i=1;i<dome.length;i++){
+   const cell=i===1?'lining':stripe||i===dome.length-1?'team':'cloth';
+   const [a,b]=ring(i-1,cell),[c,d]=ring(i,cell);
+   ids.push(a,b,c);
+   if(i<dome.length-1)ids.push(b,d,c)
+  }
+ }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bone,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(weight,4));g.setIndex(ids);g.computeVertexNormals();
@@ -147,6 +191,12 @@ function visor(){
   for(let i=1;i<row.length;i++)for(let j=1;j<=n;j++)glass.push(...row[i-1][j-1],...row[i][j-1],...row[i-1][j],...row[i-1][j],...row[i][j-1],...row[i][j]);
   for(let j=1;j<=n;j++){rim.bar(row[0][j-1],row[0][j],.022,tint);rim.bar(row[3][j-1],row[3][j],.008,tint)}
   for(const q of [0,n]){for(let i=1;i<4;i++)rim.bar(row[i-1][q],row[i][q],.009,tint);const s=q?1:-1;rim.geo(sceneryBall,s*.142,.135,.03,.03,.05,.05,0x3b3d35);rim.bar([s*.14,.14,.03],row[0][q],.018,tint)}
+  for(const s of [-1,1]){
+   for(const [x,w,d,c] of [[.152,.046,.119,tint],[.179,.018,.095,0x887854],[.191,.01,.053,0x3a392d],[.198,.008,.021,0xc49a58]])
+    rim.geo(sceneryRod,x*s,.101,.012,d,w,d,c,0,0,Math.PI/2);
+   rim.bar([s*.174,.108,.027],[s*.154,.158,.086],.019,0x5c523a);
+   for(let j=0;j<3;j++)rim.box(s*.154,.163,-.044-j*.016,.012,.035,.008,tint,-.18,0,0)
+  }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(glass,3));g.computeVertexNormals();
   visorParts={g,rim,m:new T.MeshStandardMaterial({color:0xbcd0c6,transparent:true,opacity:.24,roughness:.12,metalness:.1,side:T.DoubleSide,depthWrite:false})}
  }
@@ -154,7 +204,9 @@ function visor(){
  const pane=new T.Mesh(visorParts.g,visorParts.m);pane.renderOrder=2;v.add(pane);visorParts.rim.mesh(v);return v
 }
 function bombSuit(u){
+ u.bones.chest.remove(u.bones.chest.getObjectByName('Field harness'));
  const roll=u.bones.chest.getObjectByName('Canvas roll');if(roll)roll.parent.remove(roll);
+ removeHelmet(u);
  const meshes=[];u.model.traverse(m=>{if(m.isSkinnedMesh)meshes.push(m)});
  const {suit,kept}=cutSuit(meshes);
  meshes.forEach((m,i)=>m.geometry=kept[i]);

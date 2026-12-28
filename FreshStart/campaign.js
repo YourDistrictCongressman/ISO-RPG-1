@@ -149,17 +149,16 @@ function fatigueMap(src,enemy){
  const ctx=c.getContext('2d');ctx.drawImage(src.image,0,0);
  const pixels=ctx.getImageData(0,0,c.width,c.height),p=pixels.data;
  const color=enemy?factionPaint.Blue:[216,49,35];
- for(const [left,right,top,bottom] of [[0,.545,.022,.08],[0,.641,.32,.482]]){
-  for(let y=Math.floor(c.height*top);y<c.height*bottom;y++)for(let x=Math.floor(c.width*left);x<c.width*right;x++){
-   const i=4*(y*c.width+x),v=y/c.height;
-   if(v>.443&&v<.465){
-    const shade=(.46+p[i+1]/205)*(v<.446||v>.462?.64:1);
-    for(let j=0;j<3;j++)p[i+j]=color[j]*shade
-   }else if(p[i]>1.12*p[i+1]&&p[i+2]>.49*p[i+1]||p[i+2]>p[i+1]){
-    const k=4*(Math.floor(c.height*(.475+.013*Math.sin(y*.08)))*c.width+x);
-    for(let j=0;j<3;j++)p[i+j]=p[k+j]
-   }
-  }
+ const roll=sceneryRandom(51);
+ for(let y=328;y<502;y++)for(let x=0;x<656;x++){
+  const i=4*(y*c.width+x),u=(x%329)/318*Math.PI*2;
+  const crease=y+7*Math.cos(u)+3*Math.sin(3*u);
+  const seam=Math.abs(crease-432)<2||Math.abs(crease-477)<2;
+  const band=y>=451&&y<473;
+  const s=(.9+.12*Math.sin(u*3+y*.043)+.05*Math.sin(crease*.23)+.09*roll())*
+   (band?(y<454||y>469?.6:1):seam?.61:1);
+  const dye=band?color:[129,111,54];
+  for(let j=0;j<3;j++)p[i+j]+=clamp((502-y)/16,0,1)*(dye[j]*s-p[i+j])
  }
  ctx.putImageData(pixels,0,0);
  const map=src.clone();map.image=c;map.needsUpdate=true;
@@ -176,8 +175,7 @@ function lightKit(u){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),v=uv.getY(i);
     if(v<.319||v>.44||uv.getX(i)>.645||y<1.33||Math.abs(x)<.1)continue;
     const k=clamp((y-1.341)/.06,0,1);
-    p.setXYZ(i,x-Math.sign(x)*.026*k,Math.min(y,1.466+(y-1.466)*.36),z*(1-.17*k));
-    uv.setY(i,.433+(v-.32)*.048)
+    p.setXYZ(i,x-Math.sign(x)*.026*k,y-.014*k,z*(1-.14*k));
    }
    g.computeVertexNormals();lightSleeves.set(src,g)
   }
@@ -244,10 +242,11 @@ function specialistKit(u){
   for(const side of [-1,1]){
    const x=.049*side;
    for(const [y,r,h,c] of [[.09,.086,.12,0x252a26],[.16,.059,.042,0x343831],[.027,.089,.018,0x171b20],[.016,.067,.008,0x41838a]])
-    prop(x,.153,y,r,r,h,c,pole,pack);
-   prop(x,.13,.207,.019,.022,.131,0x3b3022,box,pack).rotation.z=-side*.33
+    prop(x,.178,y-.047,r,r,h,c,pole,pack);
+   const cord=prop(.09*side,.198,.168,.013,.01,.134,0x493821,box,pack);
+   cord.rotation.z=-side*.65;cord.rotation.x=-.24
   }
-  prop(0,.15,.11,.128,.042,.034,0x393830,box,pack)
+  prop(0,.178,.063,.128,.042,.034,0x393830,box,pack)
  }else{
   engineerKit(u);
   replacePack(u,'Tool pack');

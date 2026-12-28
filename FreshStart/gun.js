@@ -96,7 +96,32 @@ function equipment(type){
   }
   part(g,c,x,y,z,1,1,1,...rot);g.dispose()
  }
- if(type==='Water blaster'||type==='Blue pump'){
+ if(type==='Field harness'){
+  // Each row runs across the strap. The upper rows wrap over the shoulder.
+  function panel(rows,c){
+   const g=new T.BufferGeometry(),ix=[];
+   for(let i=2;i<rows.length*2;i+=2)ix.push(i-2,i-1,i,i,i-1,i+1);
+   g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(),3));g.setIndex(ix);
+   part(g,c,0,0,0,1,1,1);g.dispose()
+  }
+  for(const side of [-1,1]){
+   const path=[[.145,.125,.154],[.149,.206,.139],[.143,.247,.112],[.132,.267,.062],[.132,.272,-.026],[.131,.245,-.121],[.12,.18,-.148]];
+   for(const [offset,w,color] of [[0,.056,0x49361f],[0,.047,0xc6934c],[-.018,.003,0xf2ce83],[.018,.003,0xf2ce83]]){
+    const rise=w===.056?0:w===.047?.003:.005;
+    panel(path.map(([x,y,z],i)=>[(x+offset)*side-w/2,y+rise,z+(i<4?rise:-rise),(x+offset)*side+w/2,y+rise,z+(i<4?rise:-rise)]),color)
+   }
+   const x=side*.147;
+   for(const dx of [-.028,.028])block(steel,x+dx,.158,.155,.007,.044,.011,-.18);
+   for(const dy of [-.018,0,.018])block(dy?0x977349:0xe9c071,x,.158+dy,.157-dy*.18,.06,.007,.012);
+   const lapel=[[.006,.146,.188,.099,.17,.178],[.054,.23,.159,.121,.208,.163],[.079,.29,.093,.114,.259,.108],[.085,.303,.01,.12,.27,.018],[.072,.293,-.072,.119,.259,-.058],[0,.293,-.098,0,.263,-.125]];
+   const rows=lapel.map(r=>r.map((v,i)=>i%3?v:v*side));
+   panel([[0,.149,.185,.009*side,.149,.185],[0,.234,.158,.063*side,.234,.152],[0,.26,.125,.079*side,.269,.116]],0x6b5f35);
+   panel([[0,.225,.165,.057*side,.239,.155],[0,.234,.16,.059*side,.25,.144]],0xbca467);
+   panel(rows,0x9d8d48);
+   panel(rows.map(([x,y,z,a,b,d])=>[a,b,d,a,b-.013,d-.009]),0x463a22);
+   panel([rows[0],[.006*side,.125,.174,.098*side,.151,.154]],0x443824)
+  }
+ }else if(type==='Water blaster'||type==='Blue pump'){
   // Molded shells and rounded end caps, in the same grip space as the carbine.
   const aqua=0x04b5dc,deep=0x1263bb,orange=0xff7026,lime=0xa7e536,cream=0xfff9df;
   function mold(c,y,rows){
@@ -177,13 +202,33 @@ function equipment(type){
    barrel(0x936031,y,.019,.014,.022,x);
    barrel(black,y,-.033,.022,.015,x)
   }
- }else if(type==='Bandolier'){
-  block(0x52462b,0,.014,.158,.053,.48,.012,0,0,.69);
-  for(let i=-5;i<=5;i++){
-   const x=i*.026,y=.014-i*.031;
-   part(tube,0xc08939,x,y,.175,.022,.061,.022,0,0,-.88);
-   part(tube,0xe4b667,x+.028,y+.023,.175,.013,.019,.013,0,0,-.88);
-   part(tube,black,x-.006,y-.005,.175,.024,.014,.024,0,0,-.88)
+ }else if(type==='Bandolier'||type==='Shell carrier'){
+  const shells=type==='Shell carrier',count=shells?10:14,tip=new T.CylinderGeometry(0,.5,1,7);
+  for(const s of shells?[1]:[-1,1]){
+   for(let i=0;i<count;i++){
+    const t=i/(count-1),x=s*(.151-.302*t),y=.276-.298*t;
+    // Lift the second belt over the first where the two cross.
+    const z=.198-.065*(2*t-1)**2+(s<0?.036*Math.sin(Math.PI*t)**4:0);
+    const a=-s*.815,diam=shells?.033:.025;
+    function round(g,c,h,d,offset){
+     part(g,c,x-Math.sin(a)*offset,y+Math.cos(a)*offset,z,d,h,d,0,0,a)
+    }
+    block(shells?0x5c432b:0x383529,x,y,z-.016,shells?.052:.037,.056,.019,0,0,a);
+    round(tube,shells?0x9c3921:0xe6b34d,.071,diam,0);
+    round(tube,brass,.014,diam+.002,shells?.03:-.03);
+    round(tube,0xf3cb75,.004,diam+.005,shells?.038:-.038);
+    if(!shells)round(tip,0xb56736,.024,.014,.045);
+    round(tube,shells?0x856335:steel,shells?.029:.018,diam+.005,-.006)
+   }
+  }
+ }else if(type==='Knee guard'){
+  soft(0x433923,0,.01,-.087,.164,.194,.068,.029);
+  soft(0x272b25,0,.01,-.114,.141,.156,.055,.026);
+  soft(0x6b684a,0,.009,-.132,.124,.121,.044,.021);
+  for(const s of [-1,1]){
+   part(tube,0x51462c,0,.016+s*.062,0,.202,.032,.2);
+   for(const t of [-1,1])part(tube,0xb99555,s*.053,.01+t*.059,-.141,.012,.006,.012,Math.PI/2);
+   block(0x434330,0,.01+s*.021,-.155,.078,.007,.005)
   }
  }else if(type==='Carbine catch'){
   // The rig faces +Z, so the shooter's right is negative X.
@@ -310,7 +355,8 @@ function equipment(type){
  for(const [name,data,size] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])geom.setAttribute(name,new T.Float32BufferAttribute(data,size));
  geom.computeVertexNormals();
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.69});
- if(['Field pack','Tool pack','Canvas roll'].includes(type)){
+ if(type==='Field harness')mat.side=T.DoubleSide;
+ if(['Field pack','Tool pack','Canvas roll','Field harness'].includes(type)){
   const n=128,bytes=new Uint8Array(n*n*4);
   for(let i=0;i<n*n;i++){
    const grain=Math.sin(i*375.3)*4191.47;
@@ -359,16 +405,9 @@ function engineerKit(u){
   prop(.086*s,.108,.174,.032,.024,.038,0x534f3a,box,helmet);
   prop(.09*s,.121,.176,.012,.013,.012,0xb6a17a,ball,helmet);
   prop(.099*s,.049,.073,.014,.026,.139,0x534a33,box,helmet).rotation.x=-.48;
-  const chest=u.bones.chest;
-  prop(.14*s,.139,.071,.105,.082,.154,0x775530,box,chest);
-  prop(.14*s,.18,.103,.113,.024,.062,0x9d7545,box,chest);
-  prop(.14*s,.196,.094,.017,.01,.017,0xcdb570,ball,chest)
+  u.bones[s>0?'shin.L':'shin.R'].add(equipment('Knee guard'))
  }
- for(let i=0;i<5;i++){
-  const x=(i-2)*.033;
-  prop(x,.162,.166,.029,.029,.084,0x88432a,pole,u.bones.chest);
-  prop(x,.162,.208,.031,.031,.017,0xc39c53,pole,u.bones.chest)
- }
+ if(!kids)u.bones.chest.add(equipment('Shell carrier'));
  batchParts(helmet);
  if(kids)return;
  const old=u.carbine,g=new T.Group();g.name='Pump shotgun';
@@ -877,6 +916,7 @@ function bellHead(head){
  stroke(0x824939,1.5,[[-30,10,108],[-15,14,115],[0,14,118],[15,14,115],[30,10,108]]);
 }
 function butlerKit(u){
+ u.bones.chest.remove(u.bones.chest.getObjectByName('Field harness'));
  const roll=u.bones.chest.getObjectByName('Canvas roll');if(roll)u.bones.chest.remove(roll);
  removeHelmet(u);u.carbine.visible=false;bellHead(u.bones.head);
  const hair=crewCut();hair.geometry=hair.geometry.clone();
@@ -955,6 +995,7 @@ function butlerKit(u){
  for(const m of originals)m.parent.remove(m)
 }
 function instructorKit(u){
+ u.bones.chest.remove(u.bones.chest.getObjectByName('Field harness'));
  const roll=u.bones.chest.getObjectByName('Canvas roll');if(roll)u.bones.chest.remove(roll);
  removeHelmet(u);
  let rig;

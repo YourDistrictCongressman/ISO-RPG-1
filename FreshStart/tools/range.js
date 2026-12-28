@@ -245,6 +245,16 @@ function check(){
   tick(140);assert(tank.hp<=80,'second rocket');
   return
  }
+ if(process.argv.includes('--uniform')){
+  const [scout,engineer]=trainees.slice(10);
+  const at=trainees[12],has=(u,name)=>!!u.model.getObjectByName(name);
+  assert(has(scout,'Field harness')&&has(engineer,'Field harness'),'field straps');
+  for(const side of ['L','R'])assert(engineer.bones['shin.'+side].getObjectByName('Knee guard'),'engineer knee '+side);
+  assert(has(engineer,'Shell carrier')===!kids,'shell belt');
+  assert(has(at,'Visor')&&has(at,'Bomb suit')&&!has(at,'Field harness'),'EOD gear');
+  assert(has(trainees[1],'Bandolier')===!kids,'gunner belts');
+  console.log('Uniforms passed');return
+ }
  if(process.argv.includes('--specialists')){
   showBank(2);
   assert(rangeBank===2&&chosen().length===3,'specialists');
