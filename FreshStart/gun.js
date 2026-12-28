@@ -115,8 +115,14 @@ function equipment(type){
    for(const dy of [-.018,0,.018])block(dy?0x977349:0xe9c071,x,.158+dy,.157-dy*.18,.06,.007,.012);
    const lapel=[[.006,.146,.188,.099,.17,.178],[.054,.23,.159,.121,.208,.163],[.079,.29,.093,.114,.259,.108],[.085,.303,.01,.12,.27,.018],[.072,.293,-.072,.119,.259,-.058],[0,.293,-.098,0,.263,-.125]];
    const rows=lapel.map(r=>r.map((v,i)=>i%3?v:v*side));
-   panel([[0,.149,.185,.009*side,.149,.185],[0,.234,.158,.063*side,.234,.152],[0,.26,.125,.079*side,.269,.116]],0x6b5f35);
-   panel([[0,.225,.165,.057*side,.239,.155],[0,.234,.16,.059*side,.25,.144]],0xbca467);
+   // Keep skin inside the lapel edges and shade it under the jaw.
+   const throat=[[0,.148,.186,.009*side,.148,.186],[0,.222,.168,.056*side,.222,.161],[0,.253,.137,.078*side,.263,.119],[0,.315,.086,.079*side,.307,.082]];
+   const start=pos.length;
+   panel(throat,0xff9955);
+   for(let i=start;i<pos.length;i+=3){
+    const shade=clamp((pos[i+1]-.222)*6,0,.52)+Math.abs(pos[i])*1.6;
+    for(let j=0;j<3;j++)rgb[i+j]*=1-shade
+   }
    panel(rows,0x9d8d48);
    panel(rows.map(([x,y,z,a,b,d])=>[a,b,d,a,b-.013,d-.009]),0x463a22);
    panel([rows[0],[.006*side,.125,.174,.098*side,.151,.154]],0x443824)
@@ -203,22 +209,31 @@ function equipment(type){
    barrel(black,y,-.033,.022,.015,x)
   }
  }else if(type==='Bandolier'||type==='Shell carrier'){
-  const shells=type==='Shell carrier',count=shells?10:14,tip=new T.CylinderGeometry(0,.5,1,7);
+  const shells=type==='Shell carrier',tip=new T.CylinderGeometry(.5,0,1,7);
   for(const s of shells?[1]:[-1,1]){
+   const belt=new T.CatmullRomCurve3([[.136,.274,.113],[.11,.207,.186],[.041,.122,.209],[-.068,.027,.193],[-.165,-.008,.14],[-.226,.001,.062]].map(([x,y,z])=>new T.Vector3(s*x,y,z)));
+   const count=shells?13:19;
    for(let i=0;i<count;i++){
-    const t=i/(count-1),x=s*(.151-.302*t),y=.276-.298*t;
-    // Lift the second belt over the first where the two cross.
-    const z=.198-.065*(2*t-1)**2+(s<0?.036*Math.sin(Math.PI*t)**4:0);
-    const a=-s*.815,diam=shells?.033:.025;
+    const t=i/(count-1),p=belt.getPointAt(t),dir=belt.getTangentAt(t);
+    // Across the webbing, with the brass heads along the inside edge.
+    const a=Math.atan2(-s*dir.y,-s*dir.x),{x,y}=p;
+    const z=p.z+(s<0?.041*Math.exp(-((t-.47)**2)/.032):0);
+    const diam=shells?.032:.019;
     function round(g,c,h,d,offset){
      part(g,c,x-Math.sin(a)*offset,y+Math.cos(a)*offset,z,d,h,d,0,0,a)
     }
-    block(shells?0x5c432b:0x383529,x,y,z-.016,shells?.052:.037,.056,.019,0,0,a);
-    round(tube,shells?0x9c3921:0xe6b34d,.071,diam,0);
-    round(tube,brass,.014,diam+.002,shells?.03:-.03);
-    round(tube,0xf3cb75,.004,diam+.005,shells?.038:-.038);
-    if(!shells)round(tip,0xb56736,.024,.014,.045);
-    round(tube,shells?0x856335:steel,shells?.029:.018,diam+.005,-.006)
+    block(black,x,y,z-.014,shells?.048:.032,.042,.012,0,0,a);
+    if(shells&&i===8){
+     block(steel,x,y,z,.046,.054,.023,0,0,a);
+     block(black,x,y,z+.013,.023,.035,.007,0,0,a);
+     continue
+    }
+    round(tube,shells?0xc03926:0xe0ad58,.074,diam,0);
+    round(tube,brass,.012,diam+.002,.034);
+    round(tube,0xffda84,.004,diam+.004,.042);
+    if(shells)round(tube,0x836239,.002,.012,.045);
+    else round(tip,0xac5e32,.029,.015,-.051);
+    round(tube,black,shells?.048:.016,diam+.003,-.002)
    }
   }
  }else if(type==='Knee guard'){

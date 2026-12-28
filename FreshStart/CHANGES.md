@@ -22,6 +22,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 01:20 -08:00 | Codex | Infantry reference refinements
+- Files: gun.js, suit.js, mission.html, splash.html, review/kit88G* through kit88J* captures
+- What and why: Open neckline, curved ammunition belts and enclosed EOD helmet to match Matt's new references. Development build.
+- Tested: Matched in-game front and profile views, all ten route checks, range --uniform with and without --kids, --moving-fire and git diff --check passed.
+- Good to know: Only appearance changed. Faction stripe uses the suit team atlas. No balance, version or release changes.
+
 ### 2026-12-28 01:11 -08:00 | Codex | Infantry tailoring and specialist equipment
 - Files: game.js, gun.js, campaign.js, suit.js, tools/range.js, generated mission.html and splash.html, local review/kit88.cjs and captures.
 - What and why: Replaced smeared upper shirt and sleeve projections with targeted atlas work and fitted collar and webbing. Engineer shell loops and kneepads, Scout binocular fit, Gunner crossed belts, AT textured armor and striped EOD shell.

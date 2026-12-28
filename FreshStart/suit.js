@@ -4,7 +4,7 @@
 // off, and plates are laid over it so they bend with the body.
 const suitPaint=new Map(),suitCuts=new WeakMap();
 // Atlas cells as x, y, w, h in 512ths.
-const suitCells={cloth:[4,4,248,248],molle:[260,4,248,248],shell:[4,260,120,120],glove:[132,260,120,120],web:[260,260,120,120],lining:[388,260,120,120],boot:[4,388,120,120],team:[132,388,120,120]};
+const suitCells={cloth:[4,4,248,248],molle:[260,4,248,248],shell:[4,260,120,120],glove:[132,260,120,120],web:[260,260,120,120],lining:[388,260,120,120],boot:[4,388,120,120],team:[132,388,120,120],helmet:[260,388,120,120]};
 function suitMaterial(enemy){
  if(suitPaint.has(enemy))return suitPaint.get(enemy);
  const c=document.createElement('canvas');c.width=c.height=512;
@@ -26,6 +26,7 @@ function suitMaterial(enemy){
  fill('web',tones.dark);grain('web',200,.06);
  fill('lining',tones.line);grain('lining',150,.05);
  fill('team',enemy?'#2f6fd0':'#d2281c');grain('team',200,.08);
+ fill('helmet',enemy?'#697a85':'#83875c');grain('helmet',320,.055);
  fill('boot','#26231f');grain('boot',160,.07);
  // Edge binding, reinforced canvas and scuffed hard plates.
  for(const k of ['molle','shell','cloth','team','web']){
@@ -146,14 +147,14 @@ function cutSuit(meshes){
  }
  // The tall collar stands clear of the jaw and dips in front.
  const chest=meshes[0].skeleton.bones.findIndex(b=>b.name==='chest'),rings=[];
- for(const [r,y,dip,inner] of [[.165,1.452,.004],[.158,1.5,.01],[.15,1.555,.03],[.152,1.6,.052],[.142,1.61,.055,1],[.13,1.585,.05,1],[.118,1.5,.01,1]]){
+ for(const [r,y,dip,inner] of [[.165,1.452,.004],[.158,1.5,.01],[.224,1.56,.046],[.236,1.695,.183],[.219,1.704,.19,1],[.207,1.653,.146,1],[.118,1.5,.01,1]]){
   const row=[];for(let j=0;j<=24;j++){const a=j/24*Math.PI*2,front=(1+Math.cos(a))/2;row.push(vertex(V(Math.sin(a)*r*1.05,Math.cos(a)*r*.98-.006+.02*front,y-dip*front*front),inner?'lining':'cloth',j/24,(y-1.45)*4,[chest,0,0,0],[1,0,0,0]))}rings.push(row)
  }
  for(let i=1;i<rings.length;i++)for(let j=1;j<=24;j++){const [a,b,c,d]=[rings[i-1][j-1],rings[i-1][j],rings[i][j-1],rings[i][j]];ids.push(a,b,c,b,d,c)}
  // One continuous EOD shell, flared at the nape. Split the UVs along
  // the painted center stripe while keeping the edge vertices coincident.
  const head=meshes[0].skeleton.bones.findIndex(b=>b.name==='head');
- const dome=[[.166,1.727,.12],[.17,1.746,.113],[.164,1.749,.11],[.157,1.798,.065],[.133,1.837,.031],[.086,1.86,.008],[.04,1.866,0],[0,1.869,0]];
+ const dome=[[.173,1.734,.151],[.177,1.748,.132],[.174,1.77,.117],[.154,1.82,.068],[.121,1.857,.026],[.085,1.878,.009],[.04,1.89,0],[0,1.893,0]];
  for(let j=0;j<24;j++){
   const stripe=j===0||j===23||j===11||j===12;
   function ring(i,cell){
@@ -172,7 +173,7 @@ function cutSuit(meshes){
    return row
   }
   for(let i=1;i<dome.length;i++){
-   const cell=i===1?'lining':stripe||i===dome.length-1?'team':'cloth';
+   const cell=i===1?'lining':stripe||i===dome.length-1?'team':'helmet';
    const [a,b]=ring(i-1,cell),[c,d]=ring(i,cell);
    ids.push(a,b,c);
    if(i<dome.length-1)ids.push(b,d,c)
@@ -186,19 +187,51 @@ function cutSuit(meshes){
 let visorParts;
 function visor(){
  if(!visorParts){
-  const glass=[],rim=sculpt(3),tint=0x2b2d28,n=16,at=(a,y,r)=>[Math.sin(a)*r*.94,y,Math.cos(a)*r+.012];
-  const arc=1.32,rows=[[.158,.186],[.09,.196],[.02,.194],[-.052,.18]],row=rows.map(([y,r],i)=>Array.from({length:n+1},(_,j)=>at((j/n*2-1)*arc*(i===3?.8:1),y+(i===3?.03*Math.abs(j/n*2-1)**3:0),r)));
-  for(let i=1;i<row.length;i++)for(let j=1;j<=n;j++)glass.push(...row[i-1][j-1],...row[i][j-1],...row[i-1][j],...row[i-1][j],...row[i][j-1],...row[i][j]);
-  for(let j=1;j<=n;j++){rim.bar(row[0][j-1],row[0][j],.022,tint);rim.bar(row[3][j-1],row[3][j],.008,tint)}
-  for(const q of [0,n]){for(let i=1;i<4;i++)rim.bar(row[i-1][q],row[i][q],.009,tint);const s=q?1:-1;rim.geo(sceneryBall,s*.142,.135,.03,.03,.05,.05,0x3b3d35);rim.bar([s*.14,.14,.03],row[0][q],.018,tint)}
-  for(const s of [-1,1]){
-   for(const [x,w,d,c] of [[.152,.046,.119,tint],[.179,.018,.095,0x887854],[.191,.01,.053,0x3a392d],[.198,.008,.021,0xc49a58]])
-    rim.geo(sceneryRod,x*s,.101,.012,d,w,d,c,0,0,Math.PI/2);
-   rim.bar([s*.174,.108,.027],[s*.154,.158,.086],.019,0x5c523a);
-   for(let j=0;j<3;j++)rim.box(s*.154,.163,-.044-j*.016,.012,.035,.008,tint,-.18,0,0)
+  const glass=[],rim=sculpt(3),rubber=0x202326,trim=0xb0afa0,n=20;
+  // The face opening narrows under the cheeks. The black side plates
+  // continue around the jaw and meet the lower edge of the dome.
+  const rows=[[.155,.207,1.04],[.127,.229,.88],[.089,.245,.91],[.038,.249,.84],[-.008,.24,.71],[-.038,.219,.51],[-.065,.18,.38]];
+  const row=rows.map(([y,r,arc],i)=>Array.from({length:n+1},(_,j)=>{
+   const u=2*j/n-1,a=u*arc;
+   return [Math.sin(a)*.186,y+(i>2?.058:.009)*u*u,r-.093*(1-Math.cos(a))*2]
+  }));
+  for(let i=1;i<row.length;i++)for(let j=1;j<=n;j++){
+   const a=row[i-1][j-1],b=row[i][j-1],c=row[i-1][j],d=row[i][j];
+   if(i===1||i===6)rim.quad(...[a,b,d,c].map(v=>new T.Vector3(...v)),i===1?0x373a3a:rubber);
+   else glass.push(...a,...b,...c,...c,...b,...d)
   }
+  for(let j=1;j<=n;j++){
+   for(const [i,w,c] of [[0,.032,0x33363a],[1,.012,trim],[5,.014,trim],[6,.019,rubber]])
+    rim.bar(row[i][j-1],row[i][j],w,c)
+  }
+  for(const s of [-1,1]){
+   const q=s>0?n:0;
+   const sides=row.map((line,i)=>[new T.Vector3(...line[q]),new T.Vector3(s*(.181-.004*(i-2)**2),line[q][1],.078),new T.Vector3(s*.146,line[q][1]+.022,-.038)]);
+   for(let i=1;i<sides.length;i++){
+    for(let j=0;j<2;j++){
+     const face=[sides[i-1][j],sides[i][j],sides[i][j+1],sides[i-1][j+1]];
+     rim.quad(...(s>0?face:face.reverse()),j?0x242727:0x15181a)
+    }
+    if(i>1&&i<=5)rim.bar(row[i-1][q],row[i][q],.014,trim)
+   }
+   rim.bar(row[0][q],[s*.174,.135,.025],.031,rubber);
+   rim.box(s*.174,.084,.032,.026,.119,.085,rubber,-.1);
+   for(const [x,w,d,c] of [[.187,.018,.061,0x101314],[.196,.012,.035,0x595e58],[.204,.005,.017,0x222528]])
+    rim.geo(sceneryRod,x*s,.108,.033,d,w,d,c,0,0,Math.PI/2);
+   rim.box(s*.188,.05,.04,.005,.013,.02,0x639984);
+   rim.geo(sceneryRod,s*.044,.156,.218,.016,.012,.016,trim,Math.PI/2);
+   rim.bar([s*.167,.111,.008],[s*.152,.125,-.086],.022,rubber);
+   rim.bar([s*.152,.125,-.086],[s*.093,.166,-.181],.022,rubber);
+   rim.geo(sceneryBall,s*.121,.061,.029,.045,.105,.098,0x242523)
+  }
+  // Recessed padding closes the view past the cheeks through the visor.
+  rim.geo(sceneryBall,0,.048,-.029,.162,.127,.093,0x242523);
+  rim.geo(sceneryBall,0,-.027,.123,.119,.029,.079,0x30312e);
+  rim.box(0,.139,-.178,.206,.121,.086,rubber,-.16);
+  rim.box(0,.146,-.219,.17,.083,.019,0x393c39,-.16);
+  for(let i=0;i<4;i++)rim.box(0,.12+i*.016,-.233-i*.002,.124,.007,.009,0x141618);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(glass,3));g.computeVertexNormals();
-  visorParts={g,rim,m:new T.MeshStandardMaterial({color:0xbcd0c6,transparent:true,opacity:.24,roughness:.12,metalness:.1,side:T.DoubleSide,depthWrite:false})}
+  visorParts={g,rim,m:new T.MeshStandardMaterial({color:0x869e98,transparent:true,opacity:.38,roughness:.12,metalness:.1,side:T.DoubleSide,depthWrite:false})}
  }
  const v=new T.Group();v.name='Visor';
  const pane=new T.Mesh(visorParts.g,visorParts.m);pane.renderOrder=2;v.add(pane);visorParts.rim.mesh(v);return v
