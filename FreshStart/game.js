@@ -1481,6 +1481,18 @@ function fitUniformMesh(g){
  if(fittedMeshes.has(g))return;
  fittedMeshes.add(g);
  const {position:p,normal,uv}=g.attributes;
+ // Bring each finger root inside its palm, preserving the distal grip and
+ // trigger fingertip. The two hands have different curls in the bind pose.
+ for(const part of garments(g).parts){
+  if(garmentKind(part)!=='glove'||part.hi[1]>.98||part.lo[2]>.018)continue;
+  const left=part.lo[0]>0;
+  for(const i of part.verts){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   const root=smooth((y-part.hi[1]+.048)/.036);
+   const center=left?.504:-.494;
+   p.setXYZ(i,x+(center-x)*root*.23,y+root*.012,z+(.012-z)*root*.27)
+  }
+ }
  // The old roll shares the pack texture but its end caps sample the strap.
  const roll=i=>p.getY(i)>1.449&&p.getZ(i)<-.08&&uv.getY(i)>.84&&uv.getY(i)<.926;
  const index=g.index.array,ids=[];

@@ -638,13 +638,38 @@ function bazookaPose(u,remember){
  reachLeft(u,remember,palm,1,V(-1,0,-.65),'R');
  if(r&&t>=1-1e-7){u.reload=null;u.ammo=1}
 }
+// Same wrist transform as the pistol, independent of slide recoil, draw and holstering.
+function pistolThumb(gun){
+ if(!equipmentCache.has('Pistol thumb')){
+  const skin=sculpt(99);
+  // From the heel of the palm across the web, then forward alongside the frame.
+  const rows=[[-51,-21,-45,26,29],[-44,-13,-62,28,26],[-24,-10,-74,24,21],
+   [-2,-8,-76,22,17],[20,-6,-72,19,16],[33,-4,-59,17,15],
+   [36,-2,-39,15,13],[36,0,-20,14,12],[35,1,-4,12,10],[35,1,2,7,6],[35,1,4,1,1]];
+  const rings=rows.map(([x,y,z,h,r],i)=>{
+   const a=rows[Math.max(0,i-1)],b=rows[Math.min(i+1,rows.length-1)];
+   const angle=Math.atan2(b[2]-a[2],b[0]-a[0]);
+   return Array.from({length:8},(_,j)=>{
+    const t=j*Math.PI/4,d=r*Math.cos(t);
+    return new T.Vector3(x-Math.sin(angle)*d,y+h*Math.sin(t),z+Math.cos(angle)*d).multiplyScalar(.001)
+   })
+  });
+  for(let i=1;i<rings.length;i++)for(let j=0;j<8;j++){
+   const a=rings[i-1],b=rings[i],k=(j+1)%8;
+   skin.quad(a[j],b[j],b[k],a[k],j<4?0xf19050:0xda733c)
+  }
+  const m=skin.mesh(new T.Group());m.name='Pistol thumb';equipmentCache.set(m.name,m)
+ }
+ const thumb=equipmentCache.get('Pistol thumb').clone();
+ thumb.position.copy(gun.position);thumb.quaternion.copy(gun.quaternion);gun.parent.add(thumb)
+}
 function equipWeapon(u,type){
  const old=u.carbine,gun=equipment(type);
  gun.position.copy(old.position);gun.quaternion.copy(old.quaternion);
  old.parent.add(gun);old.parent.remove(old);
  const tip=new T.Object3D();tip.name='Muzzle';
  if(type==='M249')tip.position.set(0,.081,.808);
- else tip.position.set(0,.071,.202);
+ else {tip.position.set(0,.071,.202);gun.scale.setScalar(.89);pistolThumb(gun)}
  gun.add(tip);u.muzzle=tip;u.carbine=gun;fitMagazine(u)
 }
 
