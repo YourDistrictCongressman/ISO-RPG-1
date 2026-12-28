@@ -62,7 +62,7 @@ function radarMission(){
    flight.position.set(0,8+t*.66,9-14*t);flight.rotation.z=.17*Math.sin(2*t);
    focus.set(0,7.4,-7-t*3);angle=goalAngle=2.55-.17*t;zoom=16;cameraRise=37;
    if(prev<1&&t>=1)sound(93,.12,1.05)
-  },()=>fieldWin('Air corridor open'))
+  },()=>fieldWin('Air corridor open'),true)
  }
  function controlRoom(name,target,status,turned){
   const {x,z}=target;

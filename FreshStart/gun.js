@@ -1164,6 +1164,9 @@ function pistolHolster(doc){
  shell.add(stitch);equipmentCache.set('Holster leather',shell);belt.add(shell)
 }
 function fieldHandset(doc){
+ // A medic holsters the pistol and uses both hands. An engineer lowers the
+ // shotgun in the right hand and works the radio with the left alone.
+ const oneHand=doc.role==='engineer';
  const radio=new T.Group(),caseColor=0x424632,black=0x242523;
  scene.add(radio);
  const detail=(x,y,z,w,h,d,c,shape)=>prop(x,z,y,w,d,h,c,shape,radio);
@@ -1199,7 +1202,7 @@ function fieldHandset(doc){
  prop(0,.052,-.028,.016,.01,.016,0xc89942,ball,sleeve);
  const belt=doc.holster;
  const gun=doc.carbine,home=gun.position.clone(),rest=gun.quaternion.clone();
- const parked=gun.clone();belt.add(parked);parked.position.set(0,.03,-.04);parked.rotation.set(Math.PI/2,0,0);parked.visible=false;
+ const parked=gun.clone();if(belt)belt.add(parked);parked.position.set(0,.03,-.04);parked.rotation.set(Math.PI/2,0,0);parked.visible=false;
  const pulse=(x,start,end,fade)=>smooth((x-start)/fade)*smooth((end-x)/fade);
  function call(t,remember){
   const step=(a,b)=>smooth((t-a)/(b-a));
@@ -1207,9 +1210,9 @@ function fieldHandset(doc){
   const lift=step(1.35,2.51)-step(9.95,10.81);
   const listen=step(4.41,5.58)-step(8.24,9.08);
   // The pistol leaves the hand only once it is seated in the holster.
-  const draw=step(.03,.8)-step(11.65,12.42),free=step(.8,1.25)-step(11.2,11.65);
-  const two=step(1.62,2.37)-step(4.3,4.93)+step(8.61,9.16)-step(10.03,10.84);
-  const tune=step(3.09,3.51)-step(4.35,4.73);
+  const draw=oneHand?0:step(.03,.8)-step(11.65,12.42),free=step(.8,1.25)-step(11.2,11.65);
+  const two=oneHand?0:step(1.62,2.37)-step(4.3,4.93)+step(8.61,9.16)-step(10.03,10.84);
+  const tune=oneHand?0:step(3.09,3.51)-step(4.35,4.73);
   const press=pulse(t,3.42,3.9,.21)+pulse(t,3.94,4.29,.16);
   const nod=pulse(t,6.72,7.55,.39);
   const holster=localPoint(sleeve,V(0,0,.001));
@@ -1260,6 +1263,15 @@ function fieldHandset(doc){
   aerial.position.y=.17+aerial.scale.y/2;cap.position.y=.17+aerial.scale.y;
   dial.rotation.y=2.4*step(3.46,3.87)-.75*step(3.94,4.28);
   light.visible=listen>.2||press>.45;
+  if(oneHand){
+   // Muzzle low and outside the boot, stock tucked against the forearm.
+   const low=step(.2,1.15)-step(11.2,12.3),arm=remember(doc.bones['hand.R']),world=o=>o.getWorldQuaternion(new T.Quaternion());
+   const aim=doc.muzzle.getWorldDirection(new T.Vector3()),down=V(-.3,.62,-.72).normalize().applyQuaternion(doc.root.quaternion);
+   const held=new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(aim,down),low).multiply(world(arm));
+   reachLeft(doc,remember,localPoint(doc.root,V(-.3,.16,1.02)),low,V(-.86,-.5,-1.1),'R');
+   arm.updateWorldMatrix(true,false);arm.quaternion.copy(world(arm.parent).invert().multiply(held));
+   return
+  }
   const knob=localPoint(dial,V(0,0,.012)),tip=worldPos(cap);
   const index=doc.root.quaternion.clone().multiply(new T.Quaternion().setFromUnitVectors(Y,V(.75,.57,.34+.24*press).normalize()));
   const grip=tip.lerp(knob,step(3.09,3.51)-step(5,5.4)).sub(V(.012,.016,.14).applyQuaternion(index));
@@ -1285,17 +1297,20 @@ function fieldHandset(doc){
  const ready=()=>{gun.position.copy(home);gun.quaternion.copy(rest)};
  return {call,ready,radio,belt,sleeve,parked}
 }
+// Drop the call at once and put the radio back in its sleeve.
 function clearHandset(u){
- const set=u.handset;if(!set)return;
- set.call(0,b=>b);set.sleeve.remove(set.radio);u.bones.pelvis.remove(set.sleeve);set.belt.remove(set.parked);
- u.handset=null;u.callTime=0;u.returnCall=false
+ if(!u.handset||!u.callTime)return;
+ u.handset.call(0,b=>b);u.callTime=0;u.returnCall=false
 }
-function medicIdle(u,remember,dt,idle){
+function radioIdle(u,remember,dt,idle){
  if(kids||u.lost||u.actor||u.hp<=0)return false;
- u.nextCall??=clock+10+u.seed%14;
+ u.nextCall??=clock+30+u.seed*7%45;
+ if(!u.handset){u.handset=fieldHandset(u);u.handset.call(0,b=>b)}
  if(!u.callTime){
   if(!idle||u.quiet<4||clock<u.nextCall||u.smoke)return false;
-  u.handset??=fieldHandset(u);u.callTime=.001
+  // One radio call at a time in a squad.
+  if(units.some(v=>v!==u&&v.callTime&&D(v.p,u.p)<20)){u.nextCall=clock+20;return false}
+  u.callTime=.001
  }
  if(!idle)u.returnCall=true;
  if(u.returnCall){
@@ -1303,7 +1318,7 @@ function medicIdle(u,remember,dt,idle){
   else u.callTime+=dt*5.8
  }else u.callTime+=dt;
  if(!u.callTime||u.callTime>=12.45){
-  u.handset.call(0,remember);u.callTime=0;u.returnCall=false;u.nextCall=clock+36+u.seed%23;return false
+  u.handset.call(0,remember);u.callTime=0;u.returnCall=false;u.nextCall=clock+80+u.seed*7%50;return false
  }
  u.handset.call(u.callTime,remember);return true
 }

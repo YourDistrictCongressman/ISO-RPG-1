@@ -489,15 +489,17 @@ function porchMission(){
   const x=main(z)+1.2;van.position.set(x,horizon.outside(x,z)>0?horizon.surface(x,z)+.05:0,z);
   van.rotation.y=Math.atan2(main(z+1.5)-main(z-1.5),3)-Math.PI/2;van.visible=true
  }
- // Pull up at the clinic, then drive off down Main and out of the map.
- const vanAt=t=>{const u=Math.max(0,t-4.2);return -40+21*smooth((t-.95)/2.5)+(u<2.4?2.9*u*u:16.7+13.9*(u-2.4))};
+ // Drive in from the edge of town at a steady speed, brake to a stop at the
+ // clinic door, wait a moment, then pull away down Main and out of the map.
+ const stop=-19,speed=15,brake=5,cruise=(76+stop-speed*speed/2/brake)/speed,pulled=cruise+speed/brake,leaves=pulled+1.9;
+ const vanAt=t=>{const b=clamp(t-cruise,0,speed/brake),u=Math.max(0,t-leaves);return -76+speed*Math.min(t,cruise)+speed*b-brake*b*b/2+(u<2.4?2.9*u*u:16.7+13.9*(u-2.4))};
  return {inField:(x,z)=>Math.abs(x+23.5)<4.3&&z>-3&&z<11.3,title:'Porch Lights',ground:0x70834d,region:'suburb',routes,tree:['oak','oak','pine'],stone:0x8a8272,paved:(x,z)=>x>14&&x<22.4&&z>-29.4&&z<-20||x>-15.4&&x<-6&&z>-27&&z<-21.8,
  brief:'The neighborhood clinic has lost power. Send your engineer to any two substations. Protect him while he works or the clinic stays dark. Hold the clinic until the ambulance gets through. The third substation powers the warning lamps on Blue’s approach.',
  soil(){
   const roll=sceneryRandom(44);
   for(let i=0;i<5600;i++){const x=(roll()-.5)*groundSpan,z=(roll()-.5)*groundSpan;dc.fillStyle=i%3?'#51663033':'#a3a45c22';dc.fillRect(x,z,.2,.2)}
  },
- epilogue(dt){if(departure){clock+=dt;park(Math.min(112,vanAt(clock-departure)));if(van.position.z>108)van.visible=false}},
+ epilogue(){if(departure){park(Math.min(112,vanAt(clock-departure)));if(van.position.z>108)van.visible=false}},
  build(){
   sun.color.setHex(0xffb087);sun.intensity=.5;
   scene.children.find(o=>o.isHemisphereLight).color.setHex(0xa0b6ee);
@@ -662,11 +664,12 @@ function porchMission(){
     pose(u,null,move>.001,dt)
    }
    park(vanAt(t));
-   if(t>.58)focus.z=Math.min(32,van.position.z+1.4);camera();
+   // The camera waits at the clinic and only follows once the ambulance leaves.
+   if(t>leaves)focus.z=Math.min(32,-20.5+van.position.z-stop);camera();
    driver.material.color.setHex(Math.floor(t*6)%2?0xff3427:0xfff8ec);
    // The report waits until the ambulance is out of frame.
    const [px,py]=at(van.position);
-   if(t>13||t>6&&(px<-150||px>width+150||py<-150||py>height+150))fieldWin('Ambulance clear');
+   if(t>20||t>leaves+1&&(px<-150||px>width+150||py<-150||py>height+150))fieldWin('Ambulance clear');
    return
   }
   for(const c of relays){
@@ -694,15 +697,12 @@ function porchMission(){
    deadline=clock+22;clinic.circle.visible=true;
    raidFrom(-36,-19.6,[[4,-19],[2,-19],[0,-20,'gunner']]);
    raidFrom(35,-3,[[4,-19],[6,-20]]);
-   speak(ridge.hero,'Both sides! Keep the lane open!',4)
+   speak(ridge.hero,'Both sides! Keep them out of the clinic!',4)
   }
   if(!deadline)return;
-  if(clock>=deadline-6){
-   park(-40-44*(1-clamp((clock-deadline+6)/6,0,1))**2);
-   driver.material.color.setHex(Math.floor(clock*6)%2?0xff3427:0xfff8ec)
-  }
+  if(clock>=deadline-5&&!van.userData.called){van.userData.called=true;speak(ridge.hero,'I can hear the siren. Hold that door!',4)}
   if(clock>=deadline&&team().some(u=>D(u.p,clinic)<3.5)&&!units.some(u=>u.enemy&&alive(u)&&D(u.p,clinic)<6)){
-   this.cinematic=true;departure=clock;
+   this.cinematic=true;departure=clock;park(vanAt(0));
    for(const u of units){
     if(!alive(u)||Math.abs(u.p.x)>2.85)continue;
     const side=u.p.x<0?-1:1;
@@ -713,13 +713,13 @@ function porchMission(){
      bystanders.push({u,goal});break
     }
    }
-   rangeView(V(1.2,-31.6,1),15,-.28,43)
+   rangeView(V(1.6,-20.5,1),15,-.28,43)
   }
  },
  objectives(){
   return {main:[['Engineer • Power any two substations · '+Math.min(2,lit.size)+'/2',lit.size>=2],
    ...Array.from(lit,c=>[c.label+' online',true]),
-   lit.size>=2&&['Secure the clinic',deadline],deadline&&['Protect the ambulance lane',departure]],
+   lit.size>=2&&['Secure the clinic',deadline],deadline&&['Defend the Clinic',departure]],
    optional:[['Power the third substation',lit.size===3,!team().some(u=>u.role==='engineer')||!!departure]]}
  },
  goal(){

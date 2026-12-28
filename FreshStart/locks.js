@@ -179,10 +179,10 @@ function locksMission(){
   for(const [i,c] of controls.entries())if(operatePanel(c,dt)){
    c.drained=clock;report('surge',V(i?6.35:-6.35,7));
    if(controls.every(o=>o.done)){
-    opened=clock;rangeView(V(0,1),23,.3);say('All four pits are draining. The bridge is on its way down.');speak(ridge.hero,'Counterweights are clear. Bring that span down!',3)
+    opened=clock;glance(V(0,1),23,.3,4.2);say('All four pits are draining. The bridge is on its way down.');speak(ridge.hero,'Counterweights are clear. Bring that span down!',3)
    }else{
     const side=i?'East':'West',other=i?'west':'east';
-    rangeView(V(i?4:-4,3),21,.3);say(side+' pits are draining. The '+other+' pair is still flooded.');speak(ridge.hero,'One side is dry. Get the '+other+' pump running!',3)
+    glance(V(i?4:-4,3),21,.3);say(side+' pits are draining. The '+other+' pair is still flooded.');speak(ridge.hero,'One side is dry. Get the '+other+' pump running!',3)
    }
   }
   // Hands take hold of the rim first. Only then does the wheel move, and it

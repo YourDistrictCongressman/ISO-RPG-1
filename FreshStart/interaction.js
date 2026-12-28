@@ -449,12 +449,12 @@ function highlightObject(t,healing=false){
    for(const {m,matrix} of t.b.instances)add(m,matrix)
   }else if(t?.snake)t.snake.group.traverse(m=>{if(m.isMesh)add(m)});
   else if(t?.awebo||t?.livestock)t.root.traverse(m=>{if(m.isMesh&&!m.material.transparent)add(m)});
-  else if(t?.model)t.model.traverse(m=>{if(m.isSkinnedMesh)add(m)})
+  else if(t?.model)t.model.traverse(m=>{if(m.isSkinnedMesh||m.isMesh&&m.material.isMeshStandardMaterial&&!m.material.transparent)add(m)})
  }
  if(!overlays.length)return;
  wash.color.setHex(healing?0x62ffad:kids?0x00edff:0xff1010);skinWash.color.copy(wash.color);
  for(const [copy,m,local] of overlays){
-  copy.visible=m.visible;
+  copy.visible=m.visible;for(let q=m.parent;q&&copy.visible;q=q.parent)if(!q.visible)copy.visible=false;
   copy.matrix.copy(m.matrixWorld);
   if(local)copy.matrix.multiply(local);
   copy.matrixWorldNeedsUpdate=true

@@ -241,9 +241,10 @@ function unitSilhouettes(){
    if(!alive(u)||!u.root.visible||u.dummy||!u.model.visible)continue;
    const [x,y]=at(u.p,1),margin=(u.tank?6:1.6)*height/zoom;
    if(x< -margin||y< -margin||x>width+margin||y>height+margin)continue;
-   u.root.traverseVisible(m=>{
-    if(m.isMesh&&m.material.depthWrite&&!m.material.transparent)include(m,!!u.enemy)
-   })
+   const solid=m=>{if(m.isMesh&&m.material.depthWrite&&!m.material.transparent)include(m,!!u.enemy)};
+   u.root.traverseVisible(solid);
+   // A radio in the hand belongs to the soldier, not to the cover in front.
+   if(u.callTime)u.handset.radio.traverseVisible(solid)
   }
   if(!layer.children.length)return;
   renderer.autoClear=false;

@@ -2073,7 +2073,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
   leaveTruck(u);dropFrag(u);clearHandset(u);u.impact=snapshot(u);if(u.toss)endThrow(u);
   if(heavy&&!kids){breakApart(u);refresh();return}
   if(!kids&&detachHelmets&&!fixedHelmet(u))breakApart(u,true);
-  fogObject(u.root);u.death=chooseFall(u);u.walls=fallWalls(u);restore(u);cigarette(u,false);refresh()}
+  clearHandset(u);fogObject(u.root);u.death=chooseFall(u);u.walls=fallWalls(u);restore(u);cigarette(u,false);refresh()}
 }
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const Y=new T.Vector3(0,1,0),X=new T.Vector3(1,0,0);
@@ -2184,6 +2184,7 @@ function face(u,yaw,dt){
 }
 function kickDuration(u){return machineGun(u)?.042:.133}
 function pose(u,t,moving,dt){
+ u.posed=clock;
  if(!wholePose(u))mendPose(u);
  aimPose(u,t,moving,dt);
  if(u.absorbed&&!moving)absorbedPose(u,b=>{if(!u.rest.has(b))u.rest.set(b,b.quaternion.clone());return b});
@@ -2300,8 +2301,12 @@ function aimPose(u,t,moving,dt){
   u.handset?.ready();
   pistolGrip(u,remember);
   if(u.reload||u.aid?.elapsed)clearHandset(u);
-  else if(medicIdle(u,remember,dt,!busy&&!u.aid&&!moving&&!u.path.length&&!u.watch&&!u.kneel&&!u.slot))return;
+  else if(radioIdle(u,remember,dt,!busy&&!u.aid&&!moving&&!u.path.length&&!u.watch&&!u.kneel&&!u.slot))return;
   if(!u.reload)u.bolt.position.z=-.046*u.kick/kickDuration(u)
+ }
+ if(u.role==='engineer'&&!kids&&!u.enemy){
+  if(u.reload||u.cycle||u.building)clearHandset(u);
+  else if(radioIdle(u,remember,dt,!busy&&!moving&&!u.path.length&&!u.watch&&!u.kneel&&!u.slot&&!u.stationJob&&!u.repairing&&!u.openCase))return
  }
  idleMotion(u,!busy&&!u.aid&&!u.reload&&!peek&&!moving&&!u.path.length&&!u.watch&&(!u.kneel||u.sheltered)&&Math.abs(u.turnSpeed)<.05,dt,remember);
  if(operation||ambush||practice||creek||layout)fieldPose(u,remember);
@@ -3058,15 +3063,28 @@ function briefing(){
 }
 // A short camera insert freezes orders, combat and objective timers together.
 let insert=null;
-function cutaway(duration,animate,done){
+function cutaway(duration,animate,done,ending=false){
  let elapsed=0;
  insert=dt=>{
   const prior=elapsed;
   elapsed=Math.min(duration,elapsed+dt);
   animate(elapsed,prior);camera();
+  // The game clock stands still here, so lend the idle poses this scene's time.
+  const held=clock;clock+=elapsed;carryOn(dt,ending);clock=held;
   if(elapsed>=duration){
    insert=null;document.body.classList.remove('sceneEnd');done()
   }
+ }
+}
+// Scenes only move the actors they need. Everyone else keeps breathing, shifting
+// and finishing what they were doing, and the fallen finish falling.
+function carryOn(dt,scene=true){
+ for(const u of units){
+  if(u.dummy||u.tank||u.posed===clock)continue;
+  if(u.hp<=0){if(!u.settled&&!u.actor)fall(u,dt);continue}
+  if(u.actor||u.lost||u.climb||!u.root.visible||!alive(u)||!scene&&(u.path.length||u.moving))continue;
+  if(u.toss){animateThrow(u,dt);continue}
+  u.moving=false;pose(u,null,false,dt)
  }
 }
 function relaySignal(){
@@ -3082,7 +3100,7 @@ function relaySignal(){
    const k=t<i*.48?0:(t-i*.48)/1.8%1;
    m.visible=k>0;m.scale.setScalar(.4+8*k);m.material.opacity=.87*(1-k)
   })
- },()=>finish(true))
+ },()=>finish(true),true)
 }
 function update(dt){
  // Two animation frames can carry the same timestamp. Dividing by that zero once
@@ -3091,12 +3109,12 @@ function update(dt){
  if(insert){insert(dt);return}
  for(const f of flashes)if(clock>=f.until)f.light.intensity=0;
  clock+=dt;wreckPlumes();barricadeTick();stepCases(dt);updateStains();rotor.rotation.z+=dt*.46;
- if(ridge.flight){pickupTick(dt);return}
+ if(ridge.flight){pickupTick(dt);carryOn(dt);return}
  if((operation||ambush)&&ridge.hero.defeatAt&&clock+1e-7>=ridge.hero.defeatAt){
   if(operation)fieldLoss(team().length?'Commander lost':'Squad Lost');else finish(false);
   return
  }
- if(operation){fieldTick(dt);if(ended||operation.cinematic)return}
+ if(operation){fieldTick(dt);if(operation.cinematic)carryOn(dt);if(ended||operation.cinematic)return}
  if(practice)rangeTick(dt);else if(ambush)ridgeTick(dt);
  if(ridge.flight)return;
  rangeWildlife();rangeWildlife(null,farSnake);rattleTick();
@@ -3752,13 +3770,20 @@ function near(u,x,y){
  }
  let [i,j]=at(u.p,.95+u.model.position.y*.55);return Math.hypot(x-i,(y-j)*.65)<Math.max(17,(u.tank?1.36:.56)*height/zoom)}
 // Zoom affects only the orthographic scale. Explicit range presets own pitch and framing.
-let wheelGoal=null,viewMove=null;
+let wheelGoal=null,viewMove=null,viewBack=null;
 function rangeView(point,size,yaw=0,tilt=46){
  wheelGoal=null;
  viewMove={start:focus.clone(),point,from:zoom,size,tilt,fromTilt:cameraRise,time:0};
  turnFrom=angle;turnClock=0;turnDuration=.58;goalAngle=angle+wrap(yaw-angle)
 }
+// Look at something for a moment, then hand the view back where it was. Any
+// camera input from the player keeps them where they are instead.
+function glance(point,size,yaw=0,hold=2.8,tilt=46){
+ const back=viewBack||{focus:focus.clone(),zoom:wheelGoal??zoom,yaw:goalAngle,tilt:cameraRise};
+ rangeView(point,size,yaw,tilt);viewBack={...back,at:clock+hold}
+}
 function easeView(dt){
+ if(viewBack&&clock>=viewBack.at){const b=viewBack;viewBack=null;rangeView(b.focus,b.zoom,b.yaw,b.tilt)}
  if(viewMove){
   const v=viewMove;
   v.time+=dt;
@@ -3781,12 +3806,13 @@ window.onpointerup=e=>{if(!drag)return;let {x,y,a,b}=drag;drag=null;
 canvas.onwheel=e=>{
  if(paused||insert||operation?.cinematic)return;
  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
+ viewBack=null;
  const size=clamp((viewMove?.size??wheelGoal??zoom)*Math.exp(delta*.001),practice?1.35:4.5,ambush||harbor?83:practice?Math.max(116,102*height/width):Math.max(41,fieldLimit*1.05));
  if(viewMove)viewMove.size=size;else wheelGoal=size
 };
 function mapScale(){return harbor?300/192:ambush?ridge.scale:practice?300/146:creek?3.125:fieldScale}
 $('map').onclick=e=>{
- viewMove=null;
+ viewMove=viewBack=null;
  const r=e.target.getBoundingClientRect(),span=300/mapScale();
  focus=V(((e.clientX-r.left)/r.width-.5)*span,(practice?-13:creek?-24:0)+((e.clientY-r.top)/r.height-.5)*span)
 };
@@ -3877,7 +3903,7 @@ onkeydown=e=>{
  if(k==='t'&&chosen().includes(ridge.butler))bellLine();
  if(k==='g')toggleThrow();
  if(k==='q'||k==='e'){e.preventDefault();turn(k==='q'?-1:1)}
- if(k===' '&&chosen().length){viewMove=null;focus.copy(chosen()[0].p);if(practice)focus.y=1}
+ if(k===' '&&chosen().length){viewMove=viewBack=null;focus.copy(chosen()[0].p);if(practice)focus.y=1}
  refresh()
 }
 onkeyup=e=>{keys[e.key.toLowerCase()]=false;if(pointer&&e.key==='Control')pointer.ctrlKey=false};onblur=()=>{pointer=null;for(let k in keys)keys[k]=false;drag=null};
@@ -4100,7 +4126,7 @@ function frame(dt){
  rotateCamera(dt);easeView(dt);
  let x=+!!(keys.d||keys.arrowright)-+!!(keys.a||keys.arrowleft),z=+!!(keys.s||keys.arrowdown)-+!!(keys.w||keys.arrowup);
  if(operation?.cinematic)x=z=0;
- if(x||z)viewMove=null;
+ if(x||z)viewMove=viewBack=null;
  focus.addScaledVector(V(x,z).applyAxisAngle(Y,angle+cameraOffset),dt*zoom*.83);
  if(harbor){focus.x=clamp(focus.x,-92,92);focus.z=clamp(focus.z,-104,92)}
  else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-61:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?61:creek?creekArea[1]+2:fieldLimit+2);
@@ -4109,7 +4135,7 @@ function frame(dt){
  const n=Math.max(1,Math.ceil(step*30));for(let i=0;i<n&&!ended;i++)update(step/n)
  }
  // Whatever was leaving when the mission was won keeps going behind the report.
- if(ended)operation?.epilogue?.(dt);
+ if(ended&&!practice){clock+=dt;operation?.epilogue?.(dt);carryOn(dt)}
  const fade=previewStation||units.some(u=>u.root.visible&&((u.slot?.full&&u.slot.b.vat===undefined&&Math.abs(u.slot.b.z-forecourt.pumps)<.1&&u.slot.b.x<-9)||(Math.abs(u.p.x+12.8)<4.6&&Math.abs(u.p.z-forecourt.pumps)<3.9)));
  for(const m of awning)m.material.opacity+=( (fade?.12:1)-m.material.opacity)*Math.min(1,dt*16);
  if(operation||practice||creek){sun.target.position.copy(focus);sun.target.updateMatrixWorld();sun.position.set(-23,32,16).add(focus)}

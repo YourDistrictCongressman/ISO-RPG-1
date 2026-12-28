@@ -24,6 +24,17 @@ None.
 
 Newest first.
 
+### 2026-12-27 23:42 PST | Claude | 0.85.8: ambulance arrival, living end scenes, engineer radio
+- Files: game, gun, interaction, locks, menu, missions, radar, vision, README, mission.html
+- What and why:
+  - Porch Lights: the ambulance appears only once the clinic is held and clear, drives in without a break, stops at the clinic, then leaves. The objective reads "Defend the Clinic".
+  - Twin Falls: after showing the bridge, the camera returns to the view the player had (`glance` in game.js). Moving the camera cancels the return.
+  - Every mission: soldiers keep their idle motion through scenes and after the mission ends (`carryOn` in game.js).
+  - Engineers also check the radio when idle, with the shotgun lowered. Engineers and medics both do it less often.
+  - The selection highlight includes attached gear such as the bedroll and the Commander's hat.
+- Tested: path scan 0 failed on 10 maps, menu checks, mission sims. Harbor seed 43 still loses the Commander to luck; harbor 45 --west passes.
+- Good to know: a unit model rework (shoulders, straps, collars, a look per role) comes next and will touch game, campaign, suit and gun.
+
 ### 2026-12-27 23:35 PST | Claude | 0.85.7: Fort Switchback horns, Sasquatch turn, pond life
 - Files: animals, base, falls, menu, soundrange, README, mission.html
 - What and why:

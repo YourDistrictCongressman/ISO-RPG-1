@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.85.7
+# Orange Alarm / Texans campaign v0.85.8
 
 ## Campaign route checks
 
@@ -84,7 +84,7 @@ Press X or click Spread out to toggle 2.6 m infantry spacing. Idle infantry fan 
 Texan Behemoths have 460 HP and Blue Behemoths have 350 HP. Turrets traverse at 1.3 radians per second. For three seconds after firing, an idle turret holds its bearing even when the hull turns. A new target takes priority immediately. Both fire twin salvos six seconds apart. Against infantry the stronger hit counts once per soldier. A paired salvo deals up to 120 HP to the intended target and up to 25 HP to bystanders on the incoming side. Lateral splash rises by 15%. A 60° cone continuing past impact doubles splash for the first metre, tapering to normal by two metres. Survivors stagger briefly. Damage falls off between 0.65 m and 2.5 m. Grenades retain their 1.2 m core and 3.3 m radius. Bullets and grenades against hull sides deal 1.5 times base damage and rear hits deal double, rounded to whole HP. Each direct Behemoth shell deals 80 HP to armor. Three full volleys destroy either tank.
 
 ## Field details
-B starts a short sandbag stacking animation for the machine gunner. Idle field medics sometimes holster their pistol to check the radio. A move order starts walking during the stow animation.
+B starts a short sandbag stacking animation for the machine gunner. Idle field medics and engineers now and then check the radio. A move order starts walking during the stow animation.
 
 In standard mode infantry eject brass, with shorter cases for the pistol. Fallen helmets roll separately and reveal crew cuts. Bodies, fragments, dried blood, magazines, brass, spent cigars and cigarettes and fallen snakes stay for the session. Treatment clears stains on living soldiers. Station resets, mode changes and leaving the map can clear remains. Long range sessions can use more memory as objects accumulate.
 
