@@ -4271,7 +4271,7 @@ function fpsMeter(el,enabled,start){
 function loadGLB(data){
  return new Promise((resolve,reject)=>new T.GLTFLoader().parse((Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0))).buffer,'',resolve,reject))
 }
-Promise.all([loadGLB(window.RIFLE),loadGLB(window.FRAG)]).then(([g,frag])=>{
+Promise.all([loadGLB(window.RIFLE),loadGLB(window.FRAG),loadCivilianFaces()]).then(([g,frag])=>{
  fragModel=frag?.scene;soldierAsset=g;
 
  deploy(g.scene,g.animations);

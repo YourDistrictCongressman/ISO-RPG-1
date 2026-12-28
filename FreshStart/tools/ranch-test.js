@@ -4,6 +4,16 @@ function check(){
  const lane=process.argv.includes('--lane'),bus=scene.getObjectByName('County bus');
  if(process.argv.includes('--stance')){
   for(const npc of [ranchHand(0,0,0xebe4d4),courierPilot(0,0),ranchHand(0,0,0x374459,0x302523,'dock')]){
+   const body=npc.root.getObjectByName('Civilian');
+   if(body){
+    const {position,skinWeight,skinIndex}=body.geometry.attributes;
+    const elbows=new Set();
+    for(let i=0;i<position.count;i++){
+     assert(Number.isFinite(position.getX(i)+position.getY(i)+position.getZ(i)),'invalid civilian vertex');
+     if(skinWeight.getY(i)>.1&&skinWeight.getX(i)>.1)elbows.add(skinIndex.getY(i))
+    }
+    assert(elbows.has(4)&&elbows.has(10),'both elbows have blended rings')
+   }
    for(let j=0;j<36;j++){
     npc.pose(j/30,j>=3,j===1?'fear':'safe');npc.root.updateMatrixWorld(true);
     // Soles sit a fixed distance below the ankle joint while a foot is flat.
