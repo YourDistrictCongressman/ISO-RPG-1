@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.85.1
+# Orange Alarm / Texans campaign v0.85.2
 
 ## Campaign route checks
 
@@ -66,9 +66,11 @@ Run `node tools/sim.cjs locks 43` for a scripted bridge crossing. Substitute ran
 ## Movement and awareness
 Infantry accelerate into turns and brake to aim. Order a move across a low fence or chest-high wall with a clear landing to climb it. Full-height walls require a detour. Boulders and cactuses block travel until destroyed. A group move reserves space for the tank and soldiers. Infantry can settle nearby if another unit occupies the destination.
 
+Cheats and debug options are hidden. Switch the FPS counter in Settings five times to show them, and use Turn off and hide to put them away. God mode makes any hit on an enemy fatal and any hit on your squad cost 1 HP.
+
 Settings → Clear fog of war reveals the map and units without changing combat sight. Auto-contact separated units gives you control without changing your selection. In Ambush this happens after the opening fight. Both debug options default to off. Disabling auto-contact leaves recovered units under your control.
 
-Settings → Enemy vision (debug) shows where visible enemies can see. Spotting covers 360 degrees within 17.5 m for infantry or 22.5 m for tanks. The chevron shows facing. The overlay reuses stationary outlines and spreads updates over several frames. Dashed contact lines use current combat visibility. Tall obstacles, armor and terrain can cut off sight. Shots still require aiming and a clear line of fire.
+Settings → Enemy vision shows where visible enemies can see. Spotting covers 360 degrees within 17.5 m for infantry or 22.5 m for tanks. The chevron shows facing. The overlay reuses stationary outlines and spreads updates over several frames. Dashed contact lines use current combat visibility. Tall obstacles, armor and terrain can cut off sight. Shots still require aiming and a clear line of fire.
 
 During missions, up to two free enemy infantry can investigate sounds outside sight. Pistols carry 19 m, carbines 20.5 m, machine guns 21.5 m, grenades 22.5 m, cannons 23.5 m and shell impacts 24.5 m. Overwatch and posted guards stay in place. Sounds provide a location, never a moving target. The setting for sound volume does not affect detection.
 
@@ -98,7 +100,7 @@ Three nearby machine-gun rounds with no more than 0.52 seconds between them supp
 ## Force fire and wildlife
 Right-click a red fuel drum to attack it. Ctrl + left-click with infantry to deliberately fire on another soldier or a rattlesnake. A new order cancels forced fire. With a Behemoth selected, hold Ctrl and right-click the wall or ground for one salvo. With a Bazooka (AT) selected, Ctrl + right-click destructible cover to fire a rocket at it. Rocket impacts, shells and grenades can clear trees, cacti, small rocks, gravel, brush, field walls and sandbags. Mission buildings stay intact.
 
-Two roaming rattlesnakes occupy opposite ends of the dry habitat on each map. The snake pen is separate. Rattlesnakes make short trips between nearby rocks and cactuses on the range, Dry Creekbed and the dry lowlands and plateau of Ambush. They can linger in a coil or slip back under cover. Ctrl-hover shows the picked soldier, snake or demolition target. Rattlesnakes buzz now and then when a soldier is within 15 metres. Wrecked walls leave passable rubble. Props break along their own panels, trees topple away from the blast and boulders split. These effects are in `debris.js`. Half-cover corner peeks keep the kneeling legs planted.
+Two roaming rattlesnakes occupy opposite ends of the dry habitat on each map. The snake pen is separate. Rattlesnakes make short trips between nearby rocks and cactuses on the range, Dry Creekbed and the dry lowlands and plateau of Ambush. They can linger in a coil or slip back under cover. Ctrl-hover shows the picked soldier, snake or demolition target. Rattlesnakes buzz now and then when a soldier is within 15 metres. Wrecked walls leave passable rubble. Props break along their own panels, trees topple away from the blast and boulders split. These effects are in `debris.js`. Map edges have no fences. The land marks them, sawhorses close the roads, and orders past the edge get a red circle with a slash. The Huey on Ambush, flying and wrecked, is `huey.js`. Half-cover corner peeks keep the kneeling legs planted.
 
 ## Tactics stations
 Open Test Range and choose Overview. Both teams are present at each station. Click the instructor marked with a gold question mark for a briefing. Eight fenced drills share a walking aisle. Tank test and Splash are beside the firing lanes. Breach exposes a guard when you destroy his wall with a grenade or tank shell. Eliminate him to finish. Tank test times selected shooters against a passive tank. Splash fires a single salvo into nine riflemen and records wounds and losses. Reset Splash restores the group. Click the label on the left of a pen to visit or reset it. The active reset control stays on screen when zoomed in. Select a station, position your team, then press Start drill or give an attack order. The Overwatch patrol starts when the rifleman enters Overwatch. F selects the current team. The original ten lanes still require fire orders. The new drills allow live opponents and casualties.
@@ -184,6 +186,14 @@ Run node tools/sim.cjs from this directory to check a deterministic route throug
 
 Run node tools/sim.cjs motion to check stride continuity and movement through a bend. Run node tools/sim.cjs ambush 43 for the full second mission, append --kit to check weapons and grip, --systems to check the tank, sandbags, retreat and medic behavior, or append --recovery to check healing and interruption.
 
+## Climbing and towers
+
+`route()` compares walking around low cover with climbing it, and takes the quicker (`quickRoute` and `climbCost` in `game.js`). `towers.js` holds places soldiers can climb: the Bluebonnet lookout on Ambush and the storage tanks on Last Tide. `addTower()` takes a line of points from the ground to the floor, standing places and any roof that should fade. Range and sight from a tower are measured along the ground, with a boost (`towerRange`, `towerSight`).
+
+## Sound range
+
+`soundrange.js` adds the Sound range board to the test range, with a pad for every sound. It is a debug tool. To remove it, delete the file, its script tag in `tools/mission-shell.html`, its name in `tools/sim.cjs` and the lines that mention `soundRange`. Looping sound levels are in `bedLevels` in `sounds.js`.
+
 ## Rifleman
 
 The rifleman and carbine total 4,794 triangles. Seventeen body joints drive the infantry rig and two independent rigid hinge joints drive the helmet straps during running. Choose Run in rifleman.html to see them. Shoulder holds the raised pose for inspection. Use node tools/validate.cjs to verify the exported hinges.
@@ -192,7 +202,7 @@ Mr. Bell’s selection line uses the supplied MasterWayne-Fixed.wav, copied to a
 
 The six ptarmigan calls in audio/ were isolated from the supplied recording at https://www.youtube.com/shorts/SC_0XrwOQjA. The offline build embeds the WAV files.
 
-Gunshots, reloads, explosions, water and other effects are edited from public domain (CC0) recordings on OpenGameArt: [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), [Gun Reload Sound Effects](https://opengameart.org/content/gun-reload-sound-effects), [Handgun Reload Sound Effect](https://opengameart.org/content/handgun-reload-sound-effect), [Shotgun Reload Sound Effects](https://opengameart.org/content/shotgun-reload-sound-effects), [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx), [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx), [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects), [Fireplace Sound Loop](https://opengameart.org/content/fireplace-sound-loop). The rattlesnake's rattle (`rattle1` to `rattle3`) is cut from a public domain [U.S. Fish and Wildlife Service recording](https://soundbible.com/237-Rattlesnake-Rattle.html), with all three takes normalized to the same loudness (-21 LUFS). Run `node tools/soundbank.cjs --unpack` to write the clips to `audio/fx`. After adding or replacing one, run `node tools/soundbank.cjs`, then rebuild. Loudness and which clips a sound picks from are listed at the top of `sounds.js`.
+Gunshots, reloads, explosions, water and other effects are edited from public domain (CC0) recordings on OpenGameArt: [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), [Gun Reload Sound Effects](https://opengameart.org/content/gun-reload-sound-effects), [Handgun Reload Sound Effect](https://opengameart.org/content/handgun-reload-sound-effect), [Shotgun Reload Sound Effects](https://opengameart.org/content/shotgun-reload-sound-effects), [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx), [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx), [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects), [Fireplace Sound Loop](https://opengameart.org/content/fireplace-sound-loop). The tank gun (`tank1`, `tank2`) is the game's original synthesized shot, saved as clips. The rattlesnake's rattle (`rattle1` to `rattle3`) is cut from a public domain [U.S. Fish and Wildlife Service recording](https://soundbible.com/237-Rattlesnake-Rattle.html), with all three takes normalized to the same loudness (-21 LUFS). Run `node tools/soundbank.cjs --unpack` to write the clips to `audio/fx`. After adding or replacing one, run `node tools/soundbank.cjs`, then rebuild. Loudness and which clips a sound picks from are listed at the top of `sounds.js`.
 
 ## Field model workflow
 

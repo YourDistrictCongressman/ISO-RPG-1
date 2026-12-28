@@ -1,6 +1,6 @@
 'use strict';
-// The edge of play. Orders beyond it are refused with a red crossed circle, a
-// line lights up near the cursor, and brush, rock and rising ground mark the rest.
+// The edge of play. Orders beyond it are refused with a red circle with a slash, a
+// line lights up near the cursor. The land itself marks the edge, with no fences.
 let boxed;
 const playArea=()=>boxed!==undefined?boxed:boxed=ambush?null:harbor?[-90,90,-86,90]:practice?[-61,61,-65,25]:creek?creekArea:[-fieldLimit,fieldLimit,-fieldLimit,fieldLimit];
 // Metres past the edge. Zero or less is inside.
@@ -10,7 +10,7 @@ function outOfPlay(p){
  return Math.max(playBox[0]-p.x,p.x-playBox[1],playBox[2]-p.z,p.z-playBox[3])
 }
 const boundSlack=.9;
-const noEntryCursor="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%23200806' stroke-width='7'%3E%3Ccircle cx='18' cy='18' r='13'/%3E%3Cpath d='M12 12L24 24M24 12L12 24'/%3E%3C/g%3E%3Cg stroke='%23ff3b2b' stroke-width='4'%3E%3Ccircle cx='18' cy='18' r='13'/%3E%3Cpath d='M12 12L24 24M24 12L12 24'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\") 18 18,not-allowed";
+const noEntryCursor="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cg stroke='%23200806' stroke-width='7'%3E%3Ccircle cx='18' cy='18' r='13'/%3E%3Cpath d='M9 9L27 27'/%3E%3C/g%3E%3Cg stroke='%23ff3b2b' stroke-width='4'%3E%3Ccircle cx='18' cy='18' r='13'/%3E%3Cpath d='M9 9L27 27'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\") 18 18,not-allowed";
 let noEntry=null,edgeLine=null;
 function edgePath(){
  const playBox=playArea();
@@ -25,7 +25,7 @@ function refuseOrder(p){
   for(const [c,w,order] of [[0x2a0806,.36,20],[0xff3b2b,.2,21]]){
    const mat=new T.MeshBasicMaterial({color:new T.Color(c).convertSRGBToLinear(),transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide});
    const put=(g,turn)=>{const m=new T.Mesh(g,mat);m.renderOrder=order;m.rotation.set(-Math.PI/2,0,turn);noEntry.add(m)};
-   put(new T.RingGeometry(1-w/2,1+w/2,44),0);put(new T.PlaneGeometry(1.42+w*.5,w),Math.PI/4);put(new T.PlaneGeometry(1.42+w*.5,w),-Math.PI/4)
+   put(new T.RingGeometry(1-w/2,1+w/2,44),0);put(new T.PlaneGeometry(1.9,w),-Math.PI/4)
   }
  }
  noEntry.position.set(p.x,edgeHeight(p.x,p.z)+.12,p.z);noEntry.userData.at=performance.now();noEntry.visible=true;

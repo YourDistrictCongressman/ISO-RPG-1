@@ -1,19 +1,23 @@
 'use strict';
 const page=document.getElementById('page'),foot=document.getElementById('foot');
 const teams={Texans:'#ff5743',Blue:'#50b3ff',Green:'#83cf58'};
-const prefs={showAllUnits:false,enemyVision:false,clearFog:false,autoContact:false,fps:false,kids:false,volume:100,shadows:true,speed:1};
+const prefs={showAllUnits:false,enemyVision:false,clearFog:false,autoContact:false,fps:false,kids:false,volume:100,shadows:true,speed:1,cheats:false,godMode:false};
+const cheatKeys=['godMode','enemyVision','clearFog','autoContact'];
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('orange-prefs')))}catch{}
 const incoming=new URLSearchParams(location.search||"");
 if(incoming.has('kids')){
  for(const k in prefs)if(incoming.has(k))prefs[k]=typeof prefs[k]==='boolean'?incoming.get(k)==='true':+incoming.get(k);
  try{localStorage.setItem('orange-prefs',JSON.stringify(prefs));history.replaceState(null,'','index.html')}catch{}
 }
+// Hidden cheats are also off, so nothing runs that Settings does not show.
+if(!prefs.cheats)for(const k of cheatKeys)prefs[k]=false;
+let flips=0;
 const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let portrait,portraitTimer;
 function backdrop(){
  clearTimeout(portraitTimer);
  const art=document.getElementById('art');
- const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+prefs.shadows+'&build=0851'+(motion?.matches?'&freeze=1':'');
+ const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+prefs.shadows+'&build=0852'+(motion?.matches?'&freeze=1':'');
  if(portrait?.getAttribute('src')===src)return;
  portrait?.remove();portrait=null;
  if(!src)return;
@@ -31,7 +35,7 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.85.1'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.85.2'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
 function link(dest,title,lead=''){return '<a href="#'+dest+'">'+lead+title+'</a>'}
@@ -45,7 +49,7 @@ function menu(){
  let html='';
  const listing=view==='select'||view==='campaign';
  document.body.classList.toggle('listing',listing);
- const start='mission.html?build=0851&'+new URLSearchParams(prefs);
+ const start='mission.html?build=0852&'+new URLSearchParams(prefs);
  if(listing){
   html='<h2>'+(view==='campaign'?'Campaign':'Mission Select')+'</h2>';
   html+='<div class="tabs">'+names.map(t=>'<a aria-current="'+(team===t?'page':'false')+'" style="--team:'+teams[t]+'" href="#'+view+'/'+t+'">'+badge(t)+t+'</a>').join('')+'</div>';
@@ -69,10 +73,14 @@ function menu(){
    <p>Water blasters, balloons and naps. No blood or smoking.</p>
    <label>Sound volume<input id="volume" type="range" min="0" max="100"></label>
    <label>Show all units above mini-map<input id="showAllUnits" type="checkbox"></label>
-   <label>Enemy vision (debug)<input id="enemyVision" type="checkbox"></label>
-   <label>Clear fog of war (debug)<input id="clearFog" type="checkbox"></label>
-   <label>Auto-contact separated units (debug)<input id="autoContact" type="checkbox"></label>
    <label>FPS counter<input id="fps" type="checkbox"></label>
+   ${prefs.cheats?`<small>CHEATS AND DEBUG</small>
+   <label>God mode<input id="godMode" type="checkbox"></label>
+   <p>Your hits kill. Hits on your squad cost 1 HP.</p>
+   <label>Enemy vision<input id="enemyVision" type="checkbox"></label>
+   <label>Clear fog of war<input id="clearFog" type="checkbox"></label>
+   <label>Auto-contact separated units<input id="autoContact" type="checkbox"></label>
+   <button id="hideCheats">Turn off and hide</button>`:''}
    <label>Shadows<input id="shadows" type="checkbox"></label>
    <label>Game speed<select id="speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option></select></label>`+back()
  }else if(view==='tutorial'){
@@ -87,14 +95,21 @@ function menu(){
  }
  page.innerHTML=html;
  if(view==='settings')for(const key of Object.keys(prefs)){
-  const field=document.getElementById(key),toggle=field.type==='checkbox';
+  const field=key!=='cheats'&&(prefs.cheats||!cheatKeys.includes(key))&&document.getElementById(key);if(!field)continue;
+  const toggle=field.type==='checkbox';
   field[toggle?'checked':'value']=prefs[key];
   field.oninput=()=>{
    prefs[key]=toggle?field.checked:Number(field.value);
+   const unlock=key==='fps'&&++flips>=5&&!prefs.cheats;if(unlock)prefs.cheats=true;
    try{localStorage.setItem('orange-prefs',JSON.stringify(prefs))}catch{}
-   theme();if(key==='kids'||key==='shadows')backdrop()
+   theme();if(key==='kids'||key==='shadows')backdrop();if(unlock)menu()
   }
  }
+ if(view==='settings'&&prefs.cheats)document.getElementById('hideCheats').onclick=()=>{
+  flips=0;for(const k of ['cheats',...cheatKeys])prefs[k]=false;
+  try{localStorage.setItem('orange-prefs',JSON.stringify(prefs))}catch{}
+  menu()
+ };
  if(view==='quit')document.getElementById('exit').onclick=()=>{
   window.close();document.getElementById('exitText').textContent='Your browser keeps this tab open. Close it with Ctrl + W.'
  }

@@ -44,7 +44,7 @@ function insideMap(x,z,r=0){
 }
 function groundV(x,z){return V(x,z,heightAt(x,z))}
 function mountainSight(a,b){
- const n=Math.ceil(D(a,b)*3),ay=heightAt(a.x,a.z)+1.36,by=heightAt(b.x,b.z)+1.36;
+ const n=Math.ceil(D(a,b)*3),ay=heightAt(a.x,a.z)+lift(a)+1.36,by=heightAt(b.x,b.z)+lift(b)+1.36;
  for(let i=1;i<n;i++){
   const k=i/n,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;
   const terrain=heightAt(x,z);
@@ -196,15 +196,17 @@ function landmarks(){
  const stand=(x,z,yaw=0)=>{const g=new T.Group();g.position.set(x,0,z);g.rotation.y=yaw;scene.add(g);return g};
  const block=(x,z,w,d,h)=>blocks.push({x,z,w,d,h});
  {
-  // A scout helicopter down on its side, tail snapped behind it.
-  const x=47,z=-11,s=sculpt(5),g=stand(x,z,.5),V3=(a,b,c)=>new T.Vector3(a,b,c);
-  const ring=(u,w,h,y)=>Array.from({length:10},(_,i)=>{const a=i*Math.PI/5;return V3(u,y+h*Math.cos(a),w*Math.sin(a))});
-  s.loft([ring(-3,.35,.3,1.1),ring(-2.7,.85,.8,1.05),ring(-1.6,1.15,1.15,1.1),ring(.6,1.18,1.2,1.1),ring(2,.9,.85,1.25),ring(3,.42,.42,1.45)],(i,j)=>i<=2&&(j<3||j>7)?0x26363d:i===3&&(j===2||j===7)?soot:j===5?dark:olive);
-  for(const q of [-1,1]){s.bar([-1.9,1.75,q*.7],[-1.3,2.2,q*.34],.07,dark);s.box(-.3,1.2,q*1.17,1.4,1.2,.04,soot);s.bar([-1.6,.15,q*1.3],[1.4,.1,q*1.5],.09,dark);for(const u of [-1,.8])s.bar([u,.2,q*1.4],[u,.6,q*.8],.08,dark)}
-  s.loft([ring(3.5,.4,.4,.7),ring(5.2,.27,.27,.45),ring(7.2,.14,.16,.3)],(i,j)=>olive);s.box(7.3,.95,0,.7,1.3,.1,olive,0,0,-.4);s.box(6.4,.4,0,.5,.06,1.7,dark);s.bar([7.35,1,.12],[8,1.7,.12],.09,0x1f2222);s.bar([7.35,1,.12],[6.9,.3,.12],.09,0x1f2222);
-  s.turned(.2,0,[[2.2,.5],[2.6,.42],[2.6,.16],[3.1,.12],[3.12,.001]],dark,10);s.bar([.2,3,0],[-4.6,2.1,-1.7],.17,0x2c3130);s.bar([-4.6,2.1,-1.7],[-6,.2,-2.3],.15,0x2c3130);s.bar([.2,3,0],[3,2.7,1.5],.17,0x2c3130);
-  for(let i=0;i<16;i++){const a=i*2.4,k=2.4+s.roll()*3.4;s.box(k*Math.sin(a),.06,k*Math.cos(a),.2+.6*s.roll(),.05,.15+.4*s.roll(),i%3?olive:soot,.3*s.roll(),a,.2)}
-  for(let i=0;i<14;i++)s.box(3+i*.55,.02,.1+.16*Math.sin(i*2),.7,.02,.9+.5*s.roll(),i%2?0x7f6442:0x6e5638);
+  // The first Huey, down on its side with the tail boom snapped off behind it.
+  const x=47,z=-11,s=sculpt(5),g=stand(x,z,.5),olive=hueyPaint.olive,settle=(o,sink,part=o)=>{o.updateMatrixWorld(true);o.position.y-=new T.Box3().setFromObject(part).min.y+sink};
+  const {root:hull,boom,door,main}=huey({wreck:true});
+  hull.remove(boom,door);
+  const lie=new T.Group();lie.add(hull);hull.position.y=-1.4;lie.rotation.set(1.12,.06,.05);g.add(lie);hull.remove(main);settle(lie,.2);hull.add(main);
+  boom.position.set(-4.6,-2,0);const drop=new T.Group();drop.add(boom);drop.position.set(5.9,0,1.5);drop.rotation.set(.24,.42,-.075);g.add(drop);settle(drop,.12);
+  const flat=new T.Group();flat.add(door);door.position.set(-.2,-1.3,1.2);flat.position.set(-1.6,0,4.1);flat.rotation.set(-1.5,0,.5);g.add(flat);settle(flat,.04);
+  for(let i=0;i<20;i++){const a=i*2.4,k=2.8+s.roll()*3.6;s.box(k*Math.sin(a),.05,k*Math.cos(a),.15+.5*s.roll(),.03,.12+.3*s.roll(),[olive,hueyPaint.soot,hueyPaint.bare][i%3],.3*s.roll(),a,.2)}
+  // Torn earth where it slid in, and broken glass by the nose.
+  for(let i=0;i<30;i++){const u=-1+i*.36,q=.5*Math.sin(i*.4);s.geo(hueyBall,u,.01,q,1.5,.07,.9+.6*s.roll(),i%2?0x9a7a46:0x8c6d3e);for(const e of [-1,1])s.geo(hueyBall,u+.3*s.roll(),.03,q+e*(.75+.2*s.roll()),.7,.2+.16*s.roll(),.34,i%3?0xb08f55:0x9f7f4b)}
+  for(let i=0;i<24;i++)s.box(-3.6+1.9*s.roll(),.04,-1.2+3*s.roll(),.05+.12*s.roll(),.012,.05+.1*s.roll(),0xb9d2d3,s.roll(),i,.2);
   s.mesh(g);block(x+.2,z,5.4,3.6,2.1);block(x+4.7,z-2.7,3.4,2.4,1);
   ridge.wreckSmoke=V(x-1,z+.4,2.2);ridge.caches.push(fieldCache(x-5.4,z+3.2,'Crew survival kit'))
  }
@@ -226,11 +228,24 @@ function landmarks(){
   for(const a of [-1,1])for(const b of [-1,1]){s.bar([a*2,0,b*2],[a*1.35,top,b*1.35],.26,wood);s.box(a*2,.1,b*2,.7,.24,.7,0x9b9384)}
   for(const y of [0,2.9,5.7]){const k=y=>2-.075*y,p=k(y+.1),q=k(y+2.7);for(const f of [-1,1]){s.bar([-p,y+.1,f*p],[q,y+2.7,f*q],.1,wood);s.bar([p,y+.1,f*p],[-q,y+2.7,f*q],.1,wood);s.bar([f*p,y+.1,-p],[f*q,y+2.7,q],.1,wood);s.bar([-q,y+2.7,f*q],[q,y+2.7,f*q],.13,wood);s.bar([f*q,y+2.7,-q],[f*q,y+2.7,q],.13,wood)}}
   for(let i=0;i<9;i++)s.box(-2.1+i*.525,top+.1,0,.5,.12,4.7,i%2?0x93734f:0x84664a);
-  s.box(0,top+.65,0,3.2,1,3.2,0x8f7a55);for(let i=0;i<4;i++){const a=i*Math.PI/2;for(const u of [-1.5,-.5,.5,1.5])s.box(1.6*Math.sin(a)+u*Math.cos(a),top+1.7,1.6*Math.cos(a)-u*Math.sin(a),.1,1.2,.1,0x6a4f36,0,a);s.box(1.5*Math.sin(a),top+1.7,1.5*Math.cos(a),2.9,1.1,.04,0x2f4750,0,a);
-   for(const u of [-2.2,0,2.2])s.bar([2.25*Math.sin(a)+u*Math.cos(a),top+.1,2.25*Math.cos(a)-u*Math.sin(a)],[2.25*Math.sin(a)+u*Math.cos(a),top+1.1,2.25*Math.cos(a)-u*Math.sin(a)],.08,wood);s.bar([2.25*Math.sin(a)-2.2*Math.cos(a),top+1.1,2.25*Math.cos(a)+2.2*Math.sin(a)],[2.25*Math.sin(a)+2.2*Math.cos(a),top+1.1,2.25*Math.cos(a)-2.2*Math.sin(a)],.08,wood)}
-  s.loft([[2.35,2.3],[.12,3.6]].map(([w,y])=>[[-w,-w],[w,-w],[w,w],[-w,w]].map(([a,b])=>new T.Vector3(a,top+y,b))),(i,j)=>j%2?0x5d6b4a:0x6d7b55);
+  // The cabin is open inside, with a doorway at the head of the ladder. Its
+  // upper half is a mesh of its own, so it can fade while someone is in there.
+  const lid=sculpt(32),half=(a,u,w)=>s.box(1.55*Math.sin(a)+u*Math.cos(a),top+.65,1.55*Math.cos(a)-u*Math.sin(a),w,1,.1,0x8f7a55,0,a);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;if(i)half(a,0,3.2);else{half(a,-.7,1.8);half(a,1.3,.6)}}
+  for(let i=0;i<4;i++){const a=i*Math.PI/2;for(const u of i?[-1.5,-.5,.5,1.5]:[-1.5,-.5,1.5])lid.box(1.6*Math.sin(a)+u*Math.cos(a),top+1.7,1.6*Math.cos(a)-u*Math.sin(a),.1,1.2,.1,0x6a4f36,0,a);
+   const rail=(u,y,v,w)=>s.bar([2.25*Math.sin(a)+u*Math.cos(a),top+y,2.25*Math.cos(a)-u*Math.sin(a)],[2.25*Math.sin(a)+v*Math.cos(a),top+w,2.25*Math.cos(a)-v*Math.sin(a)],.08,wood);
+   for(const u of i?[-2.2,0,2.2]:[-2.2,.05,.95,2.2])rail(u,.1,u,1.1);
+   if(i)rail(-2.2,1.1,2.2,1.1);else{rail(-2.2,1.1,.05,1.1);rail(.95,1.1,2.2,1.1)}}
+  lid.loft([[2.35,2.3],[.12,3.6]].map(([w,y])=>[[-w,-w],[w,-w],[w,w],[-w,w]].map(([a,b])=>new T.Vector3(a,top+y,b))),(i,j)=>j%2?0x5d6b4a:0x6d7b55);
   for(let i=0;i<16;i++)s.box(.5,.4+i*.52,2.5-i*.052,.62,.06,.1,wood);for(const u of [.2,.8])s.bar([u,.1,2.56],[u,top+.4,1.66],.08,wood);
-  s.bar([1.2,top+3,1.2],[1.2,top+5.4,1.2],.05,0x3a3f40);s.mesh(g);
+  lid.bar([1.2,top+3,1.2],[1.2,top+5.4,1.2],.05,0x3a3f40);s.mesh(g);
+  const cap=new T.Group();lid.mesh(cap);g.add(cap);cap.traverse(m=>{if(m.isMesh)m.material=m.material.clone()});
+  g.updateMatrixWorld(true);const spot=(a,y,b)=>g.localToWorld(new T.Vector3(a,y,b));
+  const lookout=addTower({name:'Bluebonnet lookout',base:0,gap:.52,guard:.6,yaw:.2+Math.PI,away:V(Math.sin(.2),Math.cos(.2)),
+   way:[{p:spot(.5,0,3.02)},{p:spot(.5,top+.16,2.12),ladder:true},{p:spot(.5,top+.16,1.2)}],
+   spots:[spot(-.75,top+.16,.75),spot(.8,top+.16,-.8),spot(-.8,top+.16,-.8),spot(.95,top+.16,.7)],
+   boxes:[new T.Box3(V(x-2.4,z-2.4,top-.3),V(x+2.4,z+2.4,top+3.4)),new T.Box3(V(x-.5,z+1.6),V(x+1.9,z+3.4,top))]});
+  ridge.lookoutCap=()=>{cap.traverse(m=>{if(m.isMesh)lookout.roof.push(m)})};ridge.lookoutCap();
   for(const a of [-1,1])for(const b of [-1,1])block(x+a*1.95+b*.38,z+b*1.95-a*.38,.72,.72,3);
   signBoard(stand(x-3.6,z+1.4,.4),'BLUEBONNET LOOKOUT',0,0,1.5,2);const q=sculpt(2);q.bar([x-4.4,0,z+1.7],[x-4.4,1.7,z+1.7],.1,wood);q.bar([x-2.8,0,z+1],[x-2.8,1.7,z+1],.1,wood);q.mesh();
   ridge.caches.push(fieldCache(x+.2,z,'Ranger locker'))
@@ -727,7 +742,7 @@ function takeControl(u){
  leaveTruck(u);
  if(u.toss)u.toss.retreatFrom=null;
  if(u.slot?.escort)releaseEscort(u);
- u.forced=null;
+ u.forced=u.mount=null;
  if(u.role==='medic')u.declined=u.aid?{unit:u.aid.patient,hp:u.aid.patient.hp}:null;
  if(u.yielding)u.ignoreTraffic=u.yielding.tank;
  if(u.fleeing||u.holdBack||u.investigate||u.autoPath===u.path)u.path=[];
@@ -772,7 +787,7 @@ function traffic(u,tanks){
  }
 }
 function treatable(m,v){
- return m.role==='medic'&&m!==v&&m.station===v.station&&!v.enemy&&!v.tank&&alive(v)&&v.hp<v.max
+ return m.role==='medic'&&m!==v&&!m.tower&&!v.tower&&m.station===v.station&&!v.enemy&&!v.tank&&alive(v)&&v.hp<v.max
 }
 function assignMedic(list,v,queue){
  const m=list.filter(u=>treatable(u,v)).sort((a,b)=>D(a.p,v.p)-D(b.p,v.p))[0];
@@ -1127,13 +1142,14 @@ function cigarPose(h,remember){
  c.flame.scale.y=.068+.013*Math.sin(53*t);
  if(t>.96&&!c.struck){c.struck=true;report('flick',h.p)}
 }
+const bellGreeting='audio/MasterWayne.wav',bellTangerine='Tangerine.wav';
 function bellLine(selected=false){
  const guest=ridge.butler;
  if(!guest||!alive(guest)||paused||ended)return;
  speak(guest,selected?'Master Wayne.':'The size of a tangerine.',2);
  guest.voice?.pause();
  if(!volume||typeof Audio==='undefined')return;
- const voice=guest.voice=selected?(guest.greeting??=new Audio('audio/MasterWayne.wav')):(guest.tangerine??=new Audio('Tangerine.wav'));
+ const voice=guest.voice=selected?(guest.greeting??=new Audio(bellGreeting)):(guest.tangerine??=new Audio(bellTangerine));
  // Match the selection recording to Tangerine.wav (-17.7 dB).
  voice.volume=volume*(selected?.13:1);voice.currentTime=0;voice.play().catch(()=>{})
 }
@@ -1941,7 +1957,8 @@ function deployRange(template,clips){
   for(const d of drills){populateDrill(d);d.guide=rangeInstructor(d)}
   const visit=ranchVisitors(51,-15),dog=yardDog(56,-15),pilot=courierPilot(53.4,-15);
   rangeVisitors=dt=>{visit(dt);dog(dt);pilot.pose(clock,false)};
-  seed=saved
+  seed=saved;
+  buildSoundRange(template,clips)
  }
 
 }
@@ -1955,7 +1972,7 @@ function rangeTick(dt){
   }
  }
  if(tutorial)trainingTick();
- rangeVisitors?.(dt);
+ rangeVisitors?.(dt);soundRange?.tick(dt);
  if(flockPen.birds.length){
   const visitors=trainees.filter(u=>alive(u)&&!u.tank&&D(u.p,flockPen)<18);
   for(const bird of flockPen.birds)bird(dt,visitors)
@@ -2021,6 +2038,7 @@ function practiceButtons(button){
   button(d.name,()=>openDrill(d),d===activeDrill);
   if(d===activeDrill)button('Reset '+d.name,()=>openDrill(d,true))
  }
+ if(soundRange)button('Sound range',soundRange.show);
  button('Neighbors',()=>{activeDrill=null;select([]);rangeView(V(54,-15),11,Math.PI/2)});
 
  button('Snake pen',showPen);
@@ -2808,7 +2826,8 @@ function rattleTick(){
   if(!s||s.down||!s.group.visible||!s.target?.hp||clock<(s.warnAt||0))continue;
   const p=s.target.p,near=Math.min(99,...units.map(u=>alive(u)&&!u.tank&&u.station===undefined||practice?D(u.p,p):99));
   if(near>15){s.warnAt=clock+.5;continue}
-  report('rattle',p);
+  // Loud at a soldier's feet, faint from across the wash.
+  report('rattle',p,'',1/(1+(near/5)**2));
   s.warnAt=clock+(near<4.5?2.6+1.4*Math.random():near<9?5+4*Math.random():8+8*Math.random())
  }
 }
@@ -2953,79 +2972,7 @@ function landingZone(){
  }
  ridge.sock=sock
 }
-function rescueShip(){
- const root=new T.Group();scene.add(root);
- const olive=0x636a40,dark=0x30342c,iron=0x272920,glass=0x284257,red=0xc73823,gold=0xffc644;
- const block=(x,y,z,w,h,d,c,g=box,parent=root)=>prop(x,z,y,w,d,h,c,g,parent);
- const rod=(a,b,r,c,parent=root)=>{
-  const p=new T.Vector3(...a),q=new T.Vector3(...b),mid=p.clone().lerp(q,.5);
-  const m=block(mid.x,mid.y,mid.z,r,p.distanceTo(q),r,c,pole,parent);
-  m.quaternion.setFromUnitVectors(Y,q.sub(p).normalize());return m
- };
- // Loft the airframe from the curved nose through the cabin and tapered tail boom.
- function shell(rings,c){
-  const verts=[],n=12;
-  const cross=([x,y,h,w],i)=>{
-   const a=(i+.5)*2*Math.PI/n;
-   return [x,y+h*Math.cos(a),w*Math.sin(a)]
-  };
-  for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++){
-   const a=rings[j-1],b=rings[j];verts.push(...cross(a,i),...cross(a,i+1),...cross(b,i),...cross(b,i),...cross(a,i+1),...cross(b,i+1))
-  }
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.computeVertexNormals();
-  const m=block(0,0,0,1,1,1,c,g);m.material.side=T.DoubleSide
- }
- shell([[-3.38,1.23,.03,.04],[-3.21,1.25,.48,.62],[-2.56,1.43,.91,1.02],[-1.71,1.49,1.05,1.19],[.91,1.52,1.06,1.2],[1.69,1.62,.85,.99],[2.33,1.84,.48,.5],[6.96,2.29,.18,.15],[7.22,2.32,.02,.01]],olive);
- shell([[-3.34,1.53,.04,.21],[-3.05,1.73,.45,.88],[-2.51,1.93,.51,1.05],[-1.79,1.96,.52,1.2],[-1.67,1.96,.4,1.1]],glass);
- rod([-3.36,1.49,0],[-2.55,2.47,0],.085,dark);
- rod([-2.55,2.47,0],[-1.68,2.5,0],.074,iron);
- block(-.14,2.53,0,3.65,.24,2.28,olive);
- block(.4,2.8,0,2.28,.49,1.51,dark);
- for(const s of [-1,1]){
-  block(.21,2.91,s*.57,2.63,.57,.62,olive,ball);
-  for(let i=0;i<7;i++)block(-.61+i*.102,2.75,s*.769,.06,.23,.033,iron);
-  rod([1.03,2.84,s*.52],[1.84,2.85,s*.52],.39,iron);
-  rod([-2.58,1.51,s*1.01],[-2.4,2.42,s*.84],.072,olive);
-  block(-1.68,1.94,s*1.136,.105,1.02,.16,dark);
-  block(-1.24,1.96,s*1.148,.73,.86,.072,glass);
-  block(-1.28,1.27,s*1.152,.87,.14,.056,red);
-  block(-1.26,1.12,s*1.163,.176,.041,.045,iron);
-  rod([-2.09,.087,s*1.13],[1.83,.087,s*1.13],.121,iron);
-  rod([-2.09,.087,s*1.13],[-2.45,.28,s*1.13],.121,iron);
-  for(const x of [-1.28,1.03])rod([x,.71,s*.63],[x,.1,s*1.13],.094,dark);
-  block(.16,.556,s*1.17,1.87,.088,.34,dark);
-  block(.12,1.49,s*1.168,1.85,1.77,.039,0x151a17);
-  block(.14,2.399,s*1.18,2.1,.082,.083,dark)
- }
- const door=new T.Group();root.add(door);
- for(const s of [-1,1]){
-  block(.12,1.51,s*1.21,1.87,1.77,.06,olive,box,door);
-  block(.12,1.95,s*1.25,1.52,.66,.04,glass,box,door);
-  block(.12,1.93,s*1.28,.075,.68,.04,dark,box,door);
-  block(.12,1.26,s*1.26,1.86,.16,.03,red,box,door);
-  block(-.6,1.11,s*1.275,.2,.05,.05,iron,box,door);
-  for(let j=0;j<3;j++)block(.36+j*.15,.96,s*1.26,.08,.24,.027,gold,box,door)
- }
- block(6.17,2.21,0,.62,.094,2.84,olive);
- block(6.91,2.89,0,.6,1.92,.18,olive).rotation.z=-.35;
- block(7.17,3.62,0,.62,.31,.19,red).rotation.z=-.35;
- for(let i=0;i<2;i++)rod([5.26+i*.32,2.12,0],[5.43+i*.32,2.138,0],.578-i*.035,gold);
- const main=new T.Group(),tail=new T.Group();root.add(main,tail);
- main.position.set(-.18,3.57,0);tail.position.set(6.97,2.96,.21);
- block(-.18,3.31,0,.17,.59,.17,iron,pole);
- block(-.18,3.57,0,.44,.18,.44,dark,pole);
- for(const s of [-1,1]){
-  block(s*2.96,0,0,5.69,.051,.27,iron,box,main);
-  block(s*5.77,0,0,.26,.055,.28,gold,box,main);
-  block(s*.51,0,0,1,.136,.054,dark,box,tail);
-  block(s*.92,0,0,.16,.14,.055,red,box,tail)
- }
- const disk=new T.Mesh(new T.CircleGeometry(5.9,64),new T.MeshBasicMaterial({transparent:true,opacity:.064,color:0x403d33,side:T.DoubleSide,depthWrite:false}));
- disk.rotation.x=-Math.PI/2;main.add(disk);
- const lamp=block(-2.99,1.04,.55,.23,.21,.18,0xfffaca,ball);
- lamp.material.emissive.setHex(0xffd278);
- return {root,door,main,tail}
-}
+function rescueShip(){const ship=huey();scene.add(ship.root);return ship}
 function beginPickup(){
  const pad=ridge.pad,h=ridge.hero;
  ridge.outline.visible=false;
@@ -3075,25 +3022,8 @@ function beginPickup(){
   dust.add(m)
  }
 }
-function pickupTick(dt){
- const x=ridge.flight,pad=ridge.pad,h=ridge.hero;
- const t=x.t+=dt,step=(a,b)=>smooth((t-a)/(b-a));
- const arrive=step(.35,6.1),depart=step(10.2,15);
- const approach=1-arrive,board=step(7.3,8.9);
- const ship=x.root;
- ridge.sock.rotation.y=.23*Math.sin(clock*1.5)+.53*arrive*(1-depart);
- ship.position.copy(pad).add(V(24*approach-30*depart*depart,-15*approach-12*depart,.03+7.1*(1-step(2,6.32))+9*depart));
- ship.rotation.z=.12*Math.sin(Math.PI*arrive)-.15*Math.sin(Math.PI*depart);
- ship.rotation.y=-.51*approach-.43*depart;
- x.main.rotation.y=t*29;x.tail.rotation.z=-t*47;
- x.door.position.x=1.94*(step(6.2,7.15)-step(9,10));
- const wash=step(3.5,6)*(1-step(10.4,12.8));
- x.dust.children.forEach((m,j)=>{
-  const f=(t*.67+j*.619)%1,r=1.7+5.4*f,a=j*2.4+t*.14;
-  m.position.set(r*Math.cos(a),.2+.48*f,.86*r*Math.sin(a));
-  m.scale.set(1.5+f*3,.64+1.2*f,1);
-  m.material.opacity=wash*.28*Math.sin(f*Math.PI)
- });
+// One blade slap at a time, held on x so each helicopter keeps its own rhythm.
+function rotorBeat(x,t,level){
  if(ac&&volume&&ac.state==='running'&&t>=(x.beat||0)){
   // A short rotor pulse can decay naturally even if the player pauses or skips.
   x.beat=t+.106;
@@ -3108,9 +3038,30 @@ function pickupTick(dt){
    }
   }
   const src=ac.createBufferSource(),gain=ac.createGain();
-  gain.gain.value=volume*.29*(.08+arrive-depart);
+  gain.gain.value=volume*.29*level;
   src.buffer=x.pulse;src.connect(gain);gain.connect(ac.destination);src.start()
  }
+}
+function pickupTick(dt){
+ const x=ridge.flight,pad=ridge.pad,h=ridge.hero;
+ const t=x.t+=dt,step=(a,b)=>smooth((t-a)/(b-a));
+ const arrive=step(.35,6.1),depart=step(10.2,15);
+ const approach=1-arrive,board=step(7.3,8.9);
+ const ship=x.root;
+ ridge.sock.rotation.y=.23*Math.sin(clock*1.5)+.53*arrive*(1-depart);
+ ship.position.copy(pad).add(V(24*approach-30*depart*depart,-15*approach-12*depart,.03+7.1*(1-step(2,6.32))+9*depart));
+ ship.rotation.z=.12*Math.sin(Math.PI*arrive)-.15*Math.sin(Math.PI*depart);
+ ship.rotation.y=-.51*approach-.43*depart;
+ x.main.rotation.y=t*29;x.tail.rotation.z=-t*47;
+ x.door.position.x=1.72*(step(6.2,7.15)-step(9,10));
+ const wash=step(3.5,6)*(1-step(10.4,12.8));
+ x.dust.children.forEach((m,j)=>{
+  const f=(t*.67+j*.619)%1,r=1.7+5.4*f,a=j*2.4+t*.14;
+  m.position.set(r*Math.cos(a),.2+.48*f,.86*r*Math.sin(a));
+  m.scale.set(1.5+f*3,.64+1.2*f,1);
+  m.material.opacity=wash*.28*Math.sin(f*Math.PI)
+ });
+ rotorBeat(x,t,.08+arrive-depart);
  for(const {u,goal} of x.passengers){
   if(!alive(u)||!u.root.visible)continue;
   if(u===h){

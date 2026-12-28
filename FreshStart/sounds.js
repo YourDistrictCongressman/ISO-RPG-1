@@ -1,18 +1,20 @@
-// Recorded sounds, all public domain. Clips live in audio/fx and are packed
+// Recorded public domain sounds, plus the original synthesized tank gun. Clips live in audio/fx and are packed
 // into audio/soundbank.js by tools/soundbank.cjs. Sources are in the README.
 // Each entry: loudness, then the clips it picks from.
 const recordings={
  rifle:[.5,'rifle1','rifle2'],dmr:[.66,'dmr1','dmr2'],shotgun:[.74,'shotgun1','shotgun2'],medic:[.4,'pistol1','pistol2','pistol3'],gunner:[.46,'gunner1','gunner2','gunner3'],
- tank:[1.25,'tank1','tank2'],blast:[1.1,'blast1','blast2','blast3'],grenade:[.8,'rocket'],
+ tank:[.95,'tank1','tank2'],blast:[1.1,'blast1','blast2','blast3'],grenade:[.8,'rocket'],
  riflerelease:[.3,'riflerelease'],rifleseat:[.42,'rifleseat'],riflerack:[.36,'riflerack'],riflelock:[.42,'riflelock'],
  pistolseat:[.36,'pistolseat'],pistolrack:[.32,'pistolrack'],pistollock:[.36,'pistollock'],
  gunnerseat:[.48,'gunnerseat'],gunnerrack:[.4,'gunnerrack'],gunnerlock:[.46,'gunnerlock'],
  shellseat:[.36,'shellseat1','shellseat2'],shellrack:[.42,'shellrack'],shelllock:[.44,'shelllock'],
  impact:[.15,'impact1','impact2','impact3'],metal:[.16,'metal1','metal2'],splat:[.34,'splat1','splat2'],splash:[.4,'splash1','splash2'],
- rattle:[.55,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge']
+ rattle:[.33,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge']
 };
 const clips=new Map(),reportBuffers=new Map(),lastTake={},lastPlayed={};
 let limiter;
+// How loud each looping sound is at its source.
+const bedLevels={fire:.112,river:.15,falls:.45,sea:.7};
 // A mission navigation can lose the menu click's audio permission.
 function unlockSound(){
  if(!window.AudioContext)return;
@@ -41,7 +43,7 @@ function emit(buffer,level,p,rate=1){
  gain.gain.value=volume*level;out.connect(gain);gain.connect(limiter);src.start()
 }
 // action names the weapon family for the steps of a reload.
-function report(kind,p,action=''){
+function report(kind,p,action='',gain=1){
  if(!ac||!volume||p&&ac.state!=='running')return;
  if(kids)return waterReport(kind,p);
  const key=recordings[action+kind]?action+kind:kind,[level,...takes]=recordings[key]||recordings.impact;
@@ -51,7 +53,7 @@ function report(kind,p,action=''){
  if(i===lastTake[key])i=(i+1)%takes.length;
  const buffer=clips.get(takes[i]);if(!buffer)return;
  lastTake[key]=i;lastPlayed[key]=ac.currentTime;
- emit(buffer,level,p,(key==='inferno'?.6:.96)+.08*Math.random())
+ emit(buffer,level*gain,p,(key==='inferno'?.6:.96)+.08*Math.random())
 }
 // Kids mode keeps its synthesized squirts and splashes.
 function waterReport(kind,p){
@@ -122,8 +124,8 @@ const beds={};
 function ambienceTick(){
  if(!ac||ac.state!=='running')return;
  const want={},quiet=paused?.3:1;
- for(const a of operation?.ambience||[])want[a.clip]=Math.max(want[a.clip]||0,a.level/(1+(a.near(focus)/(a.reach||9))**2));
- if(!kids){const fire=nearestFire();if(fire)want.fire=.16*fire}
+ for(const a of operation?.ambience||soundRange?.beds||[])want[a.clip]=Math.max(want[a.clip]||0,a.level/(1+(a.near(focus)/(a.reach||9))**2));
+ if(!kids){const fire=nearestFire();if(fire)want.fire=Math.max(want.fire||0,bedLevels.fire*fire)}
  for(const clip of new Set([...Object.keys(want),...Object.keys(beds)])){
   const level=(want[clip]||0)*volume*quiet*Math.min(1,26/zoom);
   let bed=beds[clip];

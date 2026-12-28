@@ -28,6 +28,6 @@ const logic=fs.readFileSync(process.argv.includes('--paths')?'tools/paths.js':pr
 const bytes=fs.readFileSync('models/frag.glb');
 new THREE.GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'',frag=>{
 new THREE.GLTFLoader().parse(JSON.stringify(data),'',g=>{
- new Function('g','frag',['gun.js','scenery.js','sounds.js','vision.js','motion.js','interaction.js','debris.js','bounds.js','effects.js','behemoth.js','ambush.js','settings.js','editor.js','campaign.js','missions.js','falls.js','locks.js','port.js','harbor.js','people.js','animals.js','ranch.js','rail.js','base.js','airfield.js','radar.js','creek.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+game+'\nfragModel=frag.scene;soldierAsset=g;deploy(g.scene,g.animations);\n'+logic+'\ncheck()')(g,frag);
+ new Function('g','frag',['gun.js','scenery.js','sounds.js','vision.js','motion.js','interaction.js','debris.js','bounds.js','effects.js','behemoth.js','ambush.js','settings.js','editor.js','campaign.js','missions.js','falls.js','locks.js','port.js','harbor.js','people.js','animals.js','ranch.js','rail.js','base.js','airfield.js','radar.js','creek.js','huey.js','towers.js','soundrange.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+game+'\nfragModel=frag.scene;soldierAsset=g;deploy(g.scene,g.animations);\n'+logic+'\ncheck()')(g,frag);
 },err=>{console.error(err);process.exitCode=1});
 });

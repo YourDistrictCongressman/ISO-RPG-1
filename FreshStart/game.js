@@ -14,6 +14,9 @@ const ambush=options.get('mission')==='ambush';
 // Blank maps made in the level editor play as a plain skirmish.
 const battle=!practice&&(options.get('editor')||options.get('test'))==='blank';
 let showFPS=options.get('fps')==='true',showVision=options.get('enemyVision')==='true';
+// Cheats stay out of Settings until the FPS counter has been switched five times.
+let cheats=options.get('cheats')==='true',godMode=options.get('godMode')==='true';
+const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
 const fieldLimit=({locks:42,airfield:48,ranch:47,porch:44,radar:62,base:34,rail:34,harbor:90})[fieldId]||22,fieldScale=150/(fieldLimit+2);
@@ -381,7 +384,7 @@ function supplyTick(friends,dt){
  if(!cargo.dock||!truckOpen())return;
  const dock=cargo.dock;
  if(!cargo.runner){
-  const candidate=friends.filter(u=>!u.tank&&!u.toss&&!u.watch&&!u.fleeing&&!u.focus&&!u.aid&&!u.climb&&!u.reload&&!u.recovery&&!u.building&&!u.path.length&&
+  const candidate=friends.filter(u=>!u.tank&&!u.toss&&!u.watch&&!u.fleeing&&!u.focus&&!u.aid&&!u.climb&&!u.tower&&!u.reload&&!u.recovery&&!u.building&&!u.path.length&&
    !(clock<u.nextSupply)&&D(u.p,cargo.zone)<2.6&&clear(u.p,dock,.26)&&(creek||u.frags<fragLimit(u)))
    .sort((a,b)=>D(a.p,dock)-D(b.p,dock))[0];
   if(!candidate)return;
@@ -764,6 +767,7 @@ for(const b of blocks)for(let x=Math.floor((b.x-b.w/2-2)/5);x<=Math.floor((b.x+b
 function hit(x,z,r=.28){return cells.get(Math.floor(x/5)*100+Math.floor(z/5))?.find(b=>!b.destroyed&&Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r)}
 function clear(a,b,r=.28,tall=false){
  if(ambush&&tall&&!mountainSight(a,b))return false;
+ const high=tall&&towers.length&&Math.max(lift(a),lift(b))>1;
  // Test the whole swept segment against each nearby footprint. Point
  // samples could miss corners and keep replanning the same blocked turn.
  if(!tall){
@@ -788,7 +792,7 @@ function clear(a,b,r=.28,tall=false){
   if(!ambush&&!harbor)return true
  }
  let n=Math.ceil(D(a,b)*6)
- for(let i=1;i<=n;i++){let k=i/n,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;if((ambush||harbor)&&!tall&&!insideMap(x,z,r))return false;let o=hit(x,z,r);if(o&&(!tall||o.h>1.25&&!o.wire))return false}return true
+ for(let i=1;i<=n;i++){let k=i/n,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;if((ambush||harbor)&&!tall&&!insideMap(x,z,r))return false;let o=hit(x,z,r);if(o&&(!tall||o.h>1.25&&!o.wire)&&!(high&&o.h+heightAt(o.x,o.z)<(a.y||0)+1.4+((b.y||0)-(a.y||0))*k))return false}return true
 }
 // Half-meter grid, octile neighborhood, line-of-sight shortcut after search.
 // Use the search grid only to find gaps. Keep the actual destination and
@@ -826,7 +830,7 @@ function resolveCrowd(u,dt){
  }
  if((s.delay+=dt)<.55)return;
  s.delay=0;
- const nearby=units.filter(v=>v!==u&&alive(v)&&D(u.p,v.p)<(v.tank?2.35:1.15));
+ const nearby=units.filter(v=>v!==u&&!v.tower&&alive(v)&&D(u.p,v.p)<(v.tank?2.35:1.15));
  if(!nearby.length)return;
  if(!point.crossing&&u.path.length>1&&clear(u.p,u.path[1])){u.path.shift();return}
  if(!point.crossing&&u.path.length===1&&d<1.85&&!u.slot){
@@ -853,7 +857,7 @@ function moveUnit(u,aim,dt){
    }
   }
   // Nobody stands inside a hull, live or burnt out.
-  for(let a of units)if(!u.watch&&(!u.tank||a.tank)&&a!==u&&(alive(a)||a.tank&&!u.tank&&!a.lost)&&D(u.p,a.p)<(a.tank||u.tank?1.64:.78)){
+  for(let a of units)if(!a.tower&&!u.watch&&(!u.tank||a.tank)&&a!==u&&(alive(a)||a.tank&&!u.tank&&!a.lost)&&D(u.p,a.p)<(a.tank||u.tank?1.64:.78)){
    const gap=(a.tank||u.tank?1.64:.78)-D(u.p,a.p);
    const away=u.p.clone().sub(a.p);away.y=0;
    if(!away.lengthSq())away.set(Math.sin(u.seed||1),0,Math.cos(u.seed||1));
@@ -1043,18 +1047,46 @@ function escapeGrid(a,scale,valid,r){
 }
 function route(a,b,r=.29){
  if(creek){b.x=clamp(b.x,creekArea[0],creekArea[1]);b.z=clamp(b.z,creekArea[2],creekArea[3])}
- if(r<.5){
-  const over=crossingRoute(a,b,r);
-  if(over)return over
+ if(ambush||harbor){
+  const path=roundRoute(a,ridgeRoute(a,b,r),r);
+  return r<.5?quickRoute(a,b,path,r):path
  }
- if(ambush||harbor)return roundRoute(a,ridgeRoute(a,b,r),r);
  b.x=clamp(b.x,practice?-61:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?25:fieldLimit);
  if(clear(a,b,r))return [b]
  const path=gridRoute(a,b,r);
- if(r>=.5||creek||practice||path.whole||hit(b.x,b.z,r))return path;
+ if(r>=.5)return path;
+ if(creek||practice||path.whole||hit(b.x,b.z,r))return quickRoute(a,b,path,r);
  // Walled in on foot. Look again with every low fence as a possible step.
  const over=gridRoute(a,b,r,vaultPoints(r));
  return over.whole?over:path
+}
+// Metres of walking that take as long as climbing one obstacle, including the
+// turn to face it and getting back up to speed.
+const climbCost=wall=>wall.h<.65?3:4.3;
+// Compare walking around low cover with climbing over it, and take whichever
+// gets there sooner. The walking path is tried from every few metres, so one
+// climb can also cut a corner in the middle of a long trip.
+function quickRoute(a,b,path,r){
+ const short=path.length&&D(path.at(-1),b)>.6&&!hit(b.x,b.z,r)&&crossingRoute(a,b,r);
+ if(short)return short;
+ const nodes=[a],walked=[0];
+ for(const p of path){
+  const from=nodes.at(-1),d=D(from,p),n=Math.max(1,Math.ceil(d/3));
+  for(let i=1;i<=n;i++){nodes.push(i===n?p:groundV(from.x+(p.x-from.x)*i/n,from.z+(p.z-from.z)*i/n));walked.push(walked.at(-1)+d/n)}
+ }
+ let best;
+ const stride=Math.max(1,Math.ceil(nodes.length/36)),last=nodes.length-1;
+ for(let i=0;i<last;i+=stride)for(let j=last;j>i;j-=stride){
+  const spare=walked[j]-walked[i]-D(nodes[i],nodes[j]);
+  if(spare<=Math.max(1,best?.saved||0))continue;
+  const over=crossingRoute(nodes[i],nodes[j].clone(),r);if(!over)continue;
+  const saved=spare-over.reduce((n,p)=>n+(p.crossing?climbCost(p.crossing.wall)-D(p,p.crossing.end):0),0);
+  if(saved>(best?.saved||0))best={saved,i,j,over}
+ }
+ if(!best)return path;
+ // Keep the walk up to the climb and the walk after it.
+ const before=nodes.slice(1,best.i+1),after=nodes.slice(best.j+1);
+ return [...before,...best.over,...after]
 }
 function gridRoute(a,b,r,vaults){
  const {open,push,pop}=routeHeap(),seen=new Map();
@@ -1075,8 +1107,7 @@ function gridRoute(a,b,r,vaults){
   }
   if(vaults)for(const v of vaults){
    if(D(p,v.start)>.8||!clear(p,v.start,r))continue;
-   // Climbing costs about as much time as a five metre walk.
-   const c=cur.c+D(p,v.start)+5,key=Math.round(2*v.end.x)*512+Math.round(2*v.end.z)+.5;
+   const c=cur.c+D(p,v.start)+climbCost(v.wall),key=Math.round(2*v.end.x)*512+Math.round(2*v.end.z)+.5;
    if((seen.get(key)??Infinity)<=c)continue;
    const start=v.start.clone(),dir=v.end.clone().sub(v.start).setY(0).normalize();
    seen.set(key,c);push({p:v.end.clone(),c,key,vault:{wall:v.wall,start,end:v.end,dir},f:c+1.14*D(v.end,b),prev:cur})
@@ -1730,7 +1761,7 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
  if(!visual)blastBodies(p,shell,station);
  if(!visual)for(const u of operation?.civilians?units.concat(operation.civilians):units){
   if(!alive(u)||practice&&u.station!==station||shell&&u.enemy===shell.enemy)continue;
-  const distance=D(p,u.p);
+  const distance=u.tower?p.distanceTo(u.p):D(p,u.p);
   if(distance>=(shell?weapons.shellRadius:outer)||!clear(p,u.p,0,true))continue;
   let power=blastDamage(distance,shell);
   if(volley&&!u.tank){
@@ -1892,6 +1923,7 @@ function fallWalls(u){
  return walls
 }
 function retreat(u,from){
+ if(u.tower)return;
  leaveTruck(u);
  // Preserve the thrower's route and aim until the hands are free.
  if(u.toss){u.toss.retreatFrom=from.clone();return}
@@ -1956,7 +1988,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
   if(!u.tank&&!heavy&&source&&impact&&phase&&power<u.hp&&!u.aware)underFire(u,source);
   else alertWitnesses(u)
  }
- if(u.tank){u.hp-=power;if(u.hp<=0){if(u.enemy&&u.station?.manual)u.station.finish=clock;wreck(u)}else if(!u.enemy)refresh();return}
+ if(u.tank){u.hp-=godMode&&source?godDamage(u,power):power;if(u.hp<=0){if(u.enemy&&u.station?.manual)u.station.finish=clock;wreck(u)}else if(!u.enemy)refresh();return}
  if(!heavy&&source&&u.slot&&!u.slot.b.tank&&D(u.p,u.slot.p)<.28&&protection(u.slot,source)){
   if(!u.slot.full&&u.kneel>.6){
    // A high round that clears the lip and hits exposed shoulders does full damage.
@@ -1964,10 +1996,12 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
    if(!high)power=Math.ceil(power*(u.lean>.6?.83:.72))
   }
  }
+ if(!heavy&&source&&aloft(u))power=Math.ceil(power*u.tower.t.guard);
  markCombat(u);
  // The opening is a survival scene. Incoming fire can wound the hero down to half HP.
  if(ambush&&!phase&&u===ridge.hero)power=Math.min(power,u.hp-u.max/2);
  if(power<=0)return;
+ if(godMode&&source)power=godDamage(u,power);
  const old=u.hp;
  u.hp-=power;
  if(clock-u.lastHit<=1.6)u.hitNotice=clock+1.25;
@@ -1976,7 +2010,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
  if(u.hp>0&&phase&&!u.post&&!u.rangeBlue){
   u.coverCheck=0;
   const danger=source||u.aware?.p||units.filter(v=>alive(v)&&v.enemy!==u.enemy).sort((a,b)=>D(u.p,a.p)-D(u.p,b.p))[0]?.p;
-  if(old>=20&&u.hp<20&&danger)retreat(u,danger);
+  if(old>=20&&u.hp<20&&danger&&!u.tower)retreat(u,danger);
   else if(danger){u.threat={p:danger.clone(),expires:clock+1.8}}
  }
  if(!u.enemy||u.station)refresh();
@@ -2144,6 +2178,7 @@ function aimPose(u,t,moving,dt){
  if(u.stationJob){operation.workPose(u,remember);return}
  if(cargo.runner===u&&cargo.elapsed){supplyPose(u,remember);return}
  if(u.climb){clearHandset(u);climbPose(u,remember);return}
+ if(u.tower&&(u.tower.rungs||u.tower.hold)){clearHandset(u);if(ladderPose(u,remember))return}
  const busy=!!(t||u.aware||u.kick||suppressed(u)||clock-u.lastHit<1.6||clock-u.lastRound<1.6||clock-u.lastCombat<1.6);
  const bones=u.bones;stance(u,t,dt,moving,remember);
  if(u.openCase&&!u.openCase.dock){
@@ -2303,6 +2338,8 @@ function baseSpread(u){
  if(u.moving&&(u.slot?.escort||u.role!=='commander'))return u.role==='gunner'?handling.gunnerSpread:handling.movingSpread;
  return T.MathUtils.lerp(handling.standingSpread,handling.crouchSpread,smooth(u.kneel||0))
 }
+// A round fired up or down a tower travels farther than its distance on the map.
+const reachFor=(u,t)=>aloft(u)||t?.tower?1.7:1;
 function fire(u,t,a,dir,dt=0,contactOffset=0){
  if(u.station?.matched||tutorial&&u.station===drills[6])u.firstShot??=clock;
  if(practice&&u.station===drills[3]&&!u.enemy)u.station.first??=clock-u.station.contact;
@@ -2326,7 +2363,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
  }
  if(u.role==='bazooka'){
   if(!kids){m.geometry=pole;m.scale.set(.086,.31,.086);m.rotateX(Math.PI/2);m.material=colors[iron];muzzleFlash(u,u.muzzle);smallArmsSmoke(u,a)}
-  shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(32),ttl:18/32,rocket:true});
+  shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(32),ttl:18/32*reachFor(u,t),rocket:true});
   report('grenade',a);u.ammo=0;startReload(u);return
  }
  if(u.role==='engineer'){
@@ -2336,7 +2373,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
    const v=dir.clone().applyAxisAngle(Y,r*Math.cos(theta));v.y+=r*Math.sin(theta);
    pellet.scale.setScalar(kids?.07:.024);pellet.scale.z=.19;
    if(i)scene.add(pellet);
-   shots.push({m:pellet,u,forced:u.forced,v:v.normalize().multiplyScalar(weapons.bullet),ttl:10.3/weapons.bullet,pelletOrigin:start})
+   shots.push({m:pellet,u,forced:u.forced,v:v.normalize().multiplyScalar(weapons.bullet),ttl:10.3/weapons.bullet*reachFor(u,t),pelletOrigin:start})
   }
   if(!kids){muzzleFlash(u,u.muzzle);smallArmsSmoke(u,a);u.cycle={start:clock}}
   report(kids?'rifle':'shotgun',a);u.cd=1.55;
@@ -2344,7 +2381,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
   return
  }
  ejectCase(u,dir);
- shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(weapons.bullet),ttl:Math.max(16,unitRange(u)+1)/weapons.bullet});report(u.role==='scout'&&!kids?'dmr':machineGun(u)?'gunner':u.role==='medic'?'medic':'rifle',a);
+ shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(weapons.bullet),ttl:Math.max(16,unitRange(u)+1)/weapons.bullet*reachFor(u,t)});report(u.role==='scout'&&!kids?'dmr':machineGun(u)?'gunner':u.role==='medic'?'medic':'rifle',a);
  if(!kids){muzzleFlash(u,u.muzzle);smallArmsSmoke(u,a)}
  u.ammo--;
  if(!u.ammo){startReload(u);return}
@@ -3032,7 +3069,8 @@ function update(dt){
   }
   if(u.tank&&!u.enemy)escortPace(u);
   if(u.climb){u.cd-=dt;climbStep(u,dt);u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy;continue}
-  if(operation||ambush||practice||layout||u.role==="medic"){releaseHull(u);traffic(u,trafficTanks);support(u,dt)}
+  if(towers.length&&towerStep(u,dt))continue;
+  if(!u.tower&&(operation||ambush||practice||layout||u.role==="medic")){releaseHull(u);traffic(u,trafficTanks);support(u,dt)}
   fieldCalls(u);
   if(u.recovery)recover(u);
   u.cd-=dt;u.scan-=dt;u.coverCheck=(u.coverCheck||0)-dt;
@@ -3054,7 +3092,7 @@ function update(dt){
   }
   const rear=u.slot,spotter=rear?.escort&&rear.b.tank;
   const supported=spotter&&alive(spotter)&&D(u.p,rear.p)<1.65;
-  if(t&&!u.enemy&&!practice&&!u.fleeing&&!u.yielding&&!u.climb&&!u.toss&&u.role!=='butler'){
+  if(t&&!u.tower&&!u.enemy&&!practice&&!u.fleeing&&!u.yielding&&!u.climb&&!u.toss&&u.role!=='butler'){
    const ready=D(u.p,t.p)<unitRange(u)&&clearArmor(u,t)&&(clear(sight(u),sight(t),0,true)||corner(u)&&fightingPosition(u.slot,t));
    if(ready){
     if(u.pursuing===u.path)u.path=[];
@@ -3090,7 +3128,7 @@ function update(dt){
   if(t&&u.recovery)interruptCigar(u);
   t=acquire(u,u.aid||u.fleeing&&u.path.length?null:t,!!u.path.length,dt);
   investigate(u);
-  if(u.role!=='butler'&&!u.station?.matched&&!u.station?.manual&&!u.forced&&!u.investigate&&(!practice||u.station?.started&&!u.enemy))takeCover(u,t);
+  if(!u.tower&&u.role!=='butler'&&!u.station?.matched&&!u.station?.manual&&!u.forced&&!u.investigate&&(!practice||u.station?.started&&!u.enemy))takeCover(u,t);
   if(!practice&&!u.post&&!u.holdBack&&!u.watch&&!u.path.length&&u.enemy&&!u.aware&&!u.investigate&&u.scan<=0&&phase){
    u.scan=1.5;let q=friends.find(f=>D(f.p,u.p)<13);
    if(q&&D(q.p,u.p)>9)u.path=route(u.p,q.p.clone()).slice(0,4)
@@ -3102,10 +3140,12 @@ function update(dt){
   const rest=threat?Math.atan2(threat.x-u.p.x,threat.z-u.p.z)-.59:peek&&!u.watch?Math.atan2(.46*peek.out.x-normal.x,.46*peek.out.z-normal.z)-.59:normal?Math.atan2(normal.x,normal.z)+(u.slot.full&&!u.slot.center?0:Math.PI)-.59:u.root.rotation.y;
   const seen=t||u.aware||(normal&&!u.tank&&(!practice||u.station)&&units.find(v=>v.enemy!==u.enemy&&v.station===u.station&&alive(v)&&v.root.visible&&canSee(u,sight(v),v)));
   const aim=u.aid?u.aid.yaw:seen?Math.atan2(seen.p.x-u.p.x,seen.p.z-u.p.z)-.59:u.investigate?Math.atan2(u.investigate.p.x-u.p.x,u.investigate.p.z-u.p.z):rest;
-  const travel=moveUnit(u,aim,dt);
+  if(u.tower){face(u,aim,dt);u.moving=false}
+  const travel=u.tower?0:moveUnit(u,aim,dt);
   if(u.tank)tankPose(u,t,dt,travel);else pose(u,t,u.moving,dt);
   u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy
  }
+ towerTick(dt);
  operation?.afterMove?.();
  if(ended)return;
  for(let i=shots.length-1;i>=0;i--){
@@ -3131,7 +3171,7 @@ function update(dt){
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
     if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&!b.wire&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
     if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
-    let victim=units.find(o=>alive(o)&&(o.enemy!==s.u.enemy||o===s.forced)&&o.station===s.u.station&&!o.tank&&(o.exposed&&p.y>o.p.y+1?D(o.exposed,p)<.225:D(o.p,p)<.34-.035*(o.kneel||0)));
+    let victim=units.find(o=>alive(o)&&(o.enemy!==s.u.enemy||o===s.forced)&&o.station===s.u.station&&!o.tank&&!(o.tower&&p.y<o.p.y-.05)&&(o.exposed&&p.y>o.p.y+1?D(o.exposed,p)<.225:D(o.p,p)<.34-.035*(o.kneel||0)));
     victim??=operation?.civilians?.find(w=>alive(w)&&D(w.p,p)<(w.livestock?.52:.27)&&p.y>w.p.y);
     if(victim){
       if(p.y<victim.p.y+(victim.livestock?1.48:1.79+victim.model.position.y-.5*(victim.flat||0))){
@@ -3336,6 +3376,7 @@ function orderPoint(x,y){
    ground.coverTank=t;return ground
   }
  }
+ if(list.some(u=>!u.tank)){const t=towerAt(x,y);if(t){ground.tower=t;return ground}}
  let nearest=Infinity,result=ground;
  const p=new T.Vector3();
  for(const {b,box} of faces){
@@ -3430,6 +3471,7 @@ function hoverOrders(){
  if(aim&&boundsFrame.out&&!target)return;
  if(mark)targetMark(mark,ack&&confirmed===mark);
  if(!aim||target)return;
+ if(towerHint(pointer.x,pointer.y))return;
  const plan=coverPlan(orderPoint(pointer.x,pointer.y),list).filter(Boolean);
  previewStation=plan.some(s=>s.b.x===-10&&s.full);
  for(let i=plan.length-1;i>=0;i--)shield(plan[i],true)
@@ -3488,7 +3530,8 @@ function order(p,target,queue,pendingHero=null){
    h.orders.push({p:p.clone(),target});return
   }
  }
- if(!target&&!pendingHero&&!p.coverTank&&outOfPlay(p)>boundSlack)return refuseOrder(p);
+ if(!target&&!pendingHero&&!p.coverTank&&!p.tower&&outOfPlay(p)>boundSlack)return refuseOrder(p);
+ if(p.tower&&!target)return towerOrder(p.tower,list,queue);
  const resupply=!target&&truckOpen()&&D(p,cargo.zone)<2.6;
  const repair=!target&&operation?.repairAt?.(p),worker=repair&&list.find(u=>u.role==='engineer');
  if(repair&&!worker)say(repair.prompt||'Send an engineer to repair this substation.');
@@ -3530,6 +3573,7 @@ function order(p,target,queue,pendingHero=null){
   if(target&&u.slot?.escort&&D(u.p,target.p)<unitRange(u)&&clear(sight(u),sight(target),0,true)){
    u.forced=null;u.focus=u.slot.center?null:target;return
   }
+  if(target&&u.tower){takeControl(u);u.focus=target;if(D(u.p,target.p)>unitRange(u)&&list.length===1)say('Out of range from up here.');return}
   takeControl(u);u.focus=target;u.pursuing=null;u.lastAim=target?.p.clone();u.chaseAt=clock+.45;
   if(target&&(u.watch||u.slot)&&clearArmor(u,target)&&D(u.p,target.p)<unitRange(u)&&(clear(sight(u),sight(target),0,true)||corner(u)&&fightingPosition(u.slot,target)))return;
   u.watch=false;u.slot=null;u.coverCheck=0;if(!queue)u.path=[];
@@ -3607,7 +3651,7 @@ canvas.onpointerdown=e=>{
   if(cmd)return order(cmd.p,cmd.target,e.shiftKey)
  }
  if(practice&&(e.button===0||tutorial&&e.button===2)&&!grenading){
-  if(drillLabels({x,y}))return
+  if(soundRange?.click(x,y)||drillLabels({x,y}))return
   const instructor=instructorAt(x,y);
   if(instructor){briefDrill(instructor);return}
  }
@@ -3961,7 +4005,7 @@ function hud(){
   const gun=units.find(u=>u.enemy&&u.role==="gunner"&&alive(u));if(gun&&!layout)contactPin(gun.p,true,3.2)}
  if(kids)for(const s of [rangeSnake,farSnake,...penSnakes])if(s?.down&&clock-s.down.at<9)snooze({bones:{head:s.head}});
  hoverOrders();throwOverlay();if(!practice||zoom<38)dialogue();
- if(practice){drillLabels();instructorLabels()}
+ if(practice){drillLabels();instructorLabels();soundRange?.labels()}
  if(drag){ctx.strokeStyle='#fff1b3';ctx.strokeRect(drag.x,drag.y,drag.a-drag.x,drag.b-drag.y)}
  $('hint').hidden=practice&&clock>=notice&&!grenading;
  if(harbor&&operation.impact())$('hint').innerText=operation.goal();
@@ -3983,7 +4027,7 @@ function frame(dt){
  focus.addScaledVector(V(x,z).applyAxisAngle(Y,angle+cameraOffset),dt*zoom*.83);
  if(harbor){focus.x=clamp(focus.x,-92,92);focus.z=clamp(focus.z,-104,92)}
  else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-61:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?61:creek?creekArea[1]+2:fieldLimit+2);
- if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?-65:creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?25:fieldLimit+2);camera();
+ if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?25:fieldLimit+2);camera();
  const step=operation?.cinematic?dt:dt*rate;
  const n=Math.max(1,Math.ceil(step*30));for(let i=0;i<n&&!ended;i++)update(step/n)
  }

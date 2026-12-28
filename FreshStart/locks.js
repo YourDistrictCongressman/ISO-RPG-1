@@ -131,9 +131,9 @@ function locksMission(){
   s.mesh(g)
  }
  return {title:'Twin Falls',ambience:[
-  {clip:'falls',level:1.5,reach:13,near:p=>Math.hypot(p.x+45.6,p.z+7)},
-  {clip:'river',level:.5,reach:9,near:p=>Math.max(0,Math.abs(p.z-(p.x>-45?bend(p.x):-7))-4)},
-  {clip:'falls',level:.7,reach:8,near:p=>water.flood?.full?Math.hypot(p.x-water.ford.x,p.z-water.ford.z):1e3}
+  {clip:'falls',level:bedLevels.falls,reach:13,near:p=>Math.hypot(p.x+45.6,p.z+7)},
+  {clip:'river',level:bedLevels.river,reach:9,near:p=>Math.max(0,Math.abs(p.z-(p.x>-45?bend(p.x):-7))-4)},
+  {clip:'falls',level:.21,reach:8,near:p=>water.flood?.full?Math.hypot(p.x-water.ford.x,p.z-water.ford.z):1e3}
  ],brief:'Get our Behemoth across the canal and out by the north road. The lift bridge is stuck open because its counterweight pits are flooded. Run either pump to drain them and the span will come down. Run both and the overflow fills the spillway across the east road, too deep for Blue armor to ford.',ground:0x8a974a,
  region:'bluffs',routes,shelf:water.shelf,eggFound:()=>!!water.fishing?.found(),work:workAtStation,workPose:(u,r)=>u.stationJob.pose(u,r),tree:['oak','oak','pine'],stone:0xa8875f,country:{limitZ:42.4},
  height:(x,z)=>Math.abs(x)<3.72?ramp(z):x>28?water.bridgeAt(x,z):0,rise:deck,

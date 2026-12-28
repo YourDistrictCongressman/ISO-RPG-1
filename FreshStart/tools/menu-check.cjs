@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const elements={showAllUnits:{type:"checkbox"},clearFog:{type:'checkbox'},autoContact:{type:'checkbox'},enemyVision:{type:'checkbox'},fps:{type:"checkbox"},kids:{type:'checkbox'},shadows:{type:'checkbox'},speed:{},volume:{},page:{},art:{append(frame){this.frame=frame}},foot:{}};
+const elements={showAllUnits:{type:"checkbox"},clearFog:{type:'checkbox'},autoContact:{type:'checkbox'},godMode:{type:'checkbox'},hideCheats:{},enemyVision:{type:'checkbox'},fps:{type:"checkbox"},kids:{type:'checkbox'},shadows:{type:'checkbox'},speed:{},volume:{},page:{},art:{append(frame){this.frame=frame}},foot:{}};
 global.window={matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener(){}};
 const document={createElement:()=>({classList:{contains:()=>false},setAttribute(){},getAttribute(k){return this[k]},remove(){}}),body:{classList:{toggle(){}}},getElementById:id=>elements[id]};
 const location={hash:''};
@@ -20,8 +20,13 @@ assert(elements.art.frame.src.includes('live=1')&&elements.art.frame.src.include
 assert(!fs.readFileSync('index.html','utf8').includes('dry-creek.png'));
 elements.kids.checked=true;elements.kids.oninput();
 elements.fps.checked=true;elements.fps.oninput();
+// Five switches of the FPS counter bring out the cheats.
+assert(!elements.page.innerHTML.includes('God mode'));
+for(let i=0;i<4;i++)elements.fps.oninput();
+assert(elements.page.innerHTML.includes('God mode'));
 elements.enemyVision.checked=true;elements.enemyVision.oninput();
-localStorage.getItem=()=>JSON.stringify({kids:true,fps:true,enemyVision:true,clearFog:true,autoContact:true});
+elements.hideCheats.onclick();assert(!elements.page.innerHTML.includes('God mode'));
+localStorage.getItem=()=>JSON.stringify({cheats:true,kids:true,fps:true,enemyVision:true,clearFog:true,autoContact:true});
 const render=new Function('document','location','localStorage','let onhashchange,onkeydown;'+fs.readFileSync('menu.js','utf8')+';return menu')(document,location,localStorage);
 for(const view of ['campaign','select'])for(const team of ['Texans','Blue','Green']){
  location.hash='#'+view+'/'+team;render();

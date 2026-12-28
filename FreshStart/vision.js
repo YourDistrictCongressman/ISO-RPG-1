@@ -1,6 +1,8 @@
 'use strict';
-function unitRange(u){return u.role==='butler'?1.26:u.tank?16:u.role==='bazooka'?15:u.role==='scout'?(u.watch&&u.prone?19.5:15):u.role==='engineer'?10:machineGun(u)?13.4:u.role==='medic'?7:10.7}
-function visionRange(u){return u.role==='scout'?26:u.tank?22.5:17.5}
+const groundRange=u=>u.role==='butler'?1.26:u.tank?16:u.role==='bazooka'?15:u.role==='scout'?(u.watch&&u.prone?19.5:15):u.role==='engineer'?10:machineGun(u)?13.4:u.role==='medic'?7:10.7;
+// A tower sees and shoots farther. Both are measured along the ground.
+function unitRange(u){return groundRange(u)*(aloft(u)?towerRange:1)}
+function visionRange(u){return (u.role==='scout'?26:u.tank?22.5:17.5)*(aloft(u)?towerSight:1)}
 function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&clear(sight(u),p,.01,true)&&(!v||clearArmor(u,v))}
 function inTeamSight(friends,p){return clearFog||friends.some(u=>canSee(u,p))}
 let fogObject=()=>{};
@@ -61,7 +63,7 @@ function installVision(){
   for(const u of observers){
    const a=sight(u),radius=visionRange(u);
    c.beginPath();
-   const nearby=blocks.filter(b=>!b.destroyed&&b.h>1.25&&!b.wire&&Math.abs(b.x-a.x)<radius+b.w/2&&Math.abs(b.z-a.z)<radius+b.d/2);
+   const nearby=blocks.filter(b=>!b.destroyed&&b.h>1.25+lift(a)&&!b.wire&&Math.abs(b.x-a.x)<radius+b.w/2&&Math.abs(b.z-a.z)<radius+b.d/2);
    for(let i=0;i<144;i++){
     const x=Math.cos(i*Math.PI/72),z=Math.sin(i*Math.PI/72);
     let r=radius;
@@ -100,7 +102,7 @@ function sampleVision(u,state,tanks){
   if(state.version===sceneryVersion&&state.armor===armor&&state.origin.distanceToSquared(a)<.0225)return true;
   const nearby=[];
   for(const b of blocks){
-   if(b.destroyed||b.h<=1.25||b.wire)continue;
+   if(b.destroyed||b.h<=1.25+lift(a)||b.wire)continue;
    const x=b.x-a.x,z=b.z-a.z,w=b.w*.5+.01,d=b.d*.5+.01;
    if(Math.abs(x)<=radius+w&&Math.abs(z)<=radius+d)nearby.push({x,z,w,d})
   }

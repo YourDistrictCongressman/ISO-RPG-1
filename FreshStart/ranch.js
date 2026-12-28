@@ -74,6 +74,7 @@ function ranchVisitors(x,z){
 }
 
 // A territorial display has no combat target, collision body or damage event.
+const aweboCalls=['audio/Awebo 01 Awebo.wav','audio/Awebo 02 App-app App-app.wav','audio/Awebo 03 Rapid barks.wav','audio/Awebo 04 Accelerating trill.wav','audio/Awebo 05 Ayo-WAY.wav','audio/Awebo 06 Double bark.wav'],arrivalCue='audio/Arrival.wav';
 function ptarmigan(x,z,flock){
  const home=V(x,z),root=new T.Group(),body=new T.Group(),neck=new T.Group(),head=new T.Group(),legs=[],wings=[];
  const index=flock?flock.positions.push(root.position)-1:0;
@@ -123,7 +124,6 @@ function ptarmigan(x,z,flock){
   batchParts(wing);batchParts(leg)
  }
  for(const group of [body,neck,head])batchParts(group);
- const calls=['audio/Awebo 01 Awebo.wav','audio/Awebo 02 App-app App-app.wav','audio/Awebo 03 Rapid barks.wav','audio/Awebo 04 Accelerating trill.wav','audio/Awebo 05 Ayo-WAY.wav','audio/Awebo 06 Double bark.wav'];
  let voice,nextCall=0,nextIdle=18+Math.random()*28,call=1+index%5;
  function sing(n){
   if(!volume||typeof Audio==='undefined'||voice&&!voice.ended&&!voice.paused)return;
@@ -134,7 +134,7 @@ function ptarmigan(x,z,flock){
    if(flock.voices.length>=Math.min(3,1+Math.floor(flock.defenders/2)))return;
    flock.quietUntil=now+Math.max(.32,2.6/Math.max(1,flock.defenders))+.16*Math.random()
   }
-  voice=new Audio(calls[n]);
+  voice=new Audio(aweboCalls[n]);
   if(flock)flock.voices.push(voice);
   voice.volume=volume*(n?(flock?.defenders>1?.17:.29):.135)/(1+D(root.position,focus)/15);
   voice.play().catch(()=>{});return true
@@ -713,7 +713,7 @@ function ranchMission(){
   if(spotted&&!discovered){
    discovered=true;say('Crop circles! Who parked a saucer in the wheat?');
    if(volume&&typeof Audio!=='undefined'){
-    const cue=new Audio('audio/Arrival.wav');cue.volume=.28*volume;cue.play().catch(()=>{})
+    const cue=new Audio(arrivalCue);cue.volume=.28*volume;cue.play().catch(()=>{})
    }
   }
   bird.root.visible=inTeamSight(allies,bird.root.position);

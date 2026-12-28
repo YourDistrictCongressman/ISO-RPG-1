@@ -267,12 +267,13 @@ function harborMission(){
   const branch={'GULF 4':[-10.6,-.45,green],'5':[-9.4,.45,green],'GULF 6':[-19,-.45,green],'GULF 7':[-26,0,orange]};
   for(const [x,z,r,h,c,stair,name] of [[-37,13,4.3,6.8,0xd3cab2,.4,'GULF 1'],[-25,15.4,5,5.6,0xc7bea6,1.3],[-15,3,3.6,7.4,0xd9d1ba,.5,'GULF 3'],[-35,-3.4,5.1,6,0xcbc2aa,2,'GULF 4'],[-20.6,-9.4,4.2,6.8,0xd3cab2,.2,'5'],[-37.4,-19,4.4,7.2,0xd9d1ba,1,'GULF 6'],[-22.4,-24.6,5.2,5.6,0xcbc2aa,.5,'GULF 7'],[-11.6,-28.6,3,5.2,0xb9b09a,5.6],[15,-29,4.4,6.4,0xd3cab2,.4,'BRINE'],[37,-3.6,3,5.6,0xb9c0b4,.6]]){
    const b=branch[name];
-   vat(x,z,r,h,c,{band:x<0?0xa9502f:0x3f7f84,stair,name:name?.length>1?name:'',water:name==='BRINE',extra:b&&(s=>{
+   const tank=vat(x,z,r,h,c,{band:x<0?0xa9502f:0x3f7f84,stair,name:name?.length>1?name:'',water:name==='BRINE',extra:b&&(s=>{
     const [tz,o,color]=b,end=[rack+o-x,tz-z],a=Math.atan2(end[0],end[1]),wall=[(r-.1)*Math.sin(a),(r-.1)*Math.cos(a)];
     pipeRun(s,[[wall[0],2.7,wall[1]],[end[0],2.7,end[1]],[end[0],.6,end[1]]],.12,color);
     s.bar([wall[0]*1.02,2.7,wall[1]*1.02],[wall[0]*1.1,2.7,wall[1]*1.1],.5,0x6d6a60);
     const k=[end[0]*.5+wall[0]*.5,end[1]*.5+wall[1]*.5];handwheel(s,k[0],3.18,k[1],.22,0xb5352a,a);s.bar([k[0],2.7,k[1]],[k[0],3.18,k[1]],.07,0x6d6a60)
-   })})
+   })});
+   climbTanks.push([tank,stair])
   }
   // The rack runs from a valve manifold to a pit at the curb, then goes under
   // the apron to the loading arms at the boat slip.
@@ -552,7 +553,7 @@ function harborMission(){
   star.m.position.copy(p);star.m.scale.setScalar(.42+.12*Math.sin(clock*31));
   if(clock>star.trail){star.trail=clock+.09;illuminate(p,0xff4b2e,4.5,30,.2);if(!kids)billow(p,V(.4,0,.3),'soot',.8,1.7,.42)}
  }
- return {battery,cutter,container,title:'Last Tide',ambience:[{clip:'sea',level:.7,reach:16,near:p=>Math.max(0,p.z-coast(p.x)-4)}],impact:()=>warning.visible,brief:'Port Isabel, Texas. '+(kids?'Blue':'The Chino-Russian invasion force')+' has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
+ return {battery,cutter,container,title:'Last Tide',ambience:[{clip:'sea',level:bedLevels.sea,reach:16,near:p=>Math.max(0,p.z-coast(p.x)-4)}],impact:()=>warning.visible,brief:'Port Isabel, Texas. '+(kids?'Blue':'The Chino-Russian invasion force')+' has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
  country:{limitX:90.4,limitZ:88.4,where:(x,z)=>z>coast(x)+4},coast,
  build(){
   paintPort();seaAndShore();

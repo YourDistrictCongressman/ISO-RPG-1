@@ -81,7 +81,7 @@ function medicalSupplies(x,z,platform,label,yaw=0){
    worker=null;g.userData.lid.rotation.x=0
   }
   if(!worker){
-   worker=team().filter(u=>!u.tank&&!u.climb&&!u.stationJob&&!u.toss&&!u.reload&&!u.fleeing&&!u.aid&&D(u.p,hint.position)<(emergency?1.48:1.4))
+   worker=team().filter(u=>!u.tank&&!u.climb&&!u.tower&&!u.stationJob&&!u.toss&&!u.reload&&!u.fleeing&&!u.aid&&D(u.p,hint.position)<(emergency?1.48:1.4))
     .sort((a,b)=>D(a.p,g.position)-D(b.p,g.position))[0];
    if(!worker)return;
    job.start=null;job.t=0;worker.openCase=job;clearHandset(worker);
@@ -128,7 +128,7 @@ function staysIn(u,j,r){return !u.path.length||D(u.path.at(-1),j)<r}
 // One operator at the controls. A new move order releases them immediately.
 function operatePanel(j,dt,engineer=false){
  if(j.done)return false;
- const crew=team(),eligible=u=>alive(u)&&!u.tank&&(!engineer||u.role==='engineer')&&!u.toss&&!u.reload&&!u.climb&&!u.fleeing&&!u.openCase&&D(u.p,j)<j.r;
+ const crew=team(),eligible=u=>alive(u)&&!u.tank&&(!engineer||u.role==='engineer')&&!u.toss&&!u.reload&&!u.climb&&!u.tower&&!u.fleeing&&!u.openCase&&D(u.p,j)<j.r;
  const contested=units.some(u=>u.enemy&&alive(u)&&D(u.p,j)<j.r+.7);
  for(const u of crew)if(u.skipJob===j&&(!u.path.length||D(u.p,j)>j.r))u.skipJob=null;
  const release=u=>{u.carbine.visible=true;u.stationJob=j.worker=null};
@@ -615,7 +615,7 @@ function porchMission(){
   for(const c of relays){
    if(c.done)continue;
    c.circle.visible=!!engineers.length;
-   const worker=engineers.find(u=>D(u.p,c)<c.r&&!u.path.length&&!u.climb&&!u.fleeing&&!u.reload&&!u.forced&&!u.focus&&!u.toss&&!u.watch&&!u.slot);
+   const worker=engineers.find(u=>D(u.p,c)<c.r&&!u.path.length&&!u.climb&&!u.tower&&!u.fleeing&&!u.reload&&!u.forced&&!u.focus&&!u.toss&&!u.watch&&!u.slot);
    if(!worker)continue;
    if(D(worker.p,c.work)>.18){worker.path=route(worker.p,c.work.clone(),.29);continue}
    const previous=c.elapsed;

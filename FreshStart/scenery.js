@@ -511,8 +511,8 @@ function storageTank(s,x,z,r,h,color,{stair=1,dome=.16,band,logo}={}){
   s.box(m[0],y,m[1],.24,.045,.58,i%2?steel:0x7c786c,0,a,0);
   if(i%3===0){s.bar([o[0],y,o[1]],[o[0],y+.86,o[1]],.035,0xd6a63d);if(last)s.bar(last,[o[0],y+.86,o[1]],.035,0xd6a63d);last=[o[0],y+.86,o[1]]}
  }
- const posts=Math.max(12,Math.round(r*7));
- for(let i=0;i<posts;i++){const p=k=>[x+(r-.02)*Math.sin(k*2*Math.PI/posts),z+(r-.02)*Math.cos(k*2*Math.PI/posts)],a=p(i),b=p(i+1);s.bar([a[0],h+.08,a[1]],[a[0],h+.8,a[1]],.035,0xd6a63d);for(const y of [.45,.8])s.bar([a[0],h+y,a[1]],[b[0],h+y,b[1]],.03,0xd6a63d)}
+ const posts=Math.max(12,Math.round(r*7)),gate=(stair+sweep+.12)*posts/(2*Math.PI)%posts;
+ for(let i=0;i<posts;i++){const p=k=>[x+(r-.02)*Math.sin(k*2*Math.PI/posts),z+(r-.02)*Math.cos(k*2*Math.PI/posts)],a=p(i),b=p(i+1);s.bar([a[0],h+.08,a[1]],[a[0],h+.8,a[1]],.035,0xd6a63d);if(Math.floor(gate)!==i)for(const y of [.45,.8])s.bar([a[0],h+y,a[1]],[b[0],h+y,b[1]],.03,0xd6a63d)}
  // Bolted manway and outlet valve at the foot of the stair.
  const a=stair-.6,q=(k,b=a)=>[x+(r+k)*Math.sin(b),z+(r+k)*Math.cos(b)];
  s.bar([q(-.02)[0],.86,q(-.02)[1]],[q(.14)[0],.86,q(.14)[1]],.8,dark);s.bar([q(.13)[0],.86,q(.13)[1]],[q(.19)[0],.86,q(.19)[1]],.96,steel);

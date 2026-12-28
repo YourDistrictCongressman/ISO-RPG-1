@@ -58,7 +58,7 @@ function changeMode(enabled){
  if(!practice&&!operation)$('brief').querySelector('small').textContent=(kids?'SPLASH TEAM':ambush?'TEXANS CAMPAIGN':'ORANGE ALARM')+(ambush?' / 02':battle?' / SKIRMISH':' / 01')
 }
 function currentPrefs(){
- return {kids,volume:Math.round(100*volume),shadows:renderer.shadowMap.enabled,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits}
+ return {kids,volume:Math.round(100*volume),shadows:renderer.shadowMap.enabled,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode}
 }
 function savePrefs(){
  const prefs=currentPrefs();
@@ -73,20 +73,28 @@ function gameSettings(){
  <label>Kid's Mode<input id="setKids" type="checkbox"></label>
  <label>Sound volume<input id="setVolume" type="range" min="0" max="100"></label>
  <label>Shadows<input id="setShadows" type="checkbox"></label>
- <label>Enemy vision (debug)<input id="setVision" type="checkbox"></label>
  <label>Show all units above mini-map<input id="setRoster" type="checkbox"></label>
- <label>Clear fog of war (debug)<input id="setFog" type="checkbox"></label>
- <label>Auto-contact separated units (debug)<input id="setContact" type="checkbox"></label>
  <label>FPS counter<input id="setFps" type="checkbox"></label>
  <label>Game speed <output id="setRead"></output><input id="setSpeed" type="range" min="0" max="5" step="1"></label>
+ ${cheats?`<div id="cheats"><small>CHEATS AND DEBUG</small>
+ <label>God mode<input id="setGod" type="checkbox"></label>
+ <label>Enemy vision<input id="setVision" type="checkbox"></label>
+ <label>Clear fog of war<input id="setFog" type="checkbox"></label>
+ <label>Auto-contact separated units<input id="setContact" type="checkbox"></label>
+ <button id="hideCheats">Turn off and hide</button></div>`:''}
  <button class="active" id="continueGame">Resume</button><button id="backPause">Back</button>`;
  $('setKids').checked=kids;$('setKids').onchange=e=>{changeMode(e.target.checked);savePrefs()};
  $('setVolume').value=volume*100;$('setVolume').oninput=e=>{volume=e.target.value/100;savePrefs()};
- $('setVision').checked=showVision;$('setVision').onchange=e=>{showVision=e.target.checked;savePrefs()};
  $('setRoster').checked=showAllUnits;$('setRoster').onchange=e=>{showAllUnits=e.target.checked;refresh();savePrefs()};
- $('setFog').checked=clearFog;$('setFog').onchange=e=>{clearFog=e.target.checked;syncEnemyVisibility();savePrefs()};
- $('setContact').checked=autoContact;$('setContact').onchange=e=>{autoContact=e.target.checked;contactSeparatedUnits();savePrefs()};
- $('setFps').checked=showFPS;$('setFps').onchange=e=>{showFPS=e.target.checked;resetMeter();savePrefs()};
+ if(cheats){
+  $('setGod').checked=godMode;$('setGod').onchange=e=>{godMode=e.target.checked;savePrefs()};
+  $('setVision').checked=showVision;$('setVision').onchange=e=>{showVision=e.target.checked;savePrefs()};
+  $('setFog').checked=clearFog;$('setFog').onchange=e=>{clearFog=e.target.checked;syncEnemyVisibility();savePrefs()};
+  $('setContact').checked=autoContact;$('setContact').onchange=e=>{autoContact=e.target.checked;contactSeparatedUnits();savePrefs()};
+  $('hideCheats').onclick=()=>{cheats=godMode=showVision=clearFog=autoContact=false;syncEnemyVisibility();savePrefs();gameSettings()}
+ }
+ let flips=0;
+ $('setFps').checked=showFPS;$('setFps').onchange=e=>{showFPS=e.target.checked;resetMeter();if(++flips===5&&!cheats){cheats=true;savePrefs();gameSettings()}else savePrefs()};
  $('setShadows').checked=renderer.shadowMap.enabled;
  $('setShadows').onchange=e=>{
   renderer.shadowMap.enabled=e.target.checked;

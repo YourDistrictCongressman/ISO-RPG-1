@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 02:15 UTC | Claude | Huey, towers to climb, sound range and cheats, v0.85.2
+- Files: `README.md`, `AGENTS.md`, `ambush.js`, `bounds.js`, `campaign.js`, `game.js`, `harbor.js`, `locks.js`, `menu.js`, `missions.js`, `ranch.js`, `scenery.js`, `settings.js`, `sounds.js`, `vision.js`, new `huey.js`, `towers.js` and `soundrange.js`, `tools/menu-check.cjs`, `tools/mission-shell.html`, `tools/sim.cjs`, `audio/soundbank.js`, `audio/fx/tank1.mp3` and `tank2.mp3`, and the generated `mission.html` and `splash.html`.
+- What and why: Matt's requests after 0.85.1. The Ambush helicopter and its wreck are a detailed UH-1D. The out-of-bounds mark has one slash. The original tank shot is back, and rivers, fires and the rattle are quieter. Soldiers climb over cover only when it is quicker than walking around. The Ambush lookout and the Last Tide storage tanks can be climbed. The test range has a Sound range board. Cheats are hidden until the FPS counter is switched five times, and god mode is new.
+- Tested: full build with the path scan (0 failed routes), menu check, 26 scripted mission runs, every map except Dead Freight's opening scene viewed or loaded in Chrome with no errors, and climbing, firing and tank explosions checked on both tower maps.
+- Good to know: the Last Tide script is down to battle luck. It won 11 of 16 seeds both before and after this version, and seed 43 now loses. `u.tower` holds a soldier's place on a tower and `u.p.y` is their real height. `bounds.js` has the fence removal from the 01:30 entry plus the new mark. `soundrange.js` is a debug tool that Matt may delete. Originals are in `backups/2026-12-28-Claude/0215/`.
+
 ### 2026-12-28 01:30 UTC | Claude | Remove map boundary fencing
 - Files: `bounds.js`, `campaign.js`, and the generated `mission.html` and `splash.html`.
 - What and why: Matt wants natural and clearly implied map edges, with the red warning circle as the fallback. No fence on any map boundary.
