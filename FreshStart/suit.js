@@ -4,7 +4,7 @@
 // off, and plates are laid over it so they bend with the body.
 const suitPaint=new Map(),suitCuts=new WeakMap();
 // Atlas cells as x, y, w, h in 512ths.
-const suitCells={cloth:[4,4,248,248],molle:[260,4,248,248],shell:[4,260,120,120],glove:[132,260,120,120],web:[260,260,120,120],lining:[388,260,120,120],boot:[4,388,120,120],team:[132,388,120,120],helmet:[260,388,120,120]};
+const suitCells={cloth:[4,4,248,248],molle:[260,4,248,248],shell:[4,260,120,120],glove:[132,260,120,120],web:[260,260,120,120],lining:[388,260,120,120],boot:[4,388,120,120],team:[132,388,120,120],helmet:[260,388,120,120],sleeve:[388,388,120,120]};
 function suitMaterial(enemy){
  if(suitPaint.has(enemy))return suitPaint.get(enemy);
  const c=document.createElement('canvas');c.width=c.height=512;
@@ -26,6 +26,8 @@ function suitMaterial(enemy){
  fill('web',tones.dark);grain('web',200,.06);
  fill('lining',tones.line);grain('lining',150,.05);
  fill('team',enemy?'#2f6fd0':'#d2281c');grain('team',200,.08);
+ fill('sleeve',tones.cloth);grain('sleeve',300,.085);
+ g.save();g.translate(448,448);g.scale(.65,.83);shoulderMark(g,'patch',enemy);g.restore();
  fill('helmet',enemy?'#697a85':'#83875c');grain('helmet',320,.055);
  fill('boot','#26231f');grain('boot',160,.07);
  // Edge binding, reinforced canvas and scuffed hard plates.
@@ -90,16 +92,16 @@ function cutSuit(meshes){
    if(k==='gear'||k==='yoke')continue;
    const made=new Map(),puff={boot:.001,glove:.006,sleeve:.013,shoulder:.013,trousers:.012,jacket:.014}[k];
    for(let n=0;n<q.ids.length;n++){
-    const i=q.ids[n],tri=q.ids.slice(n-n%3,n-n%3+3);
-    // Shoulders stay in the team color.
-    const cell=k==='boot'||k==='glove'?k:k==='shoulder'||k==='sleeve'&&tri.every(j=>p.getY(j)>1.335)?'team':'cloth',id=cell+i;
+    const i=q.ids[n],uv=g.attributes.uv;
+    const shoulder=(k==='shoulder'||k==='sleeve')&&q.ids.slice(n-n%3,n-n%3+3).every(j=>uv.getY(j)<.49);
+    const cell=k==='boot'||k==='glove'?k:shoulder?'sleeve':'cloth',id=cell+i;
     if(!made.has(id)){
      const b=new T.Vector3().fromBufferAttribute(p,i),o=soft.get(key[i]).clone().normalize();
      // Straight legs, without the bloused cuff.
      if(k==='trousers'&&b.y<.66){const cx=Math.sign(b.x)*(.171+(.617-b.y)*.03),r=Math.hypot(b.x-cx,b.z-.004),most=.072+.044*smooth((b.y-.46)/.2);if(r>most){b.x=cx+(b.x-cx)*most/r;b.z=.004+(b.z-.004)*most/r}}
-     const crumple=/boot|glove|shoulder/.test(k)||cell==='team'?0:.005*Math.sin(b.y*61+b.x*17)*Math.sin(b.y*23-b.z*31);
+     const crumple=/boot|glove|shoulder/.test(k)||shoulder?0:.005*Math.sin(b.y*61+b.x*17)*Math.sin(b.y*23-b.z*31);
      b.addScaledVector(o,puff+crumple);
-     const a=vertex(b,cell,fold(b.x*2.2+b.z*2.6),fold(b.y*2.4),[0,1,2,3].map(j=>s.array[i*4+j]),[0,1,2,3].map(j=>w.array[i*4+j]));
+     const a=vertex(b,cell,shoulder?(uv.getX(i)*1024-(b.x<0?163:492))/150+.5:fold(b.x*2.2+b.z*2.6),shoulder?(uv.getY(i)*1024-414)/150+.5:fold(b.y*2.4),[0,1,2,3].map(j=>s.array[i*4+j]),[0,1,2,3].map(j=>w.array[i*4+j]));
      made.set(id,a);cloth.push({i:a,k,p:b})
     }
     ids.push(made.get(id))

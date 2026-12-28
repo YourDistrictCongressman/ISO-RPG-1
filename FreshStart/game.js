@@ -1429,6 +1429,13 @@ function fieldShirt(src){
   for(let j=0;j<3;j++)p[i+j]+=t*([134,119,59][j]*s-p[i+j])
  }
  g.putImageData(im,0,0);
+ // Preserve the painted throat and collarbones inside the new lapels.
+ g.save();g.beginPath();g.moveTo(96,0);g.lineTo(188,0);g.lineTo(161,27);
+ g.quadraticCurveTo(142,39,123,27);g.closePath();g.clip();
+ g.drawImage(src.image,0,0);g.restore();
+ // Palm and knuckle islands beside the neck, with padding for mipmaps.
+ g.fillStyle='#f49152';g.fillRect(826,298,32,26);
+ g.fillStyle='#dc7740';g.fillRect(863,298,32,26);
  map.image=c;map.needsUpdate=true;fieldShirts.set(src,map);return map
 }
 function factionSkin(source,faction){
@@ -1444,7 +1451,7 @@ function factionSkin(source,faction){
  for(let y=0;y<c.height*.44;y++)for(let x=0;x<c.width;x++){
   const u=x/c.width,v=y/c.height;
   const helmet=u>.545&&v>.123&&v<.225;
-  const pads=u<.545&&v>.023&&v<.078||u<.645&&v>.319&&v<.436;
+  const pads=u<.645&&v>.319&&v<.436;
   if(!helmet&&!pads)continue;
   const i=(y*c.width+x)*4,r=data[i],green=data[i+1],blue=data[i+2];
   const mask=clamp((r-green*1.3-3)/16,0,1)*clamp((blue-green*.52+9)/10,0,1);
@@ -1531,6 +1538,7 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false){
  const neutral=Object.entries(bones).filter(([name])=>/^(thigh|shin|foot)/.test(name)).map(([,b])=>[b,b.quaternion.clone()]);
  const hipY=bones.pelvis.position.y;
  mixer.setTime(.2);const circle=ring(.61,0xffd754),u={root,model,mixer,clip,neutral,hipY,carbine,bones,muzzle:socket(carbine),pivot:0,turnSpeed:0,rest:new Map(),twist:0,trim:new T.Quaternion(),spine:model.getObjectByName("spine"),circle,p:root.position,enemy,lost,hp:100,frags:2,cd:rand()*.45,path:[],selected:!enemy&&!lost,ammo:weapons.capacity,focus:null,auto:false,scan:0,step:(units.length*.381966)%1};
+ fitSleeves(u,'patch');
  u.bones.chest.add(equipment('Canvas roll'),equipment('Field harness'));
  fitMagazine(u);u.seed=units.length*5.37+1;u.relax=u.quiet=0;u.nextSmoke=24+((units.length*37+17)%68);
  circle.visible=false;root.rotation.y=enemy?-.525:Math.PI-.825;units.push(u);return u

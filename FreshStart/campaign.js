@@ -142,44 +142,89 @@ function replacePack(u,type){
  });
  chest.add(equipment(type))
 }
-function fatigueMap(src,enemy){
+// Draw directly on the sleeve UVs so the insignia bends with the arm.
+function shoulderMark(g,kind,enemy){
+ const team=enemy?'#316bc9':'#db392a',edge='#29261a',gold='#e6c98c';
+ function shape(points,color,width=0){
+  g.beginPath();for(const [x,y] of points)g.lineTo(x,y);g.closePath();
+  g.fillStyle=color;g.fill();
+  if(width){g.lineWidth=width;g.strokeStyle=edge;g.stroke()}
+ }
+ if(kind==='armor'){
+  g.fillStyle=edge;g.fillRect(-159,11,318,18);
+  g.fillStyle='#554932';g.fillRect(-159,14,318,12);
+  shape([[-19,-57],[19,-57],[48,-26],[50,42],[34,53],[-34,53],[-50,42],[-48,-26]],'#83754c',5);
+  g.strokeStyle='#ceb57a';g.lineWidth=1.8;g.stroke();
+  shape([[-14,-78],[14,-78],[12,-39],[-12,-39]],'#493c29',2);
+  g.fillStyle='#be9650';g.fillRect(-16,-57,32,9);
+  g.fillStyle=edge;g.fillRect(-12,-55,24,4);
+  for(const s of [-1,1]){
+   shape([[s*3,-31],[s*19,-31],[s*27,37],[s*3,37]],team,2);
+   shape([[s*28,-24],[s*42,-12],[s*32,3]],'#443d2d');
+  }
+  g.fillStyle=edge;g.fillRect(-51,11,102,18);
+  g.fillStyle='#b49958';g.fillRect(-17,15,34,12);
+  g.fillStyle='#534732';g.fillRect(-13,17,26,8)
+ }else{
+  const shield=[[-33,-28],[0,-36],[33,-28],[30,10],[21,24],[0,40],[-21,24],[-30,10]];
+  shape(shield,team,6);g.strokeStyle=gold;g.lineWidth=2;g.stroke();
+  if(kind==='medic'){
+   g.fillStyle='#fff4dc';g.fillRect(-7,-22,14,42);g.fillRect(-21,-8,42,14)
+  }else shape(Array.from({length:10},(_,i)=>{
+   const a=i*Math.PI/5,r=i%2?9:22;return [r*Math.sin(a),-r*Math.cos(a)]
+  }),gold,2)
+ }
+}
+function fatigueMap(src,enemy,kind){
  if(!src?.image)return src;
- if(fatigues.has(src))return fatigues.get(src);
+ const maps=kind==='armor'?armorMaps:kind==='medic'?medicMaps:fatigues;
+ if(maps.has(src))return maps.get(src);
  const c=document.createElement('canvas');c.width=src.image.width;c.height=src.image.height;
  const ctx=c.getContext('2d');ctx.drawImage(src.image,0,0);
  const pixels=ctx.getImageData(0,0,c.width,c.height),p=pixels.data;
- const color=enemy?factionPaint.Blue:[216,49,35];
+
  const roll=sceneryRandom(51);
  for(let y=328;y<502;y++)for(let x=0;x<656;x++){
   const i=4*(y*c.width+x),u=(x%329)/318*Math.PI*2;
   const crease=y+7*Math.cos(u)+3*Math.sin(3*u);
   const seam=Math.abs(crease-432)<2||Math.abs(crease-477)<2;
-  const band=y>=451&&y<473;
-  const s=(.9+.12*Math.sin(u*3+y*.043)+.05*Math.sin(crease*.23)+.09*roll())*
-   (band?(y<454||y>469?.6:1):seam?.61:1);
-  const dye=band?color:[129,111,54];
+  const s=(.9+.12*Math.sin(u*3+y*.043)+.05*Math.sin(crease*.23)+.09*roll())*(seam?.61:1);
+  const dye=[129,111,54];
   for(let j=0;j<3;j++)p[i+j]+=clamp((502-y)/16,0,1)*(dye[j]*s-p[i+j])
  }
  ctx.putImageData(pixels,0,0);
  const map=src.clone();map.image=c;map.needsUpdate=true;
- const clean=uncoveredHead(map);fatigues.set(src,clean);return clean
+ for(const x of [163,492]){
+  ctx.save();ctx.translate(x,414);ctx.scale(.93,1);shoulderMark(ctx,kind,enemy);ctx.restore()
+ }
+ maps.set(src,map);return map
 }
-function lightKit(u){
+const armorSleeves=new WeakMap(),armorMaps=new WeakMap(),medicMaps=new WeakMap();
+function fitSleeves(u,kind){
+ const armor=kind==='armor',cache=armor?armorSleeves:lightSleeves;
  u.model.traverse(m=>{
   if(!m.isSkinnedMesh)return;
-  m.material=m.material.clone();m.material.map=fatigueMap(m.material.map,u.enemy);
+  m.material.map=fatigueMap(m.material.map,u.enemy,kind);
+  if(kind==='medic')return;
   const src=m.geometry;
-  if(!lightSleeves.has(src)){
+  if(!cache.has(src)){
    const g=src.clone(),{position:p,uv}=g.attributes;
    for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),v=uv.getY(i);
-    if(v<.319||v>.44||uv.getX(i)>.645||y<1.33||Math.abs(x)<.1)continue;
-    const k=clamp((y-1.341)/.06,0,1);
-    p.setXYZ(i,x-Math.sign(x)*.026*k,y-.014*k,z*(1-.14*k));
+    if(v<.319||v>.49||uv.getX(i)>.645||y<1.24||Math.abs(x)<.1)continue;
+    const k=clamp((y-1.27)/.153,0,1),side=Math.sign(x);
+    if(armor){
+     const d=Math.abs(uv.getX(i)*1024-(x<0?163:492));
+     const plate=clamp((64-d)/20,0,1)*clamp((v*1024-345)/27,0,1)*clamp((483-v*1024)/24,0,1);
+     p.setXYZ(i,x+side*.011*plate,y,z*(1+.105*plate))
+    }else{
+     const outer=clamp((Math.abs(x)-.22)/.105,0,1);
+     p.setXYZ(i,x-side*.043*k*outer,y-.018*k*outer,z*(1-.22*k))
+    }
    }
-   g.computeVertexNormals();lightSleeves.set(src,g)
+   g.computeVertexNormals();cache.set(src,g)
   }
-  m.geometry=lightSleeves.get(src)
+  m.geometry=cache.get(src)
  })
 }
 // Keep the soldier's original face UVs and animated hand sockets.
@@ -234,7 +279,7 @@ function scoutKit(u){
  u.muzzle=new T.Object3D();u.muzzle.position.set(0,.081,.973);g.add(u.muzzle)
 }
 function specialistKit(u){
- lightKit(u);
+ u.model.traverse(m=>{if(m.isSkinnedMesh)m.material.map=uncoveredHead(m.material.map)});
  const scout=u.role==='scout',pack=new T.Group();
  u.bones.chest.add(pack);
  if(scout){

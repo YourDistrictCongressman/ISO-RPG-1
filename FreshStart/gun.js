@@ -113,19 +113,12 @@ function equipment(type){
    const x=side*.147;
    for(const dx of [-.028,.028])block(steel,x+dx,.158,.155,.007,.044,.011,-.18);
    for(const dy of [-.018,0,.018])block(dy?0x977349:0xe9c071,x,.158+dy,.157-dy*.18,.06,.007,.012);
-   const lapel=[[.006,.146,.188,.099,.17,.178],[.054,.23,.159,.121,.208,.163],[.079,.29,.093,.114,.259,.108],[.085,.303,.01,.12,.27,.018],[.072,.293,-.072,.119,.259,-.058],[0,.293,-.098,0,.263,-.125]];
+   const lapel=[[.006,.17,.179,.099,.184,.172],[.054,.23,.159,.121,.208,.163],[.079,.29,.093,.114,.259,.108],[.085,.303,.01,.12,.27,.018],[.072,.293,-.072,.119,.259,-.058],[0,.293,-.098,0,.263,-.125]];
    const rows=lapel.map(r=>r.map((v,i)=>i%3?v:v*side));
-   // Keep skin inside the lapel edges and shade it under the jaw.
-   const throat=[[0,.148,.186,.009*side,.148,.186],[0,.222,.168,.056*side,.222,.161],[0,.253,.137,.078*side,.263,.119],[0,.315,.086,.079*side,.307,.082]];
-   const start=pos.length;
-   panel(throat,0xff9955);
-   for(let i=start;i<pos.length;i+=3){
-    const shade=clamp((pos[i+1]-.222)*6,0,.52)+Math.abs(pos[i])*1.6;
-    for(let j=0;j<3;j++)rgb[i+j]*=1-shade
-   }
+   panel([[0,.175,.173,.029*side,.187,.172],[0,.205,.155,.056*side,.221,.148]],0x63522e);
    panel(rows,0x9d8d48);
    panel(rows.map(([x,y,z,a,b,d])=>[a,b,d,a,b-.013,d-.009]),0x463a22);
-   panel([rows[0],[.006*side,.125,.174,.098*side,.151,.154]],0x443824)
+   panel([rows[0],[.006*side,.154,.169,.098*side,.166,.152]],0x443824)
   }
  }else if(type==='Water blaster'||type==='Blue pump'){
   // Molded shells and rounded end caps, in the same grip space as the carbine.

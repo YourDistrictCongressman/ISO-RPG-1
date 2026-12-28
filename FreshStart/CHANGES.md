@@ -22,6 +22,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 01:27 -08:00 | Codex | Shoulder armor and sleeve patches
+- Files: game.js (spawn and field shirt), gun.js, campaign.js, suit.js, ambush.js (kit), tools/range.js, mission.html, splash.html, review/kit88.cjs, review/kit88L* through kit88N* captures
+- What and why: Trim oversized shoulder caps and give each infantry role fitted armor or a shield insignia. Restore the textured throat and raise the collar. Match hand swatches to wrists.
+- Tested: In-game front, side, aiming and Blue faction captures, build with ten route scans, range --uniform with and without --kids, --moving-fire and git diff --check passed.
+- Good to know: Riflemen use the lighter patch. Sleeve guards use fitted mesh contours with atlas detailing. AT gloves unchanged. Development build only, no gameplay changes.
+
 ### 2026-12-28 01:20 -08:00 | Codex | Infantry reference refinements
 - Files: gun.js, suit.js, mission.html, splash.html, review/kit88G* through kit88J* captures
 - What and why: Open neckline, curved ammunition belts and enclosed EOD helmet to match Matt's new references. Development build.

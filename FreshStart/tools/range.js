@@ -248,6 +248,22 @@ function check(){
  if(process.argv.includes('--uniform')){
   const [scout,engineer]=trainees.slice(10);
   const at=trainees[12],has=(u,name)=>!!u.model.getObjectByName(name);
+  function shoulderWidth(u){
+   let outer=0;
+   u.model.traverse(m=>{
+    if(!m.isSkinnedMesh)return;
+    const {position:p,uv}=m.geometry.attributes;
+    for(let i=0;i<p.count;i++)if(Math.abs(uv.getY(i)*1024-409)<1&&uv.getX(i)<.64)outer=Math.max(outer,Math.abs(p.getX(i)))
+   });
+   return outer
+  }
+  const width=shoulderWidth(trainees[0]);
+  assert(width>.34&&width<.38,'trimmed rifle sleeve');
+  for(const i of [2,10])assert(shoulderWidth(trainees[i])===width,'flush patch '+i);
+  for(const i of [1,3,11]){
+   const lift=shoulderWidth(trainees[i])-width;
+   assert(lift>.005&&lift<.02,'fitted shoulder guard '+i)
+  }
   assert(has(scout,'Field harness')&&has(engineer,'Field harness'),'field straps');
   for(const side of ['L','R'])assert(engineer.bones['shin.'+side].getObjectByName('Knee guard'),'engineer knee '+side);
   assert(has(engineer,'Shell carrier')===!kids,'shell belt');
