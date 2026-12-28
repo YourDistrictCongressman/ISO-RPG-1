@@ -418,12 +418,17 @@ function buildRidge(){
 function kit(u,role){
  u.role=role;u.frags=fragLimit(u);u.ammo=capacity(u);
  if(role!=='rifle'&&faceCuts[role])fitSleeves(u,role);
+ if(role==='scout')replacePack(u,'Trail pack');
+ if(role==='commander')replacePack(u,'Dispatch case');
+ if(role==='gunner'&&!kids)replacePack(u,'Ammunition frame');
+ if(role==='bazooka'&&!kids)u.bones.chest.add(equipment('Rocket carrier'));
  if(role==='butler')butlerKit(u);
  if(role==='bazooka'){bombSuit(u);if(!kids)bazookaKit(u)}
  if(role==='scout'||role==='engineer')specialistKit(u);
  if(role==='commander'){commanderKit(u);if(!kids)equipWeapon(u,'M249')}
  if(role==='medic'){
   replacePack(u,'Field pack');
+  u.bones.chest.add(equipment('Aid roll'));
   if(!kids){equipWeapon(u,'M1911');pistolHolster(u)}
  }
  if(role==='gunner'){

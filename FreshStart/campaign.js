@@ -370,6 +370,11 @@ function scoutKit(u){
   frame.bar([-.034,.125,.118],[.034,.125,.118],.0035,wire);
   scoutKit.glasses=frame.mesh(hat);scoutKit.glasses.name='Aviators'
  }else hat.add(scoutKit.glasses.clone());
+ // A small sprig tucked into the scout's hat band.
+ for(let j=0;j<5;j++){
+  const leaf=prop(.108+j*.006,.033-j*.019,.188+j*.006,.025,.016,.071+j*.006,j%2?0x53532e:0x79733c,ball,hat);
+  leaf.rotation.set(-.16*j,0,-.18-j*.1)
+ }
  batchParts(hat);
  if(kids)return;
  const old=u.carbine,g=new T.Group();
@@ -406,6 +411,8 @@ function scoutKit(u){
  fore.bar([0,.155,.144],[.046,.155,.144],.032,steel);
  fore.bar([-.029,.072,.1],[-.066,.057,.073],.012,steel);
  fore.geo(sceneryBall,-.065,.056,.073,.012,.012,.016,steel);
+ const sling=[[-.027,-.024,-.246],[-.047,-.105,-.15],[-.059,-.15,.017],[-.057,-.156,.184],[-.052,-.105,.369],[-.03,.042,.498]];
+ for(let i=1;i<sling.length;i++)fore.bar(sling[i-1],sling[i],.016,0x68462b);
  fore.mesh(g);
  tube(.709,.081,.032,.375,steel);tube(.925,.081,.046,.094,steel);
  for(const z of [.898,.925,.952])block(z,.081,.048,.012,.015,0x111313);

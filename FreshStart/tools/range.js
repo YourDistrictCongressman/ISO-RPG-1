@@ -270,6 +270,9 @@ function check(){
   assert(has(engineer,'Shell carrier')===!kids,'shell belt');
   assert(has(at,'Visor')&&has(at,'Bomb suit')&&!has(at,'Field harness'),'EOD gear');
   assert(has(trainees[1],'Bandolier')===!kids,'gunner belts');
+  for(const [i,name] of [[0,'Canvas roll'],[2,'Aid roll'],[3,'Dispatch case'],[10,'Trail pack'],[11,'Tool pack']])
+   assert(has(trainees[i],name)&&has(trainees[i],'Canvas roll')===(i===0),'loadout '+name);
+  assert(has(trainees[1],'Ammunition frame')===!kids&&has(at,'Rocket carrier')===!kids,'heavy packs');
   console.log('Uniforms passed');return
  }
  if(process.argv.includes('--specialists')){

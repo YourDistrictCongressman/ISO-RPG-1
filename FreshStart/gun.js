@@ -310,6 +310,11 @@ function equipment(type){
    }
   }
  }else if(type==='Tool pack'){
+  for(const side of [-1,1]){
+   block(0xca6229,.195+side*.02,.139,-.211,.018,.114,.021,0,0,-side*.21);
+   block(steel,.195+side*.009,.075,-.211,.013,.058,.018,0,0,side*.27)
+  }
+  block(edge,.195,.091,-.211,.033,.024,.026);
   const canvas=0x41463f,seam=0x252a29,web=0x716452,zip=0x909186;
   soft(canvas,0,.067,-.193,.351,.43,.176,.049);
   soft(seam,0,.067,-.249,.362,.421,.055,.024);
@@ -341,7 +346,77 @@ function equipment(type){
   }
   for(const y of [-.058,.009])block(web,0,y,-.38,.273,.026,.013);
   for(const x of [-.125,-.062,0,.062,.125])block(seam,x,-.024,-.386,.009,.096,.008)
+ }else if(type==='Trail pack'||type==='Dispatch case'){
+  const scout=type==='Trail pack',bag=scout?0x55552f:0x6b3920,flap=scout?0x79774a:0xa35d2e;
+  soft(bag,0,.061,-.177,.344,.253,.14,.043);
+  soft(flap,0,.146,-.199,.355,.124,.123,.035);
+  for(const side of [-1,1]){
+   const x=side*.105;
+   block(0x49351e,x,.072,-.258,.029,.21,.012);
+   block(brass,x,.076,-.268,.039,.038,.01);
+   block(bag,x,.076,-.275,.025,.022,.005);
+   block(0x49351e,x,.199,-.162,.028,.017,.089)
+  }
+  if(scout){
+   soft(0x837943,0,-.04,-.241,.169,.095,.073,.023);
+   for(let i=-1;i<=1;i++)block(olive,0,-.042+i*.024,-.279,.152,.014,.008);
+   part(tube,olive,.184,.011,-.17,.079,.159,.079);
+   part(tube,black,.184,.103,-.17,.047,.033,.047)
+  }else{
+   part(tube,0xe0bb78,0,.051,-.281,.05,.363,.05,0,0,Math.PI/2);
+   for(const x of [-.108,.108])part(tube,bag,x,.051,-.281,.062,.026,.062,0,0,Math.PI/2);
+   block(bag,0,.064,.18,.037,.47,.015,-.06,0,-.72);
+   block(brass,.09,.163,.18,.048,.038,.017,0,0,-.72);
+   block(bag,.09,.163,.19,.028,.02,.006,0,0,-.72)
+  }
+ }else if(type==='Ammunition frame'){
+  block(0x413e27,0,.047,-.157,.345,.39,.098);
+  for(const y of [-.044,.149]){
+   block(olive,0,y,-.231,.374,.164,.16);
+   block(0x999056,0,y+.076,-.231,.389,.031,.176);
+   for(const x of [-.119,.119]){
+    block(0x433427,x,y,-.321,.034,.192,.015);
+    block(edge,x,y+.036,-.332,.046,.045,.008);
+    block(steel,x,y+.036,-.338,.029,.024,.006)
+   }
+   for(let j=0;j<3;j++)block(0xd4bb69,0,y+.018-.019*j,-.313,.103-.022*j,.009,.006)
+  }
+  part(tube,steel,.213,.069,-.231,.042,.664,.042);
+  for(const y of [-.088,.132,.349])part(tube,black,.213,y,-.231,.055,.051,.055);
+  for(const y of [-.04,.152])block(0x52422a,.206,y,-.231,.08,.038,.072)
+ }else if(type==='Rocket carrier'){
+  soft(olive,.019,.04,-.199,.274,.416,.122,.038);
+  for(const x of [-.044,.083]){
+   part(tube,0x524d30,x,.042,-.27,.124,.514,.124);
+   part(tube,0x978550,x,.303,-.27,.132,.046,.132);
+   part(tube,steel,x,-.206,-.27,.13,.044,.13);
+   part(tube,0xd3a244,x,.24,-.27,.126,.024,.126)
+  }
+  for(const y of [-.085,.151]){
+   block(0x43392c,.018,y,-.262,.278,.045,.155);
+   block(edge,.018,y,-.346,.061,.046,.013);
+   block(steel,.018,y,-.355,.04,.028,.007)
+  }
+ }else if(type==='Aid roll'){
+  part(tube,0xb4ad83,0,.248,-.225,.11,.447,.11,0,0,Math.PI/2);
+  for(const s of [-1,1]){
+   part(tube,0x624731,s*.133,.248,-.225,.119,.036,.119,0,0,Math.PI/2);
+   for(const z of [-.245,-.205])part(tube,0x80613a,s*.222,.248,z,.031,.078,.031,0,0,Math.PI/2)
+  }
+  block(0x845f37,0,.068,.178,.034,.459,.014,-.09,0,.7);
+  soft(0xb09663,.175,-.104,.13,.164,.141,.087,.024);
+  block(0xffe8bb,.175,-.104,.176,.091,.091,.01);
+  block(0xb02219,.175,-.104,.183,.024,.072,.005);
+  block(0xb02219,.175,-.104,.183,.072,.024,.005)
  }else if(type==='Canvas roll'){
+  // Folding spade secured to the rifle pack below the bedroll.
+  block(0x774a23,0,.008,-.277,.029,.306,.031);
+  for(const s of [-1,1])block(steel,s*.03,.127,-.277,.014,.076,.023,0,0,-s*.59);
+  block(0x533a21,0,.159,-.277,.113,.02,.027);
+  soft(0x525438,0,-.073,-.285,.141,.161,.054,.024);
+  block(0x33362c,0,-.066,-.314,.137,.032,.011);
+  block(0x8d8858,0,-.066,-.321,.037,.043,.009);
+  block(0x513f27,0,.078,-.256,.094,.027,.093);
   const roll=(x,d,len,c)=>part(tube,c,x,.251,-.178,d,len,d,0,0,Math.PI/2);
   roll(0,.142,.355,0xaf9157);
   soft(0x937139,0,.268,-.245,.349,.032,.014,.007);
@@ -380,7 +455,7 @@ function equipment(type){
  geom.computeVertexNormals();
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.69});
  if(type==='Field harness')mat.side=T.DoubleSide;
- if(['Field pack','Tool pack','Canvas roll','Field harness'].includes(type)){
+ if(['Trail pack','Dispatch case','Ammunition frame','Aid roll','Rocket carrier','Field pack','Tool pack','Canvas roll','Field harness'].includes(type)){
   const n=128,bytes=new Uint8Array(n*n*4);
   for(let i=0;i<n*n;i++){
    const grain=Math.sin(i*375.3)*4191.47;
