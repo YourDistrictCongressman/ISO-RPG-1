@@ -22,6 +22,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 13:39 -08:00 | Codex | Rifleman skull fit
+- Files: tools/rifleman.py effects.js game.js models/Rifleman.blend models/field.png models/rifleman.glb models/embedded.js, mission.html, splash.html, review/skull*
+- What and why: Restore original wide face per Matt, keep the revised shoulder overlap.
+- Tested: Blender, embed and build (1482 routes), validate, range 43 --uniform with and without --kids, --moving-fire, --stains, motion, ambush kit and impact, ranch, rail, airfield and harbor passed. Checked both team colors, helmet removal and shoulder overlap in game.
+- Good to know: Original wide face geometry and paint restored. Shoulder panels use the freed sleeve island. 5478 body triangles, 6766 equipped. No version or package. Matt requested handoff to Claude. No open Codex work.
+
 ### 2026-12-28 12:51 -08:00 | Codex | Stage 1 Rifleman
 - Files: tools/rifleman.py effects.js game.js ambush.js gun.js tools/range.js tools/validate.cjs tools/sim.cjs tools/embed.cjs models/infantry.glb settings.js editor.js soundrange.js models/Rifleman.blend models/field.png models/rifleman.glb models/embedded.js, mission.html, splash.html, review/stage1*
 - What and why: Rebuilt Rifleman face UVs, scalp, hair, shoulders, armor, cuffs, hands, straps, roll and boots for concept review. No version or release.

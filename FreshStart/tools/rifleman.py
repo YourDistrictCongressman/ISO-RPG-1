@@ -130,6 +130,11 @@ def bake(rows,flip,back):
   if section==0:blend=blend*(1-smooth((hh-110)/28))
   blend=(blend*valid)[:,:,None]
   data=data*(1-blend)+profileRGB*blend
+ if section==2:
+  # Stop the side-view shirt collar painting a stripe across the nape.
+  tone=(.84+.12*np.cos(angle*3)+.17*smooth((hh-125)/26))
+  k=smooth((.53-w)/.5)[:,:,None]
+  data[:,:,:3]=data[:,:,:3]*(1-k)+np.array([.71,.35,.17])*tone[:,:,None]*k
  if section==9:
   # Continue folded olive cloth underneath the separate plates.
   fabric=sample(sheet,309+u*23,704+25*np.sin(.135*hh+2*u))
@@ -142,44 +147,6 @@ def bake(rows,flip,back):
  canvas[Y-3:Y+H+3,X-3:X+W+3]=np.pad(data,((3,3),(3,3),(0,0)),mode='edge')
  return lambda j,h:((X+.5+(W-1)*j)*1.5,Y+.5+(H-1)*(h-top)/(end-top))
 section=-1
-# The sleeves share one island. Spend the other on the face, in frontal
-# projection, so facial landmarks stay in turnaround coordinates.
-def portrait():
- y,x=np.mgrid[0:340,0:318]
- h=70+(y-4)/4.4
- t=(x-159)/3.48
- a=np.abs(t)
- sx=383+t
- ix=sx.astype(int);iy=h.astype(int)
- def row(r):
-  return sheet[r,ix,:3]+(sheet[r,ix+1,:3]-sheet[r,ix,:3])*(sx-ix)[:,:,None]
- rgb=row(iy)+(row(iy+1)-row(iy))*(h-iy)[:,:,None]
- def paint(mask,color,opacity=1):
-  k=(opacity*mask)[:,:,None]
-  rgb[:]+=k*(np.array(color)-rgb)
- # Preserve the shadow under the brim, with a crisp angular brow and lid.
- eye=a-15.2
- rim=(eye/6.45)**2+((h-84+.082*eye)/2.38)**2
- paint(smooth((1.54-rim)*3),[.2,.093,.046],.9)
- paint(smooth((1-rim)*5),[.89,.751,.58],.73)
- iris=(eye**2+(h-83.4)**2)
- paint(smooth((1-rim)*6)*smooth((9-iris)*.8),[.176,.093,.045])
- paint(smooth((3.5-iris)*1.7),[.078,.04,.023])
- paint(smooth((.31-(eye+1.2)**2-(h-82.8)**2)*3),[1,.87,.63])
- paint(smooth((82.7-h-.1*eye)*1.6)*smooth((1.55-rim)*2),[.14,.067,.023],.94)
- arch=79.25-.19*(a-6)+.5*np.maximum(a-22,0)
- paint(smooth((2.05-abs(h-arch))*2)*smooth(a-3)*smooth(29-a),[.119,.059,.026],.83)
- lip=111.8+5.1*(a/17)**2+.9*np.exp(-(a/2.4)**2)
- paint(smooth((1.01-abs(h-lip))*1.8)*smooth(17.5-a),[.29,.09,.035],.68)
- paint(smooth((1.4-abs(h-lip-1.95)))*smooth(16-a),[1,.714,.41],.48)
- paint(smooth((1-((a-6.8)/2.8)**2-((h-100.7)/1.5)**2)*2),[.235,.075,.025],.83)
- # The temple falls into the same warm shadow as the ear.
- forehead=smooth((34-a)/28)
- paint(smooth((77-h)/5),np.array([.5,.216,.10])+forehead[:,:,None]*[.28,.18,.075])
- edge=smooth((a-32)/7)
- paint(edge,[.53,.252,.117],.94)
- canvas[330:676,330:654,:3]=np.pad(rgb,((3,3),(3,3),(0,0)),mode='edge')
-portrait()
 def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
  project=bake(rows,flip,backOnly)
  offset=len(points);coords=[]
@@ -205,15 +172,10 @@ def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
     x=383+(x-383)*1.19
     d*=1.08
    if section==0:
-    # Wide at the temples, with a distinct plane turning back to the ear.
-    if w>=-1e-6:
-     x=383+(x-383)*(.98+.055*abs(u))
-     d+=max(0,w)*np.interp(h,[70,80,85,111,138,144],[0,1,0,2,6,5])
-     d+=abs(u)**2*max(0,w)*19
-     d-=max(0,abs(u)-.87)*56
-    if h==138:x=383+(x-383)*1.18
+    x=383+(x-383)*np.interp(h,[45,78,102,126,138,144],[1.12,1.17,1.17,1.31,1.51,1.35])
+    d=d*1.07+max(0,w)*np.interp(h,[70,80,86,112,134,144],[0,4,-1,2,8,7])
    if section==2:
-    x=383+(x-383)*.964
+    x=383+(x-383)*1.14
    if section==3:
     x=383+(x-383)*np.interp(h,[155,186,239,305,409],[1,1.19,1.18,1.12,.95])
     d*=1+.16*float(smooth((390-h)/146))
@@ -249,12 +211,6 @@ def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
   if section==1:
    uv=[((675+4*float(smooth((149-y)/21))+860*(x-383)*S)*1.5,141+(y-128)*.69)
        if y<225 else (595*1.5,178) for (x,h),(_,y) in zip([coords[i][j%n] for i,j in items],uv)]
-  if section==0:
-   # Keep the scalp and side planes clear of the repurposed plate island.
-   uv=[((492+148*np.sign(cos(2*pi*j/n)))*1.5,337+4.4*max(0,rows[i][0]-70)) for i,j in items]
-   if not front:uv=[(1.5*(916 if y<=111 else 864),270)]*len(items)
-  if section==0 and front and max(abs(j-n//4) for i,j in items)<=n*.19:
-   uv=[((492+3.48*(coords[i][j%n][0]-383))*1.5,337+4.4*max(0,rows[i][0]-70)) for i,j in items]
   if not flip:ids.reverse();uv.reverse()
   face(ids,uv,int(red and R>G*1.6 and R>.46))
  for i in range(1,len(rows)):
@@ -267,8 +223,8 @@ def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
 def sculpt(x,h,d,w):
  if w<0:return d
  t=abs(x-383)
- return d+max(0,1-t/14)*{80:3,90:8,97:10,102:6}.get(h,0)-max(0,1-abs(t-19)/12)*{80:2,85:3}.get(h,0)
-trace([(45,348,418,-38,40),(70,338,428,-50,53),(80,339,427,-50,55),(85,340,426,-50,54),(90,341,425,-49,56),(97,342,424,-48,56),(102,343,423,-45,54),(111,345,421,-42,55),(125,348,418,-26,56),(138,358,408,0,56),(144,369,397,23,48)],'head',28,custom=sculpt)
+ return d+max(0,1-t/14)*{80:3,90:8,97:13,102:6}.get(h,0)-max(0,1-abs(t-19)/12)*{80:4,85:5}.get(h,0)
+trace([(45,348,418,-38,40),(70,338,428,-50,53),(80,339,427,-50,55),(85,340,426,-50,54),(90,341,425,-49,56),(97,342,424,-48,56),(102,343,423,-45,54),(111,345,421,-42,55),(125,348,418,-26,56),(138,358,408,0,56),(144,369,397,23,48)],'head',20,custom=sculpt)
 trace([(14,370,396,-15,16),(18,354,412,-35,35),(30,342,424,-49,51),(50,331,435,-57,60),(65,328,438,-62,68),(70,323,443,-65,76),(74,320,446,-68,81),(78,320,446,-68,81),(79,342,424,-44,47)],'head',24,red=True)
 trace([(111,351,415,-36,30),(151,346,420,-38,32),(187,338,428,-43,41)],['head',(139,12,'neck'),(169,14,'chest')])
 body=['chest',(302,49,'spine'),(419,38,'pelvis')]
@@ -298,7 +254,7 @@ for sign,L in [(-1,'.R'),(1,'.L')]:
  outline=[(-12,95),(-4,89),(6,91),(10,98),(8,111),(4,120),(-4,118),(-11,108)]
  for x,r in [(40,1),(52,.94),(54,.62),(49,.38)]:
   for d,h in outline:
-   points.append(v(383+sign*(x*.9+(106-h)*.15),105+(h-105)*r,d*r-2))
+   points.append(v(383+sign*(x+(106-h)*.15),105+(h-105)*r,d*r-2))
    weights.append({'head':1})
  for row in range(3):
   for j in range(8):
@@ -310,7 +266,7 @@ for sign,L in [(-1,'.R'),(1,'.L')]:
  first=len(points)
  for h,w,t in [(82,6,3),(90,6,3),(92,5,2.5),(158,5,2.5),(159,6,3.3),(165,6,3.3),(168,4,2.5)]:
   for dx,d in [(-t,-w),(t,-w),(t,w),(-t,w)]:
-   points.append(v(383+sign*(48+dx+(h-85)*.065),h,18+d+(.08 if sign==1 else .14)*(h-85)))
+   points.append(v(383+sign*(52+dx+(h-85)*.065),h,18+d+(.08 if sign==1 else .14)*(h-85)))
    weights.append({'strap'+L:1})
  for row in range(6):
   for j in range(4):
@@ -318,19 +274,20 @@ for sign,L in [(-1,'.R'),(1,'.L')]:
    detail([a,b,b+4,a+4], [3,5,4 if j in (1,3) else 3,6,5,3][row])
  detail(list(range(first,first+4)),3)
  detail(list(range(first+24,first+28)),3)
-# Paired enamel plates. Three transverse sections per leaf follow the
-# deltoid. The underside and exposed lip have their own dark edge.
+# The outer cloth panel starts under the shoulder flap. Keep the same
+# bend and arm weight on both edges so the overlap holds during recoil.
 def plate(sign,L):
- for leaf,rows in enumerate([[(83,166,60),(114,170,65),(142,182,64)],[(136,177,66),(161,202,66),(173,238,54)]]):
+ for leaf,rows in enumerate([[(83,165,60),(114,168,66),(143,178,67)],[(132,183,64),(161,205,65),(173,238,54)]]):
   start=len(points)
   for under in [0,1]:
    for j,(x,h,depth) in enumerate(rows):
     for k in range(7):
      q=(k-3)/3
-     drop=q*q*(45 if not leaf else 26)
-     a=x-(19 if leaf else 2)*q*q
+     drop=q*q*([38,35,32] if not leaf else [32,29,26])[j]
+     a=x-([2,4,8] if not leaf else [8,14,19])[j]*q*q
      points.append(v(383+sign*(a-under*4),h+drop+under*5,depth*q*(1-under*.055)))
-     f=float(smooth((h+drop*.39-175)/99))
+     bend=178 if leaf and j==0 else h
+     f=float(smooth((bend+drop*.39-175)/99))
      weights.append({'chest':1-f,'upper_arm'+L:f})
   for layer in [0,1]:
    for j in range(2):
@@ -339,7 +296,7 @@ def plate(sign,L):
      ids=[i,i+1,i+8,i+7]
      if layer:detail(ids,6)
      else:
-      face(ids,[((570+dk*60)*1.5,8+dj*52) for dj,dk in [(j,k),(j,k+1),(j+1,k+1),(j+1,k)]],1)
+      face(ids,[((339+dk*49)*1.5,337+dj*52) for dj,dk in [(j,k),(j,k+1),(j+1,k+1),(j+1,k)]],1)
   rim=[0,1,2,3,4,5,6,13,20,19,18,17,16,15,14,7]
   for a,b in zip(rim,rim[1:]+rim[:1]):
    detail([start+a,start+b,start+b+21,start+a+21],6)
@@ -373,7 +330,7 @@ for i in (-1,1):
  r=np.hypot(x-187-i*150,y-96)
  shade-=.35*(r<6)
  shade+=.49*(np.hypot(x-186-i*150,y-93)<3)
-canvas[4:120,563:953,:3]=shade[:,:,None]*[.935,.22,.16]
+canvas[333:449,333:651,:3]=shade[:,np.linspace(0,389,318).astype(int),None]*[.935,.22,.16]
 # Roll around a horizontal axis with compressed straps and spiral ends.
 start=len(points)
 roll=[(-100,30),(-96,35),(-68,36),(-61,33),(-46,33),(-42,36),(42,36),(46,33),(61,33),(68,36),(96,35),(100,30)]
@@ -410,8 +367,6 @@ def make(name,skinned):
  if skinned:mesh.materials.append(team)
  uv=mesh.uv_layers.new()
  for p,tex,slot in zip(mesh.polygons,maps,slots):
-  # Let the painted socket planes carry the value change across short rows.
-  if skinned and max(p.vertices)<28*9:p.use_smooth=True
   p.material_index=slot
   for j,xy in zip(p.loop_indices,tex):uv.data[j].uv=xy
  if skinned:

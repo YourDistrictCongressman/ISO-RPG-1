@@ -1455,7 +1455,7 @@ function factionSkin(source,faction,rifle){
  for(let y=0;y<c.height*.44;y++)for(let x=0;x<c.width;x++){
   const u=x/c.width,v=y/c.height;
   const helmet=u>.545&&v>.123&&v<.225;
-  const pads=rifle?u>.545&&v<.12:u<.645&&v>.319&&v<.436;
+  const pads=rifle?u>.32&&u<.64&&v>.32&&v<.44:u<.645&&v>.319&&v<.436;
   if(!helmet&&!pads)continue;
   const i=(y*c.width+x)*4,r=data[i],green=data[i+1],blue=data[i+2];
   const mask=clamp((r-green*1.3-3)/16,0,1)*clamp((blue-green*.52+9)/10,0,1);
@@ -2924,8 +2924,7 @@ function closeEyes(u){
   const c=canvas.getContext('2d');c.drawImage(map.image,0,0);
   for(const side of [-1,1]){
    c.save();
-   if(u.model.getObjectByName('Rifle harness')){c.translate(492+side*53,399);c.scale(side*1.45,1.62)}
-   else{c.translate(660+side*29,47);c.scale(side,1)}
+   c.translate(660+side*29,47);c.scale(side,1);
    const lid=c.createLinearGradient(0,-6,0,8);
    lid.addColorStop(0,'#301505');lid.addColorStop(.56,'#af5b29');lid.addColorStop(1,'#e38647');
    c.fillStyle=lid;c.beginPath();c.moveTo(-17,-3);c.quadraticCurveTo(4,-8,19,-4);
