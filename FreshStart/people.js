@@ -37,10 +37,11 @@ function person(x,z,look){
 function dressPeople(){while(undressed.length)dressPerson(undressed.pop())}
 function dressPerson(p){
  const {look,root,figure,joints:bones}=p,kind=look.build||'lean',J=personJoints;
- if(!personShapes.has(kind))personShapes.set(kind,personShape(personBuilds[kind]));
+ const id=civilianPortrait(look),key=kind+id;
+ if(!personShapes.has(key))personShapes.set(key,personShape(personBuilds[kind],id));
  const mat=new T.MeshStandardMaterial({map:personCloth(look),roughness:.84,side:T.DoubleSide,skinning:true});
  if(p.beard)p.beard.material.map=mat.map;
- const mesh=new T.SkinnedMesh(personShapes.get(kind),mat);
+ const mesh=new T.SkinnedMesh(personShapes.get(key),mat);
  mesh.name='Civilian';mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;figure.add(mesh);
  // The shape was sculpted with straight limbs. Bind it to that stance.
  const parent=root.parent,at=root.position.clone(),turn=root.quaternion.clone(),size=root.scale.clone();
@@ -54,8 +55,79 @@ function dressPerson(p){
  parent?.add(root);root.updateMatrixWorld(true);
  fogObject(mesh)
 }
+// Horizontal cuts through each portrait. Widths and landmark heights are in
+// source pixels, depths in mm from the head joint. Columns follow the nasal
+// bridge, alar crease, eyelids, cheekbone and temple out to the jaw hinge.
+const civilianHeads=[
+ // centre, eye line, eye spacing (half), nose half-width, mm/px, nose projection
+ [326,212,95,58,.44,4],
+ [950,223,96,54,.45,0],
+ [329,841,105,72,.445,2],
+ [950,850,98,55,.44,-2]
+];
+function civilianPortrait(look){
+ return look.longBeard||look.kind==='conductor'?0:look.kind==='pilot'?1:
+  look.kind==='dock'?(look.build==='lean'?3:2):look.kind==='driver'||look.build==='stout'?2:look.hair===0x574438?1:3
+}
+function faceSections(id){
+ const [cx,eye,spacing,ala,scale,projection]=civilianHeads[id];
+ const nose=[335,341,955,975][id],mouth=[412,414,1047,1059][id],chin=[572,552,1204,1203][id];
+ // Coordinates at the bottom and top of the portrait taper into the neck and hat.
+ const cuts=[
+  [chin+7,[66,65,85,60], 69,68,67,66,65,64,62,59,55,51,46,40,35],
+  [chin-17,[114,109,132,98], 98,98,97,96,95,93,91,87,82,74,65,53,28],
+  [chin-48,[143,147,177,143], 108,108,107,106,104,102,99,94,87,77,64,47,16],
+  [mouth+55,[161,176,198,162], 101,101,101,100,99,97,94,90,83,74,62,43,8],
+  [mouth+24,[168,183,204,172], 109,109,108,106,104,102,99,95,88,78,65,45,5],
+  [mouth+10,[170,184,205,176], 112,112,111,109,106,103,99,96,90,80,66,46,4],
+  [mouth,[172,185,206,179], 109,109,108,107,105,102,99,96,91,81,67,47,3],
+  [mouth-15,[174,186,207,182], 113,114,112,109,107,104,101,98,92,82,68,47,2],
+  [mouth-35,[178,187,208,187], 109,111,110,108,105,102,101,99,94,84,69,48,1],
+  [nose+14,[182,189,209,190], 114,113,110,108,106,103,102,101,96,86,71,49,0],
+  [nose,[186,190,210,194], 126,121,112,116,113,104,103,102,98,88,73,50,0],
+  [nose-13,[189,192,211,197], 136,134,125,121,116,105,104,103,99,90,74,51,0],
+  [nose-30,[192,194,213,200], 138,136,129,119,112,105,105,104,101,92,76,52,0],
+  [nose-53,[196,195,215,203], 133,130,119,111,107,105,106,106,103,94,78,53,0],
+  [eye+39,[201,197,216,205], 124,120,110,105,102,101,103,105,102,93,77,52,0],
+  [eye+19,[201,197,216,205], 119,115,105,100,98,99,101,101,98,89,74,51,0],
+  [eye,[199,196,215,203], 116,111,101,96,95,99,102,100,94,86,71,49,0],
+  [eye-15,[197,194,214,201], 114,110,102,99,100,102,104,102,96,86,70,48,0],
+  [eye-34,[197,195,214,200], 115,114,112,112,113,113,112,109,103,90,72,49,0],
+  [eye-54,[199,197,214,202], 115,115,115,114,113,112,110,107,101,89,72,49,0],
+  [eye-100,[203,200,216,206], 113,113,112,111,110,109,107,104,98,86,70,48,0],
+  [eye-172,[202,202,210,206], 106,106,105,104,103,102,100,96,90,78,63,42,0],
+  [eye-214,[170,174,178,176], 84,84,83,82,81,80,78,75,70,60,49,33,0]
+ ];
+ // Extra cuts isolate the fold above each lid, the nostril and the lip seam.
+ const fine=[];
+ for(const [i,row] of cuts.entries()){
+  fine.push(row);
+  if([4,5,6,9,10,15,16,17].includes(i)){
+   const next=cuts[i+1];
+   fine.push(row.map((v,j)=>j===1?v.map((x,k)=>(x+next[j][k])/2):(v+next[j])/2))
+  }
+ }
+ return fine.map(([py,widths,...depth])=>{
+  const w=widths[id],y=148+(eye-py)*scale*(py>eye?.87:1);
+  const e=Math.min(spacing,w*.53),a=Math.min(ala,e*.72);
+  const xs=[0,a*.26,a*.5,a*.76,a,(a+e)/2,e,e+(w-e)*.24,e+(w-e)*.46,w*.86,w*.94,w*.985,w];
+  const falloff=x=>Math.exp(-x*x);
+  for(let j=0;j<12;j++){
+   const x=xs[j],r=x/w;
+   const lid=(x-spacing)/48,arc=Math.max(0,1-lid*lid),dy=py-eye;
+   const lip=py-mouth-7*(x/85)**2;
+   depth[j]+=projection*(1-r)**5*falloff((py-nose+25)/62)
+    +[-5,0,4,-2][id]*Math.sin(r*Math.PI)*falloff((py-mouth)/132)
+    +falloff(lid)*([0,3,1,2][id]+3*falloff((dy+14*arc)/6)+2*falloff((dy-12*arc)/6)
+      -4*falloff((dy+24*arc)/7)-2*falloff((dy-27)/9))*falloff(dy/37)
+    -5*falloff((x-ala*.52)/14)*falloff((py-nose)/8)
+    +falloff(x/76)*(1.3*falloff((lip+10)/6)+1.3*falloff((lip-10)/6)-1.7*falloff(lip/4))
+  }
+  return {py,w,y,xs,depth,scale,cx}
+ })
+}
 // Retarget the trouser and boot islands before joining the tailored upper body.
-function personShape(build){
+function personShape(build,id){
  const J=personJoints,meshes=[];
  soldierAsset.scene.updateMatrixWorld(true);
  soldierAsset.scene.traverse(m=>{if(m.isSkinnedMesh)meshes.push(m)});
@@ -167,15 +239,51 @@ function personShape(build){
    });
   easyHand({pos,normal,uv,skins,weights,faces},arm+2,side,new T.Vector3(side*across,J.shoulder[1]-J.upper-J.fore,0))
  }
- // Independent cheek, eye socket, bridge and jaw profiles.
- strip([[.026,.029,.034,.051,114],[.043,.054,.056,.039,103],[.066,.072,.076,.025,90],
-  [.091,.085,.09,.012,77],[.112,.091,.097,.008,66],[.129,.095,.1,.004,57],
-  [.146,.095,.099,0,48],[.162,.096,.106,0,40],[.191,.097,.109,-.002,25],
-  [.226,.096,.1,-.004,8],[.255,.051,.058,0,3]],32,([y,w,d,z,v],s,c,t)=>{
-   const jaw=1-smooth((y-.05)/.087),wide=build.belly?1.065:build.straight?1:.965;
-   const nose=Math.max(0,1-Math.abs(y-.113)/.055)*Math.max(0,1-Math.abs(s)*4.4)*Math.max(c,0);
-   return [w*s*wide*(1-jaw*(build.straight?.045:.1)),J.head+y,z+d*c+nose*(build.straight?.024:.03),380+t*632,690+v*2.65,2]
-  });
+ // Front vertices project directly into the portrait. The back half of
+ // each ring turns behind the ears and blends into the nape.
+ const jawStart=pos.length/3;
+ strip(faceSections(id),48,({y,w,xs,depth,scale,py},s,c,t)=>{
+  const index=Math.round(t*48)-12,j=Math.abs(index),side=Math.sign(index);
+  const v=692+(py-civilianHeads[id][1]+216)*.53;
+  const lift=15*(1-smooth((y-12)/100));
+  if(j<=12)return [side*xs[j]*scale/1000,J.head+(y+lift*(xs[j]/w)**3)/1000,depth[j]/1000,690+side*(j<=9?xs[j]/w*216:186+22*(j-9)),v,2];
+  const angle=(j-12)*Math.PI/24,back=smooth((y+14)/118);
+  return [w*scale*Math.cos(angle)/1000,J.head+(y+lift+(1-back)*26*Math.sin(angle))/1000,
+   (depth[12]-(36+76*back)*Math.sin(angle))/1000,690+side*Math.min(270,252+6*(j-12)),v,2]
+ });
+ // Round the crown under the hats and close the underside of the jaw.
+ const crownStart=pos.length/3-49;
+ for(const top of [false,true]){
+  const rim=top?crownStart:jawStart;
+  const rings=top?[[.78,.259],[.45,.274],[0,.28]]:[[0,.022]];
+  let prev=rim;
+  for(const [radius,height] of rings){
+   const start=pos.length/3;
+   for(let i=0;i<=48;i++){
+    const k=rim+i;
+    pos.push(pos[3*k]*radius,J.head+height,pos[3*k+2]*radius);
+    normal.push(0,0,0);uv.push(uv[2*k],top?.67:uv[2*k+1]);
+    skins.push(2,0,0,0);weights.push(1,0,0,0);
+    if(i){
+     const a=prev+i,b=start+i;
+     if(top)faces.push(a-1,a,b,a-1,b,b-1);
+     else faces.push(a-1,b,a,a-1,b-1,b)
+    }
+   }
+   prev=start
+  }
+ }
+ // Recessed concha, raised helix and lobe. Both ears use the ear
+ // beside this portrait, in a separate island beside the head UVs.
+ for(const side of [-1,1]){
+  const base=[.086,.085,.093,.086][id];
+  strip([[0,.006],[.36,.006],[.54,.012],[.69,.009],[.85,.014],[1,.01],[.7,-.006]],20,
+   ([r,h],s,c)=>{
+    const up=c*r,out=s*r*side;
+    return [side*(base+h+.004*up+.009*out),J.head+.112+.034*up,
+     .003-.019*out*(1+.18*up)-.006*up,400+15*out,955-41*up,2]
+   })
+ }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
@@ -383,31 +491,44 @@ function personCloth(look){
   }
  }
  if(personBuilds[look.build]?.straight){cloth(0,680,365,112,pants);seam([[94,680],[94,790]]);seam([[276,680],[276,790]]);line([[0,790],[365,790]],'#000a',7)}
- // Face UVs use the unused area beside the boots. Match the eyes, nose
- // and lips separately, narrowing the source window as the jaw tapers.
- const portrait=look.longBeard||look.kind==='conductor'?0:look.kind==='pilot'?1:
-  look.kind==='dock'?(look.build==='lean'?3:2):look.kind==='driver'||look.build==='stout'?2:look.hair===0x574438?1:3;
- const [center,eyes,nose,lips,chin]=[[326,212,335,415,580],[950,223,341,418,555],
-  [329,841,955,1048,1210],[950,850,975,1062,1206]][portrait];
+ // Use the same contours as the mesh so the eyes and mouth stay at
+ // their painted widths. Extend the temple colour into the hairline.
+ const id=civilianPortrait(look),sections=faceSections(id),{cx}=sections[0];
+ const eye=civilianHeads[id][1];
  const flesh=new T.Color(0xdc9057).multiply(new T.Color(skin));
  const tone=k=>'#'+flesh.clone().multiplyScalar(k).getHexString();
  c.fillStyle=hex(hair);c.fillRect(372,680,652,344);
- const rows=[[0,eyes-208,199],[48,eyes,portrait===2?222:205],[66,nose,199],[80,lips,179],[103,chin,145],[118,chin+16,96]];
- c.save();c.filter='brightness(117%) saturate(95%)';
- for(let i=1;i<rows.length;i++){
-  const [v0,y0,w0]=rows[i-1],[v1,y1,w1]=rows[i];
-  for(let v=v0;v<v1;v++){
-   const t=(v-v0)/(v1-v0),w=w0+(w1-w0)*t,y=y0+t*(y1-y0);
-   c.drawImage(civilianFaces,center-w,y,w*2,(y1-y0)/(v1-v0)+1,424,690+Math.floor(v*2.65),228,4)
+ c.save();c.filter='brightness(112%) saturate(95%)';
+ for(let i=1;i<sections.length;i++){
+  const {py,w}=sections[i],end=sections[i-1];
+  const start=692+(py-eye+216)*.53,stop=start+(end.py-py)*.53;
+  for(let v=Math.ceil(start);v<stop;v++){
+   const k=(v-start)/(stop-start),r=w+(end.w-w)*k;
+   const sy=py+k*(end.py-py);
+   c.drawImage(civilianFaces,cx-r,sy,2*r,2,474,v,432,1)
   }
  }
  c.restore();
+ // The front view supplies very few pixels at grazing angles. Carry
+ // a swatch from each cheek around the side, under the sideburns.
  for(const s of [-1,1]){
-  const fade=c.createLinearGradient(538+s*84,0,538+s*114,0);
+  c.save();c.filter='brightness(108%)';
+  for(let x=177;x<266;x++){
+   c.globalAlpha=smooth((x-177)/35);
+   c.drawImage(civilianFaces,cx+s*(107+(x-177)*.65),eye+50,2,60,690+s*x,690,1,334)
+  }
+  c.restore();
+  const fade=c.createLinearGradient(690+s*210,800,690+s*250,789);
   fade.addColorStop(0,hex(hair)+'00');fade.addColorStop(1,hex(hair));
-  c.fillStyle=fade;c.fillRect(s<0?424:622,690,30,314)
+  c.fillStyle=fade;c.fillRect(s<0?424:860,690,96,334);
+  const edge=c.createLinearGradient(690+s*247,0,690+s*266,0);
+  edge.addColorStop(0,hex(hair)+'00');edge.addColorStop(1,hex(hair));
+  c.fillStyle=edge;c.fillRect(s<0?424:937,690,20,334)
  }
- tint(424,690,228,313,skin);
+ tint(424,690,532,334,skin);
+ const [ex,ey,ew,eh]=[[535,238,58,149],[1156,227,42,147],[545,849,56,169],[1157,853,54,154]][id];
+ c.drawImage(civilianFaces,ex,ey,ew,eh,382,909,36,92);
+ tint(382,909,36,92,skin);
  if(look.longBeard){
   c.drawImage(civilianFaces,211,483,224,81,560,0,336,180);
   c.fillStyle='#c8beab';c.globalCompositeOperation='screen';c.globalAlpha=.28;c.fillRect(560,0,336,180);
@@ -442,8 +563,7 @@ function headgear(p){
  };
  const dark=(c,k)=>new T.Color(c).multiplyScalar(k).getHex();
  const hair=look.hair,b=.222;// Hat band height.
- for(const s of [-1,1])prop(s*.091,.002,.118,.029,.038,.059,new T.Color(0xd98a5a).multiply(new T.Color(look.skin||0xffffff)).getHex(),ball,g);
- turned([[.13,.099,.092,-.014],[.175,.104,.104,-.01],[b+.02,.103,.108,-.004]],hair);
+ turned([[.13,.093,.076,-.038],[.175,.097,.087,-.03],[b+.02,.103,.108,-.006]],hair);
  if(look.hat==='straw'||look.hat==='felt'){
   const c=look.hatColor||0xe0b064,rim=dark(c,.62),felt=look.hat==='felt';
   turned([[b-.004,.108,.119],[b-.012,.17,.176,0,dark(c,.8)],[b+.016,.213,.205,.004,rim],[b+.022,.213,.205,.004,rim],[b+.004,.168,.176,0,dark(c,.92)],
@@ -516,11 +636,11 @@ function headgear(p){
  }
  if(look.longBeard){
   // Taper the painted whiskers under the jaw, leaving the lip exposed.
-  const beard=p.beard=turned([[-.052,.015,.012,.09],[-.029,.048,.034,.084],[.007,.064,.044,.072],[.045,.076,.055,.051],[.073,.083,.061,.029]],0xffffff,20);
+  const beard=p.beard=turned([[-.055,.012,.014,.089],[-.035,.041,.033,.083],[-.009,.057,.045,.073],[.014,.063,.05,.063],[.04,.071,.052,.045]],0xffffff,20);
   const uv=[],pos=beard.geometry.attributes.position;
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),y=pos.getY(i);
-   pos.setY(i,y+.011*Math.sin(i*4.8)*smooth((.04-y)/.07));
+   pos.setY(i,y+.011*Math.sin(i*4.8)*smooth((.04-y)/.07)+.041*(x/.071)**2*smooth((y+.02)/.06));
    uv.push((728+1780*x)/1024,(12+(.073-y)*1230)/1024)
   }
   beard.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
