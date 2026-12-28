@@ -435,9 +435,9 @@ function headgear(p){
   turned([[b-.012,.107,.118,0,0x2b2723],[b-.006,.119,.132,0,dark(c,.8)],[b-.004,.132,.162,.022,dark(c,.8)],[b+.004,.133,.163,.022],[b+.013,.118,.132,.002],[b+.05,.113,.127],[b+.09,.093,.108],[b+.116,.055,.068],[b+.124,.001,.001]],c,24);
   const detail=sculpt(18);
   for(const x of [-.039,0,.039]){
-   const y=b+.133-Math.abs(x)*.22;
+   const y=b+.124-Math.abs(x)*.19;
    detail.box(x,y,0,.017,.013,.122,dark(c,.94));
-   for(const s of [-1,1])detail.box(x,y-.025,s*.09,.018,.015,.084,c,s*.66)
+   for(const s of [-1,1])detail.box(x,y-.028,s*.087,.018,.017,.091,c,s*.72)
   }
   for(const s of [-1,1]){
    detail.box(.113*s,b+.008,-.012,.022,.049,.043,0x363938);
@@ -483,6 +483,28 @@ function headgear(p){
    tuft.rotation.z=-j*.112
   }
   for(const s of [-1,1]){const m=prop(s*.021,.124,.098,.046,.022,.017,dark(hair,1.05),ball,g);m.rotation.z=-s*.34}
+ }
+ if(!look.scarf){
+  const pilot=look.kind==='pilot',cloth=pilot?0xf1eee1:look.shirt;
+  turned([[.43,.113,.106,.004,dark(cloth,.69)],[.445,.105,.1],[.488,.091,.09],[.49,.078,.079]],cloth,16,torso);
+ }
+ if(look.kind==='dock'){
+  const radio=sculpt(85),caseColor=0x222832;
+  radio.box(-.105,.283,.14,.074,.104,.043,caseColor,-.11,-.19);
+  radio.bar([-.128,.317,.149],[-.137,.431,.147],.009,caseColor);
+  radio.box(-.092,.333,.139,.019,.017,.019,0x464c50);
+  for(let j=0;j<4;j++)radio.box(-.102,.267+j*.011,.164,.051,.005,.005,0x515350,-.11,-.19);
+  radio.box(-.112,.314,.159,.02,.009,.007,0xc66422);
+  radio.mesh(torso).position.z=look.build==='stout'?.035:.014
+ }
+ if(look.kind==='pilot'||look.kind==='conductor'){
+  const rank=sculpt(59);
+  for(const s of [-1,1]){
+   rank.box(s*.152,.41,.006,.117,.022,.071,0x1c2234,0,0,-s*.36);
+   for(let i=0;i<3;i++)rank.box(s*(.152+.016*i),.422-.006*i,.006,.009,.004,.071,0xf4bd4c,0,0,-s*.36);
+   rank.geo(sceneryBall,s*.112,.437,.006,.008,.006,.008,0xe4ad46)
+  }
+  rank.mesh(torso).position.y=.038
  }
  if(look.scarf){
   // A knotted neckerchief lies over the collar.
