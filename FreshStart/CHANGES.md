@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 01:30 UTC | Claude | Remove map boundary fencing
+- Files: `bounds.js`, `campaign.js`, and the generated `mission.html` and `splash.html`.
+- What and why: Matt wants natural and clearly implied map edges, with the red warning circle as the fallback. No fence on any map boundary.
+- Tested: full build with the path scan (0 failed routes), menu check, ten scripted mission runs, and all four edges of the eight field maps viewed in the browser with no errors. An order past the edge still shows the red circle.
+- Good to know: `edgeFence()` is gone. It was visual only, so paths and cover are unchanged. Road barricades, edge planting and the red line near the cursor stay. Corrals, compounds, yards and range pens inside the maps are not boundary fencing and stay. The version number was not raised, because 0.85.2 is planned for the helicopters. Originals are in `backups/2026-12-28-Claude/0130/`.
+
 ### 2026-12-28 01:27 UTC | Claude | Walk, sound and Dry Creekbed notes, v0.85.1
 - Files: `README.md`, `AGENTS.md`, `creek.js`, `debris.js`, `game.js`, `harbor.js`, `menu.js`, `motion.js`, `sounds.js`, `tools/field.js`, `audio/soundbank.js`, `audio/fx/` (`rattle1` to `rattle3`, `impact1`, `metal2` and `splat1` replaced, `throw1` to `throw3` removed), and the generated `mission.html`.
 - What and why: Matt's notes on 0.85. Boots run and stand under the hips. The rattle is a real public domain recording. Fires are heard only near a soldier and fade in and out. Grenade throws are silent. Dry Creekbed loses its perimeter fence, its Easter egg moves to the middle of the wash, and its truck no longer refills grenades. `AGENTS.md` has Matt's version numbering rule.

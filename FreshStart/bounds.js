@@ -1,6 +1,6 @@
 'use strict';
 // The edge of play. Orders beyond it are refused with a red crossed circle, a
-// line lights up near the cursor, and low fences mark any side without a cliff.
+// line lights up near the cursor, and brush, rock and rising ground mark the rest.
 let boxed;
 const playArea=()=>boxed!==undefined?boxed:boxed=ambush?null:harbor?[-90,90,-86,90]:practice?[-61,61,-65,25]:creek?creekArea:[-fieldLimit,fieldLimit,-fieldLimit,fieldLimit];
 // Metres past the edge. Zero or less is inside.
@@ -54,38 +54,6 @@ function boundsFrame(){
  let best=1e9;for(const q of edgeLine.path)best=Math.min(best,Math.hypot(q[0]-p.x,q[2]-p.z));
  edgeLine.path.forEach(([x,y,z,a],i)=>{const k=near*(1-smooth((Math.hypot(x-p.x,z-p.z)-best-3)/11));o.position.set(x,y,z);o.rotation.y=a;o.scale.setScalar(Math.max(.0001,k));o.updateMatrix();edgeLine.m.setMatrixAt(i,o.matrix)});
  edgeLine.m.instanceMatrix.needsUpdate=true
-}
-// Low fencing just outside the edge. It breaks for roads, water and rock, and
-// each region gets what would really stand there.
-function edgeFence(region,routes=[]){
- const kind={desert:'wire',badlands:'wire',farmland:'wire',bluffs:'rail',mountains:'rail',suburb:'picket',coast:'rope'}[region]||'wire';
- const s=sculpt(fieldLimit*3+kind.length),lim=playArea(),out=1.25,wood={wire:0x7d6248,rail:0x7a5d40,picket:0xe9e4d4,rope:0x8f7550}[kind];
- const gapFor=(x,z)=>routes.some(r=>r.list.some(p=>Math.hypot(p.x-x,p.z-z)<r.width/2+.75));
- const blocked=(x,z)=>blocks.some(b=>Math.abs(b.x-x)<b.w/2+.45&&Math.abs(b.z-z)<b.d/2+.45);
- const sides=[[lim[0]-out,lim[2]-out,lim[1]+out,lim[2]-out],[lim[1]+out,lim[2]-out,lim[1]+out,lim[3]+out],[lim[1]+out,lim[3]+out,lim[0]-out,lim[3]+out],[lim[0]-out,lim[3]+out,lim[0]-out,lim[2]-out]];
- for(const [x0,z0,x1,z1] of sides){
-  const l=Math.hypot(x1-x0,z1-z0),n=Math.round(l/2.5);let last=null;
-  for(let i=0;i<=n;i++){
-   const k=i/n,x=x0+(x1-x0)*k+.08*(s.roll()-.5),z=z0+(z1-z0)*k+.08*(s.roll()-.5),y=horizon.surface(x,z),road=gapFor(x,z),free=!road&&y>-.05&&y<1.6&&!blocked(x,z)&&!operation?.noFence?.(x,z);
-   if(!free){last=null;continue}
-   const h=kind==='picket'?.8:kind==='rope'?.85:1.05,lean=.05*(s.roll()-.5),roadside=[-1,1].some(q=>gapFor(x+(x1-x0)/n*q,z+(z1-z0)/n*q));
-   s.box(x,y+h/2,z,kind==='rail'?.15:.11,h+.1,kind==='rail'?.15:.11,wood,lean,s.roll()*.3,lean);
-   // Painted tops catch the eye. A post beside a road is banded like a barrier.
-   if(roadside){for(let j=0;j<5;j++)s.box(x,y+.14+j*.26,z,.2,.26,.2,j%2?0xf3ead6:0xd2432c);s.box(x,y+1.42,z,.24,.06,.24,0x3a3532)}
-   else s.box(x,y+h+.03,z,.125,.17,.125,i%2?0xe8661f:0xf0a030);
-   if(last&&Math.hypot(last[0]-x,last[2]-z)<3){
-    const b=(u,w,c)=>s.bar([last[0],last[1]+u,last[2]],[x,y+u,z],w,c);
-    if(kind==='wire')for(const u of [.38,.64,.9])b(u,.022,0x6f6a60);
-    if(kind==='rail')for(const u of [.42,.82])b(u,.085,s.roll()<.5?0x86684a:0x75593d);
-    if(kind==='picket'){for(const u of [.26,.58])b(u,.05,wood);for(let j=1;j<8;j++){const t=j/8;s.box(last[0]+(x-last[0])*t,(last[1]+(y-last[1])*t)+.4,last[2]+(z-last[2])*t,.09,.74,.09,j%2?wood:0xdcd6c4)}}
-    if(kind==='rope'){let p=null;for(let j=0;j<=5;j++){const t=j/5,q=[last[0]+(x-last[0])*t,last[1]+(y-last[1])*t+.74-.2*Math.sin(Math.PI*t),last[2]+(z-last[2])*t];if(p)s.bar(p,q,.045,0xd9c28f);p=q}}
-    // A strip of survey tape on every third bay.
-    if(i%3===0){const mx=(last[0]+x)/2,mz=(last[2]+z)/2,my=(last[1]+y)/2;for(let j=0;j<2;j++)s.box(mx+.06*j,my+(kind==='rope'?.42:.7),mz+.06*j,.05,.3,.05,0xff7a1f,.3*(s.roll()-.5),0,.3*(s.roll()-.5))}
-   }
-   last=[x,y,z]
-  }
- }
- const m=s.mesh();m.name='Edge fence';return m
 }
 // Striped sawhorses close every road at the edge. They are a signpost, not a
 // wall: anything heavy goes straight through them. A road marked open is left

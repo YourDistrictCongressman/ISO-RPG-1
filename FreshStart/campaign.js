@@ -107,7 +107,7 @@ function fieldBuild(){
  }
  dc.restore();batchParts(grass,true);seed=saved;
  softenEdge(regions[operation.region||'desert'].edge,fieldLimit*(harbor?7:4));
- edgeFence(operation.region||'desert',routes);closeRoads(routes);
+ closeRoads(routes);
  flushPlants();tex.needsUpdate=true
 }
 function fieldMarkers(){
