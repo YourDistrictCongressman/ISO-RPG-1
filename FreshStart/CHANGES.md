@@ -22,6 +22,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 01:54 -08:00 | Codex | Infantry, weapons and civilian art pass
+- Files: gun.js, campaign.js, ambush.js (kit), people.js, tools/range.js, mission.html, splash.html, review/kit88U* through kit88Z* captures
+- What and why: Repair weapon silhouettes and attachments. Differentiate soldier clothing and equipment and refine civilian anatomy and trade details, with separate rollback points.
+- Tested: build and all 1,482 route checks, sim seed 43 range, uniform (standard and kids), moving-fire, motion, ranch and stance, airfield, harbor, rail. Compared Chrome captures in review/kit88U* (original), V* (weapons), W* (clothes), X* (packs), Y* and Z* (civilians and blue team). No full campaign playthrough.
+- Good to know: Local rollback points 8e41a53 weapons, e6aa6aa clothing, fffd9e5 field gear and loadout tests, cc3620c civilian detail, 1ab38c6 civilian accessories. Gunner retains original face. Art only, no version bump. Existing range --specialists damage assertion is separate from these appearance checks.
+
 ### 2026-12-28 01:37 -08:00 | Codex | Concept shoulder plates and larger shields
 - Files: campaign.js, gun.js, game.js (spawn), ambush.js (kit), suit.js, motion.js, tools/motion.js, tools/range.js, review/walk95.cjs, review/walk95*, mission.html, splash.html, review/kit88Q* through kit88T* captures
 - What and why: Restore broad faction color on slim plates and raise and enlarge the specialist insignia. Differentiate infantry faces and rebuild Scout aviators. Blend shoulder seams and reshape the collar. Refine moving stance and hip motion. Keep original Gunner face.
