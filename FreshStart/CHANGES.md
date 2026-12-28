@@ -22,6 +22,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 09:44 -08:00 | Codex | Infantry fit and EOD reload
+- Files: campaign.js, gun.js, ambush.js (kit), game.js, suit.js, tools/range.js, people.js, tools/build.cjs, art/civilian-faces.jpg, tools/ranch-test.js, mission.html, splash.html, review/kit88Fit* captures and diagnostic script
+- What and why: Address model review, equipment fit, helmet and glove detail, AT reload clearance and idle smoking. Added 09:25 civilian body, face and cap rebuild. Added 09:36 painted portrait atlas and hand fixes.
+- Tested: Build and 1,482 routes across ten maps, seed 43 range uniform (adult and kids), radio, moving-fire, ranch stance, ranch, rail, airfield, harbor and motion. Reviewed closeups and posed captures in Chrome. Rebuilt and repeated ranch stance and hat captures after closing the hat crowns.
+- Good to know: b29d7e5 equipment and AT, b3d97ab holster, 9ff375c revised hand and thumb, db05b2e civilian bodies and painted heads. Four portraits reused across missions. Rebuild after source changes. No version bump or release.
+
 ### 2026-12-28 01:54 -08:00 | Codex | Infantry, weapons and civilian art pass
 - Files: gun.js, campaign.js, ambush.js (kit), people.js, tools/range.js, mission.html, splash.html, review/kit88U* through kit88Z* captures
 - What and why: Repair weapon silhouettes and attachments. Differentiate soldier clothing and equipment and refine civilian anatomy and trade details, with separate rollback points.
