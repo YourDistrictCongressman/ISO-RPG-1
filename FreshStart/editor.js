@@ -1,7 +1,7 @@
 'use strict';
 // Layouts contain data only. Mission scripts own objectives, terrain and story actors.
 const mapTitles={dry:'Dry Creekbed',ambush:'Ambush',blank:'Blank skirmish'};
-const kitNames={commander:'Commander',rifle:'Rifleman',gunner:'Machine gunner',medic:'Medic',scout:'Scout',engineer:'Engineer',bazooka:'Bazooka',tank:'Behemoth'};
+const kitNames={commander:'Commander',rifle:'Rifleman',gunner:'Machine gunner',medic:'Medic',scout:'Scout',engineer:'Engineer',bazooka:'Demolitions Expert',tank:'Behemoth'};
 const castNames={farmer:'Ranch hand',pilot:'Pilot',instructor:'Instructor',cow:'Cow',dog:'Yard dog',awebo:'Awebo'};
 const propGroups={
  'Plants & rocks':{stalk:'Column cactus',smallStalk:'Young cactus',pear:'Prickly pear',pearPatch:'Large pear',cactus:'Hollow saguaro',grass:'Dry scrub',rock:'Boulder',tree:'Pine',den:'Rock den'},

@@ -419,7 +419,7 @@ function buildRidge(){
 function kit(u,role){
  u.role=role;u.frags=fragLimit(u);u.ammo=capacity(u);
  if(role==='butler')butlerKit(u);
- if(role==='bazooka'&&!kids)bazookaKit(u);
+ if(role==='bazooka'){bombSuit(u);if(!kids)bazookaKit(u)}
  if(role==='scout'||role==='engineer')specialistKit(u);
  if(role==='commander'){commanderKit(u);if(!kids)equipWeapon(u,'M249')}
  if(role==='medic'){
@@ -1716,7 +1716,7 @@ function drillBrief(){
  const d=activeDrill;
  if(!d&&D(focus,flockPen)<6)return 'Awebo pen · Right-click inside to send in a visitor. The birds are harmless.';
  if(!d&&D(focus,penCenter)<6)return 'Snake pen   ·   Q / E orbit   ·   Wheel to zoom   ·   Use 0.25× to study a coil.';
- if(!d&&rangeBank===2)return 'Scout • 26 m sight, 15 m fire, 5-round DMR. Engineer • Service restores armor and grenades within 4 m every 24 s. Bazooka • Slow reload, strongest against rear armor.';
+ if(!d&&rangeBank===2)return 'Scout • 26 m sight, 15 m fire, 5-round DMR. Engineer • Service restores armor and grenades within 4 m every 24 s. Demolitions Expert • Bomb suit shrugs off most of a blast. Slow reload, strongest against rear armor.';
  if(!d&&zoom>=38)return 'Click a station name to visit, or Reset for a fresh team.';
  if(!d)return 'Fire lane or Fire 10x to shoot. Click a gold Instructor on the right for a drill. Scroll or use Overview to see all ten.';
  return drillResult(d)
@@ -2065,7 +2065,7 @@ function practiceButtons(button){
  button('Reset snakes',resetPen);
  button('Awebo pen',showFlock);
  if(stationButtons(button))return;
- for(const [i,u] of trainees.slice(rangeBank*5,rangeBank*5+5).entries())button((i+1)+' '+(rangeBank===2?['Scout','Engineer','Bazooka'][i]:lanes[i]),()=>inspectLane(i),u.selected);
+ for(const [i,u] of trainees.slice(rangeBank*5,rangeBank*5+5).entries())button((i+1)+' '+(rangeBank===2?['Scout','Engineer','Demolitions'][i]:lanes[i]),()=>inspectLane(i),u.selected);
  button('Close-up',()=>{
   const u=chosen()[0];if(!u)return say('Select one unit to inspect.');
   const point=u.p.clone();point.y=u.tank?.81:u.role==='commander'?1.59:1.30;
@@ -3066,7 +3066,7 @@ function rotorBeat(x,t,level){
 function pickupTick(dt){
  const x=ridge.flight,pad=ridge.pad,h=ridge.hero;
  const t=x.t+=dt,step=(a,b)=>smooth((t-a)/(b-a));
- const arrive=step(.35,6.1),depart=step(10.2,15);
+ const arrive=step(.35,6.1),depart=step(11,15.8);
  const approach=1-arrive,board=step(7.3,8.9);
  const ship=x.root;
  ridge.sock.rotation.y=.23*Math.sin(clock*1.5)+.53*arrive*(1-depart);
@@ -3074,9 +3074,11 @@ function pickupTick(dt){
  ship.rotation.z=.12*Math.sin(Math.PI*arrive)-.15*Math.sin(Math.PI*depart);
  ship.rotation.y=-.51*approach-.43*depart;
  x.main.rotation.y=t*29;x.tail.rotation.z=-t*47;
- // The doors stay open for the flight, so the Commander can be seen on the bench.
- x.door.position.x=1.72*step(6.2,7.15);for(const c of x.crew)c.look(t);
- const wash=step(3.5,6)*(1-step(10.4,12.8));
+ // The doors slide shut once the Commander is seated, before the skids lift.
+ x.door.position.x=1.72*step(6.2,7.15)*(1-step(10.1,10.85));
+ if(t>10.75&&!x.shut){x.shut=true;report('lock',ship.position,'',1)}
+ for(const c of x.crew)c.look(t);
+ const wash=step(3.5,6)*(1-step(11.2,13.6));
  x.dust.children.forEach((m,j)=>{
   const f=(t*.67+j*.619)%1,r=1.7+5.4*f,a=j*2.4+t*.14;
   m.position.set(r*Math.cos(a),.2+.48*f,.86*r*Math.sin(a));
@@ -3091,13 +3093,12 @@ function pickupTick(dt){
    if(t>=8.4){
     x.boarded??={p:ship.worldToLocal(u.p.clone()),yaw:u.root.rotation.y-ship.rotation.y};
     const walk=step(8.4,9.25),turn=step(8.8,9.5),yaw=x.boarded.yaw+wrap(-Math.PI/2-x.boarded.yaw)*turn;
-    const sit=step(9.35,10.05);u.seat={k:sit,drop:.51,stoop:step(7.9,8.5)*(1-sit)};
+    const sit=step(9.35,10.05);u.seat={gun:u.seat?.gun,k:sit,drop:.51,stoop:step(7.9,8.5)*(1-sit)};
     u.p.copy(ship.localToWorld(x.boarded.p.clone().lerp(new T.Vector3(.72,.605,.25),walk).add(new T.Vector3(.27*sit,0,0))));
     ship.updateMatrixWorld(true);
     u.root.quaternion.copy(ship.quaternion).multiply(new T.Quaternion().setFromAxisAngle(Y,yaw));
     const stride=x.boarded.p.distanceTo(new T.Vector3(.72,.605,.25))*(walk-(x.boarded.walk||0));x.boarded.walk=walk;
     u.step=(u.step+stride/1.4)%1;
-    if(sit>.3&&!x.rifle){x.rifle=u.carbine.clone();ship.add(x.rifle);x.rifle.position.set(.93,1.0,-.12);x.rifle.quaternion.setFromEuler(new T.Euler(-1.45,0,0));u.carbine.visible=false}
     pose(u,null,stride>.001,dt);continue
    }
    goal.z=pad.z+2.75-2.32*board;
@@ -3112,12 +3113,12 @@ function pickupTick(dt){
   u.step=(u.step+move/strideLength(u,move/dt))%1;
   pose(u,null,move>.00001,dt)
  }
- const cut=step(0,1.45),close=step(4.6,7.65)*(1-step(9.3,12.2));
+ const cut=step(0,1.45),close=step(4.6,7.65)*(1-step(10.2,13));
  focus.copy(x.from).lerp(pad.clone().add(V(2.4*approach+.52*(1-close)-4*depart,.95*close)),cut);
  angle=x.angle+wrap(-.49-x.angle)*cut+.34*close;
  cameraRise=x.rise+(32-x.rise)*cut-16*close;
  zoom=x.zoom+(Math.max(14,17*height/width)-x.zoom)*cut-5.8*close;
  x.lift=cut*(1.55+2.9*approach+3.5*depart);
  camera();
- if(t>=14.85)finish(true)
+ if(t>=15.65)finish(true)
 }

@@ -4,7 +4,7 @@ function check(){
  const move=(list,x,z,secs)=>{select(list);order(V(x,z),null,false);tick(secs)};
  const status=label=>console.log(label,Math.round(clock),team().map(u=>u.role[0]+Math.round(u.hp)).join(' '),units.filter(u=>u.enemy&&alive(u)).length,operation.markers().map(m=>m[2]).join(' '),ridge.hero.p.toArray().map(Math.round));
  const west=process.argv.includes('--west');
- const a=west?[-21,3]:[21,-7],b=west?[21,-7]:[-21,3];
+ const a=west?[-21,3]:[15.8,-15.7],b=west?[15.8,-15.7]:[-21,3];
  const train=scene.getObjectByName('Freight 404'),stop=train.position.x;
  const wheel=train.getObjectByName('Wheelset');
  assert(wheel&&train.getObjectByName('Conductor'),'crew and running gear');
@@ -49,7 +49,7 @@ function check(){
   assert(!h.frags&&h.hp===hp&&!scene.getObjectByName('Hopper supplies'),'no early supplies');return
  }
  status('deployed');
- move(team(),a[0]*.7,11,12);status('first');
+ move(team(),west?-14.7:14.7,11,12);status('first');
  move(team(),...a,16);status('station A');
  tick(9);status('patrol');
  if(west){

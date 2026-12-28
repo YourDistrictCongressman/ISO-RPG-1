@@ -112,6 +112,10 @@ function holdingHouse(x,z,label){
  bars(-d/2+.12,-.75);bars(.75,d/2-.12);s.box(cell,2.4,0,.08,.07,1.5,0x353b3d);
  const gate=new T.Group(),leaf=sculpt(4);g.add(gate);gate.name='Cell gate';gate.position.set(cell,0,-.75);
  for(let q=.1;q<1.5;q+=.24)leaf.rod(0,1.2,q,.05,2.3,0x596164);for(const y of [.1,1.15,2.3])leaf.box(0,y,.74,.07,.06,1.46,0x474e50);leaf.box(.03,1.1,1.3,.16,.26,.24,0x8a7440);leaf.mesh(gate);
+ // A sliding bolt with a knob, worked from the guard's side.
+ const bolt=new T.Group(),slide=sculpt(5);bolt.name='Cell bolt';gate.add(bolt);bolt.position.set(.14,1.1,1.3);
+ slide.bar([0,0,-.2],[0,0,.24],.045,0x9ba2a0);slide.bar([0,0,-.1],[.1,0,-.1],.035,0xb9bfba);slide.geo(sceneryBall,.11,0,-.1,.032,.032,.032,0xb9bfba);slide.mesh(bolt);
+ const grip=new T.Object3D();grip.position.set(.11,0,-.1);bolt.add(grip);
  // Bunk, bucket and tally marks in the cell.
  s.box(-4.1,.38,-.3,1.15,.1,2.5,0x4b5559);for(const a of [-4.6,-3.6])for(const b of [-1.4,.8])s.box(a,.18,b,.07,.36,.07,0x4b5559);
  s.box(-4.1,.48,-.3,1.05,.13,2.4,0x8f9a86);s.box(-4.1,.59,-1.2,.8,.14,.5,0xd8d2bd);s.rod(-4.3,.2,2.6,.4,.4,0x6d777a);
@@ -132,7 +136,7 @@ function holdingHouse(x,z,label){
  rooftopUnit(lid,2.4,h+.22,-1.4,.8);roofVent(lid,-2.6,h+.22,.6,1.2);lid.mesh(roof);
  signBoard(roof,label,-2.1,d/2+.42,h+.36,3.2);
  const skins=[];roof.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;skins.push(m)}});
- return {gate,inside:p=>Math.abs(p.x-x)<w/2&&Math.abs(p.z-z)<d/2,
+ return {gate,bolt,grip,inside:p=>Math.abs(p.x-x)<w/2&&Math.abs(p.z-z)<d/2,
   sync(allies,dt){
    const see=allies.some(u=>Math.abs(u.p.x-x)<w/2+.7&&Math.abs(u.p.z-z)<d/2+1.6)||units.some(u=>u.enemy&&alive(u)&&this.inside(u.p)&&inTeamSight(allies,sight(u)));
    for(const {material:m} of skins){m.opacity+=((see?.07:1)-m.opacity)*Math.min(1,dt*12);m.depthWrite=!see}
@@ -152,6 +156,14 @@ function slab(points,color='#9c9482',step=3.4){
   for(let i=0;i<(x1-x0)*(z1-z0)/40;i++){dc.fillStyle='#2e29241c';dc.beginPath();dc.ellipse(x0+rand()*(x1-x0),z0+rand()*(z1-z0),.3+rand()*1.3,.2+rand()*.8,rand()*3,0,7);dc.fill()}
   dc.restore()
  })
+}
+// One hand on the bolt, then a heave on the bars with the whole back.
+function openCell(u,remember){
+ const j=u.stationJob,t=j.elapsed,k=smooth(t*7)*(1-smooth((t-.86)/.12)),pull=smooth((t-.42)/.3);
+ u.model.position.y=0;u.carbine.visible=k<.05;
+ const turn=(axis,r)=>swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(axis.applyQuaternion(u.root.quaternion),r));
+ turn(X.clone(),(.2-.34*pull)*k);turn(Y.clone(),(.25-.7*pull)*k);
+ reachLeft(u,remember,worldPos(j.grip),k,V(-.8,0,-1),'R')
 }
 function airfieldMission(){
  let jail,freed,friend,door,doorTime=0,offscreen=0,pilot,prison,fuel,tower,launch,cache,plane,flightPath,beacon,valve,departure,roll,aboard=false,attack=false;
@@ -319,7 +331,7 @@ function airfieldMission(){
   }
   transport();cache=fieldCache(29.6,28.4,'Mechanic’s locker');
   pilot=courierPilot(-36.3,5);pilot.root.rotation.y=Math.PI/2;
-  prison=holdSite(-31.9,5.2,2.15,'Free the pilot');fuel=holdSite(33,-17.4,2.33,'Turn fuel valve');
+  prison=Object.assign(holdSite(-32.5,5.2,2.15,'Free the pilot'),{dock:V(-33.98,6.12),yaw:-Math.PI/2-.12,seconds:2.6,grip:jail.grip,pose:openCell,marker(){return [this.x,this.z,this.label]}});fuel=holdSite(33,-17.4,2.33,'Turn fuel valve');
   const pipe=site(33,-19.75,1.05,.62,1.24);
   prop(0,-.72,.38,.22,.22,1.9,iron,pole,pipe).rotation.x=Math.PI/2;
   prop(0,0,.67,.27,.27,1.34,iron,pole,pipe);
@@ -362,22 +374,27 @@ function airfieldMission(){
   cache();
   if(!departure&&tower.update(dt,5)){
    beacon.material=new T.MeshBasicMaterial({color:0x73ff76});
-   say('Relay seized. A Texan bazooka trooper is on the way.');
+   say('Relay seized. A Texan Demolitions Expert is on the way.');
    friend=fieldUnit('bazooka',-14,45);friend.path=route(friend.p,V(-4,23),.4);
    speak(friend,'Heard you on the tower radio. I brought rockets.',5);refresh()
   }
-  if(prison.update(dt,3)){
-   freed=clock;report('gate',V(-35.3,5.2));
+  if(operatePanel(prison,dt)){
+   freed=clock;
    flightPath=[V(-35.3,5.2),V(-33.6,5.2),...route(V(-33.4,5.2),V(-1.76,5.83),.45),V(-1.13,5.83,.59),V(-.53,5.83,1.02),V(-.41,5.04,1.02)];
    say('Cell open! The pilot is heading for the aircraft.')
   }
-  if(freed)jail.gate.rotation.y=1.65*smooth(clamp((clock-freed)*1.6,0,1));
+  // Slide the bolt, then pull. The gate swings the rest of the way by itself.
+  const drawn=smooth((prison.elapsed-.2)/.18),heave=smooth((prison.elapsed-.42)/.44);
+  if(drawn>0&&!jail.drawn){jail.drawn=true;report('lock',V(-34.4,5.7),'',.8)}
+  if(heave>0&&!jail.swung){jail.swung=true;report('gate',V(-34.4,5.7))}
+  jail.bolt.position.z=1.3-.17*drawn;
+  jail.gate.rotation.y=.8*heave+(freed?.85*smooth(clamp((clock-freed)*1.5,0,1)):0);
   const p=pilot.root.position;
   const boarding=flightPath&&!aboard&&flightPath.length<=3;
   doorTime=clamp(doorTime+(boarding?1:-1)*dt*1.55,0,1);
   door.rotation.y=-1.62*smooth(doorTime);
   if(!aboard){
-   const waiting=!flightPath||clock-freed<.7;
+   const waiting=!flightPath||clock-freed<.6;
    pilot.pose(clock,!waiting,waiting?'seat':boarding?'aisle':null);
    if(!waiting&&(!boarding||doorTime===1)){
     const target=flightPath[0],d=p.distanceTo(target),step=dt*(boarding?1.45:3);
@@ -409,18 +426,18 @@ function airfieldMission(){
    sound(118,.2,.61)
   }
  }
- return {work:workAtStation,workPose:panelPose,transport,title:'Last Flight Out',ground:0xaf985d,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,paved:(x,z)=>x>17&&x<44&&z>-30&&z<31&&(z>3||x>24&&z<-15)||x<-25&&x>-38&&z>9&&z<13.6,
-  brief:'Our coastal radars are reporting empty skies. A courier pilot recorded enemy flights over the Gulf, but Blue detained him before he could deliver the logs. He is locked in the cell inside Holding. Free him, open the fuel valve and defend the plane for 10 seconds. The fuel alarm brings a Blue tank. Take the control tower first and you can radio for a bazooka trooper to help stop it.',
+ return {work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),transport,title:'Last Flight Out',ground:0xaf985d,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,paved:(x,z)=>x>17&&x<44&&z>-30&&z<31&&(z>3||x>24&&z<-15)||x<-25&&x>-38&&z>9&&z<13.6,
+  brief:'Our coastal radars are reporting empty skies. A courier pilot recorded enemy flights over the Gulf, but Blue detained him before he could deliver the logs. He is locked in the cell inside Holding. Free him, open the fuel valve and defend the plane for 10 seconds. The fuel alarm brings a Blue tank. Take the control tower first and you can radio for a Demolitions Expert to help stop it.',
   build,deploy,tick,syncSight:(allies,dt)=>jail?.sync(allies,dt),
   objectives(){
-   return {main:[['Free the pilot from the cell in Holding · 3 s',prison.done],['Infantry • Turn fuel valve · 4 s',fuel.done],prison.done&&['Get the pilot aboard',aboard],
+   return {main:[['Free the pilot from the cell in Holding',prison.done],['Infantry • Turn fuel valve · 4 s',fuel.done],prison.done&&['Get the pilot aboard',aboard],
     attack&&['Protect the launch crew · 10 s',launch.done]],
-    optional:[['Seize the tower relay · 5 s · Calls in a bazooka trooper',tower.done]]}
+    optional:[['Seize the tower relay · 5 s · Calls in a Demolitions Expert',tower.done]]}
   },
   goal(){
    if(departure)return roll?'Courier cleared for takeoff.':'Hold for runway clearance.';
    if(attack)return aboard?'Hold the launch ring for 10 s. Keep Blue clear.':'Return to the launch ring. Pilot en route.';
-   return [!prison.done&&'Go inside Holding and open the cell (3 s)',!fuel.done&&'Turn the fuel valve (4 s)',!tower.done&&'Optional · seize the tower relay (5 s)'].filter(Boolean).join(' • ')
+   return [!prison.done&&'Go inside Holding and open the cell',!fuel.done&&'Turn the fuel valve (4 s)',!tower.done&&'Optional · seize the tower relay (5 s)'].filter(Boolean).join(' • ')
   },
   markers(){return [prison,fuel,tower,launch].filter(c=>c.circle.visible).map(c=>c.marker())}
  }

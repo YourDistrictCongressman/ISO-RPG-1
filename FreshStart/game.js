@@ -617,7 +617,9 @@ if(creek){
  roadside(-9.6,-11.6,.9,3.45,1.86,'ice').meshes[0].rotation.y=-Math.PI/2;
  for(const [x,z,w,d,type] of [
   [-1,-3,3.6,.55,'sedan'],[5.65,-10.4,.55,4.7,'suv'],[-4,-17.25,5,.55,'wreck'],
-  [-3,-37.25,5.4,.55,'wreck'],[4.85,-45,.55,4.8,'suv'],[1,-53,4,.55,'wreck']
+  [-3,-37.25,5.4,.55,'wreck'],[4.85,-45,.55,4.8,'suv'],[1,-53,4,.55,'wreck'],
+  // Two ways to close on the relay gunner: throw over the wreck, or flank along the sedan.
+  [9,-52.2,5,.55,'wreck'],[14.4,-57.6,3.6,.55,'sedan']
  ])roadside(x,z,w,d,1.86,type);
  for(const a of [
   [-7,-14,5,.55],[2,-15,4,.5],[-4,-21.2,4,.55],[5,-20,4,.5],
@@ -640,9 +642,9 @@ if(creek){relayLamp=beacon.material=new T.MeshBasicMaterial({color:0xff4122});be
 const starts=[
  [-15,17],
  [-10,4,0,1],[-8.5,3.6,0,1],[-7,4,0,1],
- [5,-5,1],[6.8,-5.5,1],
+ [5.2,-5,1],[6.8,-5.2,1],
  [-4,-23,1],[-2.4,-23,1],[8,-28,1],
- [-3.6,-42,1],[-1.9,-42,1],[15,-43,1],[-9,-64,1],[9,-59.5,1,0,'gunner'],
+ [-3.7,-41.8,1],[-2.1,-41.9,1],[15,-43,1],[-9,-64,1],[9,-59.5,1,0,'gunner'],
  [-11.4,3.55,0,1,'medic'],
  // Dug-in groups behind sandbags. Rifle fire mostly hits the bags, so they reward grenades.
  [-5.3,-22.9,1],
@@ -669,7 +671,17 @@ function deploy(scene,clips){
   if(creek&&enemy&&z<=-20)u.post=true
  }
  if(creek){
-  if(!layout)grenadeDen();
+  if(!layout){
+   grenadeDen();
+   const guard=(x,z)=>units.find(u=>u.enemy&&D(u.p,V(x,z))<.1),look=(u,p)=>u.root.rotation.y=Math.atan2(p.x-u.p.x,p.z-u.p.z)-.59;
+   // Three posts are not paying attention: a pair lost in a road map behind the
+   // sedan, a lone smoker watching the wrong way and a pair round a radio.
+   for(const [kind,x,z,...posts] of [['map',6,-5.9,[5.2,-5],[6.8,-5.2]],['radio',-2.9,-42.7,[-3.7,-41.8],[-2.1,-41.9]]]){
+    const desk=idleCrate(x,z,kind),pair=posts.map(p=>guard(...p));
+    distract(kind,...pair);for(const u of pair){u.absorbed.desk=desk;look(u,desk)}
+   }
+   const smoker=guard(8,-28);distract('smoke',smoker);look(smoker,V(11,-40))
+  }
   units[1].hp=55;
   speak(units[0],"I go out to check one dead line and the whole town opens fire!",6)
  }
@@ -1440,7 +1452,7 @@ function fragLimit(u){
  return u.tank||u.dummy?0:u.role==='commander'?5:!u.role||u.role==='rifle'?2:0
 }
 const pickups=[];
-let denPrize,fragTip=false;
+let denPrize,fragTip=false,sneakTip=false;
 function grenadeDen(){
  // The nest lies in the bed of the dry wash about halfway up the map, so the
  // flanking route pays off before the roadblock. The rock sits against the west bank.
@@ -1811,6 +1823,7 @@ const heardSites=[];
 // Scatter from the impact without revealing the hidden attacker.
 function reactToBlast(p,radius){
  if(practice||ambush&&!phase||ridge.flight)return;
+ startleNear(p,radius+13);
  for(const u of units){
   if(!u.enemy||!alive(u)||u.actor||u.tank||u.fleeing||u.climb||D(u.p,p)>radius+1.5)continue;
   callOut(u,'blast',kids?'Splash!':'Incoming!',3);
@@ -1824,10 +1837,11 @@ function reactToBlast(p,radius){
  }
 }
 function hearNoise(p,radius,shooter){
+ if(!practice)startleNear(p,radius*.85);
  if(practice||!phase||ridge.flight||shooter?.enemy)return;
  for(let i=heardSites.length-1;i>=0;i--)if(heardSites[i].until<=clock)heardSites.splice(i,1);
  if(heardSites.some(site=>site.radius>=radius&&D(p,site.p)<6))return;
- const listeners=units.filter(u=>u.enemy&&alive(u)&&!u.tank&&!u.actor&&!u.aware&&!u.focus&&!u.fleeing&&!u.holdBack&&!u.watch&&!u.post&&!u.investigate&&!u.climb&&!suppressed(u)&&!(clock<u.heardUntil)&&D(u.p,p)<radius&&!canSee(u,p,shooter))
+ const listeners=units.filter(u=>u.enemy&&alive(u)&&!u.tank&&!u.actor&&!u.aware&&!u.focus&&!u.fleeing&&!u.holdBack&&!u.watch&&!u.post&&!u.absorbed&&!u.investigate&&!u.climb&&!suppressed(u)&&!(clock<u.heardUntil)&&D(u.p,p)<radius&&!canSee(u,p,shooter))
   .sort((a,b)=>D(a.p,p)-D(b.p,p)).slice(0,2);
  if(!listeners.length)return;
  heardSites.push({p:p.clone(),radius,until:clock+5});
@@ -1856,6 +1870,7 @@ function underFire(u,source){
  }
 }
 function alertWitnesses(victim){
+ startleNear(victim.p,8);
  if(!phase)return;
  for(const u of units){
   if(!u.enemy||u.defender&&u.tank||!alive(u)||u===victim||u.holdBack||u.watch||u.aware||u.investigate)continue;
@@ -2011,6 +2026,9 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
   if(u.hp>0&&power>=u.hp){if(u.rangeBlue)stopLane(u,7);else u.resetAt=clock+7}
  }
  if(u.hp<=0)return;
+ // Rounds arrive with a point of impact. Blasts don't.
+ if(u.role==='bazooka'&&source)power=Math.ceil(power*(impact?weapons.suit[1]:weapons.suit[0]));
+ if(u.absorbed)startle(u,source);
  if(!practice&&u.enemy&&!u.actor){
   if(!u.tank&&!heavy&&source&&impact&&phase&&power<u.hp&&!u.aware)underFire(u,source);
   else alertWitnesses(u)
@@ -2054,7 +2072,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
   if(u.enemy)operation?.drop?.(u.p);
   leaveTruck(u);dropFrag(u);clearHandset(u);u.impact=snapshot(u);if(u.toss)endThrow(u);
   if(heavy&&!kids){breakApart(u);refresh();return}
-  if(!kids&&detachHelmets&&u.role!=='scout'&&u.role!=='commander'&&u.role!=='instructor'&&u.role!=='butler')breakApart(u,true);
+  if(!kids&&detachHelmets&&!fixedHelmet(u))breakApart(u,true);
   fogObject(u.root);u.death=chooseFall(u);u.walls=fallWalls(u);restore(u);cigarette(u,false);refresh()}
 }
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -2168,6 +2186,7 @@ function kickDuration(u){return machineGun(u)?.042:.133}
 function pose(u,t,moving,dt){
  if(!wholePose(u))mendPose(u);
  aimPose(u,t,moving,dt);
+ if(u.absorbed&&!moving)absorbedPose(u,b=>{if(!u.rest.has(b))u.rest.set(b,b.quaternion.clone());return b});
  if(u.perch&&!t&&!u.reload&&!u.toss&&!u.aid&&!u.climb&&!u.repairing){
   const k=u.perch.phase,swat=smooth((k-.38)/.19)*(1-smooth((k-.68)/.2));
   const remember=b=>{if(!u.rest.has(b))u.rest.set(b,b.quaternion.clone());return b};
@@ -2199,15 +2218,21 @@ function pose(u,t,moving,dt){
  if(!u.rest.has(u.spine))u.rest.set(u.spine,u.spine.quaternion.clone());
  swivel(u.spine,new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(u.root.quaternion),-.26*r.back))
 }
-// Seated on a bench: knees bent, back straight, hands resting on the thighs.
+// Seated on a bench: knees bent, back straight, weapon across the lap.
 function seatPose(u,remember){
  const {k,stoop=0}=u.seat,axis=X.clone().applyQuaternion(u.root.quaternion),bend=(b,a)=>swivel(remember(b),new T.Quaternion().setFromAxisAngle(axis,a));
  u.model.position.y=-u.seat.drop*k;
  bend(u.spine,(.34*Math.sin(Math.PI*k)+.03)*k+.5*stoop);bend(u.bones.neck,-.05*k-.3*stoop);
  for(const side of ['L','R']){bend(u.bones['thigh.'+side],-1.47*k-.38*stoop);bend(u.bones['shin.'+side],1.5*k+.7*stoop);bend(u.bones['foot.'+side],-.03*k-.32*stoop)}
  u.model.position.y-=.07*stoop;if(k<=0)return;
- const rest=s=>u.p.clone().add(new T.Vector3(s*.15,.62,.3).applyQuaternion(u.root.quaternion));
- reachLeft(u,remember,rest(1),k,V(.8,-.2,-.6));reachLeft(u,remember,rest(-1),k,V(-.8,-.2,-.6),'R')
+ const gun=u.carbine,rest=u.seat.gun??={p:gun.position.clone(),q:gun.quaternion.clone()};
+ gun.position.copy(rest.p);gun.quaternion.copy(rest.q);u.root.updateMatrixWorld(true);
+ // Muzzle to the left and a little up, clear of the door.
+ const lap=u.p.clone().add(new T.Vector3(-.2,.73,.3).multiply(u.model.scale).applyQuaternion(u.root.quaternion));
+ const across=u.root.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromEuler(new T.Euler(-.16,1.42,.25,'YXZ')));
+ const at=gun.getWorldPosition(new T.Vector3()).lerp(lap,k),turn=gun.getWorldQuaternion(new T.Quaternion()).slerp(across,k);
+ gun.position.copy(gun.parent.worldToLocal(at));gun.quaternion.copy(gun.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(turn));gun.updateMatrixWorld(true);
+ reachLeft(u,remember,localPoint(gun,V(.03,.34,.06)),k,V(.8,-.2,-.6));reachLeft(u,remember,localPoint(gun,V(-.03,-.05,-.02)),k,V(-.8,-.2,-.6),'R')
 }
 function aimPose(u,t,moving,dt){
  const remember=b=>{if(!u.rest.has(b))u.rest.set(b,b.quaternion.clone());return b};
@@ -2403,6 +2428,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
   u.nextNoise=clock+1.2
  }
  gunfire(u);
+ if(u.enemy&&!practice&&!(clock<u.nextNoise)){startleNear(u.p,16);u.nextNoise=clock+.8}
  if(u.role==='bazooka'){
   if(!kids){m.geometry=pole;m.scale.set(.086,.31,.086);m.rotateX(Math.PI/2);m.material=colors[iron];muzzleFlash(u,u.muzzle);smallArmsSmoke(u,a)}
   shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(32),ttl:18/32*reachFor(u,t),rocket:true});
@@ -3048,7 +3074,7 @@ function relaySignal(){
   const m=ring(1,0x8affb7);m.material.transparent=true;m.position.set(9,6.91,-62);return m
  });
  flag.visible=false;
- // The set warms up, crackles and finds the station. The recording carries its own fade.
+ // The first thing the repaired set sends is Morse, "DE TEXAS". The clip carries its own fade.
  if(kids)for(const [i,f] of [690,775,860].entries())setTimeout(()=>sound(f,.045,.31),i*480);else report('signal',null);
  cutaway(4.6,t=>{
   focus.set(9,3.6,-62);angle=goalAngle=.72-t*.11;zoom=10+t*.8;cameraRise=24;
@@ -3164,15 +3190,16 @@ function update(dt){
   if(!t&&u.enemy&&u.role==='gunner'&&u.ammo>0&&(capacity(u)-u.ammo)%weapons.burst!==0&&targets.includes(u.aware))t=u.aware;
   if(!t||!targets.includes(t))t=(u.tank&&targets.find(o=>o.tank))||targets[0];
   if(practice&&(!u.station?.started||u.station.manual||u.tank))t=u.focus&&targets.includes(u.focus)?u.focus:null;
-  if(u.holdFire)t=null;
+  if(u.absorbed){absorbedTick(u,friends,dt);if(u.absorbed)t=null}
+  if(u.holdFire||clock<u.startled)t=null;
   if(u.forced)t=forceAim(u);
   if(t&&practice&&u.station===drills[3]&&!u.enemy)u.station.contact??=clock;
   checkReload(u,t);
   if(t&&u.recovery)interruptCigar(u);
   t=acquire(u,u.aid||u.fleeing&&u.path.length?null:t,!!u.path.length,dt);
   investigate(u);
-  if(!u.tower&&u.role!=='butler'&&!u.station?.matched&&!u.station?.manual&&!u.forced&&!u.investigate&&(!practice||u.station?.started&&!u.enemy))takeCover(u,t);
-  if(!practice&&!u.post&&!u.holdBack&&!u.watch&&!u.path.length&&u.enemy&&!u.aware&&!u.investigate&&u.scan<=0&&phase){
+  if(!u.tower&&u.role!=='butler'&&!u.station?.matched&&!u.station?.manual&&!u.forced&&!u.investigate&&!u.absorbed&&(!practice||u.station?.started&&!u.enemy))takeCover(u,t);
+  if(!practice&&!u.post&&!u.absorbed&&!u.holdBack&&!u.watch&&!u.path.length&&u.enemy&&!u.aware&&!u.investigate&&u.scan<=0&&phase){
    u.scan=1.5;let q=friends.find(f=>D(f.p,u.p)<13);
    if(q&&D(q.p,u.p)>9)u.path=route(u.p,q.p.clone()).slice(0,4)
   }
@@ -3219,7 +3246,7 @@ function update(dt){
     victim??=operation?.civilians?.find(w=>alive(w)&&D(w.p,p)<(w.livestock?.52:.27)&&p.y>w.p.y);
     if(victim){
       if(p.y<victim.p.y+(victim.livestock?1.48:1.79+victim.model.position.y-.5*(victim.flat||0))){
-       const power=Math.round((s.pelletOrigin?pelletDamage(D(s.pelletOrigin,p)):bulletDamage(s.u,false))*(s.rocket?1:hitMultiplier(victim,p,s.v)));
+       const power=Math.round((s.pelletOrigin?pelletDamage(D(s.pelletOrigin,p)):bulletDamage(s.u,false))*(s.rocket?victim.role==='bazooka'?weapons.suit[0]/weapons.suit[1]:1:hitMultiplier(victim,p,s.v)));
        damage(victim,power,s.u.p,false,s.forced===victim,p)
       }
       else continue;
@@ -3238,6 +3265,11 @@ function update(dt){
  if(battle){
   if(!units.some(v=>v.enemy&&(alive(v)||!v.settled)))finish(team().length>0)
   return
+ }
+ // Say so once when the squad first spots a guard who has not noticed it.
+ if(creek&&phase&&!sneakTip){
+  const lazy=units.find(u=>u.absorbed&&alive(u)&&u.root.visible),caller=lazy&&team().find(u=>u.role!=='medic'&&canSee(u,sight(lazy),lazy));
+  if(caller){sneakTip=true;speak(caller,lazy.absorbed.kind==='smoke'?'That one has his back to us. Get close before he turns round.':'Those two have not seen us. Stay behind cover and press G to throw one over.',6)}
  }
  // Point out the first bunched group, once, while someone can still throw.
  if(creek&&phase&&!fragTip){
@@ -3772,7 +3804,7 @@ function pause(show){
  if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+operation.brief+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
  if(ambush)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Ambush</h2>Find the four squads and the gunner. Medics move beside their patients to restore 30% every 6.5 seconds. Select the gunner and press B to build permanent sandbags. Use the Behemoth and grenades to break through. Stop at the cargo truck’s tailgate to refill grenades. Keep the Commander alive. Keep the Commander inside the LZ for two uninterrupted seconds. Clear enemies within seven metres.<p><b>C</b> Commander '+(kids?'bubble pipe':'cigar')+' heals up to 50% over 12 seconds. Combat halves the remaining recovery. Cooldown is 30 seconds.<br>');
  if(tutorial)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Squad training</h2>Take the Commander to each sergeant. Shoot at the practice targets across the trail anytime. Complete each task to unlock the next step. Reset step restores the current exercise. Space centers the camera on the selected soldier.<p>');
- else if(practice)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Test Range</h2>1-5 inspect units. Snake pen visits the rattlesnakes. Reset snakes restores the snakes and their shelters. Choose Awebo pen and right-click inside to visit the flock. Fire lane attacks the left target. Fire 10x attacks the right target with ten times the HP. Dummies reset after two seconds. Specialists opens the Scout, Engineer and Bazooka lanes. Neighbors shows the ranch hands, pilot, cow and dog. Blues in the original lanes never fire and return after seven seconds. Choose a tactics station to the right. Position the team, then Start drill for live opposition. Reset restarts just that station. The medic automatically heals the green target, which loses 50 HP three seconds after a full heal. B deploys sandbags. C activates recovery.<p>');
+ else if(practice)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Test Range</h2>1-5 inspect units. Snake pen visits the rattlesnakes. Reset snakes restores the snakes and their shelters. Choose Awebo pen and right-click inside to visit the flock. Fire lane attacks the left target. Fire 10x attacks the right target with ten times the HP. Dummies reset after two seconds. Specialists opens the Scout, Engineer and Demolitions lanes. Neighbors shows the ranch hands, pilot, cow and dog. Blues in the original lanes never fire and return after seven seconds. Choose a tactics station to the right. Position the team, then Start drill for live opposition. Reset restarts just that station. The medic automatically heals the green target, which loses 50 HP three seconds after a full heal. B deploys sandbags. C activates recovery.<p>');
  if(battle)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,layout.name+'</h2>Keep your team standing. <p>');
  if(kids)$('dialog').innerHTML=$('dialog').innerHTML.replace('riflemen','friends').replaceAll('grenade','water balloon').replace('Riflemen fire','Friends splash').replace('Soldiers','Friends').replace('Flank to get a clear shot.','');
  $('settings').onclick=gameSettings;

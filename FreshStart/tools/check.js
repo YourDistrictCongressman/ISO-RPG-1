@@ -27,7 +27,7 @@ function check(){
   return
  }
  if(process.argv.includes('--cars')){
-  if(burningCars.length!==3||scenery.filter(b=>b.kind==='wreck').length!==6)throw Error('vehicle count');
+  if(burningCars.length!==4||scenery.filter(b=>b.kind==='wreck').length!==8)throw Error('vehicle count');
   for(const t of [1,61,121,301]){
    clock=t;effects.length=0;wreckPlumes();
    if(burningCars.some(b=>D(b.fireOrigin,b)>Math.max(b.w,b.d)/2||b.fireOrigin.x>=b.x))throw Error('misplaced smoke');

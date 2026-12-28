@@ -88,7 +88,7 @@ function check(){
   h.p.copy(V(36.4,-31));tick(1);
   assert(eggStatus().includes('1/2'),'retained credit');
   h.p.copy(V(-3,17));tick(1);
-  assert(!pattern.visible&&wheat.visible&&eggStatus().includes('1/2'),'fog conceals without resetting credit');
+  assert(pattern.visible&&!wheat.visible&&eggStatus().includes('1/2'),'found circle stays on the map');
   return
  }
  if(process.argv.includes('--bird')){

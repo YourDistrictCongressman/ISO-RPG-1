@@ -137,6 +137,7 @@ function personShape(build){
    }
   }
  }
+ for(const s of [-1,1])easyHand({pos,normal,uv,skins,weights,faces},index['hand.'+(s<0?'R':'L')],s,new T.Vector3(s*across,J.shoulder[1]-J.upper-J.fore,0));
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
@@ -144,6 +145,49 @@ function personShape(build){
  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(skins,4));
  g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
  g.setIndex(faces);return g
+}
+// The infantry hands are molded round a rifle, trigger finger and all. Civilians
+// get an open hand that hangs easily: palm to the thigh, fingers a little curled.
+function easyHand(shape,id,side,wrist){
+ const {pos,normal,uv,skins,weights,faces}=shape;
+ const held=k=>{let w=0;for(let c=0;c<4;c++)if(skins[k*4+c]===id)w+=weights[k*4+c];return w>.6&&pos[k*3+1]<wrist.y-.014};
+ let skin=null,low=0;
+ const kept=[];
+ for(let i=0;i<faces.length;i+=3){
+  const tri=faces.slice(i,i+3);
+  if(!tri.every(held)){kept.push(...tri);continue}
+  // Sample the paint from the middle of the back of the old hand.
+  for(const k of tri){const d=-Math.abs(pos[k*3+1]-wrist.y+.05)+Math.abs(pos[k*3]-wrist.x)*.3;if(!skin||d>low){low=d;skin=[uv[k*2],uv[k*2+1]]}}
+ }
+ if(!skin)return;
+ faces.length=0;for(const k of kept)faces.push(k);
+ const face=(...points)=>{
+  const n=points[1].clone().sub(points[0]).cross(points[2].clone().sub(points[0])).normalize();
+  for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]]){
+   faces.push(pos.length/3);pos.push(p.x,p.y,p.z);normal.push(n.x,n.y,n.z);uv.push(...skin);skins.push(id,0,0,0);weights.push(1,0,0,0)
+  }
+ };
+ // Each part is a six-sided tube through [toward the palm, down, forward, width, thickness].
+ const tube=rows=>{
+  const rings=rows.map(([x,y,z,w,t],i)=>{
+   const a=rows[Math.max(0,i-1)],b=rows[Math.min(rows.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;
+   return [[1,0],[.55,1],[-.55,1],[-1,0],[-.55,-1],[.55,-1]].map(([q,r])=>
+    new T.Vector3(wrist.x-side*(x+r*t*dy/l),wrist.y-(y-r*t*dx/l),wrist.z+z+q*w))
+  });
+  const put=(...p)=>face(...(side>0?p:p.reverse()));
+  for(let i=1;i<rings.length;i++)for(let j=0;j<6;j++){const k=(j+1)%6;put(rings[i-1][j],rings[i-1][k],rings[i][k],rings[i][j])}
+  put(...rings[0].slice().reverse());put(...rings.at(-1))
+ };
+ tube([[0,-.014,0,.033,.027],[-.001,.012,.001,.036,.024],[-.002,.03,.002,.037,.02],[-.004,.06,.002,.042,.018],[-.001,.092,0,.041,.014]]);
+ // Fore, middle, ring and little finger. The curl grows toward the little finger.
+ for(const [z,l,c] of [[.031,.07,.3],[.0105,.078,.38],[-.0105,.072,.47],[-.03,.056,.55]]){
+  const rows=[];let x=-.001,y=.084,a=c*.35;
+  for(const [k,w,t] of [[0,.0105,.0115],[.44,.0105,.0108],[.32,.0097,.0098],[.24,.007,.0068]]){
+   x+=Math.sin(a)*k*l;y+=Math.cos(a)*k*l;rows.push([x,y,z*(1-.12*(y-.084)/l),w,t]);if(k)a+=c*.95
+  }
+  tube(rows)
+ }
+ tube([[.004,.018,.024,.013,.014],[.013,.044,.043,.0135,.0135],[.02,.069,.05,.0115,.0115],[.024,.088,.05,.0075,.0075]])
 }
 // Uniform sleeves end in a padded cap. Draw it in to a rounded deltoid that
 // runs on from the slope of the collar.

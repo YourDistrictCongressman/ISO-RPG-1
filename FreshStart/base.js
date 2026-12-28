@@ -34,6 +34,7 @@ function musterBoard({roster,waves,deadline,buy,recruit}){
   shoot(){
    const target=new T.WebGLRenderTarget(208,208,{encoding:T.sRGBEncoding}),set=new T.Scene(),lens=new T.PerspectiveCamera(17,1,.1,20),data=new Uint8Array(208*208*4);
    set.add(new T.HemisphereLight(0xfff0d8,0x5a5142,.62));const sun=new T.DirectionalLight(0xffe7c4,.95);sun.position.set(-2,3,4);set.add(sun);
+   const map=sightMap.value;sightMap.value=daylight;
    const tint=renderer.getClearColor(new T.Color()),veil=renderer.getClearAlpha();
    try{
     for(const [role] of roster){
@@ -45,7 +46,7 @@ function musterBoard({roster,waves,deadline,buy,recruit}){
      const f=full.getContext('2d'),image=f.createImageData(208,208);for(let y=0;y<208;y++)image.data.set(data.subarray((207-y)*832,(208-y)*832),y*832);f.putImageData(image,0,0);
      g.imageSmoothingQuality='high';g.drawImage(full,0,0,104,104);faces.set(role,c);set.remove(root)
     }
-   }finally{renderer.setRenderTarget(null);renderer.setClearColor(tint,veil);target.dispose()}
+   }finally{sightMap.value=map;renderer.setRenderTarget(null);renderer.setClearColor(tint,veil);target.dispose()}
    for(const [role,name,cost,time] of roster)add(role,name,cost,name+' · ready in '+time+' seconds at the barracks door',face(role));
    const vest=document.createElement('div');vest.innerHTML='<svg viewBox="0 0 52 52"><path fill="#7d8a58" d="M14 7l6 3q6 5 12 0l6-3 3 13-3 3v21q-12 5-24 0V23l-3-3z"/><path fill="#5d6942" d="M15 26h22v3H15zm0 8h22v3H15zM25 13h2v31h-2z"/><path fill="#a4b077" d="M16 28h7v7h-7zm13 0h7v7h-7z"/></svg>';
    add('armor','Flak vests',5,'+30 HP for every soldier, including recruits',vest.firstChild)
@@ -151,7 +152,7 @@ function baseMission(){
   [87,'Armor north + both flanks',{N:'trrr',E:'rrgr',W:'rgrr'}]
  ];
  const gates={N:[-5.5,-32.5],W:[-32.5,-7],E:[32.5,9.5]};
- const roster=[['rifle','Rifle',2,4],['medic','Medic',3,5],['gunner','Gunner',4,6],['bazooka','Bazooka',5,7]];
+ const roster=[['rifle','Rifle',2,4],['medic','Medic',3,5],['gunner','Gunner',4,6],['bazooka','Demolitions',5,7]];
  let credits=6,wave=0,breach=0,losing=false,queue=[],armor=false,door,dish,beacon,zone,signal=0,convoy,departed,stash,board,hermit,overlook,spotted=false,serial=0,calls=0;
  const radio=[[27,'Convoy: “Three trucks, no headlights. Tell us where the road is.”'],[51,'Convoy: “Past the washout. That was close.”'],[76,'Convoy: “We can see your dish from here. Keep talking.”'],[103,'Convoy: “Last bend. Clear the yard!”']];
  // Three passes climb out of the yard. The convoy road runs behind the barracks.
@@ -368,7 +369,7 @@ function baseMission(){
   }
   if(wave<waves.length&&clock>=waves[wave][0]){
    attack(waves[wave++]);credits+=3;
-   if(wave===1)speak(ridge.hero,'Get flak jackets early. Have a bazooka ready for wave four!',6)
+   if(wave===1)speak(ridge.hero,'Get flak jackets early. Have a Demolitions Expert ready for wave four!',6)
   }
   const held=friends.some(u=>D(u.p,hub)<radius);
   const blue=units.some(u=>u.enemy&&alive(u)&&D(u.p,hub)<radius);

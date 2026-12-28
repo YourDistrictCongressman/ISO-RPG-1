@@ -5,44 +5,40 @@ function unitRange(u){return groundRange(u)*(aloft(u)?towerRange:1)}
 function visionRange(u){return (u.role==='scout'?26:u.tank?22.5:17.5)*(aloft(u)?towerSight:1)}
 function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&clear(sight(u),p,.01,true)&&(!v||clearArmor(u,v))}
 function inTeamSight(friends,p){return clearFog||friends.some(u=>canSee(u,p))}
-let fogObject=()=>{};
+// Every lit material dims with the sight map by default, so nothing spawned later
+// (rubble, torn sacks, cloned wreckage) can glow in the dark. A surface that lights
+// itself opts out with userData.selfLitInSight.
+const daylight=new THREE.DataTexture(new Uint8Array([255,255,255]),1,1,THREE.RGBFormat),sightMap={value:daylight},sightSpan={value:80};
+daylight.needsUpdate=true;
+function addSight(shader){
+ shader.uniforms.sightMap=sightMap;shader.uniforms.sightSpan=sightSpan;
+ shader.vertexShader='varying vec2 mapSight;uniform float sightSpan;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      vec4 sightPoint = vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+       sightPoint = instanceMatrix * sightPoint;
+      #endif
+      mapSight = (modelMatrix*sightPoint).xz / sightSpan + .5;`);
+ shader.fragmentShader='uniform sampler2D sightMap; varying vec2 mapSight;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+      float seen = texture2D(sightMap,mapSight).r;
+      vec3 shade = vec3(.17,.25,.36)*mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.5,.2))),.43);
+      gl_FragColor.rgb = mix(shade,gl_FragColor.rgb,seen);
+      #include <tonemapping_fragment>`)
+}
+// A material's own shader edits still run first.
+Object.defineProperty(THREE.MeshStandardMaterial.prototype,'onBeforeCompile',{configurable:true,
+ get(){return this.sightHook??=(shader,renderer)=>{this.ownShader?.call(this,shader,renderer);if(!this.userData.selfLitInSight)addSight(shader)}},
+ set(edit){this.ownShader=edit}
+});
+THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return (this.ownShader||'')+(this.userData.selfLitInSight?'':'-fog')};
+const fogObject=root=>root.traverse(m=>{
+ if(m.userData.selfLitInSight&&m.material?.isMeshStandardMaterial&&!m.material.userData.selfLitInSight){m.material=m.material.clone();m.material.userData.selfLitInSight=true}
+});
 function installVision(){
  const mask=document.createElement('canvas'),size=harbor||ambush||creek||operation?512:256,span=harbor?232:ambush?272:creek?160:operation?fieldLimit*2+20:80;
  mask.width=mask.height=size;
  const c=mask.getContext('2d'),texture=new T.CanvasTexture(mask);
  texture.flipY=false;texture.minFilter=T.LinearFilter;texture.generateMipmaps=false;
- const materials=new WeakMap();
- fogObject=root=>root.traverse(m=>{
-  if(m.userData.selfLitInSight||!m.material?.isMeshStandardMaterial)return;
-  if(!materials.has(m.material)){
-   const source=m.material,mat=source.clone();
-   materials.set(source,mat);materials.set(mat,mat);
-   // Preserve skinned blood marks on casualties and detached pieces.
-   const key=source.customProgramCacheKey()+'-fog';
-   mat.customProgramCacheKey=()=>key;
-   mat.onBeforeCompile=(shader,renderer)=>{
-    source.onBeforeCompile.call(mat,shader,renderer);
-    shader.uniforms.sightMap={value:texture};
-    shader.vertexShader='varying vec2 mapSight;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
-      vec4 sightPoint = vec4(transformed,1.);
-      #ifdef USE_INSTANCING
-       sightPoint = instanceMatrix * sightPoint;
-      #endif
-      mapSight = (modelMatrix*sightPoint).xz / ${span}.0 + .5;`);
-    shader.fragmentShader='uniform sampler2D sightMap; varying vec2 mapSight;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
-      float seen = texture2D(sightMap,mapSight).r;
-      vec3 shade = vec3(.17,.25,.36)*mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.5,.2))),.43);
-      gl_FragColor.rgb = mix(shade,gl_FragColor.rgb,seen);
-      #include <tonemapping_fragment>`)
-   }
-  }
-  m.material=materials.get(m.material)
- });
- fogObject(scene);
- // Rubble, chips and anything else dropped into the world later dims with it.
- const add=scene.add;scene.add=(...list)=>{for(const m of list)if(m?.isObject3D)fogObject(m);return add.apply(scene,list)};
- // Later deployments must use the same fog-aware cloth as map sandbags.
- for(let i=0;i<sackCloth.length;i++)sackCloth[i]=materials.get(sackCloth[i])||sackCloth[i];
+ sightMap.value=texture;sightSpan.value=span;fogObject(scene);
  let next=-1,signature='';
  return ()=>{
   if(clearFog||insert||operation?.cinematic){

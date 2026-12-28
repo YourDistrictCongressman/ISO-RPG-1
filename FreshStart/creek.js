@@ -333,3 +333,82 @@ function fuseBadge(x,y,s=1){
  chip(-13,-9,26,18,'#231d16f0',4);ctx.strokeStyle='#ffbf4b';ctx.lineWidth=1.5;ctx.stroke();
  ctx.fillStyle='#e2b85a';ctx.fillRect(-9,-2,18,4);ctx.fillStyle='#d49a36';ctx.fillRect(-7,-4.5,14,9);ctx.fillStyle='#fff3da';ctx.fillRect(-4.5,-4.5,9,9);ctx.fillStyle='#ff7a1f';ctx.fillRect(-1.8,-4.5,3.6,9);ctx.restore()
 }
+
+// Guards with something better to do. They miss anyone outside a cone ahead of
+// them until someone gets close, shoots, or drops a grenade nearby.
+function distract(kind,...guards){
+ for(const u of guards){
+  u.absorbed={kind,guards,lead:u===guards[0],notice:0};
+  if(kind==='smoke')u.nextSmoke=0
+ }
+}
+function facing(u,p){return Math.abs(wrap(Math.atan2(p.x-u.p.x,p.z-u.p.z)-u.root.rotation.y-.59))}
+function absorbedTick(u,friends,dt){
+ const a=u.absorbed;
+ let gain=0,seen=null;
+ for(const v of friends){
+  const d=D(u.p,v.p),front=facing(u,v.p)<.85;
+  if(d>(front?11:2.6)||!canSee(u,sight(v),v))continue;
+  const rate=!front?1.4:d<5.5?3:1.1;
+  if(rate>gain){gain=rate;seen=v}
+ }
+ a.notice=gain?a.notice+dt*gain:Math.max(0,a.notice-dt*.5);
+ if(a.notice>=1){startle(u,seen.p);return}
+ u.quiet=Math.max(u.quiet,7);
+ if(a.kind==='smoke'){if(!u.smoke)u.nextSmoke=Math.min(u.nextSmoke,a.rest??=clock+2.4);else a.rest=null}
+ else if(a.lead&&u.root.visible&&clock>=(a.talk||0)){
+  const line=absorbedTalk[a.kind],i=a.line=((a.line??-1)+1)%line.length;
+  a.talk=clock+4.2;callOut(a.guards[i%2]||u,'chat',line[i],0)
+ }
+}
+const absorbedTalk={
+ map:['The relay is north of here.','Then why is the sun over there?','You are holding it upside down.','It is a bad map.'],
+ radio:['Turn it up, this is the good part.','It is all static.','That is the good part.','Shh. Somebody scored.']
+};
+function startle(u,from){
+ const a=u.absorbed;
+ if(!a)return;
+ for(const v of a.guards)if(v.absorbed){
+  v.absorbed=null;
+  if(!alive(v))continue;
+  // A moment to drop everything and turn round before the first shot.
+  v.startled=clock+(v===u?.75:1.05);v.nextSmoke=clock+60;
+  if(from&&!v.investigate)v.investigate={p:from.clone(),at:Infinity,until:clock+2.8}
+ }
+ callOut(u,'startled','They are right there!',4)
+}
+function startleNear(p,radius){for(const u of units)if(u.absorbed&&alive(u)&&D(u.p,p)<radius)startle(u,p)}
+// Two guards lean over the crate and argue with their free hands.
+function absorbedPose(u,remember){
+ const a=u.absorbed;
+ if(a.kind==='smoke'||!a.desk)return;
+ const t=clock+u.seed,turn=(b,x,y,z)=>remember(u.bones[b]).quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(x,y,z)));
+ const beat=Math.floor(clock/4.2)%2===(a.lead?0:1),k=smooth(clock/4.2%1/.14)*(1-smooth((clock/4.2%1-.8)/.2));
+ swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(u.root.quaternion).applyAxisAngle(Y,.59),.2+.12*(beat?k:0)));
+ turn('head',.22+.05*Math.sin(t*2.2),beat?0:.1*Math.sin(t*5)*k,.05*Math.sin(t*.9));
+ if(beat){
+  const p=a.desk.clone();p.y+=.05+.05*Math.abs(Math.sin(clock*4.5));p.x+=.1*Math.sin(clock*2.1);
+  reachLeft(u,remember,p,k*.9)
+ }
+}
+// A supply crate with a road map or a field radio on it.
+function idleCrate(x,z,kind){
+ const g=new T.Group(),s=sculpt(41+Math.round(x)),pine=0xa87a45,dark=0x7c5530;g.position.copy(groundV(x,z));g.rotation.y=.2;
+ for(let i=0;i<3;i++){for(const f of [-1,1])s.box(0,.12+i*.19,f*.24,.78,.17,.03,i%2?pine:0xb4854e);for(const f of [-1,1])s.box(f*.385,.12+i*.19,0,.03,.17,.46,i%2?0xb4854e:pine)}
+ for(const q of [-1,1])for(const f of [-1,1])s.box(q*.35,.31,f*.262,.07,.6,.02,dark);
+ for(let i=0;i<4;i++)s.box(0,.61,-.19+i*.127,.82,.03,.12,i%2?pine:0xb4854e);
+ if(kind==='map'){
+  // The sheet lies open with its folds still standing a little.
+  const y=[.632,.648,.632,.648,.632],tone=[0xe9ddb8,0xded09f];
+  const v=(i,j)=>new T.Vector3(-.3+i*.15,y[i],j*.2);
+  for(let i=0;i<4;i++)s.quad(v(i,-1),v(i,1),v(i+1,1),v(i+1,-1),tone[i%2]);
+  s.box(-.05,.645,.02,.5,.006,.022,0xb8472f,.5);s.box(.08,.647,-.06,.36,.006,.018,0x4f7f91,-.35);s.box(.12,.65,.08,.05,.01,.05,0xb8472f)
+ }else{
+  s.box(0,.75,0,.34,.24,.15,0x59653f);s.box(-.07,.75,.078,.15,.16,.012,0x2f3327);s.box(.09,.79,.078,.09,.05,.012,0xe9ddb8);
+  s.box(.07,.7,.082,.035,.035,.02,0xc9a24a);s.box(.12,.7,.082,.035,.035,.02,0xc9a24a);
+  s.bar([.14,.86,-.05],[.3,1.3,-.08],.014,0xbfc2bd);s.box(0,.885,0,.24,.022,.03,0x2f3327)
+ }
+ s.mesh(g);scene.add(g);
+ const b=destructible({x,z,w:.82,d:.56,h:.63},'crate',[g]);blocks.push(b);
+ return groundV(x,z).add(new T.Vector3(0,.66,0))
+}

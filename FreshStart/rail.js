@@ -3,9 +3,9 @@
 function railMission(){
  const brass=0xd8992d,steel=0x323b3e,rust=0x97472e,cream=0xf2dcac,glass=0x234651;
  const jobs=[
-  {x:-21,z:3,name:'SWITCH',time:0},
-  {x:21,z:-7,name:'MANIFEST',time:0},
-  {x:5,z:-15.7,name:'BOARD 404',time:0}
+  {x:15.8,z:-16.1,name:'SWITCH',time:0,seconds:2.9},
+  {x:-21,z:3,name:'MANIFEST',time:0,seconds:2},
+  {x:5,z:-15.7,name:'BOARD 404',time:0,seconds:.2}
  ];
  // The highway bends into the yard. A dirt service road crosses it.
  const routes=[
@@ -16,9 +16,9 @@ function railMission(){
   {...routeLine([[-120,-26],[-20,-26],[24,-26],[60,-31],[120,-52]],3,'rail'),inside:false},
   {...routeLine([[-120,-6],[-76,2],[-52,14],[-36,20],[-29,20.35],[-18.5,20.35]],3,'rail'),inside:false}
  ];
- let train,light,lever,ledger,stash,startPoint,viewStart,door;
+ let train,light,arm,points,ledger,stash,startPoint,viewStart,door;
  let departure=0,raidAt=0,raidSide=0,platformRaid=0;
- const exhaust=[],axles=[];
+ const exhaust=[],axles=[],gap=[10.4,15.9],railTone=0x817e74;
  function axle(car,x,r){
   const group=new T.Group();group.name='Wheelset';group.position.set(x,.18+r,0);car.add(group);
   group.userData.radius=r;axles.push(group);
@@ -333,8 +333,9 @@ function railMission(){
   });
   const track=new T.Group();scene.add(track);
   for(let i=-46;i<=46;i++)prop(i*.75,-20,.053,.22,3.08,.106,iron,box,track);
-  for(const side of [-1,1])prop(0,-20+side*.85,.128,70,.104,.11,0x817e74,box,track);
-  batchParts(track);blocks.push({x:0,z:-21.2,w:70,d:6.2,h:3.7});
+  // The main line is broken ahead of the engine by the switch.
+  for(const side of [-1,1])for(const [a,b] of [[-35,gap[0]],[gap[1],35]])prop((a+b)/2,-20+side*.85,.128,b-a,.104,.11,railTone,box,track);
+  batchParts(track);points=stubSwitch();blocks.push({x:0,z:-21.2,w:70,d:6.2,h:3.7});
   const spurs=sculpt(6);
   for(const line of routes.slice(-2))layRoute(spurs,{...line,list:line.list.filter(p=>Math.abs(p.x)<36)},()=>0);
   spurs.mesh();
@@ -345,49 +346,102 @@ function railMission(){
    puff.material=new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:0x4d4945});
    puff.castShadow=false;exhaust.push(puff)
   }
-  shed(-22,-3.6,'SIGNALS',0x496b66);
+  shed(-22,-3.6,'DISPATCH',0x496b66);
   shed(20.5,-13,'FREIGHT',0xac603c);
   shed(-7,15.5,'WELDING',0x876946);
   shed(13,19.5,'STORES',0x5d6a55);
   coalYard();
-  // Weighted semaphore arm and the shipping desk are visible from the rings.
-  prop(-23.72,3,1.78,.19,.19,3.56,steel,pole);
-  lever=new T.Group();lever.position.set(-23.72,3.42,3);scene.add(lever);
-  prop(.81,0,0,1.88,.15,.34,red,box,lever);
-  prop(1.47,0,0,.35,.16,.35,cream,box,lever);
-  light=prop(-23.72,3.14,3.42,.38,.22,.38,red,ball);
+  // The signal beyond the switch drops its arm as the rails come across.
+  const mast=site(18.3,-17.35),lattice=sculpt(23);
+  lattice.box(0,.09,0,.62,.18,.62,0x8f897b);lattice.bar([0,.1,0],[0,4.2,0],.15,0xd9d2c0);lattice.box(0,.75,0,.2,1.1,.2,0x3a3f40);
+  for(const q of [-1,1])lattice.bar([q*.15,.2,.16],[q*.15,3.5,.16],.03,0x3a3f40);
+  for(let i=0;i<10;i++)lattice.box(0,.4+i*.32,.16,.3,.025,.025,0x3a3f40);
+  lattice.geo(sceneryBall,0,4.3,0,.12,.14,.12,0xa8323a);lattice.box(.02,3.55,.16,.34,.3,.1,0x2b2e2f);lattice.mesh(mast);
+  arm=new T.Group();arm.position.set(18.3,3.85,-17.2);scene.add(arm);
+  const blade=sculpt(24);blade.box(.72,0,0,1.24,.24,.045,0xc63a2c);blade.box(1.08,0,.0,.14,.244,.05,0xf4ead2);blade.box(1.38,0,0,.1,.3,.045,0xc63a2c);blade.box(-.08,0,0,.3,.32,.06,0x2b2e2f);blade.mesh(arm);
+  light=prop(18.3,-17.08,3.55,.19,.12,.19,red,ball);
   light.material=new T.MeshBasicMaterial({color:0xff310b});
-  prop(23.8,-7,.52,1.35,.85,1.04,iron);
-  const stand=site(-23.14,3,.55,.54,.71);
-  prop(0,0,.33,.55,.54,.66,steel,box,stand);
-  const handle=jobs[0].handle=new T.Group();stand.add(handle);handle.position.y=.65;
-  prop(0,0,.28,.063,.063,.56,iron,pole,handle);
-  jobs[0].grip=prop(0,0,.56,.32,.12,.12,red,box,handle);
-  handle.rotation.x=-.78;
-  ledger=site(23.41,-7);ledger.position.y=1.07;ledger.rotation.y=.17;
+  prop(-23.8,3,.52,1.35,.85,1.04,iron);
+  ledger=site(-23.41,3);ledger.position.y=1.07;ledger.rotation.y=.17;
   prop(0,0,0,.36,.46,.04,cream,box,ledger);
   signBoard(ledger,'MANIFEST',0,-.161,.022,.31).rotation.x=-Math.PI/2;
   for(let i=0;i<7;i++)prop(-.022,-.091+i*.039,.022,i%3?.24:.18,.01,.003,steel,box,ledger);
   prop(.112,.155,.024,.058,.05,.004,red,box,ledger);
-  blocks.push({x:23.8,z:-7,w:1.35,d:.85,h:1.04},{x:-23.72,z:3,w:.24,d:.24,h:3.56});
+  blocks.push({x:-23.8,z:3,w:1.35,d:.85,h:1.04},{x:18.3,z:-17.35,w:.5,d:.5,h:4.2},{x:15.8,z:-17.4,w:2.5,d:.8,h:.4});
   for(const [x,z,turn] of [[-4,11,0],[-17,6.5,0],[13,2.6,0],[-5,-3,0],[4.5,-2,0],[0,-10,0],[10,-12,0],[-13,-12,0],[-14,0,1],[17.4,-3,1],[27,-1,0],[3,22,0]])fieldProp('sand',x,z,turn);
   for(const [x,z,k] of [[-9,4,1],[8,8,1],[7,-7,1],[-9,-6,1],[26,13,0],[-26,11,0],[14.6,-9,0]])fieldProp('crate',x,z,k);
   fieldProp('pickup',7,13,1);fieldProp('wreck',2.6,1.4);fieldProp('sedan',-14,-7.4,1);fieldProp('van',17,14.6);
-  for(const [x,z] of [[-11,8.4],[11,-1.2],[-4,-8.6],[14,-14.8],[27,4]]){fieldProp('fuel',x,z);fieldProp('drum',x+.83,z)}
+  for(const [x,z] of [[-11,8.4],[11,-1.2],[-4,-8.6],[22.6,-16.6],[27,4]]){fieldProp('fuel',x,z);fieldProp('drum',x+.83,z)}
   for(const [x,z] of [[-30,5],[-31,13],[-28,28],[-20,29],[-16,25],[-26,31],[30,13],[27,21],[31,26],[22,29],[-31,-2],[-29,-9],[31,-5],[30,-14],[5,31],[15,28],[-17,13]])fieldProp('tree',x,z);
   for(const [x,z] of [[-28,1],[29,9],[20,24],[-13,30],[8,27],[-31,-14],[-19,17]])fieldProp('rock',x,z);
   outcrop(31,20,4,7,2.4,0x8d7558);outcrop(-31.5,25,3,5,2.2,0x8d7558);outcrop(24,32,7,3,2.3,0x8d7558);
   siding();stash=medicalSupplies(-28,-12.6)
  }
 
+ // A stub switch. The running rails end short of the main line and slide between
+ // it and a dead-end spur, pulled by a rod from the hand lever beside the track.
+ function stubSwitch(){
+  const [from,to]=gap,shift=1.72,n=7,step=(to-from)/n,still=sculpt(17),moving=[],g=new T.Group();scene.add(g);
+  const dark=0x2c2f2f,red=0xa8323a,tip=0x34475f;
+  // Greased plates under the sliding rails, longest where they travel furthest.
+  for(let i=2;i<=n;i++){const x=from+i*step-.12,k=(i/n)**2*shift;for(const q of [-1,1])still.box(x,.112,-20+q*.85-k/2,.34,.012,.34+k,0x4d4a43)}
+  // The spur: two short rails curving off to a buffer stop.
+  const spur=(x,o)=>-20-shift-1.32*smooth((x-to)/5.4)+o;
+  for(let i=0;i<9;i++){
+   const a=to+i*.64,b=a+.64;
+   for(const q of [-1,1])still.bar([a,.124,spur(a,q*.85)],[b,.124,spur(b,q*.85)],.104,0x77736a);
+   still.box(a+.3,.05,spur(a,0),.22,.1,2.9,0x3b3631)
+  }
+  const end=to+5.6,mid=spur(end,0);
+  for(const q of [-1,1]){still.bar([end-.5,.1,mid+q*.7],[end,1.05,mid+q*.7],.18,dark);still.box(end,.56,mid+q*.7,.2,1.1,.2,dark)}
+  still.box(end-.04,.98,mid,.26,.36,2.3,0x9b3323);for(const q of [-.75,0,.75])still.box(end-.175,.98,mid+q,.012,.36,.3,0xf1e2bd);
+  // Joint chairs hold the rail ends on both sides of the break.
+  for(const q of [-1,1]){still.box(to+.13,.1,-20+q*.85,.3,.08,.34,dark);still.box(from-.1,.1,-20+q*.85,.36,.08,.3,dark)}
+  // Lever frame: a long plate on a concrete pad, two cheeks and end straps.
+  const px=to-.1,pz=-17.32;
+  still.box(px,.045,pz,2.5,.09,.86,0x8f897b);still.box(px,.105,pz,2.25,.04,.6,red);
+  for(const q of [-1,1]){still.box(px,.145,pz+q*.25,2.2,.05,.07,red);still.box(px,.3,pz+q*.13,.34,.36,.05,red);still.box(px,.5,pz+q*.13,.18,.1,.05,red);for(const e of [-1,1])still.geo(sceneryRod,px+e*.85,.16,pz+q*.19,.09,.07,.09,dark);still.box(px+q*.86,.22,pz,.2,.2,.24,red)}
+  still.geo(sceneryRod,px,.42,pz,.1,.42,.1,dark,Math.PI/2);
+  // Grating where the rod dips under the walkway edge.
+  for(let i=0;i<9;i++)still.box(px-.32+i*.08,.1,-18.2,.025,.03,.62,dark);
+  still.mesh(g);
+  const lever=new T.Group();lever.name='Switch lever';lever.position.set(px,.42,pz);scene.add(lever);
+  const l=sculpt(18);
+  l.box(0,.08,0,.15,.26,.13,red);l.bar([0,.1,0],[0,.92,0],.062,red);l.bar([0,.9,0],[0,1.16,0],.07,tip);
+  // The counterweight hangs off the far side and drops across dead center.
+  l.bar([0,.06,.0],[-.44,.24,0],.075,red);l.geo(wheelDisk,-.5,.265,0,.36,.12,.36,red,Math.PI/2);l.geo(wheelDisk,-.5,.265,.063,.3,.012,.3,0xe9e2d2,Math.PI/2);l.bar([-.64,.33,0],[-.78,.39,0],.06,red);
+  l.mesh(lever);
+  const grip=prop(0,0,1.04,.05,.05,.2,tip,pole,lever);
+  // Rails, tie bars and the pull rod all follow the same throw.
+  for(const q of [-1,1])for(let i=0;i<n;i++){const m=prop(0,0,.128,step+.03,.104,.11,0xa39f93,box,scene);m.name='Switch rail';moving.push({m,i,o:q*.85})}
+  const ties=[.55,.86].map(k=>{const m=prop(0,0,.075,.07,1.76,.05,red,box,scene);return {m,k}});
+  const rod=prop(0,0,.09,.06,1,.05,red,box,scene),crank=prop(px,pz-.36,.2,.07,.3,.07,red,box,scene);
+  const bend=k=>-shift*k*k;
+  const set=t=>{
+   points.t=t;const off=1-t;
+   for(const {m,i,o} of moving){
+    const a=bend(i/n)*off,b=bend((i+1)/n)*off;
+    m.position.set(from+(i+.5)*step,.128,-20+o+(a+b)/2);m.rotation.y=Math.atan2(a-b,step)
+   }
+   for(const {m,k} of ties)m.position.set(from+k*(to-from),.075,-20+bend(k)*off);
+   const near=-20+bend(.93)*off+.85,far=pz-.5+.2*(t-.5);
+   rod.position.set(px-.28,.085,(near+far)/2);rod.scale.z=far-near;
+   crank.position.set(px-.14,.17,pz-.42+.2*(t-.5));crank.rotation.y=.9-1.1*t;
+   // Over from one stop to the other, through the vertical.
+   lever.rotation.z=.62-1.24*t
+  };
+  points={set,grip,lever,t:0,x:px,z:pz};set(0);
+  jobs[0].grip=grip;
+  return points
+ }
  function deploy(){
   for(const [role,x,z] of [['commander',-7,27.6],['gunner',-5,28.8],['medic',-7.4,30],['scout',-8.6,25.8],['rifle',-4.6,25.6],['rifle',-9.4,28.6]])fieldUnit(role,x,z);
   for(const [x,z] of [[-23,.6],[-16.6,-1],[17.4,-9.6],[24.6,-3.8],[-11,-14],[10,-14.6],[28.4,-7]])fieldUnit('rifle',x,z,true).post=true;
   const gun=fieldUnit('gunner',0,-11.3,true);gun.post=gun.watch=true;
-  patrolUnit(fieldUnit('rifle',-6,3,true),[[-17,5],[-8,-2],[4,1],[-6,3]]);
+  patrolUnit(fieldUnit('rifle',-6,3,true),[[-17,5],[-8,-2],[.6,-1.2],[-6,3]]);
   patrolUnit(fieldUnit('rifle',9,3,true),[[16,3],[24,8],[9,3]]);
   jobs.forEach((j,i)=>{j.zone=fieldZone(j.x,j.z,2);j.zone.visible=i<2});
-  speak(ridge.hero,'Train 404 has our supplies. Switch the track and get that manifest.',5)
+  speak(ridge.hero,'They set the switch ahead of Train 404 for a dead-end spur. Throw it back, and get that manifest.',5)
  }
  function seize(j,u){
   j.done=true;j.zone.visible=false;sound(750,.055,.37);
@@ -399,8 +453,7 @@ function railMission(){
    for(const v of units)v.circle.visible=false;
    return
   }
-  if(j===jobs[0])light.material.color.setHex(0x49ff63);
-  else scene.remove(ledger);
+  if(j===jobs[1])scene.remove(ledger);
   if(jobs[0].done&&jobs[1].done){
    jobs[2].zone.visible=true;
    platformRaid=clock+3;
@@ -408,7 +461,7 @@ function railMission(){
    speak(u,'Dispatch cleared us. Get the Commander to the cab!',5)
   }else{
    raidAt=clock+5;raidSide=Math.sign(j.x);
-   speak(u,j===jobs[0]?'Green light. We need the paperwork!':'Manifest secure. Throw the switch!',4);
+   speak(u,j===jobs[0]?'The line is open. We need the paperwork!':'Manifest secure. Now open the line!',4);
    say('Incoming! Enemy patrol on the '+(raidSide<0?'west':'east')+' service road!')
   }
  }
@@ -430,9 +483,16 @@ function railMission(){
   zoom=viewStart.zoom+(7.4-viewStart.zoom)*pan+8*wide;camera();
   if(t>=7.65)fieldWin('Freight 404 recovered')
  }
+ // Break it loose, haul it up to the vertical, then the weight carries it over.
+ const heave=t=>clamp(.12*smooth((t-.55)/.4)+.38*smooth((t-.9)/.75)+.5*clamp((t-1.6)/.6,0,1)**2,0,1);
  function diesel(time){
   for(const a of axles)a.rotation.z=-train.position.x/a.userData.radius;
-  lever.rotation.z=.79*smooth(jobs[0].time/2);
+  // Lever, rod, rails and signal share one throw. Let go early and it falls back.
+  const j=jobs[0],goal=j.done?1:j.worker?heave(j.time):0;
+  if(goal!==points.t){
+   points.set(goal>points.t?goal:Math.max(goal,points.t-.05));
+   arm.rotation.z=-.82*smooth((points.t-.35)/.65);light.material.color.setHex(points.t>.98?0x49ff63:0xff310b)
+  }
   for(let i=0;i<exhaust.length;i++){
    const m=exhaust[i],t=(time*.55+i/exhaust.length)%1;
    m.position.set(train.position.x-1.65-t*(1.25+(departure?Math.max(0,clock-departure-2.45)*2.4:0)),4.09+2.73*t,-20+.22*Math.sin(4*t+i));
@@ -455,10 +515,24 @@ function railMission(){
   })
  }
  function workPose(u,remember){
-  const j=u.stationJob,t=j.time,k=smooth(t/.38)*(1-smooth((t-1.68)/.32));
-  u.model.position.y=0;u.carbine.visible=t<.1;
-  swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(u.root.quaternion),.38*k));
-  reachLeft(u,remember,j.handle?worldPos(j.grip):ledger.position.clone(),k,V(-.8,0,-1),'R')
+  const j=u.stationJob,t=j.time,axis=X.clone().applyQuaternion(u.root.quaternion);
+  const lean=a=>swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(axis,a));
+  u.model.position.y=0;
+  if(j===jobs[0]){
+   // Both hands on the lever, shoulders following it from one stop to the other.
+   const k=smooth(t/.45)*(1-smooth((t-2.4)/.4)),side=1-2*points.t,effort=k*(1-Math.abs(side));
+   u.carbine.visible=k<.05;
+   lean(.3*k+.12*effort);
+   swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(Y,.42*side*k));
+   for(const q of ['L','R'])swivel(remember(u.bones['thigh.'+q]),new T.Quaternion().setFromAxisAngle(axis,-.1*k));
+   u.model.position.x=0;
+   const hand=worldPos(j.grip);
+   reachLeft(u,remember,hand.clone().addScaledVector(Y,-.13),k,undefined,'L');
+   reachLeft(u,remember,hand,k,V(-.8,0,-1),'R');return
+  }
+  const k=smooth(t/.38)*(1-smooth((t-1.68)/.32));
+  u.carbine.visible=t<.1;lean(.38*k);
+  reachLeft(u,remember,ledger.position.clone(),k,V(-.8,0,-1),'R')
  }
  function tick(dt){
   if(departure)boarding(dt);
@@ -487,8 +561,7 @@ function railMission(){
    if(j.worker&&(!eligible(j.worker)||contested||j.worker.path.length)){
     if(j.worker.path.length)j.worker.skipJob=j;
     j.worker.carbine.visible=true;j.worker.stationJob=null;j.worker=null;j.time=0;
-    if(j.handle)j.handle.rotation.x=-.78;
-    else {ledger.position.set(23.41,1.07,-7);ledger.scale.setScalar(1)}
+    j.heard=0;if(j===jobs[1]){ledger.position.set(-23.41,1.07,3);ledger.scale.setScalar(1)}
    }
    const u=j.worker||squad.find(v=>eligible(v)&&staysIn(v,j,2)&&(!board||v===ridge.hero));
    j.blocked=u&&contested;
@@ -496,18 +569,20 @@ function railMission(){
    if(!board){
     if(!j.worker){
      takeControl(u);u.slot=u.focus=null;u.path=[];u.watch=false;
-     j.worker=u;u.stationJob=j;j.dock=V(j.handle?-22.49:22.74,j.z)
+     j.worker=u;u.stationJob=j;j.dock=j===jobs[0]?V(points.x,points.z+.72):V(-22.74,j.z);j.yaw=j===jobs[0]?Math.PI-.42:undefined
     }
     if(D(u.p,j.dock)>.04)continue;
-    const pull=smooth((j.time-.48)/.85);
-    if(j.handle)j.handle.rotation.x=-.78+1.56*pull;
-    else {
-     ledger.position.set(23.41-.46*pull,1.07+.33*Math.sin(pull*2.5),-7);
+    if(j===jobs[0]){
+     if(Math.abs(wrap(u.root.rotation.y-j.yaw))>.12&&!j.time)continue;
+     for(const [at,kind,gain] of [[.55,'latch',1],[1.05,'span',.8],[2.2,'gate',1.2]])if(j.time>=at&&!(j.heard>=at)){j.heard=at;report(kind==='latch'?'lock':kind,V(points.x,points.z),kind==='latch'?'gunner':'',gain)}
+    }else{
+     const pull=smooth((j.time-.48)/.85);
+     ledger.position.set(-23.41+.46*pull,1.07+.33*Math.sin(pull*2.5),3);
      ledger.scale.setScalar(1-smooth((j.time-1.37)/.34))
     }
    }
    j.time+=dt;
-   if(j.time>=2){
+   if(j.time>=j.seconds){
     if(!board){u.carbine.visible=true;u.stationJob=null;j.worker=null}
     seize(j,u)
    }
@@ -515,17 +590,17 @@ function railMission(){
  }
  function goal(){
   if(departure)return 'Train 404 departing.';
-  if(jobs[2].zone.visible)return 'Move the Commander into the platform ring for two seconds to board Train 404.';
-  return (jobs[0].done?'Secure the manifest.':jobs[1].done?'Throw the switch.':'Secure the manifest and throw the switch in either order.')+' Hold each ring clear for two seconds.'+(raidAt?' Patrol inbound in '+Math.ceil(raidAt-clock)+' s.':'')
+  if(jobs[2].zone.visible)return 'The Commander can board Train 404 from the ring on the platform.';
+  return (jobs[0].done?'Get the manifest from the dispatch desk in the west.':jobs[1].done?'Throw the switch ahead of the engine so Train 404 can leave.':'Throw the switch ahead of the engine and get the manifest from the dispatch desk, in either order.')+(raidAt?' Patrol inbound in '+Math.ceil(raidAt-clock)+' s.':'')
  }
  function markers(){
-  const points=jobs.filter(j=>j.zone.visible).map(j=>[j.x,j.z,j.blocked?'CONTESTED':j.name+(j.time?' '+Math.floor(j.time*50)+'%':'')]);
+  const points=jobs.filter(j=>j.zone.visible).map(j=>[j.x,j.z,j.blocked?'CONTESTED':j.name+'']);
   if(raidAt)points.push([raidSide*32,6,'INCOMING  !','#ff4832',true]);
   if(platformRaid)points.push([raidSide*32,-16,'INCOMING  !','#ff4832',true]);
   return points
  }
  function objectives(){
-  return {main:[['Throw the switch',jobs[0].done],['Secure the manifest',jobs[1].done],
+  return {main:[['Throw the switch ahead of Train 404',jobs[0].done],['Secure the manifest',jobs[1].done],
    jobs[0].done&&jobs[1].done&&['Board Train 404 with the Commander',jobs[2].done]],
    optional:[['Collect medical supplies by the west fence',stash.collected]]}
  }

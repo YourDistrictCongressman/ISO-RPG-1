@@ -231,6 +231,7 @@ function crewCut(){
  hair.name='Crew cut';hair.castShadow=true;return hair
 }
 const detachHelmets=true;
+const fixedHelmet=u=>['scout','commander','instructor','butler','bazooka'].includes(u.role);
 function flopStraps(e,dt){
  const inverse=e.m.quaternion.clone().invert();
  for(const strap of e.straps){
@@ -250,7 +251,7 @@ function flopStraps(e,dt){
  }
 }
 function breakApart(u,helmetOnly=false,grounded=false){
- const separate=detachHelmets&&u.role!=='scout'&&u.role!=='commander'&&u.role!=='instructor'&&u.role!=='butler';
+ const separate=detachHelmets&&!fixedHelmet(u);
  if(separate&&!grounded){
   if(!helmetOnly)closeEyes(u);
   indexHelmet(u)

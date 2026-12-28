@@ -57,13 +57,16 @@ function fieldTick(dt){
  for(const u of units){
   const p=u.patrol;
   if(!p||!alive(u)||u.path.length||u.aware||u.investigate||u.fleeing||u.climb||clock<p.next)continue;
-  if(D(u.p,V(...p.points[p.index]))<.95){
+  // Scenery can sit on a waypoint. Getting as close as the ground allows counts,
+  // or the guard would shuttle beside it forever.
+  if(D(u.p,p.end||V(...p.points[p.index]))<.95){
+   p.end=null;
    if(++p.index===p.points.length){
     if(!p.loop){u.patrol=null;continue}
     p.index=0
    }
   }
-  u.slot=null;u.autoPath=null;u.path=route(u.p,V(...p.points[p.index]),u.tank?1.18:.31);p.next=clock+1
+  u.slot=null;u.autoPath=null;u.path=route(u.p,V(...p.points[p.index]),u.tank?1.18:.31);p.end=(u.path.at(-1)||u.p).clone();p.next=clock+1
  }
  const filming=operation.cinematic;
  operation.tick(dt);

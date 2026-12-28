@@ -24,6 +24,20 @@ None.
 
 Newest first.
 
+### 2026-12-27 23:25 PST | Claude | 0.85.6: cell door, bomb suit, Dry Creekbed balance, train switch, fog, patrols
+- Files: airfield, ambush, base, campaign, creek, editor, effects, game, gun, menu, people, rail, ranch, soundrange, sounds, suit (new), vision, splash, audio/soundbank, audio/fx/signal.mp3, README, tools/check, mission-shell, rail-test, ranch-test, sim, mission.html
+- What and why:
+  - **Last Flight Out**: no countdown on the cell. A soldier slides the bolt, pulls the door open and the pilot walks out.
+  - **Demolitions Expert** (internal role is still `bazooka`): new bomb suit in `suit.js`, new name everywhere. Takes 37% of blast damage and 90% of rifle damage (`weapons.suit` in gun.js). The third direct Behemoth hit kills.
+  - **Ambush**: the helicopter door closes before takeoff and the Commander keeps the machine gun across the lap.
+  - **Fog of war**: fog is now applied to every lit material in one place (`addSight` in vision.js), so new debris can't glow. Opt out with `userData.selfLitInSight`.
+  - **Dry Creekbed**: three posts are not paying attention (`distract`, `absorbedTick`, `startle` in creek.js): a pair with a map, a lone smoker, a pair with a radio. A flipped wreck and a parked sedan near the relay gunner. The repaired radio sends Morse.
+  - **Last Bus**: the crop circle stays on the map once found. Civilians have relaxed hands (`easyHand` in people.js).
+  - **Dead Freight**: the switch is now ahead of the engine, with a ground lever, sliding rails and a dead-end spur (`stubSwitch` in rail.js). The manifest moved to the west desk. Boarding has no wait.
+  - **Patrols**: a waypoint that scenery covers now counts as reached when the guard gets as close as possible (campaign.js). This caused the guard running back and forth on Dead Freight.
+- Tested: path scan 0 failures on ten maps; 26 mission simulations, all pass except harbor 43, which loses the Commander to combat luck as before (harbor 45 --west passes); menu check; every map checked for lit debris in the fog.
+- Good to know: `suit.js` is listed in `tools/mission-shell.html` and `tools/sim.cjs`. Add new scripts to both.
+
 ### 2026-12-27 22:55 PST | Claude | 0.85.5: Twin Falls, medic, Porch Lights, map edges, clipping, Sasquatch
 - Files: airfield, ambush, animals, base, campaign, creek, falls, game, harbor, interaction, locks, menu, missions, ranch, scenery, soundrange, sounds, audio/soundbank, audio/fx/reel.mp3, README, tools/locks-test, tools/sim, mission.html
 - What and why:

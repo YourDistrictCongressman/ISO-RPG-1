@@ -43,7 +43,7 @@ function buildSoundRange(template,clips){
  // Each row: a title, then [name, build(p) => buttons]. A button is [label, action, loop key].
  const rows=[
   ['Guns',[
-   ['Rifleman',gun('rifle')[1]],['Scout',gun('scout')[1]],['Engineer',gun('engineer')[1]],['Machine gunner',gun('gunner')[1]],['Medic',gun('medic')[1]],['Commander',gun('commander')[1]],['AT soldier',gun('bazooka')[1]],
+   ['Rifleman',gun('rifle')[1]],['Scout',gun('scout')[1]],['Engineer',gun('engineer')[1]],['Machine gunner',gun('gunner')[1]],['Medic',gun('medic')[1]],['Commander',gun('commander')[1]],['Demolitions Expert',gun('bazooka')[1]],
    ['Behemoth',p=>{
     const u=gather(()=>behemoth(p.x+.6,p.z,false));units.pop();u.circle&&root.remove(u.circle);u.root.rotation.y=-Math.PI/2;ticks.push(dt=>{u.cd=99;tankPose(u,null,dt)});
     return [['Fire',()=>{for(const tip of u.guns){const a=tip.getWorldPosition(new T.Vector3()),axis=tip.getWorldDirection(new T.Vector3());if(!kids){muzzleFlash(u,tip);cannonBlast(a,axis)}tip.parent.position.z=-.44}u.spring-=1.44;report('tank',here())}]]

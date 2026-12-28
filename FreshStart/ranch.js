@@ -652,7 +652,6 @@ function ranchMission(){
    workers.push({...ranchHand(x,z,shirt,hair),site:sites[0]});
   workers.push({...ranchHand(32.2,-11.8,0xc4b697,0x574438),site:sites[1]});
   for(const w of workers)Object.assign(w,{civilian:true,hp:100,max:100,p:w.root.position,model:w.root});
-  for(const m of pattern.children)m.userData.selfLitInSight=true;
   batchParts(land);makeBus();bird=ptarmigan(-30,-29);glints=[glint(-30,.8,-29,6),glint(circle.x,1,circle.z,7)]
  }
  // Overhead diesel tank with a hand pump, north of the farmhouse.
@@ -880,7 +879,8 @@ function ranchMission(){
     return canSee(u,V(x+(u.p.x-x)*k,z+(u.p.z-z)*k))
    })
   });
-  pattern.visible=clearFog||spotted;
+  // Once found, the circle stays on the map like any other landmark.
+  pattern.visible=clearFog||spotted||discovered;
   standingWheat.visible=!pattern.visible;
   if(spotted&&!discovered){
    discovered=true;say('Crop circles! Who parked a saucer in the wheat?');
