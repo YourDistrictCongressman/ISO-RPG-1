@@ -22,6 +22,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 11:32 -08:00 | Codex | Civilian shoulders and neck
+- Files: people.js, mission.html, splash.html, review/kit88Tailor* captures
+- What and why: Reshape sleeve transitions, open shirt collars, match neck skin to portraits and refine head anatomy.
+- Tested: Build, 1,482 routes, ranch stance, armhole edge pairing and finite geometry on 16 body/portrait combinations. Chrome closeups, profile, wave, seated, walking, fear and untextured head checks. Seed 43 ranch, airfield, rail and harbor passed before final cosmetic adjustments.
+- Good to know: 264e531 in people.js only. Same four portrait sources, rig and gameplay. Rebuild after rollback. No version change or release.
+
 ### 2026-12-28 10:32 -08:00 | Codex | Civilian portrait sculpture
 - Files: people.js, mission.html, splash.html, review/kit88Face* captures
 - What and why: Fit facial landmarks and depth to each painted portrait and verify profiles.
