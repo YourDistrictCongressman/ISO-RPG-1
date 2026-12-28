@@ -192,7 +192,7 @@ function shoulderMark(g,kind,enemy){
 }
 // Jaw width, chin drop and nose projection. Do not stretch the eye strip.
 const faceCuts={
- rifle:[0,0,0],medic:[-.19,.003,-.006],
+ rifle:[0,0,0],gunner:[0,0,0],medic:[-.19,.003,-.006],
  commander:[-.06,.006,.004],scout:[-.13,.002,.002],engineer:[-.07,-.005,.007],bazooka:[-.12,.005,-.003]
 };
 function faceDetail(g,role){
@@ -224,19 +224,66 @@ function fatigueMap(src,enemy,kind,maps,role){
  const ctx=c.getContext('2d');ctx.drawImage(src.image,0,0);
  const pixels=ctx.getImageData(0,0,c.width,c.height),p=pixels.data;
 
+ // Paint the role fabric before insignia. Keep the throat, webbing and hands on separate islands.
  const roll=sceneryRandom(51);
+ if(role==='medic'){
+  for(let y=128;y<230;y++)for(let x=560;x<1018;x++){
+   const i=(1024*y+x)*4;
+   if(p[i]>1.36*p[i+1]||p[i+2]>p[i+1])continue;
+   const tone=85+p[i+1]*1.23;
+   p[i]=tone;p[i+1]=tone*.99;p[i+2]=tone*.91
+  }
+ }
+ if(role==='commander'||role==='scout'){
+  for(let y=685;y<890;y++)for(let x=0;x<355;x++){
+   const i=(1024*y+x)*4;
+   p[i]*=.56;p[i+1]*=.66;p[i+2]*=.74
+  }
+ }
+ const cuff={medic:594,engineer:618,gunner:468,scout:565,commander:548}[role];
+ if(cuff)for(let y=455;y<676;y++)for(let x=0;x<656;x++){
+  const i=(1024*y+x)*4,u=x%329/329*6.283;
+  const d=y-cuff+5*Math.cos(u)+3*Math.sin(3*u);
+  if(d>0){
+   if(role==='gunner'&&y<555){
+    const src=4*(1024*(563+Math.floor((y-455)*.65))+x);
+    for(let j=0;j<3;j++)p[i+j]=p[src+j]*(.94+.07*Math.sin(d*.047))
+   }
+   continue
+  }
+  if(y<490&&d< -18)continue;
+  const dye=role==='engineer'&&y<579?[91,82,53]:role==='medic'?[106,104,63]:[133,112,57];
+  const shade=(.88+.14*Math.sin(u*2+y*.04)+.065*Math.sin(d*.24)+roll()*.09)*
+    (d> -3?.48:d> -16?1.22:d> -19?.66:1);
+  for(let j=0;j<3;j++)p[i+j]=dye[j]*shade
+ }
+ if(role==='engineer'||role==='gunner'){
+  for(let y=298;y<324;y++)for(let x=826;x<(role==='gunner'?858:895);x++){
+   const i=(1024*y+x)*4;
+   p[i]=x<858?101:65;p[i+1]=x<858?69:47;p[i+2]=x<858?40:32
+  }
+ }
  for(let y=328;y<502;y++)for(let x=0;x<656;x++){
   const i=4*(y*c.width+x),u=(x%329)/318*Math.PI*2;
   const crease=y+7*Math.cos(u)+3*Math.sin(3*u);
   const seam=Math.abs(crease-432)<2||Math.abs(crease-477)<2;
   const s=(.9+.12*Math.sin(u*3+y*.043)+.05*Math.sin(crease*.23)+.09*roll())*(seam?.61:1);
-  const dye=[129,111,54];
+  const dye=role==='medic'?[106,104,63]:[129,111,54];
+  if(role==='gunner'&&crease>449)continue;
   for(let j=0;j<3;j++)p[i+j]+=clamp((502-y)/16,0,1)*(dye[j]*s-p[i+j])
  }
  ctx.putImageData(pixels,0,0);
  const map=src.clone();map.image=c;map.needsUpdate=true;
  for(const x of [163,492]){
   ctx.save();ctx.translate(x,414);ctx.scale(.93,1);shoulderMark(ctx,kind,enemy);ctx.restore()
+ }
+ if(role==='scout'){
+  ctx.save();ctx.beginPath();ctx.rect(0,331,655,204);ctx.rect(0,38,557,106);ctx.clip();
+  for(let i=0;i<410;i++){
+   ctx.fillStyle=['#302f1bd0','#646231bb','#b59d5880'][i%3];
+   ctx.beginPath();ctx.ellipse(655*roll(),i<125?38+106*roll():331+205*roll(),5+17*roll(),3+roll()*6,roll()*2,0,7);ctx.fill()
+  }
+  ctx.restore()
  }
  faceDetail(ctx,role);
  maps.set(src,map);return map
@@ -245,7 +292,7 @@ function fatigueMap(src,enemy,kind,maps,role){
 // source so neither the paint nor the shoulder offset gets applied twice.
 const rifleSources=new WeakMap(),uniforms=new Map();
 function fitSleeves(u,role){
- const kind=role==='rifle'||role==='commander'?'plate':role==='engineer'?'armor':role==='medic'?'medic':'patch';
+ const kind=role==='rifle'||role==='gunner'||role==='commander'?'plate':role==='engineer'?'armor':role==='medic'?'medic':'patch';
  if(!uniforms.has(role))uniforms.set(role,{maps:new WeakMap(),cache:new WeakMap()});
  const {maps,cache}=uniforms.get(role);
  u.model.traverse(m=>{
@@ -274,7 +321,7 @@ function fitSleeves(u,role){
     const d=Math.abs(uv.getX(i)*1024-(x<0?163:492));
     const lift=kind==='plate'?clamp((101-d)/30,0,1)*clamp((427-v*1024)/23,0,1):
      kind==='armor'?clamp((64-d)/20,0,1)*clamp((v*1024-345)/27,0,1)*clamp((483-v*1024)/24,0,1):0;
-    p.setXYZ(i,x+Math.sign(x)*(.011*lift-.043*k*outer),y-.018*k*outer+.007*lift-.019*clamp((y-1.448)/.046,0,1),z*(1-.22*k)*(1+.105*lift))
+    p.setXYZ(i,x+Math.sign(x)*(.011*lift-.043*k*outer),y-.018*k*outer+.007*lift-.019*clamp((y-1.448)/.046,0,1),z*(1-.22*k)*(1+.105*lift)*(role==='gunner'?1+.12*(1-k):1))
    }
    g.computeVertexNormals();cache.set(src,g)
   }
