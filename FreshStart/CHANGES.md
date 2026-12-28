@@ -12,7 +12,10 @@ Entry format:
 
 ## In progress
 
-None.
+### 2026-12-28 00:47 -08:00 | Codex | Soldier model handoff from 0.87.0
+- Files: `suit.js`, `campaign.js`, `gun.js`, `ambush.js` (kit code), `game.js` (`spawn`), `models/rifleman.glb`
+- What and why: Matt assigned soldier models to Codex. Reserving the 0.87.0 handoff files to coordinate the next model pass with Claude.
+- Good to know: Awaiting specific model changes. No game files changed. Build outputs and release numbers remain free.
 
 ## Questions
 
