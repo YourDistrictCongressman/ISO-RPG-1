@@ -341,6 +341,17 @@ function fitSleeves(u,role){
     const keep=[];
     for(const part of garments(g).parts){
      if(part.hi[0]<-.12&&part.lo[1]>.88&&part.hi[1]<1.11&&part.v>.73)continue;
+     // Curl the right thumb around the backstrap in bind space. Move each
+     // knuckle with its original skin weights so it follows the wrist.
+     if(part.lo[0]<-.49&&part.hi[0]<-.4&&part.lo[2]>.03&&part.hi[1]<1){
+      const joints=[[-486,947,46,-478,964,56],[-476,923,71,-452,992,76],[-450,900,68,-403,980,66],[-437,886,39,-403,933,32]];
+      for(const i of part.verts){
+       const x=p.getX(i)*1000,y=p.getY(i)*1000,z=p.getZ(i)*1000;
+       const distance=j=>(j[0]-x)**2+(j[1]-y)**2+(j[2]-z)**2;
+       const [a,b,c,h,k,l]=joints.reduce((u,v)=>distance(u)<distance(v)?u:v);
+       p.setXYZ(i,(h+.84*(x-a))/1000,(k+.84*(y-b))/1000,(l+.84*(z-c))/1000)
+      }
+     }
      for(const i of part.ids)keep.push(i)
     }
     g.setIndex(keep)

@@ -1280,7 +1280,7 @@ function instructorIdle(u,dt){
 function pistolHolster(doc){
  const belt=new T.Group();belt.name='M1911 belt holster';
  doc.bones.pelvis.add(belt);doc.holster=belt;
- belt.position.set(-.211,.177,.008);belt.rotation.set(-.17,.04,-.105);
+ belt.position.set(-.201,.177,.008);belt.rotation.set(-.17,.04,-.105);
  if(equipmentCache.has('Holster leather')){
   belt.add(equipmentCache.get('Holster leather').clone());return
  }
@@ -1324,6 +1324,7 @@ function pistolHolster(doc){
  for(let j=0;j<32;j++){
   o.position.copy(seam.getPointAt(j/31));o.quaternion.setFromUnitVectors(Y,seam.getTangentAt(j/31));o.updateMatrix();stitch.setMatrixAt(j,o.matrix)
  }
+ shell.scale.set(.81,1,.91);
  shell.add(stitch);equipmentCache.set('Holster leather',shell);belt.add(shell)
 }
 function fieldHandset(doc){
