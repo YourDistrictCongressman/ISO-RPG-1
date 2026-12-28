@@ -5,7 +5,7 @@
 const personJoints={hip:.9525,thigh:[.1105,.341],shin:.426,ankle:.1916,torso:1.045,shoulder:[.262,1.402],upper:.2525,fore:.224,head:1.5};
 const personBuilds={
  lean:{chest:.83,waist:.86,seat:.86,depth:.93,belly:0,arm:.77,leg:.88,calf:.8},
- tidy:{chest:.83,waist:.88,seat:.86,depth:.93,belly:0,arm:.77,leg:.88,calf:.78,straight:true},
+ tidy:{chest:.86,waist:.83,seat:.84,depth:.92,belly:0,arm:.75,leg:.83,calf:.76,straight:true},
  stout:{chest:.88,waist:1.02,seat:.96,depth:1.02,belly:.05,arm:.84,leg:.94,calf:.84},
  portly:{chest:.88,waist:1.02,seat:.96,depth:1.02,belly:.05,arm:.82,leg:.94,calf:.8,straight:true}
 };
@@ -93,6 +93,11 @@ function personShape(build){
     if(!map.has(k)){
      map.set(k,pos.length/3);
      p.fromBufferAttribute(a.position,k);n.fromBufferAttribute(a.normal,k);
+     if(kind==='face'){
+      const jaw=clamp((1.658-p.y)/.08,0,1);
+      p.x*=1+jaw*(build===personBuilds.tidy?-.13:build.belly?.035:-.06);
+      p.y-=jaw*(build.straight?.004:0)
+     }
      if(kind==='torso'||kind==='neck'){
       const f=(a,b)=>smooth((p.y-a)/(b-a)),lower=f(.93,1.07),upper=f(1.1,1.34);
       const seat=build.seat*.94,wide=seat+(build.waist-seat)*lower+(build.chest-build.waist)*upper;
@@ -264,7 +269,15 @@ function personCloth(look){
   }
   strap([[0,134],[558,134]],tape,17);strap([[0,178],[558,178]],tape,17);
   line([[front,48],[front,waist-6]],'#4b4b46',4);line([[front-17,0],[front,48],[front+17,0]],'#0006',4);
-  line([[0,waist-6],[558,waist-6]],'#0008',5)
+  line([[0,waist-6],[558,waist-6]],'#0008',5);
+  for(const side of [-1,1]){
+   const x=front+side*63;
+   c.fillStyle='#453f2444';c.fillRect(x-27,88,54,41);
+   seam([[x-27,88],[x-27,128],[x+27,128],[x+27,88]]);
+   strap([[x-29,87],[x+29,87]],vest,12);button(x,90,3,0x524633)
+  }
+  strap([[back-59,85],[back+59,85]],0x414645,33);
+  for(let i=-2;i<=2;i++)line([[back+i*19-6,95],[back+i*19+6,75]],hex(tape),8)
  }else if(look.kind==='pilot'){
   const gold=0xf4bd4c;
   c.fillStyle='#f4f1e8';c.beginPath();c.moveTo(front-32,0);c.lineTo(front+32,0);c.lineTo(front,120);c.fill();
@@ -298,6 +311,7 @@ function personCloth(look){
     line([[x-22,70],[x-22,81],[x,88],[x+22,81],[x+22,70],[x-22,70]],'#0007',3);button(x,82,3,look.buttons||0xf3ead1)
    }
    if(look.braces){
+    for(const offset of [-5,5])line([[front+s*50+offset,0],[front+s*40+offset,waist]],'#0004',4);
     strap([[front+s*50,0],[front+s*46,90],[front+s*40,waist]],look.braces,14);
     strap([[back+s*52,0],[back+s*8,112],[back+s*36,waist]],look.braces,14);
     button(front+s*40,waist-7,4,0xd0a35a);
@@ -347,6 +361,13 @@ function personCloth(look){
  if(look.kind==='dock'||look.kind==='deck')for(const y of [566,600])strap([[656,y],[1020,y]],0xe6ead8,15);
  // Shoes are the same footwear in the wearer's own leather.
  tint(0,680,365,214,look.boots||0xffffff);
+ if(look.kind==='dock'||look.kind==='deck'){
+  for(const x of [747,929]){
+   c.fillStyle='#151a2677';c.fillRect(x-42,445,84,85);
+   seam([[x-42,445],[x-42,530],[x+42,530],[x+42,445],[x-42,445]]);
+   for(let j=0;j<3;j++)line([[x-31,471+j*14],[x+31,471+j*14]],'#ffffff30',3)
+  }
+ }
  if(personBuilds[look.build]?.straight){cloth(0,680,365,112,pants);seam([[94,680],[94,790]]);seam([[276,680],[276,790]]);line([[0,790],[365,790]],'#000a',7)}
  // Face. Clear the helmet's painted brow and add the hair under the hat.
  tint(558,0,400,120,skin);
@@ -359,7 +380,11 @@ function personCloth(look){
  if(look.beard){
   // Whiskers follow the jaw and leave the cheeks and lips clear.
   c.save();c.globalAlpha=look.beard;c.fillStyle=hex(hair);
-  c.beginPath();c.moveTo(590,54);c.quadraticCurveTo(606,84,634,78);c.quadraticCurveTo(660,68,686,78);c.quadraticCurveTo(714,84,731,54);c.lineTo(740,120);c.lineTo(580,120);c.fill();
+  c.beginPath();c.moveTo(590,54);c.quadraticCurveTo(606,84,634,78);c.quadraticCurveTo(660,68,686,78);c.quadraticCurveTo(714,84,731,54);c.lineTo(740,120);c.lineTo(580,120);c.fill();c.clip();
+  for(let j=0;j<57;j++){
+   const x=592+2.4*j,y=76+9*Math.sin(j*2.5)+.12*Math.abs(x-660);
+   line([[x,y],[x+(660-x)*.08,y+12+j%8]],j%3?'#170e0955':'#fff4',1.6)
+  }
   c.restore();line([[646,89],[660,87],[674,89]],'#6b3423',4)
  }
  // Neck and open collar.
@@ -398,17 +423,48 @@ function headgear(p){
   turned([[b-.004,.108,.119],[b-.012,.17,.176,0,dark(c,.8)],[b+.016,.213,.205,.004,rim],[b+.022,.213,.205,.004,rim],[b+.004,.168,.176,0,dark(c,.92)],
    [b+.01,.113,.124],[b+.014,.115,.126,0,look.band||0x3a2a22],[b+.04,.112,.123,0,look.band||0x3a2a22],[b+.042,.11,.12],[b+.092,.1,.112,.002],[b+.124,.083,.1,.004],[b+.129,.05,.08,.004,dark(c,.86)],[b+.116,.008,.06,.004,dark(c,.74)]],c,28);
   if(!felt)for(let i=0;i<5;i++)turned([[b+.05+i*.012,.1105-i*.0024,.1215-i*.0024],[b+.053+i*.012,.1105-i*.0024,.1215-i*.0024]],dark(c,.7),28)
+  if(!felt){
+   for(let j=0;j<3;j++){
+    const w=.182+j*.01;
+    turned([[b+.006+j*.004,w,w-.006,.004],[b+.009+j*.004,w+.003,w-.003,.004]],dark(c,.72),28)
+   }
+   prop(-.109,.046,b+.027,.028,.062,.027,0x432d1f,box,g).rotation.y=.44
+  }
  }else if(look.hat==='hard'){
   const c=look.hatColor??(look.vest===0xff681a?0xf2f0e6:0xffb322);
   turned([[b-.012,.107,.118,0,0x2b2723],[b-.006,.119,.132,0,dark(c,.8)],[b-.004,.132,.162,.022,dark(c,.8)],[b+.004,.133,.163,.022],[b+.013,.118,.132,.002],[b+.05,.113,.127],[b+.09,.093,.108],[b+.116,.055,.068],[b+.124,.001,.001]],c,24);
-  for(const x of [-.034,0,.034])prop(x,0,b+.068,.014,.232,.106-Math.abs(x)*.5,c,ball,g)
+  const detail=sculpt(18);
+  for(const x of [-.039,0,.039]){
+   const y=b+.133-Math.abs(x)*.22;
+   detail.box(x,y,0,.017,.013,.122,dark(c,.94));
+   for(const s of [-1,1])detail.box(x,y-.025,s*.09,.018,.015,.084,c,s*.66)
+  }
+  for(const s of [-1,1]){
+   detail.box(.113*s,b+.008,-.012,.022,.049,.043,0x363938);
+   detail.bar([.118*s,b,.008],[.134*s,.142,-.01],.013,0x353633);
+   detail.geo(sceneryBall,.113*s,.127,-.009,.04,.063,.052,0x272727);
+   detail.geo(sceneryBall,.134*s,.128,-.009,.031,.052,.044,0xb94719);
+   detail.box(.164*s,.128,-.008,.006,.051,.023,0x413d36)
+  }
+  detail.mesh(g);
  }else if(look.hat==='pilot'||look.hat==='conductor'){
   const c=look.hatColor,gold=0xf4bd4c;
   turned([[b-.012,.11,.121,0,0x14151c],[b+.03,.112,.124,.001,0x14151c],[b+.032,.113,.125,.001,gold],[b+.042,.114,.127,.002,gold],[b+.044,.114,.127,.002],[b+.078,.15,.166,.012],[b+.092,.151,.168,.014],[b+.104,.128,.142,.008],[b+.107,.001,.001,.004]],c,26);
   // The visor slopes from the band and curves with the face.
   const visor=new T.CylinderGeometry(.113,.172,.024,14,1,true,-1.05,2.1);
   const v=prop(0,.004,b-.012,1,1.1,1,0x15161d,visor,g);v.material.side=T.DoubleSide;v.rotation.x=.06;
-  prop(0,.134,b+.052,.034,.012,.034,gold,ball,g);prop(0,.136,b+.05,.085,.008,.012,gold,ball,g)
+  const brass=sculpt(4);
+  brass.geo(sceneryBall,0,b+.065,.173,.019,.022,.007,gold);
+  for(const s of [-1,1]){
+   for(let i=0;i<3;i++)brass.box(s*.031,b+.072-i*.007,.17,.046-i*.009,.006,.007,gold,0,s*.15,s*.16);
+   brass.geo(sceneryBall,s*.099,b+.021,.067,.01,.01,.01,gold);
+   if(look.hat==='pilot'){
+    brass.geo(sceneryBall,s*.048,.146,.116,.045,.033,.012,0x222933,0,s*.27,s*.09);
+    brass.bar([s*.085,.149,.102],[s*.107,.144,.003],.006,0x604b2d)
+   }
+  }
+  if(look.hat==='pilot')brass.box(0,.154,.126,.031,.006,.006,gold);
+  brass.mesh(g);
  }else if(look.hat==='knit'){
   const c=look.hatColor||0x3c4853;
   turned([[b-.034,.111,.12,-.004,dark(c,.8)],[b-.028,.118,.127,-.004],[b+.004,.119,.128,-.004],[b+.01,.112,.121,-.004,dark(c,.8)],[b+.056,.108,.116,-.006],[b+.094,.082,.09,-.012],[b+.114,.04,.046,-.018],[b+.118,.001,.001,-.02]],c,20);
@@ -421,6 +477,11 @@ function headgear(p){
  if(look.beard===1&&look.longBeard){
   // A combed beard hangs off the jaw in one mass, with a parted moustache.
   turned([[-.052,.012,.012,.098],[-.032,.04,.03,.09],[.006,.062,.044,.074],[.044,.082,.062,.052],[.078,.092,.078,.026]],hair,16);
+  for(let j=-4;j<=4;j++){
+   const x=j*.013;
+   const tuft=prop(x,.11-.006*Math.abs(j),.01+.01*Math.abs(j),.023,.019,.112-.011*Math.abs(j),dark(hair,j%2?.77:.93),ball,g);
+   tuft.rotation.z=-j*.112
+  }
   for(const s of [-1,1]){const m=prop(s*.021,.124,.098,.046,.022,.017,dark(hair,1.05),ball,g);m.rotation.z=-s*.34}
  }
  if(look.scarf){
@@ -489,6 +550,6 @@ const ranchLooks=[
 ];
 function ranchHand(x,z,shirt,hair=0xd4cdc1,trade){
  const style=trade?0:hair===0x644436?1:hair===0x897566?2:hair===0x574438?3:0;
- const base=trade==='dock'?{kind:'dock',hat:'hard',vest:hair===0x302523?0xff681a:0xd8ea35,pants:0x454b52,sleeve:'long',build:hair===0x302523?'lean':'stout',beard:hair===0x302523?0:.8,skin:hair===0x302523?0xb98a70:0xffffff,boots:0xc9a884}:tradeLooks[trade]||{kind:'ranch',...ranchLooks[style]};
+ const base=trade==='dock'?{kind:'dock',hat:'hard',vest:hair===0x302523?0xff681a:0xd8ea35,pants:0x454b52,sleeve:'long',build:hair===0x302523?'lean':'stout',beard:hair===0x302523?0:.28,skin:hair===0x302523?0xb98a70:0xffffff,boots:0xc9a884}:tradeLooks[trade]||{kind:'ranch',...ranchLooks[style]};
  return person(x,z,{shirt,...base,hair})
 }
