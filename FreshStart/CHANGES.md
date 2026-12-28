@@ -24,6 +24,19 @@ None.
 
 Newest first.
 
+### 2026-12-27 22:55 PST | Claude | 0.85.5: Twin Falls, medic, Porch Lights, map edges, clipping, Sasquatch
+- Files: airfield, ambush, animals, base, campaign, creek, falls, game, harbor, interaction, locks, menu, missions, ranch, scenery, soundrange, sounds, audio/soundbank, audio/fx/reel.mp3, README, tools/locks-test, tools/sim, mission.html
+- What and why:
+  - Twin Falls: each pump is a main objective and drains one side. The ford and spillway are gone, and a Blue tank always comes from the east after the crossing. The falls, high ground and west road gap were rebuilt. The pond is larger, with koi and frogs that claim their own pads. Fishing is a full cast, reel, unhook and cooler sequence. The tank drives off behind the report.
+  - Medic: `gunfire(u)` puts medics within 13 m on alert for 2.8 seconds, so they crouch, and they patch up while crouched.
+  - Red barrels: `drumSpot` walks a soldier to a clear, reachable firing spot before the shot.
+  - Map edges: `captureSoil` keeps the ground at full resolution and `roadOut` continues roads past the edge with the same paint and texture.
+  - Porch Lights: Main Street has no barricades, and the win waits for the ambulance to leave the picture. New driveway, brick front walk, garage supplies. Sidewalks end square. No toy train line.
+  - Clipping: props and trees that overlapped were moved on Porch Lights, Last Bus, Last Flight Out and the harbor.
+  - Sasquatch: new face, hands, feet and fur (`shag`). It plans every step home (`plants`), plants its feet with two-bone legs and leaves prints up the hill.
+- Tested: path scan 0 failures on ten maps, 25 of 26 sims (harbor seed 43 loses its Commander to battle luck, as before), menu checks, renders of every changed scene.
+- Good to know: `horizon.surface(x,z)` must exist before `sasquatch()` runs. `operation.epilogue(dt)` runs after the mission ends.
+
 ### 2026-12-27 22:55 PST | Claude | 0.85.4: Ambush, Last Bus, Dead Freight and Fort Switchback notes
 - Files: ambush, animals, base, game, huey, interaction, menu, rail, ranch, soundrange, sounds, audio/soundbank, README, tools/ambush, tools/rail-test, tools/ranch-test, mission.html
 - What and why:

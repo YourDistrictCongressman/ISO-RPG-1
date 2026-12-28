@@ -286,56 +286,157 @@ function yardDog(x,z){
  tick.root=dog;return tick
 }
 // ---------------------------------------------------------------- The thing in the timber
-function sasquatch(x,z,trail){
- const root=site(x,z),body=new T.Group(),head=new T.Group(),arms=[],legs=[],fur=0x5a3a24,dark=0x3a2517,lite=0x7b5434,skinTone=0x4a352b;
- root.name='Sasquatch';root.add(body);body.position.y=1.12;
+// Loose hair over a skin: single blades that hang down and away from it.
+function shag(parent,g,count,long,seed,keep=()=>true){
+ const roll=sceneryRandom(seed),{position:P,normal:N,color:C}=g.attributes,pos=[],nor=[],rgb=[];
+ for(let k=0;k<count;k++){
+  const i=Math.floor(roll()*P.count),x=P.getX(i),y=P.getY(i),z=P.getZ(i),n=[N.getX(i),N.getY(i),N.getZ(i)];
+  if(!keep(x,y,z))continue;
+  const l=long*(.6+.8*roll()),w=l*.2,side=new T.Vector3(-n[2],0,n[0]).normalize().multiplyScalar(w),shade=.75+.6*roll();
+  const tip=[x+n[0]*l*.42+(roll()-.5)*l*.3,y+n[1]*l*.3-l*.8,z+n[2]*l*.42+(roll()-.5)*l*.3],o=.006;
+  pos.push(x+side.x-n[0]*o,y+.01,z+side.z-n[2]*o,x-side.x-n[0]*o,y+.01,z-side.z-n[2]*o,...tip);
+  for(let q=0;q<3;q++){nor.push(...n);rgb.push(C.getX(i)*shade,C.getY(i)*shade,C.getZ(i)*shade)}
+ }
+ const h=new T.BufferGeometry();h.setAttribute('position',new T.Float32BufferAttribute(pos,3));h.setAttribute('normal',new T.Float32BufferAttribute(nor,3));h.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+ return skinMesh(parent,h)
+}
+// One print, three times the size of a boot. The canvas is centered on the sole.
+function bigPrint(g,s){
+ for(const [c,o] of [['#d9c78e66',.04],['#33240fbb',0]]){g.fillStyle=c;g.beginPath();g.ellipse(o,.05+o,.17,.34,0,0,7);g.fill();g.beginPath();g.ellipse(o,-.26+o,.13,.15,0,0,7);g.fill();for(let k=0;k<5;k++){g.beginPath();g.ellipse(s*(-.14+k*.07)+o,.46-k*k*.012+o,.045-.004*k,.06,0,0,7);g.fill()}}
+}
+// The trail is what it left on the way in. The way home runs from where it
+// stands, up the hills and out of sight.
+function sasquatch(x,z,trail,home){
+ const root=site(x,z),body=new T.Group(),head=new T.Group(),arms=[],legs=[],fur=0x573720,dark=0x382417,lite=0x7b5634,hide=0x73574a,deep=0x4b352b,lip=0x5b3a33;
+ root.name='Sasquatch';root.add(body);
  const coat=(px,py,pz,up)=>{const n=terrainNoise(px*9+3,py*4+pz*7,1,5);return [n>.62?lite:n<.36||up<-.45?dark:fur,.9+.16*up]};
- skinMesh(body,skin('sasquatch',[
+ const torso=skin('sasquatch',[
   ['e',0,.02,0,.27,.24,.2,.12],['e',0,.36,.0,.3,.34,.22,.14],['e',0,.72,-.03,.42,.28,.25,.14],['e',0,.92,-.1,.26,.17,.2,.12],['e',0,.42,.12,.24,.26,.14,.1],
-  ...both([['e',.36,.84,-.02,.17,.17,.17,.1],['e',.15,.74,.15,.17,.14,.1,.08],['e',.13,-.08,-.1,.15,.16,.15,.1]])],.04,coat,.012));
+  ...both([['e',.36,.84,-.02,.17,.17,.17,.1],['e',.15,.74,.15,.17,.14,.1,.08],['e',.13,-.08,-.1,.15,.16,.15,.1]])],.04,coat,.012);
+ skinMesh(body,torso);shag(body,torso,1100,.085,5);
  head.position.set(0,1.03,.06);body.add(head);
- const mug=(px,py,pz,up)=>pz>.135&&py>-.03&&py<.2&&Math.abs(px)<.115+.02*Math.sin(py*30)?[skinTone,1+.1*up]:coat(px,py+2,pz,up);
- skinMesh(head,skin('sasquatch head',[
-  ['e',0,.12,.02,.165,.21,.17,.06],['e',0,.27,-.02,.1,.13,.12,.09],['e',0,.15,.15,.13,.035,.045,.04],['e',0,.02,.13,.1,.075,.075,.05],['e',0,.08,.18,.035,.045,.03,.02],['e',0,-.1,.09,.12,.14,.09,.08],['e',0,-.02,-.08,.18,.14,.14,.1]],.022,mug,.007));
+ // A bare face in a frame of hair: heavy brow, broad nose, long upper lip.
+ const face=(px,py,pz)=>pz>.09&&py<.165&&py>-.062&&Math.abs(px)<(py>.05?.108:.082)-.012*Math.sin(py*70);
+ const mug=(px,py,pz,up)=>{
+  if(!face(px,py,pz))return coat(px,py+2,pz,up);
+  const q=Math.abs(px),eye=Math.hypot(q-.052,(py-.122)*1.25);
+  if(q<.056&&Math.abs(py+.004+q*q*1.6)<.0055)return [0x1c100c,1];
+  if(Math.hypot(q-.02,(py-.056)*1.4)<.0095&&pz>.19)return [0x1c100c,1];
+  if(q<.052&&py<.012&&py>-.027)return [lip,1.05+.1*up];
+  if(eye<.032)return [deep,.85];
+  const crease=q>.034&&q<.075&&Math.abs(py-.052+(q-.034)*1.1)<.005||py>.142&&Math.sin(py*330)>.7;
+  return [hide,(crease?.72:1)*(.98+.14*up-.5*Math.max(0,q-.07))]
+ };
+ const skull=skin('sasquatch head',[
+  ['e',0,.14,0,.152,.185,.165,.06],['e',0,.29,-.045,.075,.13,.125,.09],['e',0,-.02,-.08,.18,.14,.14,.1],
+  ['c',-.085,.15,.142,.026,0,.163,.17,.03,.025],['c',.085,.15,.142,.026,0,.163,.17,.03,.025],
+  ['c',0,.14,.165,.018,0,.078,.198,.03,.02],['e',0,.018,.142,.082,.052,.056,.035],['c',-.045,.012,.178,.014,.045,.012,.178,.014,.018],['c',-.036,-.018,.176,.014,.036,-.018,.176,.014,.016],
+  ['e',0,-.06,.135,.06,.036,.045,.03],['e',0,-.13,.085,.115,.12,.075,.07],
+  ...both([['e',.084,.077,.128,.044,.034,.038,.03],['e',.027,.063,.194,.02,.017,.02,.012],['e',.138,.03,.02,.05,.17,.09,.06]])],.0125,mug,.004);
+ skinMesh(head,skull);shag(head,skull,1100,.06,6,(a,b,c)=>!face(a,b,c)&&!(c>.12&&b>-.07&&b<.2));
  for(const q of [-1,1]){
-  prop(q*.058,.172,.108,.04,.022,.03,0x120b08,ball,head);prop(q*.05,.185,.114,.01,.008,.01,0xffe2a0,ball,head);
-  const arm=new T.Group(),fore=new T.Group();arm.position.set(q*.44,.86,0);fore.position.set(q*.05,-.56,0);arm.add(fore);body.add(arm);arms.push({arm,fore});
-  skinMesh(arm,skin('sasquatch arm',[['e',0,-.05,0,.15,.17,.15,.08],['c',0,-.05,0,.135,.02,-.55,0,.095,.06]],.036,coat,.012));
-  skinMesh(fore,skin('sasquatch fore',[['c',0,0,0,.1,0,-.48,.04,.078,.05],['e',0,-.58,.05,.062,.11,.075,.05],['c',0,-.62,.06,.03,0,-.76,.07,.022,.03],['c',.05,-.6,.09,.022,.05,-.68,.13,.018,.02]],.03,(a,b,c,up)=>b<-.55?skinTone:coat(a,b,c,up),.009));
-  const leg=new T.Group(),shin=new T.Group();leg.position.set(q*.17,-.06,-.02);shin.position.set(0,-.52,.02);leg.add(shin);body.add(leg);legs.push({leg,shin});
-  skinMesh(leg,skin('sasquatch leg',[['e',0,-.06,0,.17,.19,.18,.1],['c',0,-.06,0,.16,0,-.52,.02,.105,.08]],.036,coat,.012));
-  skinMesh(shin,skin('sasquatch shin',[['c',0,0,0,.105,0,-.4,-.02,.08,.05],['e',0,-.2,-.04,.1,.15,.1,.06],['e',0,-.485,.1,.095,.062,.2,.05],['e',.04,-.5,.27,.05,.04,.05,.03]],.032,(a,b,c,up)=>b<-.44&&c>.18?skinTone:coat(a,b,c,up),.009))
+  prop(q*.052,.158,.121,.042,.034,.026,0x9c8a70,ball,head);prop(q*.05,.172,.12,.025,.014,.025,0x8a4a16,ball,head);prop(q*.05,.1775,.12,.013,.007,.013,0x0b0705,ball,head);prop(q*.05+.005,.18,.127,.005,.004,.005,0xfff4dc,ball,head);
+  const arm=new T.Group(),fore=new T.Group(),hand=new T.Group();arm.position.set(q*.44,.86,0);fore.position.set(q*.05,-.56,0);hand.position.set(0,-.49,.035);arm.add(fore);fore.add(hand);body.add(arm);arms.push({arm,fore,hand});
+  const upper=skin('sasquatch arm',[['e',0,-.05,0,.15,.17,.15,.08],['c',0,-.05,0,.135,.02,-.55,0,.095,.06]],.036,coat,.012),lower=skin('sasquatch fore',[['c',0,0,0,.1,0,-.46,.035,.066,.05]],.03,coat,.009);
+  skinMesh(arm,upper);shag(arm,upper,300,.075,7);skinMesh(fore,lower);shag(fore,lower,380,.09,8);
+  // Palms face the thighs. Fingers bend at two knuckles, thumb leads.
+  const digits=[[-.052,.235,.017],[-.018,.262,.019],[.018,.252,.0185],[.05,.21,.0155]],bones=[['e',0,-.02,0,.045,.05,.052,.03],['e',0,-.085,0,.034,.075,.07,.03],['e',-q*.012,-.1,.045,.026,.04,.026,.02]];
+  for(const [w,l,r] of digits){
+   const kz=-w,y0=-.13,a=l-.13,p1=[-q*.008,y0-a*.48,kz],p2=[-q*(.026),y0-a*.8,kz*.98],p3=[-q*.05,y0-a*1.02,kz*.96];
+   bones.push(['c',0,y0,kz,r*1.08,...p1,r,.008],['c',...p1,r*1.02,...p2,r*.94,.005],['c',...p2,r*.95,...p3,r*.8,.005])
+  }
+  bones.push(['c',-q*.012,-.06,.05,.026,-q*.024,-.115,.092,.021,.014],['c',-q*.024,-.115,.092,.021,-q*.04,-.165,.1,.0165,.006]);
+  const grip=skin('sasquatch hand'+q,bones,.0095,(a,b,c,up,out)=>{
+   if(b>-.03||out*q>.35&&b>-.1)return coat(a,b+4,c,up);
+   const knuckle=out*q>.3&&(Math.abs(b+.132)<.01||Math.abs(b+.185)<.008);
+   return [out*q>.2?deep:hide,(knuckle?1.3:1)*(.95+.12*up)]
+  });
+  skinMesh(hand,grip);shag(hand,grip,200,.035,9,(a,b)=>b>-.075);
+  const leg=new T.Group(),shin=new T.Group(),foot=new T.Group();leg.position.set(q*.17,-.06,-.02);shin.position.set(0,-.52,0);foot.position.set(0,-.43,0);foot.scale.setScalar(1.22);leg.add(shin);shin.add(foot);body.add(leg);legs.push({leg,shin,foot});
+  const thigh=skin('sasquatch leg',[['e',0,-.06,0,.17,.19,.18,.1],['c',0,-.06,0,.16,0,-.52,0,.105,.08]],.036,coat,.012),calf=skin('sasquatch shin',[['c',0,0,0,.105,0,-.42,0,.076,.05],['e',0,-.18,-.04,.1,.15,.1,.06]],.032,coat,.009);
+  skinMesh(leg,thigh);shag(leg,thigh,400,.08,10);skinMesh(shin,calf);shag(shin,calf,380,.08,11);
+  const sole=[['e',0,-.03,-.02,.078,.08,.09,.05],['e',0,-.075,.04,.082,.045,.15,.04],['e',0,-.082,.16,.09,.036,.08,.03],['e',0,-.08,-.075,.07,.04,.06,.03]];
+  for(let k=0;k<5;k++)sole.push(['e',q*(-.068+k*.036),-.09,.262-k*k*.0055,.024-.0024*k,.024-.002*k,.034-.003*k,.008]);
+  const tread=skin('sasquatch foot'+q,sole,.0125,(a,b,c,up)=>c>.13||b<-.095?[up>.5&&c>.255?0x8d7565:hide,.92+.14*up]:coat(a,b,c,up),.002);
+  skinMesh(foot,tread);shag(foot,tread,200,.045,12,(a,b,c)=>c<.12&&b>-.07)
  }
  // The stolen crate, hugged to the chest until company arrives.
- const crate=fieldCase(0,0,false,true);crate.name='Stolen supplies';scene.remove(crate);body.add(crate);crate.position.set(0,.34,.4);
- for(const b of [root])b.traverse(m=>m.isMesh&&fogObject(m));
- // Footprints three times the size of a boot wander off from the cache.
+ const crate=fieldCase(0,0,false,true);crate.name='Stolen supplies';scene.remove(crate);body.add(crate);crate.position.set(0,.42,.42);
+ root.traverse(m=>m.isMesh&&fogObject(m));
+ // Prints wander in from the cache.
  onGround(()=>{
   const path=new T.CatmullRomCurve3(trail.map(([a,b])=>V(a,b))),n=Math.floor(path.getLength()/1.15);
   for(let i=0;i<=n;i++){const p=path.getPoint(i/n),d=path.getTangent(i/n),s=i%2?1:-1;
-   dc.save();dc.translate(p.x+d.z*s*.26,p.z-d.x*s*.26);dc.rotate(Math.atan2(-d.x,d.z)+s*-.12);
-   for(const [c,o] of [['#d9c78e66',.04],['#33240fbb',0]]){dc.fillStyle=c;dc.beginPath();dc.ellipse(o,.05+o,.17,.34,0,0,7);dc.fill();dc.beginPath();dc.ellipse(o,-.26+o,.13,.15,0,0,7);dc.fill();for(let k=0;k<5;k++){dc.beginPath();dc.ellipse(s*(-.14+k*.07)+o,.46-k*k*.012+o,.045-.004*k,.06,0,0,7);dc.fill()}}
-   dc.restore()}
+   dc.save();dc.translate(p.x+d.z*s*.26,p.z-d.x*s*.26);dc.rotate(Math.atan2(-d.x,d.z)+s*-.12);dc.scale(.8,.8);bigPrint(dc,s);dc.restore()}
  });
- const spark=glint(x+.2,1.5,z+.5,2),yaw=.75;root.rotation.y=yaw;
- const s={found:false,root,
+ // Every step home is chosen now. Steps shorten as the slope steepens.
+ const route=new T.CatmullRomCurve3([[x,z],...home].map(([a,b])=>V(a,b)),false,'centripetal'),span=route.getLength();
+ const land=(a,b)=>horizon.surface(a,b),plants=[];
+ for(let d=0;d<span;){
+  const p=route.getPointAt(d/span),t=route.getTangentAt(d/span),y=land(p.x,p.z),slope=(land(p.x+t.x*.8,p.z+t.z*.8)-y)/.8;
+  plants.push({x:p.x,z:p.z,y,turn:Math.atan2(t.x,t.z),slope});d+=1.02-.48*clamp(Math.abs(slope)/.8,0,1)
+ }
+ const footing=(k,i,turn=plants[k].turn)=>{const a=plants[k],q=i?1:-1,px=a.x+Math.cos(turn)*q*.15,pz=a.z-Math.sin(turn)*q*.15;return {x:px,z:pz,y:land(px,pz),turn,slope:a.slope}};
+ const sheet=[-1,1].map(s=>{
+  const c=document.createElement('canvas');c.width=64;c.height=128;const g=c.getContext('2d');g.translate(32,60);g.scale(104,104);bigPrint(g,s);
+  const flat=new T.PlaneGeometry(64/104,128/104);flat.rotateX(-Math.PI/2);flat.translate(0,0,4/104);
+  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;
+  const m=new T.InstancedMesh(flat,new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),plants.length);
+  m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.name='Sasquatch prints';scene.add(m);return m
+ });
+ const print=(k,i)=>{
+  const f=footing(k,i),m=sheet[i],e=.4,n=new T.Vector3(land(f.x-e,f.z)-land(f.x+e,f.z),2*e,land(f.x,f.z-e)-land(f.x,f.z+e)).normalize();
+  const turn=new T.Quaternion().setFromUnitVectors(V(0,0,1),n).multiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),f.turn));
+  m.setMatrixAt(m.count++,new T.Matrix4().compose(V(f.x,f.z,f.y+.03),turn,V(.8,.8,1)));m.instanceMatrix.needsUpdate=true
+ };
+ // Two bones from hip to ankle, in the plane it walks in.
+ const THIGH=.52,CALF=.43,HEEL=.15;
+ function stand(i,ankle,pitch,lean,height){
+  const {leg,shin,foot}=legs[i],c=Math.cos(lean),n=Math.sin(lean),up=ankle.u-height,y=up*c+ankle.f*n+.06,f=-up*n+ankle.f*c+.02;
+  const d=clamp(Math.hypot(y,f),.3,THIGH+CALF-.002),a=Math.atan2(f,-y),A=Math.acos((THIGH*THIGH+d*d-CALF*CALF)/(2*THIGH*d)),B=Math.acos((CALF*CALF+d*d-THIGH*THIGH)/(2*CALF*d));
+  leg.rotation.x=-(a+A);shin.rotation.x=A+B;foot.rotation.x=pitch-lean-B+a
+ }
+ const spark=glint(x+.2,1.5,z+.5,2),yaw=.75,turnTo=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;root.rotation.y=yaw;
+ let pace=0,height=.7;
+ const s={found:false,root,plants,
   update(dt,friends){
    if(!s.found){
     const seen=friends.find(u=>D(u.p,root.position)<7.5&&clear(u.p,root.position,.1));
     if(seen){s.found=true;s.at=clock;s.face=Math.atan2(seen.p.x-x,seen.p.z-z);spark.visible=false;sound(92,.3,.5);sound(70,.3,.7);speak(seen,'Nobody at headquarters is going to believe this.',5)}
    }
    const t=s.found?clock-s.at:0,walk=Math.max(0,t-4.6),rise=smooth(clamp(t/1.1,0,1)),breath=Math.sin(clock*1.9);
-   if(walk>9){root.visible=false;return}
-   const giveUp=s.given,away=-2.36;
-   if(t>2.1&&!giveUp){s.given=true;scene.attach(crate);crate.position.set(x+Math.sin(s.face)*1.1,0,z+Math.cos(s.face)*1.1);crate.rotation.set(0,s.face,0);report('punch',crate.position)}
+   if(t>2.1&&!s.given){s.given=true;scene.attach(crate);crate.position.set(x+Math.sin(s.face)*1.1,0,z+Math.cos(s.face)*1.1);crate.rotation.set(0,s.face,0);report('punch',crate.position)}
    if(s.given&&!s.taken){const near=friends.some(u=>D(u.p,crate.position)<1.5);if(near)s.opening??=clock;if(s.opening!==undefined){openSupply(crate,(clock-s.opening)*3);if(!crate.userData.contents.visible){s.taken=true;return true}}}
-   root.rotation.y=!s.found?yaw+.16*Math.sin(clock*.7):walk?s.face+Math.atan2(Math.sin(away-s.face),Math.cos(away-s.face))*smooth(clamp(walk,0,1)):yaw+(s.face-yaw)*rise;
-   if(walk>.6){const v=dt*1.9;root.position.x+=Math.sin(away)*v;root.position.z+=Math.cos(away)*v}
-   const stride=walk>.6?.62*Math.sin(walk*4.4):0,squat=1-rise,hold=t<2.1?1:0,wave=clamp(Math.min(t-2.6,4.4-t)*3,0,1);
-   body.position.y=1.12-.38*squat+.015*breath-.04*Math.abs(stride);body.rotation.x=.12+.3*squat+(hold?0:.02);
-   head.rotation.set(-.08-.22*squat,.3*Math.sin(clock*.9)*(s.found?.3:1),0);
-   legs.forEach(({leg,shin},i)=>{const w=(i?1:-1)*stride;leg.rotation.x=w-.95*squat-body.rotation.x*.8;shin.rotation.x=Math.max(0,-w)*.7+1.35*squat+.1});
-   arms.forEach(({arm,fore},i)=>{const q=i?1:-1,up=i?wave:0;arm.rotation.set(hold?-.75:-(i?1:-1)*stride*.8-.1-2.5*up,0,q*(hold?.05:.12+.35*up));fore.rotation.set(hold?-.95:-.25-.3*up,0,-q*(hold?.62:0)+up*.45*Math.sin(clock*7))});
+   if(!root.visible)return;
+   // pace counts footfalls. Foot i is down for one count, then swings for one.
+   const last=plants.length-1,now=Math.floor(pace);
+   if(walk>.9){
+    const here=plants[Math.min(now,last)],stepLong=now<last?Math.hypot(plants[now+1].x-here.x,plants[now+1].z-here.z):1;
+    pace+=dt*smooth(clamp((walk-.9)/1.2,0,1))*(2.1-.75*clamp(here.slope,0,1))/stepLong;
+    for(let k=now+1;k<=Math.floor(pace)&&k<=last;k++)print(k,k%2);
+    if(pace>=last-1){root.visible=false;return}
+   }
+   const b=Math.max(0,pace-.5),k=Math.floor(b),A=plants[k],B=plants[Math.min(last,k+1)],w=b-k;
+   root.position.set(A.x+(B.x-A.x)*w,0,A.z+(B.z-A.z)*w);root.position.y=land(root.position.x,root.position.z);
+   root.rotation.y=!s.found?yaw+.16*Math.sin(clock*.7):!walk?turnTo(yaw,s.face,rise):pace>0?turnTo(turnTo(s.face,plants[0].turn,smooth(clamp(walk/1.1,0,1))),turnTo(A.turn,B.turn,w),smooth(clamp(pace,0,1))):turnTo(s.face,plants[0].turn,smooth(clamp(walk/1.1,0,1)));
+   const facing=root.rotation.y,hold=!s.given,squat=1-rise,feet=[0,1].map(i=>{
+    // Foot 1 leaves first: it lands on every odd count, foot 0 on every even one.
+    const land0=Math.floor((pace-i)/2)*2+i,u=pace-land0,from=Math.max(0,land0),to=Math.min(last,land0+2),swing=clamp(u-1,0,1),e=smooth(swing);
+    const a=from?footing(from,i):footing(0,i,facing),c=swing?footing(to,i):a,lift=swing?.2*Math.sin(swing*Math.PI):0;
+    const px=a.x+(c.x-a.x)*e-root.position.x,pz=a.z+(c.z-a.z)*e-root.position.z,peel=u>.55&&pace>0?smooth(clamp((u-.55)/.45,0,1))*(1-smooth(clamp(swing*1.8,0,1))):0;
+    return {f:px*Math.sin(facing)+pz*Math.cos(facing),u:a.y+(c.y-a.y)*e+lift+HEEL+.13*peel-root.position.y,pitch:-Math.atan(a.slope+(c.slope-a.slope)*e)*(pace>0?1:0)+.62*peel-.3*Math.sin(clamp(swing,0,1)*Math.PI)*(swing>.4?1:0)}
+   });
+   const slope=pace>0?A.slope+(B.slope-A.slope)*w:0,lean=.1+.32*squat+.16*clamp(slope,0,1);
+   // Stand as tall as the lower foot allows.
+   let tall=1.1-.42*squat+.012*breath-(pace>0?.05:0);for(const f of feet)tall=Math.min(tall,f.u+.06+Math.sqrt(Math.max(.05,.88-(f.f+.02)**2)));
+   height+=(tall-height)*Math.min(1,dt*14);if(height>tall)height=tall;
+   body.position.y=height;body.rotation.x=lean;feet.forEach((f,i)=>stand(i,f,f.pitch,lean,height));
+   // Arms counter the legs. Once, on the first rise, it looks back over its shoulder.
+   const gait=pace>0?clamp(pace,0,1):0,reach=(feet[1].f-feet[0].f)*.95*gait,wave=clamp(Math.min(t-2.6,4.4-t)*3,0,1),back=smooth(clamp(Math.min(pace-12,20-pace)/1.6,0,1));
+   body.rotation.y=-.18*reach+.5*back;body.rotation.z=.025*Math.sin(pace*Math.PI)*gait;
+   head.rotation.set(-.06-.22*squat-lean*.5,(s.found?.08:.3)*Math.sin(clock*.9)+.95*back,0);
+   arms.forEach(({arm,fore,hand},i)=>{const q=i?1:-1,up=i?wave:0,sway=i?reach:-reach;
+    arm.rotation.set(hold?-.86:sway-.02-2.5*up,0,q*(hold?.2:.1+.35*up));fore.rotation.set(hold?-1.02:-.3-.35*Math.max(0,-sway)-.3*up,0,-q*(hold?.72:0)+up*.45*Math.sin(clock*7));hand.rotation.set(hold?-.5:.12,0,-q*.12+up*.2*Math.sin(clock*7-.6))})
   }};
  return s
 }

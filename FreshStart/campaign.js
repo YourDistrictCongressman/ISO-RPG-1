@@ -84,6 +84,7 @@ function fieldBuild(){
   dc.fillRect(rand()*2048,rand()*2048,rand()*12,rand()*7)
  }
  const saved0=seed,routes=operation.routes||[];
+ if(operation.soil)onGround(()=>operation.soil());
  captureSoil();
  if(harbor)horizon.middle=2;
  paintRoutes(routes);layHorizon(operation.region||'desert',routes,operation.country);

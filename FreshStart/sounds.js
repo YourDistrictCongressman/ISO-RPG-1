@@ -8,7 +8,7 @@ const recordings={
  pistolseat:[.36,'pistolseat'],pistolrack:[.32,'pistolrack'],pistollock:[.36,'pistollock'],
  gunnerseat:[.48,'gunnerseat'],gunnerrack:[.4,'gunnerrack'],gunnerlock:[.46,'gunnerlock'],
  shellseat:[.36,'shellseat1','shellseat2'],shellrack:[.42,'shellrack'],shelllock:[.44,'shelllock'],
- impact:[.15,'impact1','impact2','impact3'],metal:[.16,'metal1','metal2'],splat:[.34,'splat1','splat2'],splash:[.4,'splash1','splash2'],
+ impact:[.15,'impact1','impact2','impact3'],metal:[.16,'metal1','metal2'],splat:[.34,'splat1','splat2'],splash:[.4,'splash1','splash2'],reel:[.34,'reel'],
  rattle:[.33,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge'],signal:[.6,'signal'],bus:[.95,'busleave'],train:[.85,'trainhorn']
 };
 const clips=new Map(),reportBuffers=new Map(),lastTake={},lastPlayed={};

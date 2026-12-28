@@ -2458,7 +2458,8 @@ function shelterShadows(custom){
  const o=new T.Object3D();o.rotation.x=-Math.PI/2;
  dens.forEach((b,i)=>{
   o.position.copy(groundV(b.x,b.z));o.position.y+=.017;
-  o.scale.set(b.w*1.23+.68,b.d*1.23+.7,1);o.updateMatrix();
+  // Pears are open plants and throw only a small pool of shade.
+  const pear=b.cactus==='pear';o.scale.set(pear?b.w*.95:b.w*1.23+.68,pear?b.d*1.1:b.d*1.23+.7,1);o.updateMatrix();
   m.setMatrixAt(i,o.matrix);if(!custom)bindInstance(b,m,i,o.matrix.clone())
  });
  scene.add(m)

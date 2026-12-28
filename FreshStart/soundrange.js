@@ -71,7 +71,7 @@ function buildSoundRange(template,clips){
    ['Gate',p=>{gather(()=>picket(p.x,p.z,3.6));return [['Swing',call('gate')]]}],
    ['Lift bridge',p=>{shape(p,s=>{for(const q of [-1,1]){s.box(0,1.3,q*1.5,.3,2.6,.3,0x55748a);s.box(0,.6,q*.8,1.6,.14,1.1,wood,q*.35)}s.box(0,2.6,0,.3,.2,3.3,0x55748a)});return [['Move span',call('span')]]}],
    ['Pump valve',p=>{shape(p,s=>{s.rod(0,.6,0,.36,1.2,0x4f6f78);handwheel(s,-.3,1.1,0,.45,0xb8392b,Math.PI/2)});return [['Turn',call('valve')]]}],
-   ['Fishing',p=>{shape(p,s=>{s.geo(sceneryBall,0,.02,0,1.3,.05,1.3,0x3f8f9c);s.bar([.8,.1,.8],[-.5,1.9,-.3],.05,wood);s.bar([-.5,1.9,-.3],[-.5,.1,-.3],.015,0xe8e2d0)});return [['Splash',call('splash')]]}],
+   ['Fishing',p=>{shape(p,s=>{s.geo(sceneryBall,0,.02,0,1.3,.05,1.3,0x3f8f9c);s.bar([.8,.1,.8],[-.5,1.9,-.3],.05,wood);s.bar([-.5,1.9,-.3],[-.5,.1,-.3],.015,0xe8e2d0)});return [['Splash',call('splash')],['Reel',call('reel')]]}],
    ['Burning wreck',p=>{shape(p,(s,g)=>civilianVehicle(g,'wreck',4,0x4b4540));return [['Start / stop',loop('fire','fire',bedLevels.fire),'fire']]}],
    ['River',p=>{shape(p,s=>{for(let i=0;i<5;i++)s.box(-1.2+i*.6,.1,0,.6,.08,3,i%2?0x3f8f9c:0x57a7b0)});return [['Start / stop',loop('river','river',bedLevels.river),'river']]}],
    ['Waterfall',p=>{shape(p,s=>{for(let i=0;i<4;i++)s.box(.5-i*.02,.35+i*.6,0,1.1,.6,2.6-i*.2,i%2?0x7b5a41:0x8d6849);s.box(-.12,1.25,0,.12,2.5,1.5,0xd9eef0);s.geo(sceneryBall,-.7,.03,0,.8,.06,1.1,0x3f8f9c)});return [['Start / stop',loop('falls','falls',bedLevels.falls),'falls']]}],

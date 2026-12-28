@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.85.4
+# Orange Alarm / Texans campaign v0.85.5
 
 ## Campaign route checks
 
@@ -47,7 +47,7 @@ The instructors share the rifleman’s skeleton, cloth atlas and idle movements.
 | 03 · Last Bus at Copper Ranch | Free three hands from the barn, reach the fourth at the windpump and carry a can of diesel to the drained bus, in any order. Then cover the bus while everyone boards. |
 | 04 · Dead Freight | Retake the yard and get the Commander aboard Train 404. |
 | 05 · Fort Switchback | Train 404's cargo is crossing the pass in three trucks. Keep the uplink on the air until they arrive, through four attacks. The board at the bottom of the screen shows the convoy, your supplies and every recruit in training. |
-| 06 · Twin Falls | Floodwater holds the lift bridge up by its sunken counterweights. Hold a pump to drain the pits and lower the span, then escort the Behemoth to the north road exit. Losing the tank ends the mission. Running both pumps opens the spillway and floods the east ford, so no Blue tank can cross it. Leave the ford dry and a tank attacks from the east once you are over the canal. |
+| 06 · Twin Falls | Floodwater holds the lift bridge up by its sunken counterweights. Each pump drains one side. Run both to lower the span, then escort the Behemoth to the north road exit. Losing the tank ends the mission. A Blue tank attacks from the east once you are over the canal. |
 | 07 · Porch Lights | Send an engineer to any two substations, then defend the clinic. Losing all engineers before the second repair ends the mission. The third substation reveals patrols. The squad clears Main Street automatically for the ambulance. |
 | 08 · Last Flight Out | Open the cell inside Holding, fuel the courier plane and protect the launch crew. The fuel alarm summons a Blue tank. Hold the northwest tower relay for 5 seconds to call in a bazooka trooper who can help stop it. Everyone clears the runway before takeoff. |
 | 09 · Dead Air | Send an engineer inside the LARK and KITE control rooms in either order. Each takes 4 seconds. Green lights confirm control. Avoid detonating the fuel drums, then transmit with the Commander. |

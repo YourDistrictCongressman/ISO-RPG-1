@@ -273,7 +273,7 @@ function baseMission(){
   for(let i=0;i<5;i++)s.box(-1.9,1+i*.12,0,.03,.05,1,0x2b2a26);s.mesh(works);
   zone=fieldZone(hub.x,hub.z,radius);
   // Something from the timber line has been at the stores.
-  hermit=sasquatch(-27.4,-23.6,[[-19.6,-6.6],[-21.6,-9.6],[-20.4,-13],[-22.4,-16.4],[-25.4,-19],[-26.8,-21.6]])
+  hermit=sasquatch(-27.4,-23.6,[[-19.6,-6.6],[-21.6,-9.6],[-20.4,-13],[-22.4,-16.4],[-25.4,-19],[-26.8,-21.6]],[[-30,-24.2],[-34,-23.6],[-38.4,-26],[-44,-32],[-51,-36.4],[-59,-38],[-68,-40.5],[-84,-43]])
  }
  function deploy(){
   speak(fieldUnit('commander',0,6),'Our trucks are crossing the pass blind. This uplink is their eyes. Nobody touches it.',6);

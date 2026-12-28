@@ -70,7 +70,7 @@ function prop(x,z,y,w,d,h,c,g=box,parent=scene){
  const m=new T.Mesh(g,colors[c]??=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.87}));
  m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;parent.add(m);return m
 }
-const dirt=document.createElement('canvas');dirt.width=dirt.height=harbor||creek?4096:2048;
+const dirt=document.createElement('canvas'),dirtSize=harbor||creek?4096:2048;dirt.width=dirt.height=dirtSize;
 const dc=dirt.getContext('2d');if(harbor||creek)dc.scale(2,2);dc.fillStyle='#cf955c';dc.fillRect(0,0,2048,2048);
 // The convoy paints its own close-up terrain.
 if(!options.has("portrait")){
@@ -2105,6 +2105,8 @@ function overwatch(){
 // Count each passing round once per soldier, using only the segment it
 // actually travelled before terrain, armor or a body stopped it.
 const suppressionDuration=1.35;
+// Medics keep their heads down while anyone is shooting close by.
+function gunfire(u){for(const v of units)if(v.role==='medic'&&alive(v)&&D(v.p,u.p)<13)v.alarm=clock+2.8}
 function suppressed(u){return clock<u.suppressedUntil}
 function suppressAlong(s,a,b){
  const delta=b.clone().sub(a),length2=delta.lengthSq();
@@ -2400,6 +2402,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
   hearNoise(u.p,u.role==='medic'?19:machineGun(u)?21.5:20.5,u);
   u.nextNoise=clock+1.2
  }
+ gunfire(u);
  if(u.role==='bazooka'){
   if(!kids){m.geometry=pole;m.scale.set(.086,.31,.086);m.rotateX(Math.PI/2);m.material=colors[iron];muzzleFlash(u,u.muzzle);smallArmsSmoke(u,a)}
   shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(32),ttl:18/32*reachFor(u,t),rocket:true});
@@ -2699,7 +2702,7 @@ function stance(u,t,dt,moving,remember){
  u.sheltered=s?.escort?D(u.p,s.p)<.65:!!settled&&(s.full||!t||protection(s,t.p));
  u.rearAim=!!(u.sheltered&&s.escort&&!s.center&&(t||u.aware)&&!u.reload);
  const low=settled&&(!s.full||s.b.tank)&&!u.rearAim;
- const brace=!moving&&!s?.full&&(u.holdBack&&!u.path.length||suppressed(u)||u.role==='gunner'&&(t||u.aware));
+ const brace=!moving&&!s?.full&&(u.holdBack&&!u.path.length||suppressed(u)||clock<(u.alarm||0)&&!u.tower||u.role==='gunner'&&(t||u.aware));
  const mark=t||u.aware,scout=u.role==='scout'&&mark&&!moving;
  const down=u.repairing||u.openCase?.low&&!moving||u.watch||brace||low||scout&&!s?.full;
  const kneel=down&&(!scout||u.prone||scoutLane(u,mark,.935));
@@ -4073,6 +4076,8 @@ function frame(dt){
  const step=operation?.cinematic?dt:dt*rate;
  const n=Math.max(1,Math.ceil(step*30));for(let i=0;i<n&&!ended;i++)update(step/n)
  }
+ // Whatever was leaving when the mission was won keeps going behind the report.
+ if(ended)operation?.epilogue?.(dt);
  const fade=previewStation||units.some(u=>u.root.visible&&((u.slot?.full&&u.slot.b.vat===undefined&&Math.abs(u.slot.b.z-forecourt.pumps)<.1&&u.slot.b.x<-9)||(Math.abs(u.p.x+12.8)<4.6&&Math.abs(u.p.z-forecourt.pumps)<3.9)));
  for(const m of awning)m.material.opacity+=( (fade?.12:1)-m.material.opacity)*Math.min(1,dt*16);
  if(operation||practice||creek){sun.target.position.copy(focus);sun.target.updateMatrixWorld();sun.position.set(-23,32,16).add(focus)}

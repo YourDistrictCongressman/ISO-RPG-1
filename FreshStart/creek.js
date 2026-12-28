@@ -36,6 +36,13 @@ function creekGround(){
  }
  g.computeVertexNormals();return g
 }
+// The county road as one straight tile, for the stretch past the edge.
+function countyRoad(g,length,roll,grit){
+ g.fillStyle='#926a49';g.fillRect(-3.12,0,6.24,length);
+ for(let i=0;i<12;i++){g.fillStyle=i%3?'#65472e29':'#e3ae7533';g.fillRect((i%6-2.5)*.95,0,.18+roll()*.2,length)}
+ for(let z=0;z<length;z+=.075)for(const side of [-1,1]){g.fillStyle='#d49a64';g.fillRect(side*3.12-roll()*.18,z,.2,.1)}
+ grit(Math.round(length*165),7,()=>{g.fillStyle=roll()<.5?'#ffdcad30':'#522d2129';return [.13*roll(),.18*roll()]})
+}
 // Draw in world coordinates on the ground canvas.
 function onCreekLand(draw){
  dc.save();dc.scale(2048/creekLand.wide,2048/creekLand.deep);dc.translate(creekLand.wide/2-creekLand.x,creekLand.deep/2-creekLand.z);draw();dc.restore()

@@ -365,15 +365,30 @@ function sceneryPick(x,y,tank,atUnit=false){
  const p=best?groundV(best.x,best.z):ground;
  return {ground:true,b:best,hp:1,p,aimHeight:best?Math.min(.8,best.h*.65):.05}
 }
+// The nearest place to stand with a clean line to a drum. Bullets leave a little
+// to one side of the body, so both flanks of the line must be clear too.
+const drumLane=(p,t)=>{
+ const side=t.p.clone().sub(p).setY(0).normalize().cross(Y).multiplyScalar(.16);
+ return [-1,0,1].every(q=>scoutLane({p:p.clone().addScaledVector(side,q)},t,.93))
+};
+function drumSpot(u,t,taken){
+ const reach=unitRange(u)-.6,open=p=>D(p,t.p)<reach&&!taken.some(q=>D(p,q)<.7)&&drumLane(p,t);
+ if(u.tower||open(u.p))return null;
+ const from=Math.atan2(u.p.x-t.p.x,u.p.z-t.p.z),far=Math.min(reach-.4,Math.max(3.4,D(u.p,t.p))),spots=[];
+ for(const r of [far,far*.75,far*.5,3.4])for(let i=0;i<24;i++){const a=from+i*Math.PI/12;spots.push(groundV(t.p.x+r*Math.sin(a),t.p.z+r*Math.cos(a)))}
+ return spots.sort((a,b)=>D(a,u.p)-D(b,u.p)).find(p=>outOfPlay(p)<0&&!hit(p.x,p.z,.34)&&open(p)&&route(u.p,p).length)
+}
 function forceOrder(list,t){
  if(!t)return say('Ctrl + right-click cover with AT or a tank. Only tanks can target bare ground.');
- let count=0;
+ let count=0;const taken=[];
  for(const u of list){
   if(tutorial&&u.tank&&u.station===drills[6])continue;
   if(u.role==="butler"||u===t||u.toss||!u.tank&&t.ground&&!t.b?.fuel&&!t.b?.vat&&!(u.role==='bazooka'&&t.b)||u.tank&&!t.ground&&!t.enemy)continue;
   if(!t.ground&&!t.snake&&!t.awebo&&u.station!==t.station)continue;
   takeControl(u);u.focus=null;u.forced=t;u.path=[];u.watch=false;u.post=false;
-  if(D(u.p,t.p)>=unitRange(u)){
+  const spot=!u.tank&&(t.b?.fuel||t.b?.vat)&&drumSpot(u,t,taken);
+  if(spot){u.slot=null;u.path=route(u.p,spot,.29);taken.push(spot)}
+  else if(D(u.p,t.p)>=unitRange(u)){
    const dir=u.p.clone().sub(t.p);dir.y=0;
    const stop=t.p.clone().addScaledVector(dir.normalize(),unitRange(u)-1.6);
    u.slot=null;u.path=route(u.p,stop,u.tank?1.18:.29)

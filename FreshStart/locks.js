@@ -1,12 +1,13 @@
 'use strict';
 // Twin Falls. A lift bridge stands open over a bending canal. Its counterweights
-// sit in flooded pits, so the span cannot come down until a pump drains them.
+// sit in flooded pits, a pair on each side. One pump drains each pair, and the
+// span cannot come down until all four are dry.
 function locksMission(){
  const spray=[],deck=1.5,bend=x=>x<0?-7*smooth((-x-7)/27):6*smooth((x-7)/26)+5*smooth((x-48)/20)-9*smooth((x-68)/24)+11*smooth((x-94)/24);
  const ramp=z=>deck*smooth((15.6-Math.abs(z))/9.4);
  const pumps=[{x:-19,z:bend(-19)+8.6},{x:25,z:bend(25)+8.6}];
  const north=routeLine([[0,-15],[0,-22],[3,-33],[7,-46],[10,-70],[-4,-95],[-8,-118]],6,'asphalt');north.open=true;
- const water=twinFallsWater(bend),routes=[
+ const water=twinFallsWater(bend,[north]),routes=[
   routeLine([[8,118],[2,84],[-5,62],[-3,45],[0,32],[0,15]],6,'asphalt'),north,
   routeLine([[-118,30],[-74,16],[-44,20],[-20,12.6],[0,20.6],[14,21.6],[26,19.6],[44,27],[80,18],[118,30]],4.4,'gravel'),
   routeLine([[1,-24],[12,-21.6],[24,-19.6],[35,-20.6],[46,-24],[72,-18],[118,-26]],4.6,'gravel'),
@@ -14,8 +15,8 @@ function locksMission(){
   routeLine([[-2,-20.6],[-8,-21.4],[-13.6,-23.4],[-14.4,-27.4]],3.8,'gravel'),
   ...water.routes
  ];
- let controls,exit,cache,span,gate,escort,hinted=0,opened=0,armed=0,passed=false,stranded=false,leaving=0;
- const valves=[],weights=[],cables=[],pits=[],clearing=[];
+ let controls,exit,cache,span,gate,escort,hinted=0,opened=0,passed=false,leaving=0;
+ const valves=[],weights=[],cables=[],pits=[];
  function yards(){
   onGround(()=>{
    // Damp sand under the river's edge, for the map view.
@@ -132,12 +133,11 @@ function locksMission(){
  }
  return {title:'Twin Falls',ambience:[
   {clip:'falls',level:bedLevels.falls,reach:13,near:p=>Math.hypot(p.x+45.6,p.z+7)},
-  {clip:'river',level:bedLevels.river,reach:9,near:p=>Math.max(0,Math.abs(p.z-(p.x>-45?bend(p.x):-7))-4)},
-  {clip:'falls',level:.21,reach:8,near:p=>water.flood?.full?Math.hypot(p.x-water.ford.x,p.z-water.ford.z):1e3}
- ],brief:'Get our Behemoth across the canal and out by the north road. The lift bridge is stuck open because its counterweight pits are flooded. Run either pump to drain them and the span will come down. Run both and the overflow fills the spillway across the east road, too deep for Blue armor to ford.',ground:0x8a974a,
+  {clip:'river',level:bedLevels.river,reach:9,near:p=>Math.max(0,Math.abs(p.z-(p.x>-45?bend(p.x):-7))-4)}
+ ],brief:'Get our Behemoth across the canal and out by the north road. The lift bridge is stuck open because its counterweight pits are flooded. The west pump drains the west pair and the east pump drains the east pair. Run both and the span will come down. Expect Blue armor from the east.',ground:0x8a974a,
  region:'bluffs',routes,shelf:water.shelf,eggFound:()=>!!water.fishing?.found(),work:workAtStation,workPose:(u,r)=>u.stationJob.pose(u,r),tree:['oak','oak','pine'],stone:0xa8875f,country:{limitZ:42.4},
- height:(x,z)=>Math.abs(x)<3.72?ramp(z):x>28?water.bridgeAt(x,z):0,rise:deck,
- paved:(x,z)=>Math.abs(z-bend(x))<6||x>28&&z<3&&Math.abs(x-water.at(z))<3.4||x>-20&&x<-9&&z<-25&&z>-32||Math.abs(x)<8&&Math.abs(z)<9,
+ height:(x,z)=>Math.abs(x)<3.72?ramp(z):0,rise:deck,
+ paved:(x,z)=>Math.abs(z-bend(x))<6||x>-20&&x<-9&&z<-25&&z>-32||Math.abs(x)<8&&Math.abs(z)<9,
  build(){
   yards();water.build();liftBridge();setSpan(0);
   pumpHouse(pumps[0],'PUMP A',0,0x3f7f84);pumpHouse(pumps[1],'PUMP B',0,0x5a7f4a);
@@ -154,11 +154,11 @@ function locksMission(){
   fieldProp('wreck',-9.4,-17.2);fieldProp('sedan',10.6,24.8);fieldProp('van',-11.6,-29,1);fieldProp('pickup',-10,25,1);fieldProp('suv',16.4,-26.4,1);
   for(const [x,z] of [[-12.4,-15],[13.5,-7],[5.4,-33.8],[19,18.4],[-22,-19]]){fieldProp('fuel',x,z);fieldProp('drum',x-.86,z+.2)}
   for(const [x,z] of [[-9,-34.6],[-20.8,-11.6],[14.6,-31.6],[-14.6,6.4],[27.6,-15.6]])fieldProp('crate',x,z);
-  for(const [x,z] of [[-30,17],[-25,22],[-32.6,28],[-22,30],[-28,37],[-14,31],[-15,38],[-38,11],[-38,34],[13,30],[20,27],[17,36],[27,33],[35,31],[31,25],[38,37],[9,39],[36,16],[-38,-14],[-37,-20],[-22.6,-29],[-5.6,-38],[21,-37],[23,-14],[27.6,-9],[39.4,-10],[40.4,-28.6],[30,-40],[14,-38],[-23,-40],[-10,16.6],[40,-14.6]])fieldProp('tree',x,z);
+  for(const [x,z] of [[-30,17],[-25,22],[-32.6,28],[-22,30],[-28,37],[-14,31],[-15,38],[-38,11],[-38,34],[13,30],[20,27],[17,36],[27,33],[35,31],[31,25],[38,37],[9,39],[36,16],[-38,-14],[-37,-20],[-22.6,-29],[-5.6,-38],[21,-37],[23,-14],[27.6,-9],[34.6,-13.4],[40.4,-28.6],[30,-40],[14,-38],[-23,-40],[-10,16.6],[32.6,-29]])fieldProp('tree',x,z);
   for(const [x,z] of [[-20,24],[23,24],[-34,8],[12,-34],[29,-22],[-37,-29],[7,34],[-22.6,-14.4]])fieldProp('rock',x,z);
   outcrop(-38.6,26.5,3,5,2.6,0xa8875f);outcrop(-24,40,7,3,2.4,0xa8875f);outcrop(39.4,18,3.4,4,2.6,0xa8875f);
   cache=fieldCache(-27,-15,'Service locker');
-  controls=pumps.map((p,i)=>Object.assign(holdSite(p.x,p.z,2.15,i?'East pump':'West pump',true),{dock:V(p.x,p.z-.48),yaw:Math.PI,seconds:3,valve:valves[i],pose:turnValve}));
+  controls=pumps.map((p,i)=>Object.assign(holdSite(p.x,p.z,2.15,i?'East pump':'West pump',true),{dock:V(p.x,p.z-.48),yaw:Math.PI,seconds:4,valve:valves[i],pose:turnValve}));
   exit=holdSite(3.6,-34.6,1.9,'Tank exit');exit.circle.visible=false
  },
  deploy(){
@@ -176,26 +176,35 @@ function locksMission(){
    m.position.set(x+.12*Math.sin(k*12+clock*6),.46-.4*t*t,z-t*1.3);
    m.scale.x=.14+.18*t;m.scale.y=.08*(1-t)+.02
   }
-  for(const c of controls)if(operatePanel(c,dt)){
-   if(!opened){opened=clock;rangeView(V(0,1),23,.3);say('Pits draining. The bridge is on its way down.');speak(controls.find(k=>k.done)&&ridge.hero,'Counterweights are clear. Bring that span down!',3)}
-   else if(!passed){
-    // Show the surge fill the crossing and a Blue tank give up on it.
-    water.flood.begin();water.stopArmor();rangeView(V(35.5,-21),19,.3);
-    say('Spillway open. The east ford is going under. Nothing on tracks will cross it now.')
+  for(const [i,c] of controls.entries())if(operatePanel(c,dt)){
+   c.drained=clock;report('surge',V(i?6.35:-6.35,7));
+   if(controls.every(o=>o.done)){
+    opened=clock;rangeView(V(0,1),23,.3);say('All four pits are draining. The bridge is on its way down.');speak(ridge.hero,'Counterweights are clear. Bring that span down!',3)
+   }else{
+    const side=i?'East':'West',other=i?'west':'east';
+    rangeView(V(i?4:-4,3),21,.3);say(side+' pits are draining. The '+other+' pair is still flooded.');speak(ridge.hero,'One side is dry. Get the '+other+' pump running!',3)
    }
   }
-  for(const c of controls){if(c.worker){const turns=Math.floor((c.spin||0)*.95);c.spin=(c.spin||0)+dt;if(!turns&&c.spin===dt||Math.floor(c.spin*.95)>turns)report('valve',c);const t=c.spin*.95%1;c.valve.rotation.z=-1.25*(Math.floor(c.spin*.95)+smooth(t/.62))}}
+  // Hands take hold of the rim first. Only then does the wheel move, and it
+  // stops before they let go.
+  for(const c of controls){
+   const hold=c.ready&&c.elapsed<.9;c.hands=clamp((c.hands||0)+(hold?dt:-dt)*2.6,0,1);
+   if(!c.worker)c.hands=0;
+   if(!hold||c.hands<1)continue;
+   const spin=c.spin||0;c.spin=spin+dt*.95;
+   if(!spin||Math.floor(c.spin)>Math.floor(spin))report('valve',c);
+   c.valve.rotation.z=-1.25*(Math.floor(c.spin)+smooth(c.spin%1/.62))
+  }
+  for(const [i,p] of pits.entries())p.position.y=.8-.66*smooth((clock-(controls[i%2].drained??1e9))/2.2);
   if(!opened)return;
-  const drain=smooth((clock-opened)/1.5),t=clamp((clock-opened-1.1)/3,0,1);
-  for(const p of pits)p.position.y=.8-.66*drain;
+  const t=clamp((clock-opened-1.6)/3,0,1);
   setSpan(smooth(t));
   if(!gate.destroyed&&t>=1){
    gate.destroyed=true;sceneryVersion++;exit.circle.visible=true;report('span',exit);
    raidFrom(-9,-22.6,[[-13,9],[3,7]])
   }
   if(!passed&&team().some(u=>u.p.z< -8)){
-   passed=true;stranded=controls.every(c=>c.done);
-   if(!stranded){raidFrom(40.4,-21.6,[[5,-14.5,'tank']]);say('The east ford is dry. Blue armor is crossing it!')}
+   passed=true;raidFrom(40.4,-21.6,[[5,-14.5,'tank']]);say('Blue armor is coming down the east road!')
   }
   // The clue for the fishing spot.
   if(!hinted&&!water.fishing.found()){
@@ -203,6 +212,7 @@ function locksMission(){
    if(u){hinted=clock;speak(u,'Locals say the salmon bite at the far east end of this bank.',5)}
   }
  },
+ epilogue(dt){if(leaving&&escort.root.visible)roll(dt)},
  afterMove(){
   if(!leaving&&gate.destroyed&&alive(ridge.hero)&&alive(escort)&&D(escort.p,exit)<=exit.r){
    exit.done=true;exit.circle.visible=false;
@@ -212,32 +222,39 @@ function locksMission(){
   }
  },
  objectives(){
-  return {main:[['Drain the bridge pits with a pump',opened],opened&&['Cross the canal',passed],['Get the Behemoth to the north road exit',exit.done]],
-   optional:[['Run both pumps to flood the east ford, so no Blue tank can cross',passed?stranded:controls.every(c=>c.done),passed&&!stranded]]}
+  return {main:[['Drain the west pits with the west pump',controls[0].done],['Drain the east pits with the east pump',controls[1].done],opened&&['Cross the canal',passed],['Get the Behemoth to the north road exit',exit.done]],optional:[]}
  },
  goal(){
   if(leaving)return 'The Behemoth is through. North road open.';
-  return !opened?'The bridge counterweights are under water. Turn the valve at either pump to drain the pits. Engineers work faster.':!gate.destroyed?'Pits draining. The span is coming down…':!passed&&controls.every(c=>c.done)?'East ford flooded. Drive the Behemoth across the bridge.':!passed?'Cross the bridge. The east ford is dry: a Blue tank will use it unless you run the second pump first.':'Drive the Behemoth into the gold ring on the north road.'
+  const wet=controls.filter(c=>!c.done);
+  return wet.length===2?'The bridge counterweights are under water. Turn the valve at both pumps to drain the pits. Engineers work faster.':wet.length?'One side is dry. Turn the valve at the '+wet[0].label.toLowerCase()+' to drain the other.':!gate.destroyed?'Pits draining. The span is coming down…':!passed?'Drive the Behemoth across the bridge. Watch the east road for Blue armor.':'Drive the Behemoth into the gold ring on the north road.'
  },
- markers(){return leaving?[]:[...(opened&&!passed?[[water.ford.x,water.ford.z,water.flood.full?'East ford: flooded':'East ford: dry',water.flood.full?'#6fc3d8':'#e8a24a']]:[]),...controls.filter(c=>!c.done&&!passed),...(exit.circle.visible?[exit]:[])].map(c=>c.marker?.()||c)}
+ markers(){return leaving?[]:[...controls.filter(c=>!c.done),...(exit.circle.visible?[exit]:[])].map(c=>c.marker?.()||c)}
  };
  // Hand over hand: haul the rim down, slip back up, haul again.
  function turnValve(u,remember){
-  const j=u.stationJob,t=(j.spin||0)*.95%1,pull=smooth(t/.62),slip=smooth((t-.62)/.38),k=smooth((j.spin||0)/.3),a=1.25*(pull-slip)-.6;
+  const j=u.stationJob,t=(j.spin||0)%1,pull=smooth(t/.62),slip=smooth((t-.62)/.38),k=smooth(j.hands||0),a=1.25*(pull-slip)-.6;
   u.model.position.y=0;u.carbine.visible=k<.1;
   const turn=(axis,r)=>swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(axis.applyQuaternion(u.root.quaternion),r));
   turn(X.clone(),.14*k+.06*pull*(1-slip));turn(new T.Vector3(0,0,1),.16*a*k);
   const c=worldPos(j.valve),rim=(q,r)=>c.clone().add(new T.Vector3(r*Math.cos(q),r*Math.sin(q),.03+.07*Math.sin(Math.PI*slip)));
   reachLeft(u,remember,rim(-a,.29),k,V(-.8,0,-1),'R');reachLeft(u,remember,rim(Math.PI-a,.29),k,V(.8,0,-1),'L')
  }
- // The tank follows the road out of the map while the squad waves it on.
- function depart(dt){
+ // The tank follows the road out of the map while the squad waves it on. The
+ // camera lets it go, and it keeps rolling behind the mission report.
+ function roll(dt){
   leaving+=dt;
   const next=north.list.find(p=>p.z<escort.p.z-1.6);
-  const step=dt*Math.min(4.4,1.2+leaving*1.5),dir=next.clone().sub(escort.p).setY(0).normalize();
-  escort.p.addScaledVector(dir,step);escort.p.y=horizon.ground(escort.p.x,escort.p.z)-.012;face(escort,Math.atan2(dir.x,dir.z),dt);driveTank(escort,dt,step);
+  if(!next||!escort.root.visible){escort.root.visible=false;return}
+  const step=dt*Math.min(5.2,1.2+leaving*1.6),dir=next.clone().sub(escort.p).setY(0).normalize();
+  escort.p.addScaledVector(dir,step);escort.p.y=horizon.surface(escort.p.x,escort.p.z)+(horizon.outside(escort.p.x,escort.p.z)>0?.08:0);face(escort,Math.atan2(dir.x,dir.z),dt);driveTank(escort,dt,step);escort.circle.position.copy(escort.p);
+  return dir
+ }
+ function depart(dt){
+  const dir=roll(dt);
   for(const u of team())if(u!==escort&&D(u.p,escort.p)<2.5){const side=Math.sign((u.p.x-escort.p.x)*dir.z-(u.p.z-escort.p.z)*dir.x)||1;u.p.x+=side*dir.z*dt*3;u.p.z-=side*dir.x*dt*3}
-  focus.lerp(V(escort.p.x*.7+1,escort.p.z+1.5,1),Math.min(1,dt*1.8));zoom+=(19-zoom)*Math.min(1,dt*.4);camera();
+  if(leaving<3)focus.lerp(V(escort.p.x*.7+1,escort.p.z+1.5,1),Math.min(1,dt*1.8));
+  zoom+=(19-zoom)*Math.min(1,dt*.4);camera();
   if(leaving>4.6)fieldWin('Canal secured')
  }
 }

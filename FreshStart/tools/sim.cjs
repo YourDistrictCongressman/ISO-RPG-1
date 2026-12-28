@@ -11,7 +11,7 @@ const game=fs.readFileSync("game.js","utf8").split('function loadGLB(')[0]
  .replace('function finish(win){',`function finish(win){
  if(!practice&&!battle){
   const {main,optional}=missionObjectives();
-  if(!main.some(Boolean)||!optional.length||win&&main.some(row=>row&&!row[1]))throw Error('Mission log mismatch '+JSON.stringify(main.map(row=>row&&[row[0],!!row[1]])));
+  if(!main.some(Boolean)||win&&main.some(row=>row&&!row[1]))throw Error('Mission log mismatch '+JSON.stringify(main.map(row=>row&&[row[0],!!row[1]])));
  }`)
  .replace('onresize=','global.onresize=')
  .replace(/window.onpointermove[\s\S]*?function nextMission/,'function rangeView(){} function nextMission');

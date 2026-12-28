@@ -77,14 +77,20 @@ function check(){
   if(squad.some(u=>u.p.x>-13||u.p.z>-9))throw Error('Soldier stuck on bridge');
   return
  }
+ let engaged=false;
  function go(x,z,t){
   if(ended)return;
   select(team().filter(u=>!u.tank));order(V(x,z),null,false);
-  for(let i=0;i<t*30&&!ended;i++)update(1/30);
-  console.log(clock.toFixed(1),x,z,operation.goal(),team().map(u=>[Math.round(u.p.x),Math.round(u.p.z),u.hp].join('/')).join(' '))
+  // Everyone turns on Blue armor when it shows, as a player would.
+  for(let i=0;i<t*30&&!ended;i++){
+   const armor=units.find(u=>u.enemy&&u.tank&&alive(u)&&u.root.visible);
+   if(armor&&!engaged){engaged=true;select(team());order(armor.p,armor,false)}
+   update(1/30)
+  }
+  console.log(clock.toFixed(1),x,z,operation.goal(),team().map(u=>[Math.round(u.p.x),Math.round(u.p.z),u.hp].join('/')).join(' '),units.filter(u=>u.enemy&&alive(u)).map(u=>(u.tank?'T':'')+u.hp).join())
  }
- go(-10,17,5);go(-19,5.6,12);go(-2,18,9);go(20,17,9);go(25,13.6,9);go(4,20,9);select(team().filter(u=>u.tank));order(V(0,-10),null,false);for(let i=0;i<450&&!ended;i++)update(1/30);go(0,16,5);go(0,-8,18);go(0,-12,6);go(-4,-19,6);go(6,-21,10);go(6,-28,8);
- if(ended)throw Error('Infantry cannot finish alone');
+ go(-10,17,5);go(-19,5.6,12);go(-2,18,9);go(20,17,9);go(25,13.6,9);go(4,20,9);select(team().filter(u=>u.tank));order(V(0,2),null,false);for(let i=0;i<300&&!ended;i++)update(1/30);go(0,8,8);go(0,-6,14);go(0,-12,6);select(team().filter(u=>u.tank));order(V(0,-9),null,false);go(0,-12,14);go(-4,-19,6);go(6,-21,10);go(6,-28,8);
+ if(ended)throw Error('Infantry cannot finish alone. '+operation.result);
  select([tank]);order(V(3.6,-34.6),null,false);
  for(let i=0;i<900&&!ended;i++){
   update(1/30);

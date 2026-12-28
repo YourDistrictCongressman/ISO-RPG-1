@@ -603,21 +603,26 @@ const nearRoute=(routes,x,z)=>{let d=99;for(const r of routes)for(const p of r.l
 function onGround(draw,middle=0,depth=groundSpan){
  dc.save();dc.scale(2048/groundSpan,2048/depth);dc.translate(groundSpan/2,depth/2-middle);draw(dc);dc.restore()
 }
+// The brushwork for every kind of road, on any canvas. The ground and the strips
+// that carry each road out of the map share it, so they look the same.
+function roadBrush(g){
+ const path=(r,o=0)=>{g.beginPath();r.list.forEach((p,i)=>{const a=r.list[Math.max(0,i-1)],b=r.list[Math.min(r.list.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1;g.lineTo(p.x+o*(b.z-a.z)/l,p.z-o*(b.x-a.x)/l)})};
+ const line=(r,w,c,o=0,dash=[])=>{path(r,o);g.setLineDash(dash);g.lineWidth=w;g.strokeStyle=c;g.stroke();g.setLineDash([])};
+ return [
+  r=>r.kind==='asphalt'?line(r,r.width+.72,'#ae9877'):r.kind==='runway'||r.kind==='taxi'?line(r,r.width+1,'#9a8a6c'):line(r,r.width+.7,r.kind==='gravel'?'#b58b5988':'#a87b4c77'),
+  r=>line(r,r.width,{asphalt:'#595857',taxi:'#68665f',runway:'#5f5e59',gravel:'#ad7950d8',dirt:'#b58554c8'}[r.kind]),
+  r=>{for(const q of [-1,1])if(r.kind==='asphalt')line(r,.2,'#514e4a',q*r.width*.29);else if(r.kind!=='runway'&&r.kind!=='taxi')for(let j=0;j<4;j++)line(r,.09,j%2?'#8a5f3a77':'#92683f88',q*(r.width*.22+j*.12))},
+  r=>{if(r.kind==='asphalt'&&r.width>4)line(r,.1,'#efda92',0,[1.25,1.25]);if(r.kind==='taxi')line(r,.16,'#e8b53f');if(r.kind==='runway'){line(r,.24,'#f0e6c8',0,[3,3]);for(const q of [-1,1])line(r,.2,'#f0e6c8',q*(r.width/2-.5))}}
+ ]
+}
 function paintRoutes(routes){
  const roll=sceneryRandom(91);
  onGround(()=>{
   dc.lineCap='butt';dc.lineJoin='round';
-  const path=(r,o=0)=>{dc.beginPath();r.list.forEach((p,i)=>{const a=r.list[Math.max(0,i-1)],b=r.list[Math.min(r.list.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1;dc.lineTo(p.x+o*(b.z-a.z)/l,p.z-o*(b.x-a.x)/l)})};
-  const line=(r,w,c,o=0,dash=[])=>{path(r,o);dc.setLineDash(dash);dc.lineWidth=w;dc.strokeStyle=c;dc.stroke();dc.setLineDash([])};
   // Tracks go down after the paved shoulders and before the tarmac. They run
   // right up to the edge of a road, and only the road crosses the junction.
   const paved=r=>/asphalt|taxi|runway/.test(r.kind),stages=[[paved,0],[r=>!paved(r),0],[r=>!paved(r),1],[r=>!paved(r),2],[paved,1],[paved,2],[paved,3]];
-  const layers=[
-   r=>r.kind==='asphalt'?line(r,r.width+.72,'#ae9877'):r.kind==='runway'||r.kind==='taxi'?line(r,r.width+1,'#9a8a6c'):line(r,r.width+.7,r.kind==='gravel'?'#b58b5988':'#a87b4c77'),
-   r=>line(r,r.width,{asphalt:'#595857',taxi:'#68665f',runway:'#5f5e59',gravel:'#ad7950d8',dirt:'#b58554c8'}[r.kind]),
-   r=>{for(const q of [-1,1])if(r.kind==='asphalt')line(r,.2,'#514e4a',q*r.width*.29);else if(r.kind!=='runway'&&r.kind!=='taxi')for(let j=0;j<4;j++)line(r,.09,j%2?'#8a5f3a77':'#92683f88',q*(r.width*.22+j*.12))},
-   r=>{if(r.kind==='asphalt'&&r.width>4)line(r,.1,'#efda92',0,[1.25,1.25]);if(r.kind==='taxi')line(r,.16,'#e8b53f');if(r.kind==='runway'){line(r,.24,'#f0e6c8',0,[3,3]);for(const q of [-1,1])line(r,.2,'#f0e6c8',q*(r.width/2-.5))}}
-  ];
+  const layers=roadBrush(dc);
   for(const [group,i] of stages)for(const r of routes)if(r.inside&&group(r))layers[i](r);
   // Wheels carry a little grit onto the tarmac, thinning out within a stride.
   const roads=routes.filter(r=>r.inside&&paved(r));
@@ -635,12 +640,19 @@ function paintRoutes(routes){
  })
 }
 let soilPatch,soilTone;
+let soilArea;
 function captureSoil(){
- soilPatch=document.createElement('canvas');soilPatch.width=soilPatch.height=256;
- soilPatch.getContext('2d').drawImage(dirt,0,0,harbor?1536:768,harbor?1536:768*(creek?creekLand.wide/creekLand.deep:1),0,0,256,256);
+ // The outer land uses this ground at its full detail, laid so the grain runs on
+ // across the edge. The two largest maps repeat a quarter of theirs.
+ const part=dirtSize>2048?2:1,n=dirtSize/part,wide=creek?creekLand.wide:groundSpan,deep=creek?creekLand.deep:groundSpan;
+ soilArea={x:(creek?creekLand.x:0)-wide/2,z:(creek?creekLand.z:0)-deep/2,wide:wide/part,deep:deep/part};
+ soilPatch=document.createElement('canvas');soilPatch.width=soilPatch.height=n;
+ soilPatch.getContext('2d').drawImage(dirt,0,0,n,n,0,0,n,n);
  if(typeof Image==='undefined'){soilTone=0xb08a58;return}
- const d=soilPatch.getContext('2d').getImageData(0,0,256,256).data,t=[0,0,0];
- for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++)t[j]+=d[i+j]/65536;
+ const small=document.createElement('canvas');small.width=small.height=64;
+ const g=small.getContext('2d');g.drawImage(soilPatch,0,0,64,64);
+ const d=g.getImageData(0,0,64,64).data,t=[0,0,0];
+ for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++)t[j]+=d[i+j]/4096;
  soilTone=new T.Color(t[0]/255,t[1]/255,t[2]/255).getHex()
 }
 // The land outside the playable square. It begins with the map's own soil, so
@@ -680,7 +692,7 @@ function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach
   const d=outside(mid.x,mid.z),blend=smooth((d-1)/7),k=.95+.1*roll(),col=colorAt(mid,normal.y);
   // The texture already carries the soil color, so tint relative to it.
   const t=['r','g','b'].map(q=>(1-blend+blend*Math.min(3,col[q]/Math.max(.02,base[q])))*(1+(k-1)*blend));
-  for(const p of [a,b,c]){pos.push(p.x,p.y,p.z);uv.push(p.x/28,p.z/28);rgb.push(...t)}
+  for(const p of [a,b,c]){pos.push(p.x,p.y,p.z);uv.push((p.x-soilArea.x)/soilArea.wide,1-(p.z-soilArea.z)/soilArea.deep);rgb.push(...t)}
  };
  for(let i=1;i<rows.length;i++)for(let j=0;j<n;j++){
   const k=(j+1)%n,a=rows[i-1],b=rows[i];
@@ -709,6 +721,7 @@ function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach
  const lines=sculpt(3);
  for(const r of [...routes].sort((a,b)=>/asphalt|county/.test(a.kind)-/asphalt|county/.test(b.kind))){
   if(r.hidden)continue;
+  if(/asphalt|gravel|dirt|taxi|runway|county/.test(r.kind)){roadOut(r,outside,reach);continue}
   // Start one step inside the edge so the painted and draped halves overlap.
   let run=[];const flush=()=>{if(run.length>1)layRoute(lines,{...r,list:run},horizon.surface);run=[]};
   r.list.forEach((p,i)=>{
@@ -723,7 +736,47 @@ function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach
  m.geometry.setAttribute('uv',new T.BufferAttribute(st,2));m.material.map=roadGrain();Object.assign(m.material,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6});
  return land
 }
-// Drape a road, track, stream or runway over the outer ground.
+// A road leaving the map keeps the paint, grit and lane lines it had inside. One
+// long tile is painted with the same brush at the same scale, then laid over the
+// hills. It fades in where the painted ground ends, so there is no join to see.
+function roadOut(r,outside,reach){
+ const L=r.kind==='runway'||r.kind==='taxi'?24:25,W=r.width+2.4,dense=dirtSize/(creek?creekLand.wide:groundSpan),c=document.createElement('canvas');
+ const across=c.width=Math.round(W*dense),along=c.height=Math.round(L*dense);
+ const g=c.getContext('2d'),roll=sceneryRandom(r.width*9+7);
+ g.scale(across/W,along/L);g.translate(W/2,0);g.lineCap='butt';
+ const grit=(n,wide,draw)=>{for(let i=0;i<n;i++){const x=(roll()-.5)*wide,z=roll()*L,mark=draw(i);for(const o of [-L,0,L])g.fillRect(x,z+o,...mark)}};
+ if(r.kind==='county')countyRoad(g,L,roll,grit);
+ else{
+  const straight={...r,list:[-L,0,L,2*L].map(z=>V(0,z))};
+  for(const layer of roadBrush(g))layer(straight);
+  grit(Math.round(L/1.5*16),r.width,i=>{g.fillStyle=i%2?'#ffe9c11c':'#1d15102a';return [.1+roll()*.5,.06+roll()*.14]})
+ }
+ const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.wrapT=T.RepeatWrapping;map.anisotropy=8;
+ const pos=[],uv=[],shade=[],ids=[],n=Math.max(2,Math.round(W/.8)),lift=/asphalt|county/.test(r.kind)?.05:.025;
+ let run=0,last=null;
+ for(let i=1;i<r.list.length;i++){
+  const a=r.list[i-1],b=r.list[i],l=a.distanceTo(b),near=[a,b].some(p=>outside(p.x,p.z)>-r.width)&&outside(a.x,a.z)<reach+12;
+  if(near){
+   const side=k=>{const p=r.list[Math.max(0,k-1)],q=r.list[Math.min(r.list.length-1,k+1)];return new T.Vector3(q.z-p.z,0,p.x-q.x).normalize()},sa=side(i-1),sb=side(i),steps=Math.max(1,Math.ceil(l/.75));
+   for(let k=last===i-1?1:0;k<=steps;k++){
+    const t=k/steps,p=a.clone().lerp(b,t),s=sa.clone().lerp(sb,t);
+    for(let j=0;j<=n;j++){
+     const o=(j/n-.5)*W,x=p.x+s.x*o,z=p.z+s.z*o,d=outside(x,z);
+     pos.push(x,horizon.surface(x,z)+(d>0?lift*smooth(d/2)+.012:.012),z);uv.push(j/n,1-(run+l*t)/L);shade.push(1,1,1,smooth((d+.5)/.45))
+    }
+    const e=pos.length/3-n-1;
+    if(k||last===i-1)for(let j=0;j<n;j++){const u=e+j,v=u-n-1;ids.push(v,u,v+1,v+1,u,u+1)}
+   }
+   last=i
+  }
+  run+=l
+ }
+ if(!ids.length)return;
+ const shape=new T.BufferGeometry();shape.setAttribute('position',new T.Float32BufferAttribute(pos,3));shape.setAttribute('uv',new T.Float32BufferAttribute(uv,2));shape.setAttribute('color',new T.Float32BufferAttribute(shade,4));shape.setIndex(ids);shape.computeVertexNormals();
+ const m=new T.Mesh(shape,new T.MeshStandardMaterial({map,vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6}));
+ m.receiveShadow=true;m.name='Road out';m.renderOrder=/asphalt|county/.test(r.kind)?-1:-2;scene.add(m)
+}
+// Drape a track, stream or railway over the outer ground.
 let grain;
 function roadGrain(){
  if(grain)return grain;
@@ -734,8 +787,7 @@ function roadGrain(){
 }
 function layRoute(s,{list,width,kind},ground){
  const side=list.map((p,i)=>{const a=list[Math.max(0,i-1)],b=list[Math.min(list.length-1,i+1)];return new T.Vector3(b.z-a.z,0,a.x-b.x).normalize()});
- // A paved road always lies over a track that meets it.
- const lift=kind==='asphalt'||kind==='county'?.07:.03;
+ const lift=.03;
  const at=(i,o,h)=>{const p=list[i].clone().addScaledVector(side[i],o);p.y=ground(p.x,p.z)+h+lift;return p};
  const band=(a,b,h,color,every=1,from=0,span=1)=>{
   const n=Math.max(1,Math.round((b-a)/1.1));
@@ -745,17 +797,7 @@ function layRoute(s,{list,width,kind},ground){
   }
  };
  const w=width/2;
- if(kind==='asphalt'){
-  band(-w-.36,w+.36,.02,0xae9877);band(-w,w,.035,0x595857);for(const q of [-1,1])band(q*w*.58-.1,q*w*.58+.1,.045,0x514e4a);
-  band(-.05,.05,.05,0xefda92,2)
- }else if(kind==='county'){
-  // Sun-worn blacktop, the color of the painted road through Dry Creek.
-  band(-w-.2,w+.2,.02,0xb98a5b);band(-w,w,.035,0x876750);for(const q of [-1,1]){band(q*w*.45-.25,q*w*.45+.25,.045,0x7b5c47);band(q*w*.94-.04,q*w*.94+.04,.05,0xc8a679)}
-  band(-.05,.05,.05,0xd8b07a,2) }else if(kind==='gravel'||kind==='dirt'){
-  // The painted half lets some soil through, so mix the same share in here.
-  const earth=new T.Color(soilTone),c=(kind==='gravel'?[[0xb58b59,.55],[0xad7950,.85],[0x92683f,.75]]:[[0xa87b4c,.5],[0xb58554,.78],[0x8f653d,.7]]).map(([k,a])=>earth.clone().lerp(new T.Color(k),a).getHex());
-  band(-w-.3,w+.3,.02,c[0]);band(-w,w,.035,c[1]);for(const q of [-1,1])band(q*w*.5-.2,q*w*.5+.2,.045,c[2])
- }else if(kind==='wash'){
+ if(kind==='wash'){
   // Same wandering banks and churned gravel as the painted bed inside the map.
   const bank=i=>1.78+.39*Math.sin(list[i].z*.59)+.1*Math.sin(list[i].z*7.3),lip=list.map(()=>.34+.5*s.roll());
   const cell=(i,a,b,h,color)=>s.quad(at(i,a(i),h),at(i,b(i),h),at(i+1,b(i+1),h),at(i+1,a(i+1),h),color,.97+.05*s.roll());
@@ -767,9 +809,6 @@ function layRoute(s,{list,width,kind},ground){
   band(-1.9,1.9,.02,0x6a6354);band(-1.5,1.5,.07,0x676052);
   for(let i=0;i<list.length-1;i++)for(let j=0;j<2;j++){const a=at(i,-1.2,.1).lerp(at(i+1,-1.2,.1),j/2),b=at(i,1.2,.1).lerp(at(i+1,1.2,.1),j/2),v=list[i+1].clone().sub(list[i]).normalize().multiplyScalar(.22);s.quad(a,b,b.clone().add(v),a.clone().add(v),0x3a2b22)}
   for(const q of [-1,1])for(let i=0;i<list.length-1;i++)s.bar(at(i,q*.72,.17).toArray(),at(i+1,q*.72,.17).toArray(),.1,0x9a958a)
- }else{
-  band(-w-.5,w+.5,.02,0x9a8a6c);band(-w,w,.035,kind==='taxi'?0x68665f:0x5f5e59);
-  if(kind==='taxi')band(-.08,.08,.05,0xe8b53f);else{band(-.12,.12,.05,0xf0e6c8,4,0,2);for(const q of [-1,1])band(q*(w-.5)-.1,q*(w-.5)+.1,.05,0xf0e6c8)}
  }
 }
 // Scatter planting and rock over the outer land, away from its roads.

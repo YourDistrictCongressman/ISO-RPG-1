@@ -131,7 +131,7 @@ function operatePanel(j,dt,engineer=false){
  const crew=team(),eligible=u=>alive(u)&&!u.tank&&(!engineer||u.role==='engineer')&&(!j.only||j.only(u))&&!u.toss&&!u.reload&&!u.climb&&!u.tower&&!u.fleeing&&!u.openCase&&D(u.p,j)<j.r;
  const contested=units.some(u=>u.enemy&&alive(u)&&D(u.p,j)<j.r+.7);
  for(const u of crew)if(u.skipJob===j&&(!u.path.length||D(u.p,j)>j.r))u.skipJob=null;
- const release=u=>{u.carbine.visible=true;u.stationJob=j.worker=null};
+ const release=u=>{u.carbine.visible=true;u.stationJob=j.worker=null;j.ready=false};
  if(j.worker&&(!eligible(j.worker)||contested||j.worker.path.length)){
   if(j.worker.path.length)j.worker.skipJob=j;
   release(j.worker)
@@ -142,7 +142,9 @@ function operatePanel(j,dt,engineer=false){
   if(!u)return false;
   takeControl(u);u.slot=u.focus=null;u.watch=false;u.path=[];u.stationJob=j;j.worker=u
  }
- if(D(j.worker.p,j.dock)>.04||!j.update(dt,j.seconds||4,u=>u===j.worker))return false;
+ // Nothing starts until they stand square to the controls.
+ j.ready=D(j.worker.p,j.dock)<=.04&&(j.yaw===undefined||Math.abs(wrap(j.worker.root.rotation.y-j.yaw))<.12);
+ if(!j.ready||!j.update(dt,j.seconds||4,u=>u===j.worker))return false;
  release(j.worker);return true
 }
 function panelPose(u,remember){
@@ -216,7 +218,7 @@ function picket(x,z,w){
  batchParts(g);return g
 }
 // The Maple Street garage uses the same right-click interaction as the ranch gate.
-function modelRailroad(x,z,lamps,powered){
+function modelRailroad(x,z,lamps,powered,street){
  const shell=site(x,z),layout=new T.Group(),roof=new T.Group(),door=new T.Group();
  shell.name='Maple Street garage';layout.name='Model railroad';shell.add(layout,roof,door);
  const part=(parent,a,b,y,w,d,h,c,geo=box)=>prop(a,b,y,w,d,h,c,geo,parent);
@@ -255,7 +257,7 @@ function modelRailroad(x,z,lamps,powered){
  put(0,4.85,2.79,4.53,2.12,.18,roofColor).rotation.x=.18;
  put(0,4.86,.085,4.16,1.85,.17,0xa99f8a);
  put(3.52,-1.04,7.41,.91,.98,2.06,0x854737);put(3.52,-1.04,8.48,1.12,1.16,.18,slate);
- stripe(-9,9.58,1.6,3.62,0xb5a389);
+ frontWalk();driveway();
  fixed(7,-3.25,3.16,6.44,2.95,.23,roofColor);
  fixed(7,-3.25,.04,6,2.88,.08,0xa99f8a);
  for(const front of [-2.03,-4.47]){
@@ -288,9 +290,8 @@ function modelRailroad(x,z,lamps,powered){
  const button=fixed(3.36,3.96,1.42,.41,.41,.17,red,pole);button.rotation.x=Math.PI/2;
  // Dead and grey until the Maple substation feeds the street.
  button.material=new T.MeshStandardMaterial({color:0x6d706e,emissive:0x000000});let live=false;
- stripe(x,z+7,5.7,6.6,0xa29b88);
  // Pegboard, bench, drawers and moving cartons.
- solid(0,-4.58,6.9,.98,1.1);
+ const bench=solid(0,-4.58,6.9,.98,1.06),stores=medicalSupplies(x-.6,z-5.02,bench,'Garage stores');
  fixed(0,-4.6,.49,6.9,.88,.91,slate);fixed(0,-4.6,1,7,1,.12,wood);
  fixed(0,-5.05,1.98,5.4,.09,1.61,0x765032);
  // A few hand tools on hooks, with cordless drills and a vise on the bench.
@@ -304,7 +305,6 @@ function modelRailroad(x,z,lamps,powered){
   kit.bar([a-n*.1,1.33,-4.5-k*.1],[a-n*.14,1.14,-4.5-k*.14],.085,0x24282a);kit.box(a-n*.13,1.11,-4.5-k*.13,.14,.08,.19,c,0,yaw)
  }
  kit.box(1.6,1.15,-4.35,.26,.18,.3,0x4a5b66);kit.box(1.6,1.28,-4.2,.3,.14,.08,0x4a5b66);kit.box(1.6,1.28,-4.36,.3,.14,.08,0x4a5b66);kit.bar([1.6,1.2,-4.2],[1.6,1.2,-3.98],.04,steelTool);
- kit.box(-.6,1.13,-4.4,.62,.14,.34,0xb5352a);kit.box(-.6,1.24,-4.4,.05,.1,.3,0x24282a);
  for(let i=-3;i<=3;i++)for(const y of [.35,.72])kit.box(i*.92,y,-4.13,.8,.3,.05,0x4a555e),kit.box(i*.92,y+.06,-4.09,.26,.04,.04,ivory);
  // Rake and shovel lean flat on the side wall.
  for(const [b,c] of [[-2.3,0],[-1.7,1]]){
@@ -384,6 +384,44 @@ function modelRailroad(x,z,lamps,powered){
   batchParts(car);return car
  });
  const smoke=Array.from({length:4},()=>part(cars[0],0,0,0,.1,.1,.1,ivory,rock));
+ // Paving stops at the back of the sidewalk. Only a dropped curb crosses to the
+ // road, so nothing lies over the walk or the tarmac.
+ function edgeAt(a,off){let z0=1e9;for(let i=1;i<street.list.length;i++){const p=street.list[i-1],q=street.list[i];if(a>=Math.min(p.x,q.x)&&a<=Math.max(p.x,q.x)){const k=(a-p.x)/(q.x-p.x||1);z0=p.z+(q.z-p.z)*k-off*Math.hypot(1,(q.z-p.z)/(q.x-p.x||1))}}return z0}
+ function driveway(){
+  const s=sculpt(31),half=street.width/2,walk=half+1.47,cols=[-2.8,-1.4,0,1.4,2.8],top=z+3.78,rows=5;
+  const at=(a,k,y=.034)=>new T.Vector3(x+a,y,top+(edgeAt(x+a,walk)-top)*k),tones=[0xa9a18e,0xa39b88,0xaea693,0x9f9784];
+  for(let i=0;i<rows;i++)for(let j=1;j<cols.length;j++){
+   const g=.022,p=[at(cols[j-1]+g,i/rows+.006),at(cols[j-1]+g,(i+1)/rows-.006),at(cols[j]-g,(i+1)/rows-.006),at(cols[j]-g,i/rows+.006)];
+   s.quad(...p,tones[(i*3+j*5)%4],.96+.08*s.roll())
+  }
+  // Dark joints show between the slabs, with a raised edging down each side.
+  s.quad(at(-2.86,0,.026),at(-2.86,1,.026),at(2.86,1,.026),at(2.86,0,.026),0x6f685a);
+  for(const q of [-1,1])for(let i=0;i<rows*2;i++){const a=at(q*2.95,i/rows/2,.05),b=at(q*2.95,(i+1)/rows/2-.008,.05);s.bar(a.toArray(),b.toArray(),.13,i%2?0x8d8573:0x958d7a)}
+  // Tire tracks, an oil patch under the parking spot and a few cracks.
+  for(const q of [-.85,.85])for(let i=0;i<14;i++){const k=i/14;s.quad(at(q-.13,k,.037),at(q-.13,k+.055,.037),at(q+.13,k+.055,.037),at(q+.13,k,.037),0x8b8474,.96+.08*s.roll())}
+  for(const [a,k,r] of [[.2,.32,.34],[.42,.38,.2],[-.1,.27,.16]])for(let j=0;j<9;j++){const c=at(a,k,.04),v=n=>c.clone().add(new T.Vector3(r*(1+.16*Math.sin(n*2.3))*Math.sin(n*.698),0,.8*r*Math.cos(n*.698)));s.tri(c,v(j),v(j+1),0x5b564c)}
+  for(const line of [[[-2.7,.24],[-2.1,.29],[-1.7,.27],[-1.3,.34]],[[2.75,.71],[2.2,.68],[1.9,.74],[1.3,.72]],[[-.9,.97],[-.6,.88],[-.7,.8]]])for(let i=1;i<line.length;i++)s.bar(at(...line[i-1],.038).toArray(),at(...line[i],.038).toArray(),.025,0x6d665a);
+  // The curb drops to the road over the width of the drive and flares at each side.
+  for(let i=0;i<10;i++){
+   const e=n=>x-3.1+n*.62,f=n=>x-3.45+n*.69,v=(a,o,y)=>new T.Vector3(a,y,edgeAt(a,o));
+   s.quad(v(e(i),half+.44,.034),v(f(i),half+.02,.03),v(f(i+1),half+.02,.03),v(e(i+1),half+.44,.034),i%2?0xb4aa94:0xada38d)
+  }
+  for(let i=0;i<12;i++){const q=i%2?1:-1,k=.12+.8*s.roll(),c=at(q*(3.15+.1*s.roll()),k,.05);s.geo(leaf,c.x,.1,c.z,.1,.16+.1*s.roll(),.1,i%3?0x6f8a3e:0x84983f,.3*(s.roll()-.5),s.roll()*3)}
+  s.mesh().name='Driveway'
+ }
+ // Brick path from the porch step to the sidewalk, with soldier-course borders.
+ function frontWalk(){
+  const s=sculpt(23),cx=-9,top=7.9,walk=street.width/2+1.47,w=.8,brick=[0xa5654a,0x9a5b43,0xb0725a,0x8f5540];
+  const at=(a,k,y=.036)=>new T.Vector3(cx+a,y,top+(edgeAt(cx+a,walk)-top)*k),rows=Math.max(8,Math.round((edgeAt(cx,walk)-top)/.2));
+  s.quad(at(-w-.14,0,.026),at(-w-.14,1,.026),at(w+.14,1,.026),at(w+.14,0,.026),0x8c7f69);
+  for(let i=0;i<rows;i++){
+   for(let j=0;j<5;j++){const o=(i%2?.16:0),a=Math.max(-w,-w+j*.4-o+(i%2?0:0)),b=Math.min(w,-w+(j+1)*.4-o);if(b-a<.06)continue;s.quad(at(a+.012,i/rows+.012),at(a+.012,(i+1)/rows-.012),at(b-.012,(i+1)/rows-.012),at(b-.012,i/rows+.012),brick[(i*5+j*3)%4],.93+.13*s.roll())}
+   for(const q of [-1,1]){const p=at(q*(w+.08),(i+.5)/rows,.045);s.box(p.x,.04,p.z,.13,.06,.17,brick[(i*3+(q>0?1:2))%4])}
+  }
+  s.box(cx,.05,7.7,2.2,.1,.42,0x9d9380);
+  for(const q of [-1,1]){const px=cx+q*1.4,pz=7.85;s.turned(px,pz,[[0,.17],[.3,.23],[.33,.25],[.36,.2],[.361,.001,0x3f3024]],0xa8583a,12);for(let i=0;i<9;i++){const a=i*2.4,r=.05+.13*((i*7)%5)/5;s.geo(ball,px+r*Math.sin(a),.44+.05*(i%3),pz+r*Math.cos(a),.13,.12,.13,i%3?0x5d7f3c:[0xd8536a,0xf0b84c][i%2])}}
+  s.mesh().name='Front walk'
+ }
  let opened=false,lift=0,travel=0;
  layout.visible=false;
  function whistle(){
@@ -408,8 +446,9 @@ function modelRailroad(x,z,lamps,powered){
    report('gate',entry);say('All aboard! The Maple Street Limited.')
   },
   runGarage(dt){
-   if(!live&&powered()){live=true;const u=team().find(v=>v.role==='engineer')||team()[0];if(u)speak(u,'Hear that? The power woke something up in the garage. Sounds like a toy train.',6);button.material.color.setHex(0xe84621);button.material.emissive.setHex(0x991600)}
+   if(!live&&powered()){live=true;button.material.color.setHex(0xe84621);button.material.emissive.setHex(0x991600)}
    if(!opened)return;
+   if(lift===1)stores();
    if(lift<1){
     lift=Math.min(1,lift+dt*.82);
     door.rotation.x=smooth(lift)*Math.PI/2;
@@ -436,24 +475,38 @@ function porchMission(){
  // Main stays straight for the ambulance. The side streets wander off it.
  const routes=[
   routeLine([[-10,-118],[-7,-84],[-1,-60],[0,-47],[0,-30],[0,0],[0,30],[0,47],[4,62],[-5,88],[4,118]],5.6,'asphalt'),
+  // The ambulance runs Main from end to end, so no barriers stand across it.
   routeLine([[0,14],[-14,14],[-26,14.4],[-36,18.6],[-46,24],[-66,22],[-92,34],[-118,30]],5,'asphalt'),
   routeLine([[0,-7],[-13,-7.2],[-24,-10],[-34,-17],[-45,-28],[-62,-34],[-88,-28],[-118,-40]],5,'asphalt'),
   routeLine([[0,12],[15,12],[27,15.8],[38,20],[47,18],[66,24],[90,12],[118,18]],5,'asphalt'),
   routeLine([[0,-10],[14,-10.2],[26,-7],[37,-2],[47,-4],[68,-14],[92,-8],[118,-22]],5,'asphalt')
  ];
+ routes[0].open=true;
+ const main=z=>{const l=routes[0].list;for(let i=1;i<l.length;i++)if(l[i].z>=z){const a=l[i-1],b=l[i],k=clamp((z-a.z)/(b.z-a.z),0,1);return a.x+(b.x-a.x)*k}return l.at(-1).x};
  const lamps=[],relays=[],lit=new Set(),bystanders=[];
  let runDog,aid,clinic,deadline,van,driver,departure;
+ function park(z){
+  const x=main(z)+1.2;van.position.set(x,horizon.outside(x,z)>0?horizon.surface(x,z)+.05:0,z);
+  van.rotation.y=Math.atan2(main(z+1.5)-main(z-1.5),3)-Math.PI/2;van.visible=true
+ }
+ // Pull up at the clinic, then drive off down Main and out of the map.
+ const vanAt=t=>{const u=Math.max(0,t-4.2);return -40+21*smooth((t-.95)/2.5)+(u<2.4?2.9*u*u:16.7+13.9*(u-2.4))};
  return {inField:(x,z)=>Math.abs(x+23.5)<4.3&&z>-3&&z<11.3,title:'Porch Lights',ground:0x70834d,region:'suburb',routes,tree:['oak','oak','pine'],stone:0x8a8272,paved:(x,z)=>x>14&&x<22.4&&z>-29.4&&z<-20||x>-15.4&&x<-6&&z>-27&&z<-21.8,
  brief:'The neighborhood clinic has lost power. Send your engineer to any two substations. Protect him while he works or the clinic stays dark. Hold the clinic until the ambulance gets through. The third substation powers the warning lamps on Blue’s approach.',
+ soil(){
+  const roll=sceneryRandom(44);
+  for(let i=0;i<5600;i++){const x=(roll()-.5)*groundSpan,z=(roll()-.5)*groundSpan;dc.fillStyle=i%3?'#51663033':'#a3a45c22';dc.fillRect(x,z,.2,.2)}
+ },
+ epilogue(dt){if(departure){clock+=dt;park(Math.min(112,vanAt(clock-departure)));if(van.position.z>108)van.visible=false}},
  build(){
   sun.color.setHex(0xffb087);sun.intensity=.5;
   scene.children.find(o=>o.isHemisphereLight).color.setHex(0xa0b6ee);
   const s=sculpt(71),town=site(0,0),concrete=0xc4b295;
   // Walks follow every street. Crossings mark the corners along Main.
   onGround(()=>{
-   const along=(r,o,w,c,skip)=>{dc.strokeStyle=c;dc.lineWidth=w;dc.beginPath();let on=false;r.list.forEach((p,i)=>{const a=r.list[Math.max(0,i-1)],b=r.list[Math.min(r.list.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,x=p.x+o*(b.z-a.z)/l,z=p.z-o*(b.x-a.x)/l;if(routes.some(q=>q!==r&&nearRoute([q],x,z)<.7)){on=false;return}if(on)dc.lineTo(x,z);else dc.moveTo(x,z);on=true});dc.stroke()};
+   const along=(r,o,w,c,skip)=>{dc.strokeStyle=c;dc.lineWidth=w;dc.beginPath();let on=false;r.list.forEach((p,i)=>{const a=r.list[Math.max(0,i-1)],b=r.list[Math.min(r.list.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,x=p.x+o*(b.z-a.z)/l,z=p.z-o*(b.x-a.x)/l;if(Math.max(Math.abs(p.x),Math.abs(p.z))>fieldLimit-1.3||routes.some(q=>q!==r&&nearRoute([q],x,z)<.7)){on=false;return}if(on)dc.lineTo(x,z);else dc.moveTo(x,z);on=true});dc.stroke()};
    for(const r of routes)for(const q of [-1,1]){along(r,q*(r.width/2+.95),1.02,'#b3a58c');along(r,q*(r.width/2+.95),.86,'#c4b7a0');along(r,q*(r.width/2+.3),.14,'#8f8674')}
-   for(const r of routes)for(const q of [-1,1])for(let i=0;i<r.list.length;i++){const p=r.list[i],a=r.list[Math.max(0,i-1)],b=r.list[Math.min(r.list.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,n=[(b.z-a.z)/l,-(b.x-a.x)/l],k=q*(r.width/2+.95);dc.strokeStyle='#9a8d78';dc.lineWidth=.05;dc.beginPath();dc.moveTo(p.x+n[0]*(k-.42),p.z+n[1]*(k-.42));dc.lineTo(p.x+n[0]*(k+.42),p.z+n[1]*(k+.42));dc.stroke()}
+   for(const r of routes)for(const q of [-1,1])for(let i=0;i<r.list.length;i++){const p=r.list[i];if(Math.max(Math.abs(p.x),Math.abs(p.z))>fieldLimit-1.3)continue;const a=r.list[Math.max(0,i-1)],b=r.list[Math.min(r.list.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,n=[(b.z-a.z)/l,-(b.x-a.x)/l],k=q*(r.width/2+.95);dc.strokeStyle='#9a8d78';dc.lineWidth=.05;dc.beginPath();dc.moveTo(p.x+n[0]*(k-.42),p.z+n[1]*(k-.42));dc.lineTo(p.x+n[0]*(k+.42),p.z+n[1]*(k+.42));dc.stroke()}
    dc.fillStyle='#e6dcc0';
    for(const [z,side] of [[14,-1],[-7,-1],[12,1],[-10,1]])for(let j=0;j<7;j++)dc.fillRect(side*3.94-.64,z-2.2+j*.7,1.28,.3);
    for(const z of [17.6,-13.4])for(let j=0;j<7;j++)dc.fillRect(-2.5+j*.78,z,.34,1.3);
@@ -462,7 +515,6 @@ function porchMission(){
     dc.fillStyle='#55534f';dc.fillRect(x-w/2,z-d/2,w,d);dc.fillStyle='#d9cfb4';
     for(let i=0;i<=n;i++)dc.fillRect(x-w/2+.2+i*(w-.4)/n,z-d/2+.3,.1,Math.min(4,d-.6))
    }
-   for(let i=0;i<4200;i++){const x=(rand()-.5)*84,z=(rand()-.5)*84;dc.fillStyle=i%3?'#51663033':'#a3a45c22';dc.fillRect(x,z,.2,.2)}
   });
   // Porch glow panels sit behind the window bars and stay dark until the power returns.
   const home=(x,z,face,w,d,color,roof,{porch=false,walk=4.4}={})=>{
@@ -481,15 +533,19 @@ function porchMission(){
    const m=glow.mesh(g);m.castShadow=m.receiveShadow=m.visible=false;lamps.push({m,x,z});
    // Front path, mailbox, foundation planting and a hedge or two.
    const at=(u,v)=>[x+u*Math.cos(face*Math.PI/2)+v*Math.sin(face*Math.PI/2),z-u*Math.sin(face*Math.PI/2)+v*Math.cos(face*Math.PI/2)],front=d*k/2;
-   for(let i=0;i<Math.round(walk/.8);i++){const p=at(.06*Math.sin(i*3),front+(porch?2.6:.7)+i*.8);if(nearRoute(routes,p[0],p[1])<1.6)break;s.box(p[0],.03,p[1],1.15,.06,.7,i%2?0xb5a389:0xa89880,0,face*Math.PI/2+.04*Math.sin(i*5))}
-   const post=at(1.5,front+walk+.3);s.box(post[0],.5,post[1],.1,1,.1,0x6b4933);s.box(post[0],1.06,post[1],.3,.28,.52,0x384457,0,face*Math.PI/2);s.box(...[at(1.67,front+walk+.3)].flatMap(p=>[p[0],1.24,p[1]]),.04,.26,.05,0xb5352a);
+   // Slabs run to the back of the sidewalk and stop. The mailbox stands there too.
+   const start=front+(porch?2.35:.35);let reach=start;while(reach<front+walk+2&&nearRoute(routes,...at(0,reach))>1.52)reach+=.05;
+   const slabs=Math.max(1,Math.round((reach-start)/.8)),pitch=(reach-start)/slabs;
+   for(let i=0;i<slabs;i++){const p=at(.05*Math.sin(i*3),start+(i+.5)*pitch);s.box(p[0],.03,p[1],1.15,.06,pitch-.09,i%2?0xb5a389:0xa89880,0,face*Math.PI/2+.03*Math.sin(i*5))}
+   let out=reach-.28;while(nearRoute(routes,...at(1.5,out))<1.72)out-=.05;
+   const post=at(1.5,out);s.box(post[0],.5,post[1],.1,1,.1,0x6b4933);s.box(post[0],1.06,post[1],.3,.28,.52,0x384457,0,face*Math.PI/2);s.box(...[at(1.67,out)].flatMap(p=>[p[0],1.24,p[1]]),.04,.26,.05,0xb5352a);
    for(const a of [-1,1])for(let i=0;i<3;i++){const p=at(a*(w*k*.2+i*.95),front+.62);plant('bush',p[0],p[1],.72+.22*((i+x*x)%2),1.05)}
    for(let i=0;i<4;i++){const p=at((i-1.5)*w*k*.27,-front-.6);if((i+Math.round(Math.abs(x)))%3)plant('bush',p[0],p[1],.9,1)}
    // Bins and a gas meter at the side.
    for(const o of [0,.8]){const p=at(w*k/2+.55,-.6+o);s.rod(p[0],.45,p[1],.55,.86,o?0x4d5b4a:0x55585a);s.rod(p[0],.92,p[1],.62,.09,0x3b3e40)}
    return g
   };
-  Object.assign(this,modelRailroad(-23.5,2.5,lamps,()=>relays[0]?.done));
+  Object.assign(this,modelRailroad(-23.5,2.5,lamps,()=>relays[0]?.done,routes[1]));
   home(-10,23.8,1,6.2,4.6,0x7f9394,0x4a4644,{porch:true});
   home(-23.8,22.4,2,6.4,4.4,0xc9b184,0x664439);
   home(-35.4,30.6,2,5.8,4.6,0xaa7458,0x434950,{porch:true});
@@ -563,13 +619,13 @@ function porchMission(){
   for(const [x,z] of [[-4.5,10.4],[4.5,-6.4],[-4.5,-26]]){s.turned(x,z,[[0,.2],[.12,.2],[.14,.13],[.58,.13],[.62,.17],[.76,.1],[.84,.001]],0xb5352a,10);s.bar([x-.2,.44,z],[x+.2,.44,z],.12,0xb5352a)}
   for(const [x,z] of [[19,28.6],[-29,18.6],[33,1.6]]){s.box(x,.32,z,1.6,.07,.8,0x8c6238);s.box(x,.62,z,1.7,.06,1,0x9c7347);for(const q of [-.6,.6])s.bar([x+q,0,z-.4],[x+q,.62,z+.3],.08,0x6b4933)}
   s.mesh(town);
-  for(const [x,z] of [[-33,2.6],[-6.4,8.6],[-29.4,-3.6],[5.6,8.4],[17.6,-3.2],[24,10.4],[36.6,9.8],[21,-13.4],[33,-23],[14.6,-33],[22,-34],[30,-33],[38,-27],[-18,-26],[-33,-29.6],[-32,-39],[-16,-39],[-40,-15],[-39,3],[-17.4,29.4],[-28.6,35],[-22,39],[-5.6,30],[17,33],[27,33.6],[21,40],[32,40],[8,35],[-42,15],[-17,18.6],[42,3.4],[8,-39.4],[-30,28]])fieldProp('tree',x,z);
+  for(const [x,z] of [[-33,2.6],[-14.6,8.3],[-29.4,-3.6],[5.6,8.4],[17.6,-3.2],[22.4,9.7],[36.6,9.8],[21,-13.4],[33,-23],[14.6,-33],[22,-34],[30,-33],[38,-27],[-18,-26],[-33,-29.6],[-32,-39],[-16,-39],[-40,-15],[-39,3],[-17.4,29.4],[-28.6,35],[-22,39],[-5.6,30],[17,33],[27,33.6],[21,40],[32,40],[8,35],[-42,15],[-17,18.6],[42,3.4],[8,-39.4],[-29.4,29.2]])fieldProp('tree',x,z);
   // Hedges divide the lots.
-  for(const [x,z,w,d] of [[-16.6,24.4,.9,7],[-33.4,10.6,5,.9],[17.4,28.4,.9,5.4],[34.4,24.6,.9,5],[21.4,-19.6,.9,6],[-5.4,-22,.9,4],[-20.6,-29.6,.9,5],[33.6,3,.9,6]]){
+  for(const [x,z,w,d] of [[-16.6,24.4,.9,7],[-33.4,10.6,5,.9],[17.4,28.4,.9,5.4],[34.4,24.6,.9,5],[21.4,-19.6,.9,6],[-5.4,-22,.9,4],[-20.6,-29.6,.9,5],[34.95,3.1,.9,3.2]]){
    blocks.push({x,z,w,d,h:1.1});const n=Math.round(Math.max(w,d)/.55);for(let i=0;i<=n;i++)plant('bush',x+(w>d?(i/n-.5)*w:0),z+(d>w?(i/n-.5)*d:0),1.12,.92)
   }
-  for(const [x,z,k,t] of [['suv',-30.4,6,1],['pickup',16.8,-24.4,1],['sedan',20.6,-25.8,1],['van',-8.4,-24.4,1],['sedan',35.2,5.8,1],['suv',18.8,22.6,1],['pickup',-31.8,-.4,0],['sedan',33.2,-19,1],['suv',-32.6,-22.6,1]].map(([a,b,c,d])=>[b,c,a,d]))fieldProp(k,x,z,t);
-  for(const [x,z] of [[-29,10],[25.6,-11.4],[13.8,-29.4],[-17.4,-32]])fieldProp('fuel',x,z);
+  for(const [x,z,k,t] of [['suv',-30.4,6,1],['pickup',16.8,-24.4,1],['sedan',20.6,-25.8,1],['van',-8.4,-24.4,1],['sedan',37.9,4.9,1],['suv',18.8,22.6,1],['pickup',-31.8,-.4,0],['sedan',34.4,-19.6,1],['suv',-32.6,-22.6,1]].map(([a,b,c,d])=>[b,c,a,d]))fieldProp(k,x,z,t);
+  for(const [x,z] of [[-29,10],[22.2,-13.2],[13.8,-29.4],[-17.4,-32]])fieldProp('fuel',x,z);
   van=site(1.2,-47);van.name='Ambulance';civilianVehicle(van,'van',4.96,0xfff7d6);
   van.rotation.y=-Math.PI/2;
   for(const a of [-1,1]){
@@ -605,11 +661,12 @@ function porchMission(){
     }else face(u,Math.atan2(van.position.x-u.p.x,van.position.z-u.p.z)-.59,dt);
     pose(u,null,move>.001,dt)
    }
-   const arrive=smooth((t-.95)/2.5),leave=smooth((t-4.2)/5.6);
-   van.position.z=-40+21*arrive+63*leave;
-   if(t>.58)focus.z=Math.min(35,van.position.z+1.4);camera();
+   park(vanAt(t));
+   if(t>.58)focus.z=Math.min(32,van.position.z+1.4);camera();
    driver.material.color.setHex(Math.floor(t*6)%2?0xff3427:0xfff8ec);
-   if(t>=9.8)fieldWin('Ambulance clear');
+   // The report waits until the ambulance is out of frame.
+   const [px,py]=at(van.position);
+   if(t>13||t>6&&(px<-150||px>width+150||py<-150||py>height+150))fieldWin('Ambulance clear');
    return
   }
   for(const c of relays){
@@ -641,7 +698,7 @@ function porchMission(){
   }
   if(!deadline)return;
   if(clock>=deadline-6){
-   van.visible=true;van.position.z=-47+7*smooth((clock-deadline+6)/6);
+   park(-40-44*(1-clamp((clock-deadline+6)/6,0,1))**2);
    driver.material.color.setHex(Math.floor(clock*6)%2?0xff3427:0xfff8ec)
   }
   if(clock>=deadline&&team().some(u=>D(u.p,clinic)<3.5)&&!units.some(u=>u.enemy&&alive(u)&&D(u.p,clinic)<6)){
