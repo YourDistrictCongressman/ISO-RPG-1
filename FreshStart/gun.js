@@ -359,15 +359,6 @@ function engineerKit(u){
   prop(.086*s,.108,.174,.032,.024,.038,0x534f3a,box,helmet);
   prop(.09*s,.121,.176,.012,.013,.012,0xb6a17a,ball,helmet);
   prop(.099*s,.049,.073,.014,.026,.139,0x534a33,box,helmet).rotation.x=-.48;
-  const chest=u.bones.chest;
-  prop(.14*s,.139,.071,.105,.082,.154,0x775530,box,chest);
-  prop(.14*s,.18,.103,.113,.024,.062,0x9d7545,box,chest);
-  prop(.14*s,.196,.094,.017,.01,.017,0xcdb570,ball,chest)
- }
- for(let i=0;i<5;i++){
-  const x=(i-2)*.033;
-  prop(x,.162,.166,.029,.029,.084,0x88432a,pole,u.bones.chest);
-  prop(x,.162,.208,.031,.031,.017,0xc39c53,pole,u.bones.chest)
  }
  batchParts(helmet);
  if(kids)return;
@@ -526,7 +517,8 @@ function indexHelmet(u){
     const k=[position.getX(i),position.getY(i),position.getZ(i)].map(v=>Math.round(v*100000)).join(',');
     keys.push(k);
     const bone=m.skeleton.bones[skinIndex.getX(i)];
-    if(bone===u.bones.head&&position.getY(i)>1.78||bone.name.startsWith('strap'))hidden.add(k)
+    if(g.userData.sealed)continue;
+    if(bone===u.bones.head&&position.getY(i)>1.78||bone.name.startsWith('strap')||g.userData.hat?.(i))hidden.add(k)
    }
    const ids=g.index.array;
    for(let i=0;i<ids.length;i+=3){

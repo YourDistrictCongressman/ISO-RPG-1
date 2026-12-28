@@ -24,6 +24,16 @@ None.
 
 Newest first.
 
+### 2026-12-28 00:03 PST | Claude | 0.86.0: rebuilt unit models
+- Files: uniform (new), suit (removed), ambush, campaign, effects, game, gun, menu, tools/sim.cjs, tools/mission-shell.html, README, mission.html, splash.html
+- What and why:
+  - `uniform.js` cuts every soldier's clothing as real pieces over the old body: natural shoulders, a folded collar, bare neck, straps with clean edges. The painted straps and pads that smeared are gone. `dress(u, role)` puts it on; `undress(u)` returns the original model.
+  - Rifleman, Engineer, Gunner and Commander wear strapped shoulder armor. Medic, Scout and Demolitions Expert wear a shield patch. Both carry the team color.
+  - Each role has its own cloth and gear. The Engineer has a full shell bandolier, tool belt and knee pads. The Scout has a scarf, aviators and a connected binocular cord, and the DMR is slimmer where the hand grips it.
+  - The bomb suit moved from suit.js into uniform.js with a sealed EOD helmet, team stripe and black front armor.
+- Tested: path scan 0 failed on 10 maps, menu checks, mission sims, wounds, helmet loss and blast deaths. Harbor seed 43 still loses the Commander to luck.
+- Good to know: a role's look lives in `uniformKit`, its build in `uniformBuild`, its cloth color in `uniformCloth`. `u.model.scale` for the Commander and Gunner also sets where their shots start, so change the build instead.
+
 ### 2026-12-27 23:42 PST | Claude | 0.85.8: ambulance arrival, living end scenes, engineer radio
 - Files: game, gun, interaction, locks, menu, missions, radar, vision, README, mission.html
 - What and why:

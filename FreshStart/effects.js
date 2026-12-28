@@ -76,7 +76,7 @@ function markHit(u,impact){
    m.boneTransform(i,point).applyMatrix4(m.matrixWorld)
   }
   const weights=V(0,0);
-  for(let i=0;i<(index?.count||pos.count);i+=3){
+  for(let i=0;i<(index?index.count:pos.count);i+=3){
    const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
    surfaceTriangle.a=posedPoints[a];surfaceTriangle.b=posedPoints[b];surfaceTriangle.c=posedPoints[c];
    surfaceTriangle.closestPointToPoint(impact,p);
@@ -272,7 +272,7 @@ function breakApart(u,helmetOnly=false,grounded=false){
    labels.push(helmet?.[i]?(name.startsWith('strap')?name:'helmet'):region);
    points.push(m.boneTransform(i,new T.Vector3()).applyMatrix4(m.matrixWorld))
   }
-  for(let i=0;i<(g.index?.count||position.count);i+=3){
+  for(let i=0;i<(g.index?g.index.count:position.count);i+=3){
    const a=g.index?g.index.getX(i):i,b=g.index?g.index.getX(i+1):i+1,c=g.index?g.index.getX(i+2):i+2;
    const key=labels[b]===labels[c]?labels[b]:labels[a];
    if(helmetOnly&&key!=='helmet'&&!key.startsWith('strap'))continue;
