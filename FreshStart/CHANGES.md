@@ -22,6 +22,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 10:32 -08:00 | Codex | Civilian portrait sculpture
+- Files: people.js, mission.html, splash.html, review/kit88Face* captures
+- What and why: Fit facial landmarks and depth to each painted portrait and verify profiles.
+- Tested: Chrome front, three-quarter, profile and untextured views, geometry row checks, build with 1,482 routes and ranch stance. Seed 43 ranch, airfield, rail and harbor simulations passed before final cosmetic refinements.
+- Good to know: 6327058 changes people.js only. Reuses four portraits, caches geometry by portrait and build. No release.
+
 ### 2026-12-28 09:44 -08:00 | Codex | Infantry fit and EOD reload
 - Files: campaign.js, gun.js, ambush.js (kit), game.js, suit.js, tools/range.js, people.js, tools/build.cjs, art/civilian-faces.jpg, tools/ranch-test.js, mission.html, splash.html, review/kit88Fit* captures and diagnostic script
 - What and why: Address model review, equipment fit, helmet and glove detail, AT reload clearance and idle smoking. Added 09:25 civilian body, face and cap rebuild. Added 09:36 painted portrait atlas and hand fixes.
