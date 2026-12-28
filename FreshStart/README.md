@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.86.0
+# Orange Alarm / Texans campaign v0.86.1
 
 ## Campaign route checks
 
@@ -200,7 +200,7 @@ On Dry Creekbed the soldier who takes the fuse from the truck carries it on thei
 
 ## Rifleman
 
-Clothing, collars, straps, shoulder armor, patches and role gear are cut in uniform.js and laid over the body in `models/rifleman.glb`, which still supplies the face, helmet, boots and rig. Rifleman, Engineer, Gunner and Commander wear strapped shoulder armor; Medic, Scout and Demolitions Expert wear a cloth patch. The source rifleman and carbine total 4,794 triangles. Seventeen body joints drive the infantry rig and two independent rigid hinge joints drive the helmet straps during running. Choose Run in rifleman.html to see them. Shoulder holds the raised pose for inspection. Use node tools/validate.cjs to verify the exported hinges.
+The rifleman and carbine total 4,794 triangles. Seventeen body joints drive the infantry rig and two independent rigid hinge joints drive the helmet straps during running. Choose Run in rifleman.html to see them. Shoulder holds the raised pose for inspection. Use node tools/validate.cjs to verify the exported hinges.
 
 Mr. Bell’s selection line uses the supplied MasterWayne-Fixed.wav, copied to audio/MasterWayne.wav.
 

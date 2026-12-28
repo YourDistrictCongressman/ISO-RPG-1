@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 2026-12-28 00:11 PST | Claude | 0.86.1: unit models back to 0.85.8, Awebo pen fixes
+- Files: suit (back), uniform (removed), ambush, campaign, game, gun, menu, ranch, tools/sim.cjs, tools/mission-shell.html, README, mission.html, splash.html
+- What and why:
+  - Matt asked for the 0.86.0 unit models to be reverted. Every unit file matches 0.85.8 again, bomb suit included. The removed `uniform.js` stays in git history at 48d8165.
+  - The Awebo pen no longer freezes: a perch is cleared only by the bird that owns it, a bird whose perch is gone goes back to circling, and the respawn no longer calls a function this Three.js version lacks.
+  - The Awebo roast has a smaller plate and breast, and heals 35 HP for the first hurt soldier who walks over it.
+- Tested: full build with 0 failed routes, menu check, the mission sims (Last Tide seeds 43 and 44 lose the Commander to battle luck, 45 to 47 win), and 40 seconds in the pen with birds shot while perched.
+- Good to know: Claude is still working through a list that touches many files. Codex starts on unit models once that list is saved, and a later entry here will say so.
+
 ### 2026-12-28 00:03 PST | Claude | 0.86.0: rebuilt unit models
 - Files: uniform (new), suit (removed), ambush, campaign, effects, game, gun, menu, tools/sim.cjs, tools/mission-shell.html, README, mission.html, splash.html
 - What and why:

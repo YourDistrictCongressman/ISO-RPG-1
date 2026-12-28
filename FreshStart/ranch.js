@@ -117,7 +117,7 @@ function sow(form,list,parent){
 // The display never hurts anyone, and the bird never joins a combat roster. It
 // can be shot on purpose or caught by a blast.
 const aweboCalls=['audio/Awebo 01 Awebo.wav','audio/Awebo 02 App-app App-app.wav','audio/Awebo 03 Rapid barks.wav','audio/Awebo 04 Accelerating trill.wav','audio/Awebo 05 Ayo-WAY.wav','audio/Awebo 06 Double bark.wav'],arrivalCue='audio/Arrival.wav';
-const awebos=[];
+const awebos=[],roastHeal=35;
 // Hit test and blast test for every bird on the map, pen included.
 function aweboHit(t,p){return t.hp>0&&t.root.visible&&t.awebo.body.getWorldPosition(V(0,0)).distanceTo(p)<.34}
 function blastAwebos(p,radius){for(const t of awebos)if(t.hp&&D(t.p,p)<radius&&clear(p,t.p,0,true))t.awebo.kill(p,true)}
@@ -153,10 +153,10 @@ function feathers(p,n,power){
 // Sunday dinner. Cartoon physics: the bird goes up, a platter comes down.
 function aweboRoast(){
  const g=new T.Group(),s=sculpt(9),golden=(p,n)=>n.y>.5?0xd98a35:n.y>-.1?0xc06f24:0x8f4a17,glaze=0xe29c42;
- s.turned(0,0,[[0,.27],[.02,.3],[.035,.44],[.06,.5,0xf7f4ea],[.066,.48,0xdfe6ea],[.045,.4,0x6f93b8],[.03,.3,0xfdfbf4],[.032,.001]],0xffffff,28);
- for(let i=0;i<15;i++){const a=i*.419,r=.33+.03*Math.sin(i*5);s.geo(sceneryBall,r*Math.sin(a),.065,r*Math.cos(a),.1,.028,.075,i%2?0x5d9a37:0x79b648,.35*Math.cos(a),a,-.35*Math.sin(a),.12)}
- for(const [a,c,r] of [[.6,0xe0b355,.052],[1.5,0xd9a84a,.058],[2.5,0xe0b355,.05],[3.6,0xd64530,.04],[4.3,0xe0b355,.055],[5.4,0xd64530,.042]])s.geo(sceneryBall,.31*Math.sin(a),.1,.31*Math.cos(a),r*1.15,r,r,c,0,a,0,.05);
- s.geo(sceneryStone,0,.2,.01,.185,.15,.235,golden,-.12,0,0,.04);s.geo(sceneryStone,0,.225,.1,.155,.12,.14,golden,.1,0,0,.04);
+ s.turned(0,0,[[0,.2],[.018,.22],[.03,.31],[.05,.35,0xf7f4ea],[.055,.335,0xdfe6ea],[.04,.28,0x6f93b8],[.028,.21,0xfdfbf4],[.03,.001]],0xffffff,28);
+ for(let i=0;i<15;i++){const a=i*.419,r=.235+.02*Math.sin(i*5);s.geo(sceneryBall,r*Math.sin(a),.055,r*Math.cos(a),.075,.024,.056,i%2?0x5d9a37:0x79b648,.35*Math.cos(a),a,-.35*Math.sin(a),.12)}
+ for(const [a,c,r] of [[.6,0xe0b355,.052],[1.5,0xd9a84a,.058],[2.5,0xe0b355,.05],[3.6,0xd64530,.04],[4.3,0xe0b355,.055],[5.4,0xd64530,.042]])s.geo(sceneryBall,.24*Math.sin(a),.08,.24*Math.cos(a),r*.92,r*.8,r*.8,c,0,a,0,.05);
+ s.geo(sceneryStone,0,.19,.01,.165,.135,.215,golden,-.12,0,0,.04);s.geo(sceneryStone,0,.21,.09,.138,.108,.125,golden,.1,0,0,.04);
  s.bar([0,.33,.17],[0,.345,-.05],.012,0xf0b75c);
  for(const q of [-1,1]){
   // Drumsticks point back and up with paper frills on the bones.
@@ -165,7 +165,7 @@ function aweboRoast(){
   s.geo(sceneryBall,q*.185,.2,.09,.045,.055,.1,golden,-.5,q*.3,0,.05);s.geo(sceneryBall,q*.2,.165,.02,.032,.035,.07,golden,.6,0,0,.05);
   s.geo(sceneryBall,q*.06,.33,.06,.045,.012,.06,glaze,0,0,-q*.35)
  }
- s.mesh(g);g.scale.setScalar(1.25);g.name='Awebo roast';return g
+ s.mesh(g);g.scale.setScalar(.95);g.name='Awebo roast';return g
 }
 function ptarmigan(x,z,flock){
  const home=V(x,z),root=new T.Group(),body=new T.Group(),neck=new T.Group(),head=new T.Group(),legs=[],wings=[];
@@ -235,7 +235,7 @@ function ptarmigan(x,z,flock){
  let end=null;
  target.awebo={body,kill(from,blast){
   if(!target.hp)return;
-  target.hp=0;if(visitor){visitor.perch=null;if(flock)flock.defenders--;visitor=null}
+  target.hp=0;if(visitor){if(visitor.perch?.bird===root)visitor.perch=null;if(flock)flock.defenders--;visitor=null}
   if(voice&&!voice.paused)voice.pause();
   if(volume&&typeof Audio!=='undefined'){voice=new Audio(aweboCalls[5]);voice.volume=volume*.3/(1+D(root.position,focus)/15);voice.playbackRate=1.25;voice.play().catch(()=>{})}
   const chest=body.getWorldPosition(V(0,0)),away=root.position.clone().sub(from||root.position);away.y=0;if(away.lengthSq()<.001)away.set(1,0,0);away.normalize();
@@ -247,10 +247,19 @@ function ptarmigan(x,z,flock){
  function finished(){
   const t=clock-end.at,fall=clamp(t/.55,0,1),land=t<.55?0:Math.exp(-7*(t-.55))*Math.sin(22*(t-.55));
   if(flock&&t>12){
-   target.hp=1;end.dish?.removeFromParent();end=null;for(const o of [body,shadow,...legs])o.visible=true;body.rotation.set(0,0,0);legs.forEach((l,i)=>{l.rotation.set(0,0,0);l.position.set(.058*(i?1:-1),.137,0)});
+   target.hp=1;if(end.dish)root.remove(end.dish);end=null;for(const o of [body,shadow,...legs])o.visible=true;body.rotation.set(0,0,0);legs.forEach((l,i)=>{l.rotation.set(0,0,0);l.position.set(.058*(i?1:-1),.137,0)});
    root.position.copy(home);begin('wait',1);return
   }
+  if(end.eaten)return;
   if(end.dish){
+   // The first hurt soldier to walk over it has dinner.
+   const guest=t>1.05&&units.find(u=>alive(u)&&!u.tank&&!u.dummy&&u.hp<u.max&&D(u.p,root.position)<.62);
+   if(guest){
+    guest.hp=Math.min(guest.max,guest.hp+roastHeal);end.eaten=true;root.remove(end.dish);end.dish=null;
+    billow(root.position.clone().add(V(0,0,.25)),V(0,0,.5),'dust',.3,.8,.35);sound(520,.05,.3);
+    if(!guest.enemy){say('Awebo dinner • +'+roastHeal+' HP');speak(guest,['Tastes like chicken!','Best meal of the war.','Compliments to the chef!'][Math.floor(Math.random()*3)],2.6);refresh()}
+    return
+   }
    const k=clamp(t/.95,0,1);end.dish.position.y=.012+3.4*4*k*(1-k)*(1-.25*k)+.05*Math.abs(t>.95?Math.exp(-6*(t-.95))*Math.sin(17*(t-.95)):0);
    end.dish.rotation.set(k<1?end.turn*2*Math.PI*k:0,end.turn*9*k,0);
    if(t>1&&t<11&&clock>=(end.steam||0)){end.steam=clock+.5;billow(root.position.clone().add(V(.1*(Math.random()-.5),.1*(Math.random()-.5),.5)),V(.05,.02,.42),'dust',.34,1.5,.3)}
@@ -268,7 +277,7 @@ function ptarmigan(x,z,flock){
  }
  let mode='wait',age=0,span=2+index*.21,step=0,goal=home,visitor=null,side=index%2?-1:1;
  function begin(action,duration){
-  if(mode==='shoulder'&&visitor)visitor.perch=null;
+  if(mode==='shoulder'&&visitor?.perch?.bird===root)visitor.perch=null;
   mode=action;age=0;span=duration*(flock ? .84+.32*Math.random() : 1);root.userData.action=action}
  function tick(dt,allies){
   root.userData.dt=dt;if(end)return finished();
@@ -300,9 +309,11 @@ function ptarmigan(x,z,flock){
    if(mode==='rush'&&age>=index*.072&&D(p,a)<1.02){
     if(visitor.bones&&!visitor.perch&&clock>=(visitor.nextPerch||0)&&!visitor.reload&&!visitor.toss&&!visitor.aware&&!visitor.climb&&!visitor.aid&&!visitor.repairing&&Math.random()<.12){
      begin('shoulder',1.68);
-     visitor.perch={start:p.clone(),phase:0};visitor.nextPerch=clock+28
+     visitor.perch={start:p.clone(),phase:0,bird:root};visitor.nextPerch=clock+28
     }else begin('kick',.76)
    }
+   // Several birds share one visitor, so only the one on the shoulder may end the perch.
+   if(mode==='shoulder'&&visitor.perch?.bird!==root)begin('circle',1.6);
    if(age>=span){
     if(mode==='kick'||mode==='shoulder')begin('circle',1.6);
     else if(mode==='circle')begin('peck',1.14);

@@ -124,34 +124,65 @@ function fieldMarkers(){
  }
 }
 
+const lightSleeves=new WeakMap(),fatigues=new WeakMap(),bareBack=new WeakMap();
 function replacePack(u,type){
  const chest=u.bones.chest,roll=chest.getObjectByName('Canvas roll');
  if(roll)chest.remove(roll);
- if(type)chest.add(equipment(type))
-}
-// The face was painted in the shade of a helmet these two don't wear.
-function bareFace(u){
- u.model.traverse(m=>{if(m.isSkinnedMesh&&m.name!=='Uniform'){m.material=m.material.clone();m.material.map=uncoveredHead(m.material.map)}})
-}
-// Teardrop lenses in thin gold wire, with a double bridge.
-function aviators(head){
- let set=equipmentCache.get('Aviators');
- if(!set){
-  set=new T.Group();const gold=new T.MeshStandardMaterial({color:new T.Color(0xd9ab4c).convertSRGBToLinear(),roughness:.35,metalness:.3}),glass=new T.MeshStandardMaterial({color:new T.Color(0x1d2a22).convertSRGBToLinear(),roughness:.12,metalness:.25,side:T.DoubleSide});
-  const wire=(points,r,closed=false)=>set.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points,closed),points.length*(closed?2:3),r,5,closed),gold));
-  // The lenses wrap back a little toward the temples.
-  const face=(s,x,y)=>new T.Vector3(s*x,y,.125-.0022*(y-.1)*8-3.6*Math.max(0,x-.018)**2);
-  for(const s of [-1,1]){
-   const rim=[[.0125,.119],[.026,.1235],[.044,.1235],[.0605,.119],[.0675,.108],[.0655,.094],[.056,.0815],[.043,.0765],[.029,.0805],[.018,.093]].map(([x,y])=>face(s,x,y));
-   const curve=new T.CatmullRomCurve3(rim,true).getPoints(24),p=[],mid=face(s,.041,.102).add(new T.Vector3(0,0,.004));
-   for(let i=0;i<24;i++)for(const q of s>0?[mid,curve[i+1],curve[i]]:[mid,curve[i],curve[i+1]])p.push(q.x,q.y,q.z);
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();set.add(new T.Mesh(g,glass));
-   wire(rim,.0016,true);wire([face(s,.0665,.113),new T.Vector3(s*.083,.113,.093),new T.Vector3(s*.1,.112,.04),new T.Vector3(s*.101,.107,-.012)],.0018)
+ u.model.traverse(m=>{
+  if(!m.isSkinnedMesh)return;
+  const src=m.geometry;
+  if(!bareBack.has(src)){
+   const {uv,position:p}=src.attributes,ids=src.index.array,keep=[];
+   // The field pack occupies an isolated rear panel of the uniform atlas.
+   const pack=i=>uv.getY(i)>.66&&uv.getY(i)<.84&&uv.getX(i)>.35&&uv.getX(i)<.71&&p.getZ(i)<-.08&&p.getY(i)>1.15;
+   for(let i=0;i<ids.length;i+=3)if(!pack(ids[i])||!pack(ids[i+1])||!pack(ids[i+2]))keep.push(ids[i],ids[i+1],ids[i+2]);
+   const g=src.clone();g.setIndex(keep);bareBack.set(src,g)
   }
-  for(const y of [.12,.109])wire([face(-1,.014,y),new T.Vector3(0,y+.002,.13),face(1,.014,y)],.0014);
-  set.traverse(m=>{m.castShadow=m.isMesh});equipmentCache.set('Aviators',set)
+  m.geometry=bareBack.get(src)
+ });
+ chest.add(equipment(type))
+}
+function fatigueMap(src,enemy){
+ if(!src?.image)return src;
+ if(fatigues.has(src))return fatigues.get(src);
+ const c=document.createElement('canvas');c.width=src.image.width;c.height=src.image.height;
+ const ctx=c.getContext('2d');ctx.drawImage(src.image,0,0);
+ const pixels=ctx.getImageData(0,0,c.width,c.height),p=pixels.data;
+ const color=enemy?factionPaint.Blue:[216,49,35];
+ for(const [left,right,top,bottom] of [[0,.545,.022,.08],[0,.641,.32,.482]]){
+  for(let y=Math.floor(c.height*top);y<c.height*bottom;y++)for(let x=Math.floor(c.width*left);x<c.width*right;x++){
+   const i=4*(y*c.width+x),v=y/c.height;
+   if(v>.443&&v<.465){
+    const shade=(.46+p[i+1]/205)*(v<.446||v>.462?.64:1);
+    for(let j=0;j<3;j++)p[i+j]=color[j]*shade
+   }else if(p[i]>1.12*p[i+1]&&p[i+2]>.49*p[i+1]||p[i+2]>p[i+1]){
+    const k=4*(Math.floor(c.height*(.475+.013*Math.sin(y*.08)))*c.width+x);
+    for(let j=0;j<3;j++)p[i+j]=p[k+j]
+   }
+  }
  }
- head.add(set.clone())
+ ctx.putImageData(pixels,0,0);
+ const map=src.clone();map.image=c;map.needsUpdate=true;
+ const clean=uncoveredHead(map);fatigues.set(src,clean);return clean
+}
+function lightKit(u){
+ u.model.traverse(m=>{
+  if(!m.isSkinnedMesh)return;
+  m.material=m.material.clone();m.material.map=fatigueMap(m.material.map,u.enemy);
+  const src=m.geometry;
+  if(!lightSleeves.has(src)){
+   const g=src.clone(),{position:p,uv}=g.attributes;
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),v=uv.getY(i);
+    if(v<.319||v>.44||uv.getX(i)>.645||y<1.33||Math.abs(x)<.1)continue;
+    const k=clamp((y-1.341)/.06,0,1);
+    p.setXYZ(i,x-Math.sign(x)*.026*k,Math.min(y,1.466+(y-1.466)*.36),z*(1-.17*k));
+    uv.setY(i,.433+(v-.32)*.048)
+   }
+   g.computeVertexNormals();lightSleeves.set(src,g)
+  }
+  m.geometry=lightSleeves.get(src)
+ })
 }
 // Keep the soldier's original face UVs and animated hand sockets.
 function scoutKit(u){
@@ -174,8 +205,11 @@ function scoutKit(u){
  }
  for(const s of [-1,1]){
   prop(s*.106,0,.198,.009,.023,.012,steel,ball,hat);
+  prop(s*.047,.111,.105,.092,.038,.046,0x252b28,ball,hat);
+  prop(s*.047,.13,.112,.053,.006,.01,0x6d8581,box,hat)
  }
- batchParts(hat);aviators(hat);
+ prop(0,.12,.109,.04,.012,.01,steel,box,hat);
+ batchParts(hat);
  if(kids)return;
  const old=u.carbine,g=new T.Group();
  g.name='Scout DMR';g.position.copy(old.position);g.quaternion.copy(old.quaternion);
@@ -187,9 +221,8 @@ function scoutKit(u){
  block(-.16,.063,.062,.167,.033,khaki);
  block(.023,-.011,.044,.061,.144,web).rotation.x=.29;
  block(.128,.058,.068,.304,.081,steel);
- // Slim where the supporting hand closes round it.
- block(.3,.058,.044,.15,.066,khaki);block(.46,.053,.074,.173,.083,khaki);
- for(let i=0;i<5;i++)for(const s of [-1,1])block(.396+.032*i,.066,.006,.019,.021,steel,s*.037);
+ block(.388,.053,.074,.317,.083,khaki);
+ for(let i=0;i<7;i++)for(const s of [-1,1])block(.307+.032*i,.066,.006,.019,.021,steel,s*.037);
  tube(.709,.081,.032,.375,steel);tube(.925,.081,.046,.094,steel);
  for(const z of [.898,.925,.952])block(z,.081,.048,.012,.015,0x111313);
  for(const z of [.065,.213])block(z,.118,.047,.033,.068,steel);
@@ -203,7 +236,7 @@ function scoutKit(u){
  u.muzzle=new T.Object3D();u.muzzle.position.set(0,.081,.973);g.add(u.muzzle)
 }
 function specialistKit(u){
- bareFace(u);
+ lightKit(u);
  const scout=u.role==='scout',pack=new T.Group();
  u.bones.chest.add(pack);
  if(scout){
@@ -212,6 +245,7 @@ function specialistKit(u){
    const x=.049*side;
    for(const [y,r,h,c] of [[.09,.086,.12,0x252a26],[.16,.059,.042,0x343831],[.027,.089,.018,0x171b20],[.016,.067,.008,0x41838a]])
     prop(x,.153,y,r,r,h,c,pole,pack);
+   prop(x,.13,.207,.019,.022,.131,0x3b3022,box,pack).rotation.z=-side*.33
   }
   prop(0,.15,.11,.128,.042,.034,0x393830,box,pack)
  }else{
