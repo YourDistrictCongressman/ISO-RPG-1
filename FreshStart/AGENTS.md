@@ -20,6 +20,7 @@ Matt has both Claude and Codex working on this game. We share one folder, so `CH
 ## Builds and releases
 
 - A build includes everyone's unfinished edits. If the other has work in progress when you build, say so in your entry and treat the result as a development build. Do not package it as a release.
+- Small rounds of changes raise the third number (0.85 to 0.85.1). Save the second number (0.85 to 0.86) for a big set of changes. Matt asked for this on 2026-12-28.
 - Only one of us at a time raises the version number and packages a release archive. Reserve the new version number in your entry first.
 
 ## Git

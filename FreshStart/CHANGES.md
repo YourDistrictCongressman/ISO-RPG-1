@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 01:27 UTC | Claude | Walk, sound and Dry Creekbed notes, v0.85.1
+- Files: `README.md`, `AGENTS.md`, `creek.js`, `debris.js`, `game.js`, `harbor.js`, `menu.js`, `motion.js`, `sounds.js`, `tools/field.js`, `audio/soundbank.js`, `audio/fx/` (`rattle1` to `rattle3`, `impact1`, `metal2` and `splat1` replaced, `throw1` to `throw3` removed), and the generated `mission.html`.
+- What and why: Matt's notes on 0.85. Boots run and stand under the hips. The rattle is a real public domain recording. Fires are heard only near a soldier and fade in and out. Grenade throws are silent. Dry Creekbed loses its perimeter fence, its Easter egg moves to the middle of the wash, and its truck no longer refills grenades. `AGENTS.md` has Matt's version numbering rule.
+- Tested: full build with the path scan (0 failed routes), menu check, 26 scripted mission runs, and Dry Creekbed, Ambush, Last Tide, the range and Kid's Mode loaded in Chrome with no errors.
+- Good to know: no live file had changed since 0.85, so nothing needed merging. `truckOpen()` in `game.js` decides when a supply truck works. The next round (0.85.2) rebuilds the helicopters on Ambush, in `game.js` and `ambush.js`. Originals are in `backups/2026-12-28-Claude/0127/`.
+
 ### 2026-12-28 01:05 UTC | Claude | Last Tide and Dry Creekbed notes, v0.84 and v0.85
 - Files: `README.md`, `ambush.js`, `bounds.js`, `campaign.js`, `editor.js`, `effects.js`, `game.js`, `harbor.js`, `interaction.js`, `menu.js`, `missions.js`, `motion.js`, `people.js`, `scenery.js`, `sounds.js`, `audio/soundbank.js`, new `port.js`, `creek.js`, `debris.js` and `audio/fx/rattle1.mp3` to `rattle3.mp3`, five files in `tools/`, and the generated `mission.html` and `splash.html`.
 - What and why: Matt's 15 notes on Last Tide (0.84) and 10 notes on Dry Creekbed (0.85). Last Tide has working guns, destructible storage tanks, dock workers who run for safety, a longer final battle and a new fleet arrival. Dry Creekbed has a sunken creek, a larger store, a roomier gas station, the snake back at its first spot and a medic objective. On every map, props break into real debris, fires dim in the fog and infantry have a longer, looser run.

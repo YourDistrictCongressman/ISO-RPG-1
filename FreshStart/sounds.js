@@ -8,8 +8,8 @@ const recordings={
  pistolseat:[.36,'pistolseat'],pistolrack:[.32,'pistolrack'],pistollock:[.36,'pistollock'],
  gunnerseat:[.48,'gunnerseat'],gunnerrack:[.4,'gunnerrack'],gunnerlock:[.46,'gunnerlock'],
  shellseat:[.36,'shellseat1','shellseat2'],shellrack:[.42,'shellrack'],shelllock:[.44,'shelllock'],
- throw:[.2,'throw1','throw2','throw3'],impact:[.15,'impact1','impact2','impact3'],metal:[.16,'metal1','metal2'],splat:[.34,'splat1','splat2'],splash:[.4,'splash1','splash2'],
- rattle:[.5,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge']
+ impact:[.15,'impact1','impact2','impact3'],metal:[.16,'metal1','metal2'],splat:[.34,'splat1','splat2'],splash:[.4,'splash1','splash2'],
+ rattle:[.55,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge']
 };
 const clips=new Map(),reportBuffers=new Map(),lastTake={},lastPlayed={};
 let limiter;
@@ -57,7 +57,7 @@ function report(kind,p,action=''){
 function waterReport(kind,p){
  const [length,base,level]={
   shotgun:[.78,62,.4],dmr:[.82,88,.34],draw:[.14,140,.23],pump:[.155,280,.3],tank:[.88,53,.95],blast:[1.05,43,.72],rifle:[.27,134,.41],
-  gunner:[.18,107,.31],medic:[.19,173,.32],throw:[.16,315,.19],impact:[.11,245,.14],splat:[.21,95,.28],seat:[.15,180,.3],rack:[.13,240,.24],lock:[.14,160,.3],click:[.06,300,.06]
+  gunner:[.18,107,.31],medic:[.19,173,.32],impact:[.11,245,.14],splat:[.21,95,.28],seat:[.15,180,.3],rack:[.13,240,.24],lock:[.14,160,.3],click:[.06,300,.06]
  }[kind]||[.27,134,.41];
  if(!reportBuffers.has(kind)){
   const rate=ac.sampleRate,buffer=ac.createBuffer(1,Math.ceil(rate*length),rate),samples=buffer.getChannelData(0);
@@ -98,6 +98,24 @@ function horn(tones,vol,duration,bend=1){
   s.connect(soft);s.start(t);s.stop(end)
  }
 }
+// How strongly the squad hears the closest fire, from 0 to 1. A fire is silent
+// until one of the player's units is within ten metres, and dies down as it burns out.
+function nearestFire(){
+ let best=0;
+ const squad=team(),hear=(p,left)=>{for(const u of squad)best=Math.max(best,smooth((10-D(u.p,p))/7)*Math.min(1,left/8))};
+ for(const car of burningCars){const left=60-clock+(car.lit||0);if(!car.destroyed&&left>0)hear(car,left)}
+ for(const f of smallFires)if(f.until>clock&&f.owner.parent?.visible)hear(f.p,f.until-clock);
+ return best
+}
+// Blend the end of a recording into its start, so the loop has no seam.
+function seamless(buffer){
+ const rate=buffer.sampleRate,skip=Math.round(.1*rate),fade=Math.round(.9*rate),n=buffer.length-2*skip-fade,out=ac.createBuffer(buffer.numberOfChannels,n,rate);
+ for(let c=0;c<buffer.numberOfChannels;c++){
+  const a=buffer.getChannelData(c),b=out.getChannelData(c);
+  for(let i=0;i<n;i++){const k=i/fade;b[i]=k<1?a[skip+i]*Math.sin(k*Math.PI/2)+a[skip+n+i]*Math.cos(k*Math.PI/2):a[skip+i]}
+ }
+ return out
+}
 // Looping beds: water and fires near the middle of the view. The playing
 // mission lists its water in operation.ambience as {clip,level,near:p=>metres}.
 const beds={};
@@ -105,9 +123,7 @@ function ambienceTick(){
  if(!ac||ac.state!=='running')return;
  const want={},quiet=paused?.3:1;
  for(const a of operation?.ambience||[])want[a.clip]=Math.max(want[a.clip]||0,a.level/(1+(a.near(focus)/(a.reach||9))**2));
- let fire=0;
- if(!kids)for(const car of burningCars)if(!car.destroyed&&clock-(car.lit||0)<60)fire=Math.max(fire,.42/(1+(D(focus,car)/9)**2));
- if(fire)want.fire=fire;
+ if(!kids){const fire=nearestFire();if(fire)want.fire=.16*fire}
  for(const clip of new Set([...Object.keys(want),...Object.keys(beds)])){
   const level=(want[clip]||0)*volume*quiet*Math.min(1,26/zoom);
   let bed=beds[clip];
@@ -115,10 +131,10 @@ function ambienceTick(){
    const buffer=clips.get(clip);
    if(level<.004||!buffer)continue;
    const src=ac.createBufferSource(),gain=ac.createGain();
-   src.buffer=buffer;src.loop=true;src.loopStart=.1;src.loopEnd=buffer.duration-.1;gain.gain.value=0;
-   src.connect(gain);gain.connect(limiter);src.start(0,.1);bed=beds[clip]={src,gain}
+   src.buffer=seamless(buffer);src.loop=true;gain.gain.value=0;
+   src.connect(gain);gain.connect(limiter);src.start();bed=beds[clip]={src,gain}
   }
-  bed.gain.gain.setTargetAtTime(level,ac.currentTime,.35);
+  bed.gain.gain.setTargetAtTime(level,ac.currentTime,clip==='fire'?1.1:.6);
   if(level<.002){bed.idle=(bed.idle||0)+1;if(bed.idle>240){bed.src.stop();delete beds[clip]}}else bed.idle=0
  }
 }

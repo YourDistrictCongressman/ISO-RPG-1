@@ -543,7 +543,7 @@ function harborMission(){
  // Whoever gives the signal puts up a red star over the pier.
  function signal(u){
   star={start:clock,x:u.p.x,z:u.p.z,trail:0,m:new T.Mesh(ball,new T.MeshBasicMaterial({color:0xff5a3c}))};star.m.scale.setScalar(.5);scene.add(star.m);
-  report('throw',u.p);report('grenade',u.p);face(u,0,1);sparks(V(u.p.x,u.p.z,1.7),14,0xff8a50)
+  report('grenade',u.p);face(u,0,1);sparks(V(u.p.x,u.p.z,1.7),14,0xff8a50)
  }
  function burnStar(){
   if(!star)return;

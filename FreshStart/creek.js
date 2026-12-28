@@ -21,7 +21,7 @@ function creekDip(x,z){
 function creekHeight(x,z){
  if(layout?.map==='blank')return 0;
  const out=Math.max(creekArea[0]-x,x-creekArea[1],creekArea[2]-z,z-creekArea[3]);
- // Beyond the fence the desert rolls a little, except along the road and wash.
+ // Beyond the edge of play the desert rolls a little, except along the road and wash.
  let dune=0;
  if(out>2){const road=smooth((Math.abs(x)-5)/9),bank=smooth((Math.abs(x-creekCenter(z))-5)/7);dune=(1.9*terrainNoise(x,z,15,8)+.5*terrainNoise(x,z,6,3)-.3)*smooth((out-2)/12)*road*bank*smooth((creekLand.deep/2-Math.abs(z-creekLand.z))/12)*smooth((38-Math.abs(x-creekLand.x))/4)}
  return Math.max(0,dune)-creekDip(x,z)
@@ -148,9 +148,9 @@ function gasForecourt(pumpModel){
  roof.push(board,prop(mid,pumps+d/2-.17,4.62,4.75,.09,1,ivory));for(const q of [-1,1])roof.push(prop(mid+q*1.7,pumps+d/2-.62,4.5,.07,.07,.9,0x7c776c));
  return roof
 }
-// Close the wash with a flood jam at each end of the map, and fence the rest.
-function creekEdges(routes){
- edgeFence('desert',routes);
+// Close the wash with a flood jam at each end of the map. The rest of the edge is
+// open desert. Roads are barricaded, and the edge line shows near the cursor.
+function creekEdges(){
  const s=sculpt(407);
  for(const [z,out] of [[creekArea[3]+1.6,1],[creekArea[2]-1.6,-1]]){
   const c=creekCenter(z),b=creekBed(z)+1.9;
@@ -164,12 +164,12 @@ function creekEdges(routes){
  }
  const m=s.mesh();m.name='Flood jam'
 }
-// Growth and stone over the painted ground outside the fence and on the banks.
+// Growth and stone over the painted ground outside the edge of play and on the banks.
 function creekWild(){
  const s=sculpt(911),{wide,deep,x:mx,z:mz}=creekLand;
  for(let i=0,n=0;n<330&&i<3000;i++){
   const x=mx+(s.roll()-.5)*(wide-3),z=mz+(s.roll()-.5)*(deep-6),out=Math.max(creekArea[0]-x,x-creekArea[1],creekArea[2]-z,z-creekArea[3]);
-  if(out<1.8||Math.abs(x)<5.4||Math.abs(x-creekCenter(z))<4.6)continue;
+  if(out<.8||Math.abs(x)<5.4||Math.abs(x-creekCenter(z))<4.6)continue;
   n++;const y=creekHeight(x,z),k=s.roll(),far=Math.min(1,.45+out/18);
   if(k<.2){const r=(.5+1.5*s.roll()**2)*far;stone(s,x,y+r*.2,z,r*1.5,r,r*1.25,[0xa9693f,0x9a5f3a,0xb67a4c][n%3])}
   else if(k<.4)plant('mesquite',x,z,(1.6+1.7*s.roll())*far,1,y);else plant('scrub',x,z,(.4+.7*s.roll())*far,1,y)

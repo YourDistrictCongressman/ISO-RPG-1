@@ -68,10 +68,10 @@ function check(){
   assert(cargo.runner===u&&phase===1,'no premature credit');
   order(V(-5,-19),null,false);assert(!cargo.runner&&u.frags===0&&u.carbine.visible,'cancel');
   u.path=[];u.p.copy(cargo.zone);tick(140);
-  assert(phase===2&&u.frags===2&&!cargo.runner,'recover fuse and refill');
+  assert(phase===2&&u.frags===0&&!cargo.runner,'recover fuse without a refill');
   v.lost=false;v.frags=1;v.p.copy(cargo.zone);tick(140);
-  assert(v.frags===2&&!cargo.runner,'repeat');
-  console.log('Truck interruption and resupply passed');return
+  assert(v.frags===1&&!cargo.runner,'truck stays shut');
+  console.log('Truck interruption and fuse passed');return
  }
  if(process.argv.includes('--march')){
   const doc=units.find(x=>x.role==='medic');doc.lost=false;doc.p.copy(V(0,17));u.p.copy(V(-1,17));select([doc,u]);

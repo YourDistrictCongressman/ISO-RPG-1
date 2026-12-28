@@ -122,7 +122,9 @@ function pumpRemains(b){
  return g
 }
 // A small fire that shrinks to a wisp of smoke, then stops.
+const smallFires=[];
 function burnOut(owner,p,life){
+ smallFires.push({p,owner,until:clock+life});
  let flame=0,smoke=0;
  effects.push({m:new T.Object3D(),ttl:life,step(e,dt,done){
   if(done||!owner.parent?.visible)return;

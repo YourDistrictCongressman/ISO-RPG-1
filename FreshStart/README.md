@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.85
+# Orange Alarm / Texans campaign v0.85.1
 
 ## Campaign route checks
 
@@ -145,7 +145,7 @@ Press C or click Cigar to restore up to 90 of the Commander's 180 HP over 12 sec
 Blue has cut the relay ahead of the Commander's convoy. Follow the road north through a 63 × 92 m map. A dry wash runs the length of the west side, below the level of the road. Keep the medic alive for the optional objective.
 
 1. Reach the gold star at the service station. Three riflemen and a medic join you. A wounded scout gives the medic a patient right away.
-2. Stop in the ring behind the cargo truck. A soldier steps up to retrieve the fuse. Riflemen who need grenades can return here and refill one at a time. Fight through the roadblock or follow the wash west of the highway. Wrecks and ice lockers block sight. Sandbags provide low cover.
+2. Stop in the ring behind the cargo truck. A soldier steps up to retrieve the fuse. The truck carries no grenades. Fight through the roadblock or follow the wash west of the highway, where a rattler guards a clutch of them about halfway up. Wrecks and ice lockers block sight. Sandbags provide low cover.
 3. Flank the gunner guarding the north relay or lob a grenade over the wreck to destroy his sandbags. Restore the relay to warn the convoy. One soldier takes six seconds in the ring. Each additional soldier adds 50% to the repair rate. Leaving the ring or an enemy within four metres pauses progress. Any squadmate can finish the job.
 
 On group moves with other infantry, medics prefer the back row relative to the direction of travel. Explicit cover, attack and solo orders take precedence. They can still move forward to treat a casualty.
@@ -192,7 +192,7 @@ Mr. Bell’s selection line uses the supplied MasterWayne-Fixed.wav, copied to a
 
 The six ptarmigan calls in audio/ were isolated from the supplied recording at https://www.youtube.com/shorts/SC_0XrwOQjA. The offline build embeds the WAV files.
 
-Gunshots, reloads, explosions, water and other effects are edited from public domain (CC0) recordings on OpenGameArt: [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), [Gun Reload Sound Effects](https://opengameart.org/content/gun-reload-sound-effects), [Handgun Reload Sound Effect](https://opengameart.org/content/handgun-reload-sound-effect), [Shotgun Reload Sound Effects](https://opengameart.org/content/shotgun-reload-sound-effects), [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx), [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx), [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects), [Fireplace Sound Loop](https://opengameart.org/content/fireplace-sound-loop). The rattlesnake's rattle (`rattle1` to `rattle3`) is synthesized, not recorded. Run `node tools/soundbank.cjs --unpack` to write the clips to `audio/fx`. After adding or replacing one, run `node tools/soundbank.cjs`, then rebuild. Loudness and which clips a sound picks from are listed at the top of `sounds.js`.
+Gunshots, reloads, explosions, water and other effects are edited from public domain (CC0) recordings on OpenGameArt: [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), [Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), [Gun Reload Sound Effects](https://opengameart.org/content/gun-reload-sound-effects), [Handgun Reload Sound Effect](https://opengameart.org/content/handgun-reload-sound-effect), [Shotgun Reload Sound Effects](https://opengameart.org/content/shotgun-reload-sound-effects), [25 CC0 bang / firework SFX](https://opengameart.org/content/25-cc0-bang-firework-sfx), [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), [40 CC0 water / splash / slime SFX](https://opengameart.org/content/40-cc0-water-splash-slime-sfx), [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects), [Fireplace Sound Loop](https://opengameart.org/content/fireplace-sound-loop). The rattlesnake's rattle (`rattle1` to `rattle3`) is cut from a public domain [U.S. Fish and Wildlife Service recording](https://soundbible.com/237-Rattlesnake-Rattle.html), with all three takes normalized to the same loudness (-21 LUFS). Run `node tools/soundbank.cjs --unpack` to write the clips to `audio/fx`. After adding or replacing one, run `node tools/soundbank.cjs`, then rebuild. Loudness and which clips a sound picks from are listed at the top of `sounds.js`.
 
 ## Field model workflow
 

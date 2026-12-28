@@ -375,12 +375,14 @@ function leaveTruck(u){
  }
  u.carbine.visible=true;u.nextSupply=clock+1;u.mode=null
 }
+// On Dry Creekbed the truck only holds the fuse. Elsewhere it restocks grenades.
+const truckOpen=()=>!!cargo.zone&&!!phase&&(!creek||phase===1);
 function supplyTick(friends,dt){
- if(!cargo.dock||!phase)return;
+ if(!cargo.dock||!truckOpen())return;
  const dock=cargo.dock;
  if(!cargo.runner){
   const candidate=friends.filter(u=>!u.tank&&!u.toss&&!u.watch&&!u.fleeing&&!u.focus&&!u.aid&&!u.climb&&!u.reload&&!u.recovery&&!u.building&&!u.path.length&&
-   !(clock<u.nextSupply)&&D(u.p,cargo.zone)<2.6&&clear(u.p,dock,.26)&&(creek&&phase===1||u.frags<fragLimit(u)))
+   !(clock<u.nextSupply)&&D(u.p,cargo.zone)<2.6&&clear(u.p,dock,.26)&&(creek||u.frags<fragLimit(u)))
    .sort((a,b)=>D(a.p,dock)-D(b.p,dock))[0];
   if(!candidate)return;
   const u=cargo.runner=candidate;u.slot=null;u.exposed=null;clearHandset(u);cargo.elapsed=0;
@@ -399,10 +401,10 @@ function supplyTick(friends,dt){
  u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy;
  if(cargo.elapsed<2.6)return;
  leaveTruck(u);
- const refill=fragLimit(u)-u.frags;u.frags=fragLimit(u);
- if(creek&&phase===1){
+ const refill=creek?0:fragLimit(u)-u.frags;
+ if(creek){
   phase=2;speak(u,"Got the fuse! Watch for a machine gun at the relay.")
- }
+ }else u.frags=fragLimit(u);
  if(refill)say('+'+refill+(kids?' water balloon':' grenade')+(refill>1?'s':''));
  refresh();sound(860,.06,.28)
 }
@@ -689,7 +691,7 @@ if(creek){
  creekWild();const kept=seed,wash=[];for(let z=-190;z<130;z+=.6)wash.push([creekCenter(z),z]);
  horizon.middle=creekLand.z;horizon.across=creekLand.x;
  layHorizon('desert',[{...routeLine([[0,130],[0,22],[0,-70],[0,-130],[8,-160],[14,-190]],6.2,'county',false)},{...routeLine(wash,4,'wash',false)}],{limitX:38.6,limitZ:creekLand.deep/2-1.4});
- const lanes=[routeLine([[0,70],[0,22],[0,-70],[0,-96]],6.2,'county'),{...routeLine(wash.filter(p=>p[1]>-90&&p[1]<40),8.6,'wash',false)}];closeRoads(lanes);creekEdges(lanes);
+ const lanes=[routeLine([[0,70],[0,22],[0,-70],[0,-96]],6.2,'county'),{...routeLine(wash.filter(p=>p[1]>-90&&p[1]<40),8.6,'wash',false)}];closeRoads(lanes);creekEdges();
  seed=kept
 }
 // Batch desert grasses and scattered debris.
@@ -1387,10 +1389,10 @@ function fragLimit(u){
 const pickups=[];
 let denPrize,fragTip=false;
 function grenadeDen(){
- // Find a reachable bend of the wash and reserve a winding path into the rock.
- // The first choice is the west bank below the radio station.
- for(const z of [-59,-62,-56,-65,19,16])for(const sign of [-1,1]){
-  const x=sign*20,dx=sign;
+ // The nest lies in the bed of the dry wash about halfway up the map, so the
+ // flanking route pays off before the roadblock. The rock sits against the west bank.
+ for(const z of [-24,-22,-26,-20,-28,-30,-18]){
+  const dx=-1,x=creekCenter(z)-.35;
   if(hit(x,z,1.6)||hit(x-2*dx,z,1.25)||!route(units[0].p,V(x,z),.3).length)continue;
   const a={x:x-4*dx,z:z-.445},b={x:x+dx*1.72,z:z-.445,w:2,d:1};
   const s=makeRattler();penSnakes.push(s);
@@ -1656,7 +1658,7 @@ function animateThrow(u,dt){
   scene.attach(a.m);a.launched=true;
   const fruit=u===ridge.butler;if(!fruit)u.frags--;
   shots.push({m:a.m,bomb:true,fruit,arc,u,origin:u.p.clone(),ttl:arc.time});
-  report('throw',u.p);refresh()
+  refresh()
  }
  if(a.f>=316||a.cancel&&a.f<=256)endThrow(u)
 }
@@ -2158,6 +2160,7 @@ function aimPose(u,t,moving,dt){
   return
  }
  if(u.role==='butler')return butlerPose(u,t,remember);
+ if(!kids&&u.kneel<.5&&(u.gait||0)<1)standPose(u,remember,1-smooth(u.kneel*2));
  u.gait=(u.gait||0)+clamp((moving?1:0)-(u.gait||0),-6*dt,5*dt);
  if(u.gait){
   // The long, loose stride tightens as the rifle comes up to fire.
@@ -3158,9 +3161,10 @@ function update(dt){
   const caller=grouped&&team().find(u=>u.frags);
   if(caller){fragTip=true;speak(caller,'They are bunched up behind those bags. Press G and send them a grenade!',6)}
  }
- if(creek&&phase===2&&denPrize&&!denPrize.found&&!denPrize.told){
-  const u=team().find(v=>v.p.z<-40);
-  if(u){denPrize.told=true;speak(u,'Radio crew swore a rattler moved in near the relay and will not leave its eggs. Watch the rocks.',6)}
+ // Early enough to choose the wash for it, once the squad has settled in.
+ if(creek&&phase===1&&denPrize&&!denPrize.found&&!denPrize.told&&clock>(denPrize.tip??=clock+9)){
+  const u=team().find(v=>v.role!=='medic');
+  if(u){denPrize.told=true;speak(u,'Radio crew swore a rattler moved into the dry wash, about halfway up, and will not leave its eggs. Watch the rocks.',6)}
  }
  if(creek&&phase===2){
   const squad=team();repair(squad,dt);
@@ -3485,7 +3489,7 @@ function order(p,target,queue,pendingHero=null){
   }
  }
  if(!target&&!pendingHero&&!p.coverTank&&outOfPlay(p)>boundSlack)return refuseOrder(p);
- const resupply=!target&&cargo.zone&&D(p,cargo.zone)<2.6;
+ const resupply=!target&&truckOpen()&&D(p,cargo.zone)<2.6;
  const repair=!target&&operation?.repairAt?.(p),worker=repair&&list.find(u=>u.role==='engineer');
  if(repair&&!worker)say(repair.prompt||'Send an engineer to repair this substation.');
  const plan=target||resupply||worker?[]:coverPlan(p,list);
@@ -3676,7 +3680,7 @@ function pause(show){
  if(!show&&operation?.intro){operation.intro();operation.intro=null}
  paused=show;$('dialog').hidden=!show;$('pause').textContent=show?'Resume':'Pause';
  if(show){
- $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse and restock, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>F</b> select all<br><b>Right click</b> move or target · <b>Shift</b> queue<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>WASD</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click beside a wall to spread out along it. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
+ $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>F</b> select all<br><b>Right click</b> move or target · <b>Shift</b> queue<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>WASD</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click beside a wall to spread out along it. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
  if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+operation.brief+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
  if(ambush)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Ambush</h2>Find the four squads and the gunner. Medics move beside their patients to restore 30% every 6.5 seconds. Select the gunner and press B to build permanent sandbags. Use the Behemoth and grenades to break through. Stop at the cargo truck’s tailgate to refill grenades. Keep the Commander alive. Keep the Commander inside the LZ for two uninterrupted seconds. Clear enemies within seven metres.<p><b>C</b> Commander '+(kids?'bubble pipe':'cigar')+' heals up to 50% over 12 seconds. Combat halves the remaining recovery. Cooldown is 30 seconds.<br>');
  if(tutorial)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Squad training</h2>Take the Commander to each sergeant. Shoot at the practice targets across the trail anytime. Complete each task to unlock the next step. Reset step restores the current exercise. Space centers the camera on the selected soldier.<p>');
@@ -3858,9 +3862,9 @@ function hud(){
  const medics=grenading?[]:chosen().filter(u=>u.role==="medic");
  ctx.clearRect(0,0,width,height);
  if(showVision)drawEnemyVision();
- if(cargo.zone&&phase&&(clearFog||team().some(u=>D(u.p,cargo.zone)<visionRange(u)))){
+ if(truckOpen()&&(clearFog||team().some(u=>D(u.p,cargo.zone)<visionRange(u)))){
   const [x,y]=at(cargo.zone,.1);
-  const label=cargo.runner?'Retrieving supplies…':creek&&phase===1?'Recover fuse':kids?'Refill balloons':'Refill grenades';
+  const label=cargo.runner?'Retrieving supplies…':creek?'Recover fuse':kids?'Refill balloons':'Refill grenades';
   ctx.save();ctx.font='bold 12px Segoe UI';ctx.textAlign='center';
   ctx.fillStyle='#231d16';ctx.fillRect(x-64,y+11,128,22);
   ctx.fillStyle='#ffdb70';ctx.fillText(label,x,y+26);ctx.restore()

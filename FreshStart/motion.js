@@ -2,11 +2,13 @@
 // the ground and solves the knee, so a planted foot keeps pace with the map.
 // Time through one stride of a leg, starting when its heel lands:
 // phase, ankle ahead of the hip, ankle lift, boot pitch (heel up is positive).
-// Distances suit a 2.5 metre stride. While the boot is down it travels back
-// exactly as fast as the ground, so it never skates.
+// Distances suit a 2.5 metre stride. The heel lands just ahead of the hips,
+// the boot travels back exactly as fast as the ground, rolls off the toe, and
+// the heel folds up behind before the knee drives through. The curve follows
+// joint angles measured from people running at about 3.5 metres a second.
 const strideKeys=[
- [0,.375,.012,-.2],[.07,.2,0,-.02],[.17,-.05,0,.03],[.25,-.25,.022,.3],[.315,-.405,.095,.74],
- [.42,-.52,.31,1.2],[.55,-.34,.43,1.16],[.68,.06,.35,.7],[.80,.4,.2,.14],[.90,.505,.1,-.16],[.96,.468,.045,-.23]
+ [0,.28,.012,-.16],[.05,.155,0,-.03],[.12,-.02,0,0],[.19,-.195,.008,.14],[.25,-.325,.05,.48],[.31,-.43,.125,.92],
+ [.40,-.47,.265,1.25],[.50,-.36,.355,1.28],[.60,-.14,.315,.98],[.70,.11,.225,.52],[.80,.305,.145,.13],[.89,.38,.08,-.1],[.96,.33,.03,-.18]
 ];
 // Faster troops reach farther instead of only stepping quicker.
 function strideLength(u,speed){return u.stride=Math.max(.85,(1.1+.4*speed)*(.97+.06*Math.abs(Math.sin((u.seed||0)*7.3))))}
@@ -62,6 +64,17 @@ function placeLeg(u,remember,side,ankle,pitch,weight,pole,turn=0){
  parts.forEach((v,i)=>{const to=v.quaternion.clone();v.quaternion.copy(from[i]).slerp(to,weight)})
 }
 
+// The clip stands with the boots almost half a metre apart. Bring them under the
+// hips: left foot slightly forward, right foot back and turned out.
+function standPose(u,remember,weight){
+ const ahead=V(0,1).applyQuaternion(u.root.quaternion),side=X.clone().applyQuaternion(u.root.quaternion),base=u.p.clone().addScaledVector(Y,u.model.position.y+ankleHeight(u)),hips=remember(u.bones.pelvis);
+ hips.position.y+=(u.hipY+.013-hips.position.y)*weight;hips.updateMatrixWorld(true);
+ for(const [name,sign,z,turn] of [['L',1,.115,.06],['R',-1,-.1,-.36]]){
+  const ankle=base.clone().addScaledVector(side,.112*sign).addScaledVector(ahead,z);
+  placeLeg(u,remember,name,ankle,0,weight,ahead.clone().addScaledVector(side,(sign>0?.12:-.4)),turn)
+ }
+}
+
 // The clip supplies the arms and rifle. Hips, legs and torso come from here.
 function runPose(u,remember,weight,aim=0){
  const hips=remember(u.bones.pelvis),ahead=V(0,1).applyQuaternion(u.root.quaternion),side=X.clone().applyQuaternion(u.root.quaternion);
@@ -69,18 +82,19 @@ function runPose(u,remember,weight,aim=0){
  // Lowest as the knee takes the weight, highest as both boots leave the ground.
  // Moving fire was balanced around a tighter hip swing. Return to it as the rifle comes up.
  const mix=(run,fire)=>run+(fire-run)*aim;
- const bounce=-Math.cos(2*w-mix(1.5,1.9)),sway=Math.cos(w-mix(.85,1.1));
- const from=hips.quaternion.clone(),level=new T.Quaternion().setFromEuler(new T.Euler(mix(.09+.03*Math.sin(2*w),.1),-mix(.17*reach,.15)*Math.cos(w),-mix(.062,.055)*sway));
+ const bounce=-Math.cos(2*w-1.9),sway=Math.cos(w-mix(.95,1.1));
+ const from=hips.quaternion.clone(),level=new T.Quaternion().setFromEuler(new T.Euler(mix(.09+.03*Math.sin(2*w),.1),-mix(.15*reach,.15)*Math.cos(w),-mix(.062,.055)*sway));
  setWorld(hips,u.root.quaternion.clone().multiply(level));
  hips.quaternion.copy(from.slerp(hips.quaternion.clone(),weight));
- hips.position.y+=(u.hipY-mix(.05,.052)+mix(.036*lift,.034)*bounce-hips.position.y)*weight;
- hips.position.x+=(mix(.026,.024)*sway-hips.position.x)*weight;
+ hips.position.y+=(u.hipY-mix(.002,.052)+mix(.027*lift,.034)*bounce-hips.position.y)*weight;
+ hips.position.x+=(mix(.02,.024)*sway-hips.position.x)*weight;
  hips.updateMatrixWorld(true);
  const base=u.p.clone().addScaledVector(Y,u.model.position.y);
  for(const [name,sign,phase] of [['L',1,p],['R',-1,p+.5]]){
   const [z,h,pitch]=strideAt(phase);
-  const ankle=base.clone().addScaledVector(side,.078*sign).addScaledVector(ahead,z*reach).addScaledVector(Y,ankleHeight(u)+h*lift);
-  placeLeg(u,remember,name,ankle,pitch*clamp(.35+.65*reach,.4,1.1),weight,ahead.clone().addScaledVector(side,.12*sign),.07*sign)
+  // Boots land close to one line and swing past each other just clear of the calf.
+  const ankle=base.clone().addScaledVector(side,(.045+.09*Math.min(.3,h))*sign).addScaledVector(ahead,z*reach).addScaledVector(Y,ankleHeight(u)+h*lift);
+  placeLeg(u,remember,name,ankle,pitch*clamp(.35+.65*reach,.4,1.1),weight,ahead.clone().addScaledVector(side,.03*sign),.05*sign)
  }
 }
 // The upper body answers the legs: shoulders turn against the hips, the chest
