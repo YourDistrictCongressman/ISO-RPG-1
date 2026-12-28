@@ -1,6 +1,13 @@
 function check(){
  const assert=(v,msg)=>{if(!v)throw Error(msg)};
  const tick=n=>{while(n--)update(1/30)};
+ if(process.argv.includes('--neighbors')){
+  tick(3);
+  assert(neighbors.length===12+deckLooks.length,'campaign visitors');
+  assert(new Set(neighbors.map(n=>n.name)).size===neighbors.length,'distinct labels');
+  for(const {name,root} of neighbors)assert(name&&root.visible&&root.parent===scene&&root.position.length()<65,'placed '+name);
+  return
+ }
  if(process.argv.includes('--scenery')){
   for(const kind of ['pear','stalk','stone']){
    const b=scenery.find(o=>!o.destroyed&&(kind==='stone'?o.stones:o.cactus===kind));

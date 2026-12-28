@@ -1667,6 +1667,7 @@ function populateDrill(d){
 // Keep the active station reachable even when the starting line is off screen.
 function drillLabels(click){
  if(tutorial&&reporting)return false;
+ if(!tutorial&&neighborLabels(click))return true;
  for(const d of tutorial?[staff()]:drills){
   const [sx,sy]=tutorial?at(V(d.x+5,d.z+6.5)):at(V(d.x,d.z+8.7));
   const pinned=tutorial||d===activeDrill;
@@ -1734,7 +1735,7 @@ function buildRange(){
  if(tutorial)return;
  const before=scene.children.length;dressRange();fusePlots(scene.children.slice(before).filter(m=>m.geometry===box));
  if(!options.has("portrait")){
-  for(const z of [-17,-13])picket(54,z,10);
+  picket(54,-17,10);
   penFence(flockPen);
   const litter=new T.Group();scene.add(litter);
   for(let i=0;i<110;i++){
@@ -1947,6 +1948,54 @@ function restoreTrainee(u){
  trainees[u.lane]=newTrainee(u.lane,soldierAsset.scene,soldierAsset.animations);
  refresh()
 }
+const neighbors=[];
+function buildNeighbors(){
+ const add=(name,make)=>{
+  const i=neighbors.length,p=make(48+i%5*3,-15+Math.floor(i/5)*3.8);
+  neighbors.push({name,root:p.root});
+  return p
+ };
+ const people=[
+  add('Ranch 1',(x,z)=>ranchHand(x,z,0xebe4d4)),
+  add('Ranch 2',(x,z)=>ranchHand(x,z,0x93acb4,0x644436)),
+  add('Ranch 3',(x,z)=>ranchHand(x,z,0xb5bda4,0x897566)),
+  add('Ranch 4',(x,z)=>ranchHand(x,z,0xc4b697,0x574438)),
+  add('Bus driver',(x,z)=>ranchHand(x,z,0x91a7ac,0x83736a,'driver')),
+  add('Pilot',courierPilot),
+  add('Conductor',(x,z)=>ranchHand(x,z,0xd9d3c2,0x604537,'conductor')),
+  add('Freight hopper',(x,z)=>ranchHand(x,z,0x71808a,0xb3aba1,'hopper')),
+  add('Dock lime',(x,z)=>ranchHand(x,z,0x374459,0x655239,'dock')),
+  add('Dock orange',(x,z)=>ranchHand(x,z,0x374459,0x302523,'dock')),
+  ...deckLooks.map((look,i)=>add('Deck '+['yellow','green','blue','red','brown'][i],(x,z)=>person(x,z,look)))
+ ];
+ const cow=ranchCow(51,-3.6,.9,0x7c3520),dog=yardDog(57,-3.6);
+ neighbors.push({name:'Cow',root:cow.root},{name:'Dog',root:dog.root});
+ return dt=>{
+  cow(clock);dog(dt);
+  for(const p of people)p.pose(clock,false,p.look.kind==='pilot'?null:'idle')
+ }
+}
+function showNeighbors(){
+ activeDrill=null;select([]);
+ rangeView(V(54,-10.4,1),Math.max(17,20*height/width),0,44)
+}
+function neighborLabels(click){
+ if(zoom>Math.max(21,20*height/width))return false;
+ for(const {name,root} of neighbors){
+  const p=root.position,[x,y]=at(p,root.name==='Yard dog'?1.45:root.name==='Cow'?2.1:2.18);
+  if(x<0||x>width||y<0||y>height)continue;
+  const w=8+name.length*3.7;
+  if(click){
+   if(Math.abs(click.x-x)>w||Math.abs(click.y-y)>11)continue;
+   rangeView(V(p.x,p.z,1.08),3.55,.32,15);
+   return true
+  }
+  ctx.save();ctx.font='bold 12px Segoe UI';ctx.textAlign='center';
+  ctx.fillStyle='#19201cef';ctx.fillRect(x-w,y-11,2*w,22);
+  ctx.fillStyle='#ffc455';ctx.fillText(name,x,y+4);ctx.restore()
+ }
+ return false
+}
 function deployRange(template,clips){
  if(tutorial){
   for(const d of course){
@@ -1982,8 +2031,7 @@ function deployRange(template,clips){
  if(!options.has("portrait")){
   const saved=seed;
   for(const d of drills){populateDrill(d);d.guide=rangeInstructor(d)}
-  const visit=ranchVisitors(51,-15),dog=yardDog(56,-15),pilot=courierPilot(53.4,-15);
-  rangeVisitors=dt=>{visit(dt);dog(dt);pilot.pose(clock,false)};
+  rangeVisitors=buildNeighbors();
   seed=saved;
   buildSoundRange(template,clips)
  }
@@ -2066,7 +2114,7 @@ function practiceButtons(button){
   if(d===activeDrill)button('Reset '+d.name,()=>openDrill(d,true))
  }
  if(soundRange)button('Sound range',soundRange.show);
- button('Neighbors',()=>{activeDrill=null;select([]);rangeView(V(54,-15),11,Math.PI/2)});
+ button('Neighbors',showNeighbors);
 
  button('Snake pen',showPen);
  button('Reset snakes',resetPen);
