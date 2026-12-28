@@ -26,6 +26,7 @@ function edgeZ(x){
 }
 function heightAt(x,z){
  if(operation?.height)return operation.height(x,z);
+ if(creek)return creekHeight(x,z);
  if(!ambush||z>=ridge.foot)return 0;
  if(z<=ridge.crest)return ridge.rise;
  const r=nearestPass(x),t=(ridge.foot-z)/(ridge.foot-ridge.crest),d=Math.abs(x-passX(r,z));
@@ -53,7 +54,8 @@ function mountainSight(a,b){
 }
 function terrainPoint(){
  const planeHit=ray.ray.intersectPlane(plane,new T.Vector3());
- for(let y=operation?operation.rise:ridge.rise;y>=0;y-=.075){
+ const [high,low]=creek?[1.4,-1.3]:[operation?operation.rise:ridge.rise,0];
+ for(let y=high;y>=low;y-=.075){
   const p=planeHit.clone().addScaledVector(ray.ray.direction,y/ray.ray.direction.y);
   if(heightAt(p.x,p.z)>=y-.04)return groundV(p.x,p.z)
  }
@@ -2694,7 +2696,7 @@ function makeRattler(){
 // Only the splash portrait has a hand-authored trail. Elsewhere pick
 // dry ground near the view, including the high desert above the Ambush passes.
 function dryGround(x,z){
- if(!ambush)return Math.abs(x)<23.5&&z<23.5&&z>(creek?-71.5:-23.5);
+ if(!ambush)return (creek?x>creekArea[0]&&x<creekArea[1]&&Math.abs(x-creekCenter(z))>5:Math.abs(x)<23.5)&&z<23.5&&z>(creek?-71.5:-23.5);
  return insideMap(x,z,.35)&&(z<=ridge.crest||z>=ridge.foot&&z<=5)
 }
 // Favor short routes along the margins of nearby rock and cactus patches.
@@ -2797,6 +2799,18 @@ function denTrail(home){
   if(clear)return {a:home,b:home,length,path}
  }
  return null
+}
+// A rattler shakes its tail now and then while soldiers are near, and keeps at
+// it when one comes too close.
+function rattleTick(){
+ if(kids)return;
+ for(const s of [rangeSnake,farSnake,...penSnakes]){
+  if(!s||s.down||!s.group.visible||!s.target?.hp||clock<(s.warnAt||0))continue;
+  const p=s.target.p,near=Math.min(99,...units.map(u=>alive(u)&&!u.tank&&u.station===undefined||practice?D(u.p,p):99));
+  if(near>15){s.warnAt=clock+.5;continue}
+  report('rattle',p);
+  s.warnAt=clock+(near<4.5?2.6+1.4*Math.random():near<9?5+4*Math.random():8+8*Math.random())
+ }
 }
 function rangeWildlife(trail,s=rangeSnake){
  if(!s||clock<s.next)return;
@@ -3110,7 +3124,7 @@ function pickupTick(dt){
   const dir=move>.00001?delta:pad.clone().sub(u.p);
   if(u.tank){if(move)face(u,Math.atan2(dir.x,dir.z),dt);driveTank(u,dt,move);continue}
   face(u,Math.atan2(dir.x,dir.z)-.59,dt);
-  u.step=(u.step+move/1.88)%1;
+  u.step=(u.step+move/strideLength(u,move/dt))%1;
   pose(u,null,move>.00001,dt)
  }
  const cut=step(0,1.45),close=step(4.6,7.65)*(1-step(9.3,12.2));

@@ -2,7 +2,7 @@
 // The edge of play. Orders beyond it are refused with a red crossed circle, a
 // line lights up near the cursor, and low fences mark any side without a cliff.
 let boxed;
-const playArea=()=>boxed!==undefined?boxed:boxed=ambush?null:harbor?[-90,90,-86,90]:practice?[-61,61,-65,25]:creek?[-22,22,-70,22]:[-fieldLimit,fieldLimit,-fieldLimit,fieldLimit];
+const playArea=()=>boxed!==undefined?boxed:boxed=ambush?null:harbor?[-90,90,-86,90]:practice?[-61,61,-65,25]:creek?creekArea:[-fieldLimit,fieldLimit,-fieldLimit,fieldLimit];
 // Metres past the edge. Zero or less is inside.
 function outOfPlay(p){
  const playBox=playArea();

@@ -6,7 +6,7 @@ const scenery=[];
 const looseStones=[];
 let sceneryVersion=0;
 function destructible(b,kind,meshes=[]){
- const max={wall:105,stone:92,tree:74,brush:32,hay:54,crate:105,sand:65,wreck:165,fixture:105}[kind];
+ const max={wall:105,stone:92,tree:74,brush:32,hay:54,crate:105,sand:65,wreck:165,fixture:105,vat:1700}[kind];
  Object.assign(b,{kind,integrity:max,durability:max,meshes,instances:[]});
  scenery.push(b);return b
 }
@@ -81,6 +81,10 @@ function drumRemains(b){
 }
 // Keep a low, passable visual remnant after the gameplay blocker is gone.
 function remains(b){
+ if(b.kind==='fixture'&&b.fuel&&b.h>1.4)return pumpRemains(b);
+ if(b.barricade||b.kind==='fixture'&&!(b.w<.8&&b.h<1.1))return brokenFixture(b);
+ if(b.kind==='tree')return felledTree(b);
+ if(b.kind==='stone')return splitStone(b);
  if(b.kind==='crate'){
   const g=new T.Group();scene.add(g);
   for(let i=0;i<20;i++){
@@ -118,6 +122,7 @@ function remains(b){
   }
   batchParts(g);return g
  }
+ if(b.vat)return vatRemains(b);
  if(b.kind==='wreck')return strippedFrame(b);
  if(b.kind==='wall')return masonry(b,true);
  if(b.kind==='fixture'&&b.w<.8&&b.h<1.1)return drumRemains(b);
@@ -151,22 +156,14 @@ function remains(b){
   }
   return rubble
  }
- const tree=b.kind==='tree',brush=b.kind==='brush';
- const count=tree?7:6;
- const chips=new T.InstancedMesh(tree?pole:rock,concrete,count);
- const o=new T.Object3D(),scale=Math.min(1.6,b.w);
+ // Low scrub breaks into twigs and leaves.
+ const count=14,chips=new T.InstancedMesh(rock,concrete,count),o=new T.Object3D(),scale=Math.min(1.6,b.w);
  for(let i=0;i<count;i++){
-  const angle=i*2.4+b.x,reach=i?scale*(.25+.11*i):0;
-  let x=b.x+Math.cos(angle)*reach,z=b.z+Math.sin(angle)*reach;
-  if(tree){
-   o.scale.set(i?.09:.46,i?.73:.38,i?.09:.46);o.rotation.set(i?1.5:0,angle,0)
-  }else{
-   const s=scale*(i?.16:.32);
-   o.scale.set(s*1.3,s*.69,s);o.rotation.set(.2,angle,.28)
-  }
-  o.position.set(x,heightAt(x,z)+(tree&&i?.046:o.scale.y*.34),z);
+  const angle=i*2.4+b.x,reach=scale*(.1+.045*i),x=b.x+Math.cos(angle)*reach,z=b.z+Math.sin(angle)*reach,s=scale*(.1+.07*(i%3)/2);
+  o.scale.set(s*(i%3?.6:2.2),s*.3,s*(i%3?.9:.18));o.rotation.set(.2,angle,.28);
+  o.position.set(x,heightAt(x,z)+o.scale.y*.34,z);
   o.updateMatrix();chips.setMatrixAt(i,o.matrix);
-  chips.setColorAt(i,new T.Color(tree?0x705136:brush?0x607632:0xa87353).convertSRGBToLinear())
+  chips.setColorAt(i,new T.Color(i%3?i%2?0x607632:0x7d8f45:0x6f5638).convertSRGBToLinear())
  }
  chips.castShadow=chips.receiveShadow=true;scene.add(chips);return chips
 }
@@ -261,7 +258,7 @@ function setBroken(b,broken,silent=false){
   m.instanceMatrix.needsUpdate=true
  }
  if(broken&&!silent&&!b.rubble){b.rubble=remains(b);fogObject(b.rubble)}
- if(b.rubble)b.rubble.visible=broken&&!silent;
+ if(b.rubble){b.rubble.visible=broken&&!silent;for(const m of b.rubble.userData.loose||[])m.visible=b.rubble.visible}
  sceneryVersion++;
  if(!broken)return;
  for(const u of units){
@@ -273,6 +270,7 @@ function setBroken(b,broken,silent=false){
  }
  if(silent)return;
  if(b.fuel)detonate(groundV(b.x,b.z));
+ if(b.vat)return burstVat(b);
  const p=groundV(b.x,b.z);p.y+=.3;
  sparks(p,10,b.kind==='tree'||b.kind==='brush'?0x719041:0xba8153)
 }
@@ -281,6 +279,7 @@ function distanceFromProp(p,b){
  return Math.hypot(Math.max(0,Math.abs(p.x-b.x)-b.w/2),Math.max(0,Math.abs(p.z-b.z)-b.d/2))
 }
 function blastCover(p,shell){
+ lastBlast={p:p.clone(),at:clock};
  const radius=shell?weapons.shellRadius:outer;
  for(const {m,i} of looseStones){
   const a=m.instanceMatrix.array,j=i*16+12;
@@ -294,7 +293,7 @@ function blastCover(p,shell){
   if(b.row&&b.row.reduce((a,c)=>D(a,p)<=D(c,p)?a:c)!==b)continue;
   const gap=distanceFromProp(p,b);
   if(gap>=radius||Math.abs(p.y-heightAt(b.x,b.z))>b.h+radius)continue;
-  b.integrity-=blastDamage(gap,shell)*(shell?1.35:1);
+  b.integrity-=blastDamage(gap,shell)*(shell?1.35:1);if(b.vat)vatHurt(b,p);
   if(b.integrity<=0)setBroken(b,true);
   else sparks(groundV(b.x,b.z).addScaledVector(Y,.4),3,0xc19b71)
  }
@@ -352,7 +351,7 @@ function sceneryPick(x,y,tank,atUnit=false){
  if(!ground)return null;
  const q=V(0,0);
  for(const b of scenery){
-  if(b.destroyed||!tank&&!atUnit&&!b.fuel)continue;
+  if(b.destroyed||!tank&&!atUnit&&!b.fuel&&!b.vat)continue;
   if(!b.pickBox){
    const h=heightAt(b.x,b.z);
    b.pickBox=new T.Box3(V(b.x-b.w/2,b.z-b.d/2,h),V(b.x+b.w/2,b.z+b.d/2,h+b.h))
@@ -370,7 +369,7 @@ function forceOrder(list,t){
  let count=0;
  for(const u of list){
   if(tutorial&&u.tank&&u.station===drills[6])continue;
-  if(u.role==="butler"||u===t||u.toss||!u.tank&&t.ground&&!t.b?.fuel&&!(u.role==='bazooka'&&t.b)||u.tank&&!t.ground&&!t.enemy)continue;
+  if(u.role==="butler"||u===t||u.toss||!u.tank&&t.ground&&!t.b?.fuel&&!t.b?.vat&&!(u.role==='bazooka'&&t.b)||u.tank&&!t.ground&&!t.enemy)continue;
   if(!t.ground&&!t.snake&&u.station!==t.station)continue;
   takeControl(u);u.focus=null;u.forced=t;u.path=[];u.watch=false;u.post=false;
   if(D(u.p,t.p)>=unitRange(u)){
@@ -397,7 +396,7 @@ function forceAim(u){
  return t
 }
 function forceCursor(t,x,y){
- const label=t?.ground?(t.b?.fuel?'Right-click to ignite':t.b?'Demolish':'Fire salvo'):t?.snake?'Target snake':t?(t.enemy?'Force attack':'Friendly fire'):'No target';
+ const label=t?.ground?(t.b?.fuel?'Right-click to ignite':t.b?.vat?t.b.label+' • '+Math.ceil(100*t.b.integrity/t.b.durability)+'%':t.b?'Demolish':'Fire salvo'):t?.snake?'Target snake':t?(t.enemy?'Force attack':'Friendly fire'):'No target';
  const c=kids?'#89f5ff':'#ff9556';
  ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.stroke();
  for(const i of [-1,1]){

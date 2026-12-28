@@ -67,18 +67,18 @@ function prop(x,z,y,w,d,h,c,g=box,parent=scene){
  const m=new T.Mesh(g,colors[c]??=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.87}));
  m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;parent.add(m);return m
 }
-const dirt=document.createElement('canvas');dirt.width=dirt.height=harbor?4096:2048;
-const dc=dirt.getContext('2d');if(harbor)dc.scale(2,2);dc.fillStyle='#cf955c';dc.fillRect(0,0,2048,2048);
+const dirt=document.createElement('canvas');dirt.width=dirt.height=harbor||creek?4096:2048;
+const dc=dirt.getContext('2d');if(harbor||creek)dc.scale(2,2);dc.fillStyle='#cf955c';dc.fillRect(0,0,2048,2048);
 // The convoy paints its own close-up terrain.
 if(!options.has("portrait")){
 for(let i=0;i<44000;i++){dc.fillStyle=i%2?'#f9ce8718':'#8a4b3015';dc.beginPath();dc.arc(rand()*2048,rand()*2048,rand()**5*17+1,0,7);dc.fill()}
-for(let i=0;i<400;i++){dc.fillStyle='#fcd29209';dc.fillRect(924+rand()*195,0,rand()*28,2048)}
+if(!creek)for(let i=0;i<400;i++){dc.fillStyle='#fcd29209';dc.fillRect(924+rand()*195,0,rand()*28,2048)}
 for(let i=0;i<140000;i++){dc.fillStyle=i%2?'#ffd99338':'#8b4c313d';dc.fillRect(rand()*2048,rand()*2048,rand()*4,rand()*2)}
 }
 const tex=new T.CanvasTexture(dirt);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;
 // The painted ground stops just past the edge, where the open country begins.
 const groundSpan=operation?fieldLimit*2+12:76;
-let ground=new T.Mesh(new T.PlaneGeometry(groundSpan,creek?124:groundSpan),new T.MeshStandardMaterial({map:tex}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+let ground=new T.Mesh(creek?creekGround():new T.PlaneGeometry(groundSpan,groundSpan),new T.MeshStandardMaterial({map:tex}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 if(ambush){
  const map=new T.CanvasTexture(dirt);
  const earth=new T.Mesh(new T.PlaneGeometry(560,560),new T.MeshBasicMaterial({map,color:0x473c34}));
@@ -91,37 +91,10 @@ if(harbor){
  const {position:p,uv}=ground.geometry.attributes;
  for(let i=0;i<p.count;i++)if(p.getY(i)>86){p.setY(i,86);uv.setY(i,.5+86/groundSpan)}
 }
-function creekCenter(z){
- return -17-6*Math.exp(-((z+24)**2)/64)+2.2*Math.sin((-10-z)*.155)+.32*Math.sin(z*1.13)
-}
 if(creek){
- ground.position.z=-24;
- // Paint the highway and wash in world coordinates. Keep decoration on
- // its own seed so tweaking the surface cannot move the cover or spawns.
- let grain=37;
- const fleck=()=>((grain=grain*16807%2147483647)/2147483647);
- dc.save();dc.scale(2048/76,2048/124);dc.translate(38,86);
- dc.fillStyle='#926a49';dc.fillRect(-3.12,-86,6.24,124);
- for(let i=0;i<12;i++){
-  const x=(i%6-2.5)*.95;
-  dc.fillStyle=i%3?'#65472e29':'#e3ae7533';dc.fillRect(x,-86,.18+fleck()*.2,124)
- }
- for(let z=-86;z<38;z+=.075){
-  const x=creekCenter(z);
-  const w=1.65+.39*Math.sin(z*.59)+.27*fleck();
-  dc.fillStyle='#96563366';dc.fillRect(x-w-.44,z,2*w+.88,.11);
-  dc.fillStyle='#e3ad74';dc.fillRect(x-w,z,2*w,.115);
-  for(const side of [-1,1]){
-   dc.fillStyle='#74402077';dc.fillRect(x+side*(w+fleck()*.6),z,.25*fleck(),.13);
-   dc.fillStyle='#d49a64';dc.fillRect(side*3.12-fleck()*.18,z,.2,.1)
-  }
- }
- for(let i=0;i<38000;i++){
-  const z=fleck()*124-86,x=i%2?fleck()*7-3.5:-17+2.2*Math.sin((-10-z)*.155)+fleck()*5-2.5;
-  dc.fillStyle=fleck()<.5?'#ffdcad30':'#522d2129';dc.fillRect(x,z,.13*fleck(),.18*fleck())
- }
- dc.restore();tex.needsUpdate=true;
- for(const side of [-1,1])prop(side*2.94,-24,.007,.07,120,.004,0xd0ab78).castShadow=false
+ ground.position.set(creekLand.x,0,creekLand.z);
+ paintCreek();tex.needsUpdate=true;
+ for(const side of [-1,1])prop(side*2.94,-24,.007,.07,200,.004,0xd0ab78).castShadow=false
 }
 let blocks=[];
 let relayLamp;
@@ -417,7 +390,7 @@ function supplyTick(friends,dt){
  if(!alive(u)||u.toss||u.fleeing||u.watch){leaveTruck(u);return}
  if(!cargo.elapsed&&D(u.p,dock)>.09){
   if(!u.path.length)u.path=[dock.clone()];
-  advance(u,Math.PI,dt);u.step=(u.step+dt*1.76)%1;pose(u,null,true,dt)
+  advance(u,Math.PI,dt);u.step=(u.step+dt*infantrySpeed(u)/strideLength(u,infantrySpeed(u)))%1;pose(u,null,true,dt)
  }else{
   u.p.copy(dock);u.path=[];u.moving=false;face(u,Math.PI,dt);
   if(Math.abs(wrap(u.root.rotation.y-Math.PI))<.1)cargo.elapsed+=dt;
@@ -567,48 +540,50 @@ return windPump(mill,part,(o,a,b,r,c)=>{
 }
 const lots=[];
 function onLot(x,z){
- return lots.some(l=>Math.abs(x-l.x)<4.8&&z>l.z-.8&&z<l.lane+2.8||
+ return lots.some(l=>Math.abs(x-l.x)<l.half&&z>l.z-.8&&z<l.lane+2.8||
   x*Math.sign(l.x)>2.4&&Math.abs(x)<Math.abs(l.x)&&Math.abs(z-l.lane)<2.45)
 }
 const awning=[];let previewStation=false,rotor=new T.Group();
 const teal=0x3a8881,ivory=0xffe4ac,red=0xc44929,iron=0x523c32;
 if(operation)fieldBuild();else if(layout?.map==="blank"){focus.set(0,0,0);zoom=33;angle=goalAngle=0;camera()}else if(practice)buildRange();else if(!ambush){
-for(let a of [[-10,7,5,.47],[-6,8,.5,3],[-13,1.6,4,.6],[-4,1,5,.48],[4,3,.52,4],[8,-3,5,.5],[-8,-9,4,.5],[2.05,-9.3,4,.6],[12,-8,.5,4],[10,-16,4,.5]])roadside(...a);
+for(let a of [[-10,7,5,.47],[-6,8,.5,3],[-13,1.6,4,.6],[-5.4,1.9,4.4,.48],[4,3,.52,4],[8,-3,5,.5],[-8,-9,4,.5],[2.05,-9.3,4,.6],[12,-8,.5,4],[10,-16,4,.5]])roadside(...a);
 function house(x,z,w,d,name,trim){
  const g=site(x,z,w,d,3),front=d/2;
  if(creek){
-  const gas=name==='LONE STAR GAS',lane=z+front+(gas?4:2.65);
+  if(name==='LONE STAR GAS'){
+   lots.push({x:-12.8,z:z+front,lane:forecourt.z1-2.4,half:10});paintForecourt();tex.needsUpdate=true;
+   const tall=storefront(g,w,d,name,trim);blocks.at(-1).h=tall;return
+  }
+  const lane=z+front+2.65,pad=Math.max(4,w/2+.6);
   const side=Math.sign(x),reach=Math.abs(x),depth=lane-z-front+2;
-  lots.push({x,z:z+front,lane});
-  dc.save();dc.scale(2048/76*side,2048/124);dc.translate(38*side,86+lane);
+  lots.push({x,z:z+front,lane,half:pad+.8});
+  dc.save();dc.scale(2048/creekLand.wide,2048/creekLand.deep);dc.translate(creekLand.wide/2-creekLand.x,creekLand.deep/2-creekLand.z+lane);dc.scale(side,1);
   // Clip the gravel and tire wear to one continuous apron and driveway.
   dc.beginPath();dc.moveTo(3.08,-1.98);
   dc.quadraticCurveTo(3.4,-1.53,4,-1.53);
-  dc.arcTo(reach-4,-1.53,reach-4,2-depth,.74);
-  dc.arcTo(reach-4,2-depth,reach,2-depth,.6);
-  dc.arcTo(reach+4,2-depth,reach+4,2,.65);
-  dc.arcTo(reach+4,2,reach,2,.82);
-  dc.lineTo(reach-3,2);dc.bezierCurveTo(reach-4,2,reach-4,1.53,reach-5,1.53);
+  dc.arcTo(reach-pad,-1.53,reach-pad,2-depth,.74);
+  dc.arcTo(reach-pad,2-depth,reach,2-depth,.6);
+  dc.arcTo(reach+pad,2-depth,reach+pad,2,.65);
+  dc.arcTo(reach+pad,2,reach,2,.82);
+  dc.lineTo(reach-pad+1,2);dc.bezierCurveTo(reach-pad,2,reach-pad,1.53,reach-pad-1,1.53);
   dc.lineTo(4,1.53);dc.quadraticCurveTo(3.4,1.53,3.08,1.98);
   dc.closePath();dc.clip();dc.fillStyle='#937052';dc.fill();
   let grain=173+Math.abs(z);
   const roll=()=>((grain=grain*16807%2147483647)/2147483647);
   for(let i=0;i<2100;i++){
    dc.fillStyle=i%2?'#ffdcad30':'#522d2129';
-   dc.fillRect(3+roll()*(reach+1),2-depth*roll(),.19*roll(),.13*roll())
+   dc.fillRect(3+roll()*(reach+pad-3),2-depth*roll(),.19*roll(),.13*roll())
   }
   for(const s of [-1,1]){
    dc.fillStyle='#52321626';dc.fillRect(3,s*.72-.12,reach-4,.24);
-   dc.fillStyle='#eed4a996';dc.fillRect(reach+s*1.45,2-depth+.26,.084,gas?1.44:1.65)
+   dc.fillStyle='#eed4a996';dc.fillRect(reach+s*1.45,2-depth+.26,.084,1.65)
   }
   dc.restore();tex.needsUpdate=true
  }
  const tall=storefront(g,w,d,name,trim);blocks.at(-1).h=tall
 }
-house(-10,-4,6,4,'LONE STAR GAS',teal);house(16,-18,6,4,'AUTO PARTS',0x954530);house(18,6,6,5,'DINER',0x466478);
-for(let x of [-11.5,-8.5]){prop(x,-.5,1.5,.14,.14,3,teal);const pump=site(x,.45);gasPump(pump);blocks.push(destructible({x,z:.45,w:.8,d:.67,h:1.6,fuel:true},'fixture',[pump]))}
-awning.push(prop(-10,-.5,3,6.8,3,.2,ivory),prop(-10,-.5,2.94,6.85,3.05,.08,red));
-for(let i=0;i<6;i++)awning.push(prop(-12.5+i,-.5,3.12,.86,2.84,.025,0xb9afa0));
+house(-14.4,-9.9,8,5,'LONE STAR GAS',teal);house(18.4,-20.4,12,8,'AUTO PARTS',0x954530);house(18,6,6,5,'DINER',0x466478);
+awning.push(...gasForecourt(g=>gasPump(g)));
 for(const m of awning){m.material=m.material.clone();m.material.transparent=true}
 const mill=new T.Group();scene.add(mill);mill.position.set(-15,0,6);mill.scale.setScalar(1.31);
 rotor=millWheel(mill);
@@ -617,7 +592,7 @@ if(creek){
  house(-10.7,-29.5,6,4,'FEED & SEED',0x536438);house(16,-62,6,5,'RADIO KCTX',0x424d67);
  // Stagger the barricades so the road has short crossings and the wash
  // has exits onto the side of each position. Tall screens stop sight.
- roadside(-13.65,-4,.9,3.45,1.86,'ice').meshes[0].rotation.y=-Math.PI/2;
+ roadside(-9.6,-11.6,.9,3.45,1.86,'ice').meshes[0].rotation.y=-Math.PI/2;
  for(const [x,z,w,d,type] of [
   [-1,-3,3.6,.55,'sedan'],[5.65,-10.4,.55,4.7,'suv'],[-4,-17.25,5,.55,'wreck'],
   [-3,-37.25,5.4,.55,'wreck'],[4.85,-45,.55,4.8,'suv'],[1,-53,4,.55,'wreck']
@@ -706,24 +681,24 @@ function contactSeparatedUnits(){
 }
 if(!operation&&!ambush&&!practice&&layout?.map!=="blank"){
 for(let i=0;i<(creek?96:46);i++){
- let x=rand()*47-24,z=rand()*(creek?95:47)-(creek?72:24);if(Math.abs(x)<5||creek&&(onLot(x,z)||Math.hypot(x+6,z+25)<4||Math.hypot(x-9,z+60)<4)||blocks.some(b=>D({x,z},b)<4)||starts.some(([px,pz])=>Math.hypot(x-px,z-pz)<2.4))continue
- let s=.5+rand()*.72;const stone=prop(x,z,.33*s,1.4*s,s,.89*s,0xb17a54,rock);stone.rotation.y=rand()*5;
+ let x=creek?rand()*62-35:rand()*47-24,z=rand()*(creek?93:47)-(creek?71:24);if(Math.abs(x)<5||creek&&Math.abs(Math.abs(x-creekCenter(z))-creekBed(z)-1.1)<1.5||creek&&(onLot(x,z)||Math.hypot(x+6,z+25)<4||Math.hypot(x-9,z+60)<4)||blocks.some(b=>D({x,z},b)<4)||starts.some(([px,pz])=>Math.hypot(x-px,z-pz)<2.4))continue
+ let s=.5+rand()*.72;const stone=prop(x,z,.33*s+heightAt(x,z),1.4*s,s,.89*s,0xb17a54,rock);stone.rotation.y=rand()*5;
  blocks.push(destructible({x,z,w:1.1*s,d:.89*s,h:.83*s},"stone",[stone]))
 }
 if(creek){
- const kept=seed,wash=[];for(let z=-150;z<70;z+=.6)wash.push([creekCenter(z),z]);
- horizon.middle=-24.5;
- layHorizon('desert',[{...routeLine([[0,70],[0,22],[0,-70],[3,-96],[14,-128],[18,-150]],6.2,'county',false)},{...routeLine(wash,4,'wash',false)}],{limitX:24.6,limitZ:49.6});
- closeRoads([routeLine([[0,70],[0,22],[0,-70],[3,-96]],6.2,'county')]);
+ creekWild();const kept=seed,wash=[];for(let z=-190;z<130;z+=.6)wash.push([creekCenter(z),z]);
+ horizon.middle=creekLand.z;horizon.across=creekLand.x;
+ layHorizon('desert',[{...routeLine([[0,130],[0,22],[0,-70],[0,-130],[8,-160],[14,-190]],6.2,'county',false)},{...routeLine(wash,4,'wash',false)}],{limitX:38.6,limitZ:creekLand.deep/2-1.4});
+ const lanes=[routeLine([[0,70],[0,22],[0,-70],[0,-96]],6.2,'county'),{...routeLine(wash.filter(p=>p[1]>-90&&p[1]<40),8.6,'wash',false)}];closeRoads(lanes);creekEdges(lanes);
  seed=kept
 }
 // Batch desert grasses and scattered debris.
 let dummy=new T.Object3D();
 for(let k=0;k<3;k++){
  let batch=new T.InstancedMesh(k==2?rock:leaf,new T.MeshStandardMaterial({color:new T.Color([0xb67d29,0xedbc56,0x966340][k]).convertSRGBToLinear()}),2400);
- for(let i=0;i<2400;i++){let x=rand()*51-25,z=rand()*(creek?99:51)-(creek?73:25);if(Math.abs(x)<4)x+=x<0?-5:5;
- if(onLot(x,z))x+=Math.sign(x)*24;
- let s=rand()*.3+.07;dummy.position.set(x,0,z);dummy.scale.set(.11,k==2?.15:s*1.55,.13);dummy.rotation.set(rand()-.5,rand()*6,rand()-.5);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix)}
+ for(let i=0;i<2400;i++){let x=creek?rand()*68-39:rand()*51-25,z=rand()*(creek?130:51)-(creek?88:25);if(creek&&Math.abs(x-creekCenter(z))<3.4)x+=7;if(Math.abs(x)<4)x+=x<0?-5:5;
+ if(onLot(x,z))x+=creek?200:Math.sign(x)*24;
+ let s=rand()*.3+.07;dummy.position.set(x,heightAt(x,z),z);dummy.scale.set(.11,k==2?.15:s*1.55,.13);dummy.rotation.set(rand()-.5,rand()*6,rand()-.5);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix)}
  if(k===2)for(let i=0;i<batch.count;i++)looseStones.push({m:batch,i});
  scene.add(batch)
 }
@@ -733,9 +708,9 @@ for(let [x,z] of [[-10.8,10],[-18.8,7.4],[-6,12],[-4,6],[-3,9],[5,8],[3,4],[-16,
  const b=plantAt('pear',x,z,.98,.4*Math.sin(x+z));
  b.w=1.24;b.d=.6;b.h=.9;
  }
-for(let j=creek?-78:-22;j<(creek?33:23);j+=3.5)prop(.03,j,.006,.1,1.4,.012,0xe1bc83);
+for(let j=creek?-127:-22;j<(creek?79:23);j+=3.5)prop(.03,j,.006,.1,1.4,.012,0xe1bc83);
 
-for(let i=0;i<3;i++)oilDrum(-6.31+i*.73,-4.35,i!==1);
+for(let i=0;i<3;i++)oilDrum(-20.6+i*.73,-9.2,i!==1);
 
 }
 if(!options.has('portrait')){
@@ -875,7 +850,8 @@ function moveUnit(u,aim,dt){
     if(clear(u.p,safe))u.p.copy(safe)
    }
   }
-  for(let a of units)if(!u.watch&&(!u.tank||a.tank)&&a!==u&&alive(a)&&D(u.p,a.p)<(a.tank||u.tank?1.64:.78)){
+  // Nobody stands inside a hull, live or burnt out.
+  for(let a of units)if(!u.watch&&(!u.tank||a.tank)&&a!==u&&(alive(a)||a.tank&&!u.tank&&!a.lost)&&D(u.p,a.p)<(a.tank||u.tank?1.64:.78)){
    const gap=(a.tank||u.tank?1.64:.78)-D(u.p,a.p);
    const away=u.p.clone().sub(a.p);away.y=0;
    if(!away.lengthSq())away.set(Math.sin(u.seed||1),0,Math.cos(u.seed||1));
@@ -885,7 +861,7 @@ function moveUnit(u,aim,dt){
   }
   const stride=travel?D(before,u.p):0;
   if(!u.tank&&!escort&&!u.climb&&!u.yielding)resolveCrowd(u,dt);
-  u.step=(u.step+stride/(escort?1.56:1.88))%1;
+  u.step=(u.step+stride/(escort||kids?u.stride=escort?1.56:1.88:strideLength(u,stride/dt)))%1;
   u.p.y=heightAt(u.p.x,u.p.z);
   u.moving=stride>.0001;
   return travel
@@ -1064,13 +1040,13 @@ function escapeGrid(a,scale,valid,r){
  return exits
 }
 function route(a,b,r=.29){
- if(creek){b.x=clamp(b.x,-22,22);b.z=clamp(b.z,-70,22)}
+ if(creek){b.x=clamp(b.x,creekArea[0],creekArea[1]);b.z=clamp(b.z,creekArea[2],creekArea[3])}
  if(r<.5){
   const over=crossingRoute(a,b,r);
   if(over)return over
  }
  if(ambush||harbor)return roundRoute(a,ridgeRoute(a,b,r),r);
- b.x=clamp(b.x,practice?-61:-fieldLimit,practice?61:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?25:fieldLimit);
+ b.x=clamp(b.x,practice?-61:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?25:fieldLimit);
  if(clear(a,b,r))return [b]
  const path=gridRoute(a,b,r);
  if(r>=.5||creek||practice||path.whole||hit(b.x,b.z,r))return path;
@@ -1082,7 +1058,7 @@ function gridRoute(a,b,r,vaults){
  const {open,push,pop}=routeHeap(),seen=new Map();
  let best={p:a,c:0,f:0};push(best);
  // A long detour between houses can explore most of a neighborhood.
- const budget=!hit(b.x,b.z,r)?(fieldLimit*4+1)*(creek?185:fieldLimit*4+1):2600;
+ const budget=!hit(b.x,b.z,r)?(fieldLimit*4+1)*(creek?260:fieldLimit*4+1):2600;
  for(let n=0;n<budget&&open.length;){
   const cur=pop(),p=cur.p;
   if(cur.c>seen.get(cur.key))continue;
@@ -1092,7 +1068,7 @@ function gridRoute(a,b,r,vaults){
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    if(!i&&!j)continue;
    let x=Math.round(2*p.x)+i,z=Math.round(2*p.z)+j,key=x*512+z,q=V(x/2,z/2),c=cur.c+D(p,q);
-   if((practice?Math.abs(x)>122:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>50:creek?z< -140||z>44:Math.abs(z)>fieldLimit*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
+   if((practice?Math.abs(x)>122:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>50:creek?z< -140||z>44:Math.abs(z)>fieldLimit*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
    seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
   }
   if(vaults)for(const v of vaults){
@@ -1104,7 +1080,7 @@ function gridRoute(a,b,r,vaults){
    seen.set(key,c);push({p:v.end.clone(),c,key,vault:{wall:v.wall,start,end:v.end,dir},f:c+1.14*D(v.end,b),prev:cur})
   }
   if(!cur.prev&&!open.length){
-   for(const q of escapeGrid(a,2,v=>Math.abs(v.x)<=(practice?61:fieldLimit)&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?25:fieldLimit)&&clear(a,v,r),r)){
+   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:Math.abs(v.x)<=(practice?61:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?25:fieldLimit)&&clear(a,v,r),r)){
     const c=D(a,q),key=q.x*1024+q.z*2;seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
    }
   }
@@ -1412,12 +1388,13 @@ const pickups=[];
 let denPrize,fragTip=false;
 function grenadeDen(){
  // Find a reachable bend of the wash and reserve a winding path into the rock.
- for(const z of [-68,-65,-62,-59,19,16])for(const sign of [-1,1]){
+ // The first choice is the west bank below the radio station.
+ for(const z of [-59,-62,-56,-65,19,16])for(const sign of [-1,1]){
   const x=sign*20,dx=sign;
   if(hit(x,z,1.6)||hit(x-2*dx,z,1.25)||!route(units[0].p,V(x,z),.3).length)continue;
   const a={x:x-4*dx,z:z-.445},b={x:x+dx*1.72,z:z-.445,w:2,d:1};
   const s=makeRattler();penSnakes.push(s);
-  const den=prop(b.x,b.z,.32,1.55,1.32,1.15,0xad6943,rock);fogObject(den);destructible(b,'stone',[den]);b.h=1; b.pen=true;
+  const den=prop(b.x,b.z,.32+heightAt(b.x,b.z),1.55,1.32,1.15,0xad6943,rock);fogObject(den);destructible(b,'stone',[den]);b.h=1; b.pen=true;
   s.next=0;s.track={a,b,length:5.72,path:t=>[a.x+dx*t,a.z]};
   s.restFor=Infinity;s.arrival=0;s.home=b;s.group.visible=true;s.start=clock-5;
   s.target={snake:s,hp:1,p:V(x,z),aimHeight:.1};
@@ -1428,15 +1405,15 @@ function grenadeDen(){
   for(let i=0;i<3;i++)nest.push([i*2*Math.PI/3+.72,.074,.158]);nest.push([1.9,.012,.238]);
   for(const [i,[a,r,h]] of nest.entries()){
    const m=throwable(),p=V(x+r*Math.sin(a),z+r*Math.cos(a));
-   m.position.copy(p);m.position.y=h;m.rotation.set(i%3*.5-.4,a*1.7+i*2.1,1.12+.5*Math.sin(i*2.3),'YXZ');
+   m.position.copy(p);m.position.y=h+heightAt(p.x,p.z);m.rotation.set(i%3*.5-.4,a*1.7+i*2.1,1.12+.5*Math.sin(i*2.3),'YXZ');
    scene.add(m);fogObject(m);denPrize.eggs.push({p,m})
   }
   // Scraped hollow with a raised lip and scraps of shed skin.
-  const bed=sculpt(77),bowl=new T.Group();scene.add(bowl);bowl.position.set(x,0,z);
+  const bed=sculpt(77),bowl=new T.Group();scene.add(bowl);bowl.position.set(x,heightAt(x,z),z);
   for(let i=0;i<34;i++){const a=i*2.4,r=.27+.07*bed.roll();bed.geo(sceneryBall,r*Math.sin(a),.012,r*Math.cos(a),.13+.06*bed.roll(),.05+.03*bed.roll(),.1,i%4?0xb98554:0x9a6c43,0,a,0)}
   for(let i=0;i<9;i++){const a=i*2.1;bed.box(.33*Math.sin(a),.035,.33*Math.cos(a),.11,.012,.035,0xd9cdb0,.2,a,.2)}
   bed.mesh(bowl);fogObject(bowl);
-  denPrize.glint=glint(x,.42,z,1);
+  denPrize.glint=glint(x,.42+heightAt(x,z),z,1);
   return
  }
 }
@@ -1469,7 +1446,7 @@ function collectFrags(friends){
   const {s,p,eggs}=denPrize;
   const near=friends.some(v=>D(v.p,p)<3.35&&canSee(v,p));
   if(near){
-   denPrize.found=true;
+   denPrize.found=true;s.warnAt=0;
    s.restFor=clock-s.start;
    for(const egg of eggs){
     egg.marker=ring(.085,0xffdc69);egg.marker.position.copy(egg.p);egg.marker.position.y+=.035;
@@ -1941,7 +1918,7 @@ function retreat(u,from){
    const d=away.clone().applyAxisAngle(Y,a);
    for(let r=5.5;r>.45;r-=.5){
     const p=u.p.clone().addScaledVector(d,r);
-    if((ambush||harbor?!insideMap(p.x,p.z):u.station?Math.abs(p.x-u.station.x)>7.5||Math.abs(p.z-u.station.z)>7.5:Math.abs(p.x)>fieldLimit||p.z>fieldLimit||p.z<(creek?-70:-fieldLimit))||!clear(u.p,p))continue;
+    if((ambush||harbor?!insideMap(p.x,p.z):u.station?Math.abs(p.x-u.station.x)>7.5||Math.abs(p.z-u.station.z)>7.5:creek?outOfPlay(p)>0:Math.abs(p.x)>fieldLimit||Math.abs(p.z)>fieldLimit)||!clear(u.p,p))continue;
     if(r*Math.cos(a)>best){best=r*Math.cos(a);u.path=[p]}
     break
    }
@@ -2183,14 +2160,18 @@ function aimPose(u,t,moving,dt){
  if(u.role==='butler')return butlerPose(u,t,remember);
  u.gait=(u.gait||0)+clamp((moving?1:0)-(u.gait||0),-6*dt,5*dt);
  if(u.gait){
-  if(!kids)runPose(u,remember,smooth(u.gait)*(1-u.kneel));
+  // The long, loose stride tightens as the rifle comes up to fire.
+  const up=smooth(u.raise/.133);
+  if(!kids)runPose(u,remember,smooth(u.gait)*(1-u.kneel),t?up:0);
   const k=u.gait*(1-u.kneel)*(t||u.aid?.elapsed||u.reload ? .38 : 1);
+  if(kids){
   const phase=u.step*Math.PI*2,roll=Math.sin(phase),twist=Math.cos(phase);
   const bend=(b,x,y,z)=>swivel(remember(b),new T.Quaternion().setFromEuler(new T.Euler(x*k,y*k,z*k)).premultiply(u.root.quaternion).multiply(u.root.quaternion.clone().invert()));
   bend(u.spine,.16+.025*Math.sin(2*phase),.087*twist,.052*roll);
   bend(bones.chest,.034,.048*twist,-.018*roll);
   bend(bones.neck,-.119,-.088*twist,-.032*roll)
- }
+  }else carryPose(u,remember,k,dt,1-(t?.95:.45)*up)
+ }else u.push=u.bank=0,u.lastPace=u.pace||0;
  if(ridge.flight&&u===ridge.hero){
   const duck=smooth((ridge.flight.t-7.55)/.72);
   const axis=X.clone().applyQuaternion(u.root.quaternion);
@@ -2917,10 +2898,11 @@ function repair(friends,dt){
 function missionObjectives(){
  if(operation)return operation.objectives();
  if(ambush)return ridgeObjectives();
+ const medic=units.find(u=>u.role==='medic'&&!u.enemy);
  return {main:[['Find the separated squad',phase],
   phase&&['Recover the fuse from the truck',phase>=2],
   phase>=2&&['Repair the radio relay',hold>=6]],
-  optional:[['Clear all enemies',!units.some(u=>u.enemy&&alive(u))]]}
+  optional:[phase&&medic&&['Keep the medic alive',medic.hp>0&&hold>=6,medic.hp<=0],['Clear all enemies',!units.some(u=>u.enemy&&alive(u))]]}
 }
 // Only authored labels and numeric counters go into this markup.
 function objectiveLog(final=false){
@@ -3002,13 +2984,13 @@ function update(dt){
  clock+=dt;wreckPlumes();barricadeTick();stepCases(dt);updateStains();rotor.rotation.z+=dt*.46;
  if(ridge.flight){pickupTick(dt);return}
  if((operation||ambush)&&ridge.hero.defeatAt&&clock+1e-7>=ridge.hero.defeatAt){
-  if(operation)fieldLoss('Commander lost');else finish(false);
+  if(operation)fieldLoss(team().length?'Commander lost':'Squad Lost');else finish(false);
   return
  }
  if(operation){fieldTick(dt);if(ended||operation.cinematic)return}
  if(practice)rangeTick(dt);else if(ambush)ridgeTick(dt);
  if(ridge.flight)return;
- rangeWildlife();rangeWildlife(null,farSnake);
+ rangeWildlife();rangeWildlife(null,farSnake);rattleTick();
  for(const s of penSnakes)rangeWildlife(null,s);
  for(const u of units)if(u.wreckState)updateWreck(u);
  if(ended)return;
@@ -3040,7 +3022,7 @@ function update(dt){
    u.cd-=dt;u.moving=!!dock;face(u,p?Math.atan2(p.x-u.p.x,p.z-u.p.z):-Math.PI/2,dt);
    if(dock){
     u.p.lerp(dock,Math.min(1,dt*infantrySpeed(u)/D(u.p,dock)));
-    u.step=(u.step+dt*1.76)%1
+    u.step=(u.step+dt*infantrySpeed(u)/strideLength(u,infantrySpeed(u)))%1
    }
    pose(u,null,u.moving,dt);
    u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected;continue
@@ -3144,7 +3126,7 @@ function update(dt){
      sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
     }
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
-    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&!b.wire&&b.h+heightAt(p.x,p.z)>p.y)||heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
+    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&!b.wire&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
     if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
     let victim=units.find(o=>alive(o)&&(o.enemy!==s.u.enemy||o===s.forced)&&o.station===s.u.station&&!o.tank&&(o.exposed&&p.y>o.p.y+1?D(o.exposed,p)<.225:D(o.p,p)<.34-.035*(o.kneel||0)));
     victim??=operation?.civilians?.find(w=>alive(w)&&D(w.p,p)<(w.livestock?.52:.27)&&p.y>w.p.y);
@@ -3298,7 +3280,7 @@ function select(list){
  if(ridge.butler&&list.includes(ridge.butler)&&(list.length===1||!ridge.butler.selected))bellLine(true);
  if(tutorial)list=list.filter(u=>u===ridge.hero||u.station===activeDrill);
  if(practice&&!tutorial&&list.length)activeDrill=list[0].station||null;if(practice&&list.length&&list.every(v=>v.lane>=10))rangeBank=2;else if(practice&&list.length&&list.every(v=>v.lane>=5))rangeBank=1;else if(practice&&list.length&&list.every(v=>v.lane<5))rangeBank=0;if(grenading&&!list.includes(thrower))cancelThrow();for(let u of team())u.selected=list.includes(u);refresh()}
-function point(x,y){ray.setFromCamera({x:x/width*2-1,y:1-y/height*2},cam);return ambush||operation?.height?terrainPoint():ray.ray.intersectPlane(plane,new T.Vector3())}
+function point(x,y){ray.setFromCamera({x:x/width*2-1,y:1-y/height*2},cam);return ambush||creek||operation?.height?terrainPoint():ray.ray.intersectPlane(plane,new T.Vector3())}
 const controlGroups=[];
 function groupKey(n,save){
  if(save){
@@ -3726,7 +3708,7 @@ function finish(win){
  const next=nextMission(win);
  if(next)checkpoint(campaignIds[campaignIds.indexOf(fieldId)+1]);
  ended=paused=true;$('dialog').hidden=false;
- $('dialog').innerHTML='<small>AFTER ACTION &nbsp; / &nbsp; '+(operation?operation.title:ambush?'AMBUSH':battle?'SKIRMISH':'DRY CREEKBED')+'</small><h2>'+(operation?operation.result:win?ambush?'Commander extracted':battle?'Texans win':'Warning sent':kids?'Nap time!':ambush&&!alive(ridge.hero)?'Commander lost':'Section lost')+'</h2>'+(win&&creek?'<p><b>Convoy radio</b> &nbsp; “Copy, Dry Creek. Four squads diverted. The Commander’s lead vehicles are already in the pass. We’ve lost contact.”</p>':'')+team().length+' standing &nbsp; · &nbsp; '+units.filter(u=>u.enemy&&!alive(u)).length+(kids?' friends napping':' enemies defeated')+' &nbsp; · &nbsp; '+Math.floor(clock)+' seconds'+eggStatus()+'<p>'+(next?'<button class="active" id="nextMission">Next Mission</button>':'')+'<button onclick="location.reload()">Play again</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
+ $('dialog').innerHTML='<small>AFTER ACTION &nbsp; / &nbsp; '+(operation?operation.title:ambush?'AMBUSH':battle?'SKIRMISH':'DRY CREEKBED')+'</small><h2>'+(!win&&!kids&&!team().length?'Squad Lost':operation?operation.result:win?ambush?'Commander extracted':battle?'Texans win':'Warning sent':kids?'Nap time!':ambush&&!alive(ridge.hero)?'Commander lost':'Section lost')+'</h2>'+(win&&creek?'<p><b>Convoy radio</b> &nbsp; “Copy, Dry Creek. Four squads diverted. The Commander’s lead vehicles are already in the pass. We’ve lost contact.”</p>':'')+team().length+' standing &nbsp; · &nbsp; '+units.filter(u=>u.enemy&&!alive(u)).length+(kids?' friends napping':' enemies defeated')+' &nbsp; · &nbsp; '+Math.floor(clock)+' seconds'+eggStatus()+'<p>'+(next?'<button class="active" id="nextMission">Next Mission</button>':'')+'<button onclick="location.reload()">Play again</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
  if(!practice&&!battle)$('dialog').querySelector('h2').insertAdjacentHTML('afterend','<div class="objectives"><strong>Mission log</strong>'+objectiveLog(true)+'</div>');
  if(win&&fieldDispatch[fieldId]){
   const message=document.createElement('p');
@@ -3996,12 +3978,12 @@ function frame(dt){
  if(x||z)viewMove=null;
  focus.addScaledVector(V(x,z).applyAxisAngle(Y,angle+cameraOffset),dt*zoom*.83);
  if(harbor){focus.x=clamp(focus.x,-92,92);focus.z=clamp(focus.z,-104,92)}
- else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-61:-fieldLimit-2,ambush?ridge.width:practice?61:fieldLimit+2);
+ else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-61:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?61:creek?creekArea[1]+2:fieldLimit+2);
  if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?-65:creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?25:fieldLimit+2);camera();
  const step=operation?.cinematic?dt:dt*rate;
  const n=Math.max(1,Math.ceil(step*30));for(let i=0;i<n&&!ended;i++)update(step/n)
  }
- const fade=previewStation||units.some(u=>u.root.visible&&((u.slot?.full&&u.slot.b.x===-10)||(Math.abs(u.p.x+10)<3.5&&Math.abs(u.p.z+.5)<1.7)));
+ const fade=previewStation||units.some(u=>u.root.visible&&((u.slot?.full&&u.slot.b.vat===undefined&&Math.abs(u.slot.b.z-forecourt.pumps)<.1&&u.slot.b.x<-9)||(Math.abs(u.p.x+12.8)<4.6&&Math.abs(u.p.z-forecourt.pumps)<3.9)));
  for(const m of awning)m.material.opacity+=( (fade?.12:1)-m.material.opacity)*Math.min(1,dt*16);
  if(operation||practice||creek){sun.target.position.copy(focus);sun.target.updateMatrixWorld();sun.position.set(-23,32,16).add(focus)}
  visibility();renderer.render(scene,cam);

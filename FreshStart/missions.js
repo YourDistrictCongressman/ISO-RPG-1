@@ -119,7 +119,7 @@ function workAtStation(u,dt){
   if(moving)u.p.lerp(j.dock,Math.min(1,dt*3.75/d));
   u.moving=moving;u.cd-=dt;
   face(u,j.yaw??Math.sign(j.x)*Math.PI/2-.38,dt);
-  u.step=(u.step+dt*1.7)%1;pose(u,null,moving,dt);
+  u.stride=2.2;u.step=(u.step+dt*1.7)%1;pose(u,null,moving,dt);
   u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=u.selected
  }
 // Troops ordered through a ring keep walking. Only one who has stopped there, or
@@ -601,7 +601,7 @@ function porchMission(){
     const delta=goal.clone().sub(u.p),move=Math.min(delta.length(),dt*3.8);
     if(move>.001){
      u.p.add(delta.setLength(move));face(u,Math.atan2(delta.x,delta.z),dt);
-     u.step=(u.step+move/1.88)%1
+     u.step=(u.step+move/strideLength(u,move/dt))%1
     }else face(u,Math.atan2(van.position.x-u.p.x,van.position.z-u.p.z)-.59,dt);
     pose(u,null,move>.001,dt)
    }

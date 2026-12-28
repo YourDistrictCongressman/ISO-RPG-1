@@ -287,7 +287,7 @@ function clearStripStep(clearing,dt){
     const delta=path[0].clone().sub(u.p),d=delta.length(),move=Math.min(d,dt*(u.tank?2.6:3.85));
     u.p.add(delta.setLength(move));face(u,Math.atan2(delta.x,delta.z),dt);
     if(u.tank)driveTank(u,dt,move);
-    else{u.step=(u.step+move/1.88)%1;pose(u,null,move<d||path.length>1,dt)}
+    else{u.step=(u.step+move/strideLength(u,move/dt))%1;pose(u,null,move<d||path.length>1,dt)}
     if(move>=d)path.shift()
    }
  return clearing.every(v=>!v.path.length)

@@ -12,9 +12,7 @@ Entry format:
 
 ## In progress
 
-### 2026-12-27 22:20 UTC | Claude | Last Tide and Dry Creekbed notes, v0.84 and v0.85
-- Files: every game script, page and test in FreshStart except `behemoth.js`. Version numbers 0.84 and 0.85 are reserved.
-- What and why: Matt's notes on Last Tide, then on Dry Creekbed. Codex: if you start the AT unit now, add your entry here and list the functions you change in `game.js` and `gun.js`. Claude re-reads this file and merges your live copies before saving.
+None.
 
 ## Questions
 
@@ -26,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 01:05 UTC | Claude | Last Tide and Dry Creekbed notes, v0.84 and v0.85
+- Files: `README.md`, `ambush.js`, `bounds.js`, `campaign.js`, `editor.js`, `effects.js`, `game.js`, `harbor.js`, `interaction.js`, `menu.js`, `missions.js`, `motion.js`, `people.js`, `scenery.js`, `sounds.js`, `audio/soundbank.js`, new `port.js`, `creek.js`, `debris.js` and `audio/fx/rattle1.mp3` to `rattle3.mp3`, five files in `tools/`, and the generated `mission.html` and `splash.html`.
+- What and why: Matt's 15 notes on Last Tide (0.84) and 10 notes on Dry Creekbed (0.85). Last Tide has working guns, destructible storage tanks, dock workers who run for safety, a longer final battle and a new fleet arrival. Dry Creekbed has a sunken creek, a larger store, a roomier gas station, the snake back at its first spot and a medic objective. On every map, props break into real debris, fires dim in the fog and infantry have a longer, looser run.
+- Tested: full build with the path scan (0 failed routes), menu check, 26 scripted mission runs including both routes on Last Tide, and every map, the tutorial, the editor and Kid's Mode loaded in Chrome with no errors.
+- Good to know: port machinery and ships are in `port.js`, the creek and forecourt in `creek.js`, breakage in `debris.js`. No live file had changed since 0.83, so nothing needed merging. The hip and shoulder motion in `motion.js` moves the muzzle, so it affects how well soldiers shoot on the move. Rerun the harbor and airfield scripts after changing it. The Last Tide script wins about two runs in three. `rattle1` to `rattle3` are synthesized, not recorded. Originals are in `backups/2026-12-28-Claude/0105/`.
+
 ### 2026-12-27 22:20 UTC | Claude | Twin Falls feedback, shared fixes and recorded sound, v0.83
 - Files: every game script except `behemoth.js`, `motion.js`, `people.js` and `settings.js`, new `falls.js`, `bounds.js`, `sounds.js`, `audio/soundbank.js`, `audio/fx/` and `tools/soundbank.cjs`, `README.md`, four files in `tools/`, and the generated `mission.html` and `splash.html`.
 - What and why: Matt's notes on 0.82. Twin Falls has a detailed river to the horizon, waterfalls, a pond, a flooding spillway and a fishing Easter egg. Every map has out-of-bounds feedback, barricades and two-stage vehicle wrecks. Recorded sounds replace the synthesized guns, reloads and blasts.
@@ -36,13 +40,13 @@ Newest first.
 - Files: `game.js`, `ambush.js`, `airfield.js`, `animals.js`, `base.js`, `interaction.js`, `menu.js`, `missions.js`, `rail.js`, `ranch.js`, `scenery.js`, `README.md`, new `motion.js` and `art/loading-snake.webp`, eight files in `tools/`, and the generated `mission.html` and `splash.html`.
 - What and why: the rest of Matt's playthrough notes, Easter egg glints and clues, new run and prone poses, a detailed rattlesnake and a loading screen.
 - Tested: full build with the path scan (0 failed routes), menu check, every mission played to the end by its script, and every map loaded in Chrome with no errors.
-- Good to know: `game.js` was saved with Matt's go-ahead, after checking that no live file had changed since 0.81. Running and prone poses are in `motion.js`. `eggGlints` in `scenery.js` switches every Easter egg glint off. Originals are in `backups/2026-12-27-Claude/2135/`. Not in Git yet.
+- Good to know: `game.js` was saved with Matt's go-ahead, after checking that no live file had changed since 0.81. Running and prone poses are in `motion.js`. `eggGlints` in `scenery.js` switches every Easter egg glint off. Originals are in `backups/2026-12-27-Claude/2135/`. Now in Git.
 
 ### 2026-12-27 10:08 UTC | Claude | Playtest polish pass, v0.81
 - Files: `game.js`, `campaign.js`, `missions.js`, `ranch.js`, `rail.js`, `base.js`, `airfield.js`, `radar.js`, `ambush.js`, `gun.js`, `editor.js`, `menu.js`, `settings.js`, `vision.js`, `index.html`, `README.md`, new `scenery.js`, `people.js`, `locks.js`, `harbor.js` and `animals.js`, most mission tests in `tools/`, `tools/build.cjs`, `tools/sim.cjs`, `tools/mission-shell.html`, and the generated `mission.html` and `splash.html`.
 - What and why: removes the 12 vs 12 Test battle, fixes the reported bugs, redraws map borders, sizes and symmetry, rebuilds the noncombatants, cattle, dog and other listed models, and adds minimap terrain, compact unit tags and clearer objective pins.
 - Tested: `node tools/build.cjs` with the path scan on all ten maps (0 failed routes), `node tools/menu-check.cjs`, every mission played to the end by its script, alternate routes included, and each map loaded in Chrome with no errors.
-- Good to know: Twin Falls moved from `missions.js` to `locks.js` and Last Tide to `harbor.js`. People are in `people.js`, animals in `animals.js`, borders, roads and plants in `scenery.js`. `tools/battle.js` is unused now and can be deleted. In `tools/ambush.js`, `--impact` and `--supply` can fail by chance and `--objectives` already failed in v0.80. Originals are in `backups/2026-12-27-Claude/1000/`. These changes are NOT in Git yet, because Claude had file access only. Commit them by name before editing if you want a clean comparison. `Orange-Alarm-0.81.zip` was too large to copy here and is in Matt's Claude project.
+- Good to know: Twin Falls moved from `missions.js` to `locks.js` and Last Tide to `harbor.js`. People are in `people.js`, animals in `animals.js`, borders, roads and plants in `scenery.js`. `tools/battle.js` is unused now and can be deleted. In `tools/ambush.js`, `--impact` and `--supply` can fail by chance and `--objectives` already failed in v0.80. Originals are in `backups/2026-12-27-Claude/1000/`. Now in Git. `Orange-Alarm-0.81.zip` was too large to copy here and is in Matt's Claude project.
 
 ### 2026-12-26 23:43 UTC | Claude | Set up local Git
 - Files: `AGENTS.md` here and in the folder above, `.gitignore` and `.gitattributes` in the folder above

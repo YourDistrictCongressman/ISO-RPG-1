@@ -7,8 +7,8 @@ function check(){
   const u=kit(units[0],'scout');
   if(baseSpread({...u,moving:true})<2*handling.movingSpread)throw Error('Scout moving spread');
   for(const pump of [false,true]){
-   const b=scenery.find(o=>o.fuel&&(pump?o.z===.45&&o.x===-8.5:o.z<0));
-   u.p.copy(pump?V(-8.5,5):V(b.x,-11));
+   const b=scenery.find(o=>o.fuel&&(pump?o.z===forecourt.pumps&&o.x>-12:o.z<0&&o.z!==forecourt.pumps));
+   u.p.copy(pump?V(-11,3):V(b.x,-14));
    forceOrder([u],{ground:true,b,hp:1,p:groundV(b.x,b.z),aimHeight:Math.min(.8,b.h*.65)});
    for(let i=0;i<300&&!b.destroyed;i++)update(1/30);
    if(!b.destroyed||b.meshes.some(m=>m.visible))throw Error('Scout could not ignite '+(pump?'pump':'barrel'))

@@ -125,6 +125,7 @@ function personShape(build){
       v.addScaledVector(t,w);r.addScaledVector(h,w);sum+=w
      }
      v.multiplyScalar(1/sum);r.normalize();
+     if(kind==='arm'){const side=Math.sign(v.x);v.x-=side*across;v.y-=J.shoulder[1];shoulderSlope(v,side);v.x+=side*across;v.y+=J.shoulder[1]}
      const joints=new Map();
      for(const [,id,w] of q)joints.set(id,(joints.get(id)||0)+w/sum);
      const top=[...joints].sort((a,b)=>b[1]-a[1]).slice(0,4),total=top.reduce((a,b)=>a+b[1],0);
@@ -143,6 +144,15 @@ function personShape(build){
  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(skins,4));
  g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
  g.setIndex(faces);return g
+}
+// Uniform sleeves end in a padded cap. Draw it in to a rounded deltoid that
+// runs on from the slope of the collar.
+function shoulderSlope(t,side){
+ if(t.y>0)t.y*=.62;
+ const h=t.y,limit=h<-.05?.062+.005*smooth((h+.17)/.12):.067*Math.sqrt(Math.max(.02,1-((h+.05)/.118)**2));
+ const r=Math.hypot(t.x,t.z/1.28),k=r>limit?(limit+(r-limit)*.16*smooth((-.02-h)/.14))/r:1,w=smooth((h+.2)/.08);
+ t.x*=1+(k-1)*w;t.z*=1+(k-1)*w;
+ t.x-=side*.026*smooth((h+.09)/.13)
 }
 // Repaint the uniform atlas. The folds come from the soldiers' own trousers,
 // so the cloth has the same brushwork whatever its color.
@@ -199,7 +209,7 @@ function personCloth(look){
  c.fillStyle=shade;c.fillRect(0,0,558,waist);
  const low=c.createLinearGradient(0,130,0,waist);low.addColorStop(0,'#0000');low.addColorStop(1,'#0005');c.fillStyle=low;c.fillRect(0,130,558,waist-130);
  cloth(0,waist,558,102,pants);
- if(look.kind==='dock'){
+ if(look.kind==='dock'||look.kind==='deck'){
   const vest=look.vest,tape=0xe6ead8;
   // A mesh safety vest over the work shirt, closed with a zip.
   const edge=(m,s)=>{c.moveTo(m-s*17,0);c.lineTo(m-s*70,0);c.quadraticCurveTo(m-s*88,58,m-s*140,92);c.lineTo(m-s*140,waist-6);c.lineTo(m,waist-6);c.lineTo(m,48);c.closePath()};
@@ -290,7 +300,7 @@ function personCloth(look){
  cloth(656,328,364,350,pants,null,1.02);
  for(const x of [659,838,1017])seam([[x,330],[x,676]]);
  const knee=c.createRadialGradient(748,520,5,748,520,62);knee.addColorStop(0,'#ffffff33');knee.addColorStop(1,'#fff0');c.fillStyle=knee;c.fillRect(686,458,124,124);
- if(look.kind==='dock')for(const y of [566,600])strap([[656,y],[1020,y]],0xe6ead8,15);
+ if(look.kind==='dock'||look.kind==='deck')for(const y of [566,600])strap([[656,y],[1020,y]],0xe6ead8,15);
  // Shoes are the same footwear in the wearer's own leather.
  tint(0,680,365,214,look.boots||0xffffff);
  if(personBuilds[look.build]?.straight){cloth(0,680,365,112,pants);seam([[94,680],[94,790]]);seam([[276,680],[276,790]]);line([[0,790],[365,790]],'#000a',7)}
@@ -345,7 +355,7 @@ function headgear(p){
    [b+.01,.113,.124],[b+.014,.115,.126,0,look.band||0x3a2a22],[b+.04,.112,.123,0,look.band||0x3a2a22],[b+.042,.11,.12],[b+.092,.1,.112,.002],[b+.124,.083,.1,.004],[b+.129,.05,.08,.004,dark(c,.86)],[b+.116,.008,.06,.004,dark(c,.74)]],c,28);
   if(!felt)for(let i=0;i<5;i++)turned([[b+.05+i*.012,.1105-i*.0024,.1215-i*.0024],[b+.053+i*.012,.1105-i*.0024,.1215-i*.0024]],dark(c,.7),28)
  }else if(look.hat==='hard'){
-  const c=look.vest===0xff681a?0xf2f0e6:0xffb322;
+  const c=look.hatColor??(look.vest===0xff681a?0xf2f0e6:0xffb322);
   turned([[b-.012,.107,.118,0,0x2b2723],[b-.006,.119,.132,0,dark(c,.8)],[b-.004,.132,.162,.022,dark(c,.8)],[b+.004,.133,.163,.022],[b+.013,.118,.132,.002],[b+.05,.113,.127],[b+.09,.093,.108],[b+.116,.055,.068],[b+.124,.001,.001]],c,24);
   for(const x of [-.034,0,.034])prop(x,0,b+.068,.014,.232,.106-Math.abs(x)*.5,c,ball,g)
  }else if(look.hat==='pilot'||look.hat==='conductor'){

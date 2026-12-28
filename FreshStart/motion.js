@@ -2,10 +2,14 @@
 // the ground and solves the knee, so a planted foot keeps pace with the map.
 // Time through one stride of a leg, starting when its heel lands:
 // phase, ankle ahead of the hip, ankle lift, boot pitch (heel up is positive).
+// Distances suit a 2.5 metre stride. While the boot is down it travels back
+// exactly as fast as the ground, so it never skates.
 const strideKeys=[
- [0,.33,.015,-.24],[.09,.165,0,0],[.27,-.165,.005,.05],[.37,-.35,.105,.62],
- [.48,-.47,.30,1.18],[.60,-.27,.385,1.06],[.73,.10,.30,.56],[.85,.37,.17,.04],[.94,.40,.065,-.24]
+ [0,.375,.012,-.2],[.07,.2,0,-.02],[.17,-.05,0,.03],[.25,-.25,.022,.3],[.315,-.405,.095,.74],
+ [.42,-.52,.31,1.2],[.55,-.34,.43,1.16],[.68,.06,.35,.7],[.80,.4,.2,.14],[.90,.505,.1,-.16],[.96,.468,.045,-.23]
 ];
+// Faster troops reach farther instead of only stepping quicker.
+function strideLength(u,speed){return u.stride=Math.max(.85,(1.1+.4*speed)*(.97+.06*Math.abs(Math.sin((u.seed||0)*7.3))))}
 function strideAt(p){
  p=(p%1+1)%1;
  const n=strideKeys.length;let i=n-1;
@@ -59,23 +63,42 @@ function placeLeg(u,remember,side,ankle,pitch,weight,pole,turn=0){
 }
 
 // The clip supplies the arms and rifle. Hips, legs and torso come from here.
-function runPose(u,remember,weight){
+function runPose(u,remember,weight,aim=0){
  const hips=remember(u.bones.pelvis),ahead=V(0,1).applyQuaternion(u.root.quaternion),side=X.clone().applyQuaternion(u.root.quaternion);
- const p=u.step+.04,w=p*Math.PI*2,heavy=u.role==='gunner'?.82:1;
+ const p=u.step+.04,w=p*Math.PI*2,heavy=u.role==='gunner'?.86:1,reach=(u.stride||1.88)/2.5,lift=clamp(.4+.6*reach,.5,1.1)*heavy;
  // Lowest as the knee takes the weight, highest as both boots leave the ground.
- const bounce=-Math.cos(2*w-1.9),sway=Math.cos(w-1.1);
- const from=hips.quaternion.clone(),level=new T.Quaternion().setFromEuler(new T.Euler(.1,-.15*Math.cos(w),-.055*sway));
+ // Moving fire was balanced around a tighter hip swing. Return to it as the rifle comes up.
+ const mix=(run,fire)=>run+(fire-run)*aim;
+ const bounce=-Math.cos(2*w-mix(1.5,1.9)),sway=Math.cos(w-mix(.85,1.1));
+ const from=hips.quaternion.clone(),level=new T.Quaternion().setFromEuler(new T.Euler(mix(.09+.03*Math.sin(2*w),.1),-mix(.17*reach,.15)*Math.cos(w),-mix(.062,.055)*sway));
  setWorld(hips,u.root.quaternion.clone().multiply(level));
  hips.quaternion.copy(from.slerp(hips.quaternion.clone(),weight));
- hips.position.y+=(u.hipY-.052+.034*bounce-hips.position.y)*weight;
- hips.position.x+=(.024*sway-hips.position.x)*weight;
+ hips.position.y+=(u.hipY-mix(.05,.052)+mix(.036*lift,.034)*bounce-hips.position.y)*weight;
+ hips.position.x+=(mix(.026,.024)*sway-hips.position.x)*weight;
  hips.updateMatrixWorld(true);
  const base=u.p.clone().addScaledVector(Y,u.model.position.y);
  for(const [name,sign,phase] of [['L',1,p],['R',-1,p+.5]]){
   const [z,h,pitch]=strideAt(phase);
-  const ankle=base.clone().addScaledVector(side,.085*sign).addScaledVector(ahead,z*(.93+.07*heavy)).addScaledVector(Y,ankleHeight(u)+h*heavy);
-  placeLeg(u,remember,name,ankle,pitch,weight,ahead.clone().addScaledVector(side,.13*sign),.07*sign)
+  const ankle=base.clone().addScaledVector(side,.078*sign).addScaledVector(ahead,z*reach).addScaledVector(Y,ankleHeight(u)+h*lift);
+  placeLeg(u,remember,name,ankle,pitch*clamp(.35+.65*reach,.4,1.1),weight,ahead.clone().addScaledVector(side,.12*sign),.07*sign)
  }
+}
+// The upper body answers the legs: shoulders turn against the hips, the chest
+// settles a beat after each landing, and the whole trunk leans into a start, a
+// stop or a turn. The head stays level.
+function carryPose(u,remember,k,dt,loose=1){
+ const pace=u.pace||0,push=clamp((pace-(u.lastPace??pace))/Math.max(dt,.001),-14,14);
+ u.lastPace=pace;u.push=(u.push||0)+(push-(u.push||0))*Math.min(1,dt*9);
+ u.bank=(u.bank||0)+(clamp(u.turnSpeed||0,-5,5)-(u.bank||0))*Math.min(1,dt*7);
+ const w=u.step*Math.PI*2+.25,reach=clamp((u.stride||1.88)/2.5,.4,1.15),lag=loose*Math.sin(2*w-2.5),twist=loose*Math.cos(w-.18),roll=loose*Math.cos(w-1.1);
+ const lean=.13+.013*pace+.016*u.push*loose,bank=-.032*u.bank*loose;
+ const bend=(b,x,y,z)=>swivel(remember(b),new T.Quaternion().setFromEuler(new T.Euler(x*k,y*k,z*k)).premultiply(u.root.quaternion).multiply(u.root.quaternion.clone().invert()));
+ bend(u.spine,lean*.62+.03*lag,.12*reach*twist,.05*roll+bank*.6);
+ bend(u.bones.chest,lean*.38+.028*lag,.125*reach*twist,-.028*roll+bank*.4);
+ bend(u.bones.neck,-lean*.72-.05*lag,-.17*reach*twist,-.02*roll-bank*.7);
+ // The rifle swings with the shoulders and dips as each boot lands.
+ bend(u.bones['upper_arm.R'],.05*lag-.05*twist,.05*twist,.03*roll);
+ bend(u.bones['upper_arm.L'],.05*lag+.05*twist,.05*twist,.03*roll)
 }
 function ankleHeight(u){
  if(u.ankleHeight===undefined){

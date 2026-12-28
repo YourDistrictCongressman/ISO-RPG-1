@@ -8,32 +8,50 @@ function check(){
  function go(x,z,t){
   if(ended)return;
   if(x!==null){select(team());order(V(x,z),null,false)}
+  let dodged=0;
   for(let i=0;i<t*30&&!ended;i++){
+   // Walk out of the red circle like a player would, then carry on.
+   const pin=operation.impact()&&operation.markers()[0];
+   if(pin&&dodged<clock){
+    const c=V(pin[0],pin[1]),caught=team().filter(u=>D(u.p,c)<weapons.shellRadius+1);
+    if(caught.length){dodged=clock+1.4;for(const u of caught){const a=Math.atan2(u.p.x-c.x,u.p.z-c.z),goal=[0,.8,-.8,1.6,-1.6,2.6].map(o=>V(c.x+(weapons.shellRadius+2.4)*Math.sin(a+o),c.z+(weapons.shellRadius+2.4)*Math.cos(a+o))).find(p=>!hit(p.x,p.z,.4));if(goal){select([u]);order(goal,null,false)}}}
+   }else if(dodged&&!operation.impact()){dodged=0;select(team());if(x!==null)order(V(x,z),null,false)}
    update(1/30);if(operation.goal().includes('Move OUT'))warned=true
   }
   if(process.argv.includes('--verbose'))console.log(Math.round(clock),x,z,team().length,ridge.hero.hp,Math.round(ridge.hero.p.x),Math.round(ridge.hero.p.z),operation.goal())
  }
+ // Hold for the medic when the commander is badly hurt.
+ function mend(){for(let i=0;i<6&&!ended&&ridge.hero.hp<125&&team().some(u=>u.role==='medic');i++)go(null,0,4)}
  function ignite(s){
   const b=scenery.find(b=>b.fuel&&b.x===(s<0?-60:52)&&b.z< -65);
-  if(!b.destroyed&&!ended){
+  // Dodging a shell drops the order to fire, so give it again.
+  for(let i=0;i<3&&!b.destroyed&&!ended;i++){
    focus.copy(groundV(b.x,b.z));camera();
    const t=sceneryPick(...at(focus,.55),false);
-   assert(t?.b===b,'ordinary barrel pick');forceOrder(team(),t)
+   assert(t?.b===b,'ordinary barrel pick');select(team());forceOrder(team(),t);go(null,0,7)
   }
-  go(null,0,7);assert(b.destroyed,'drum '+s)
+  if(ended)return;
+  go(null,0,2);assert(b.destroyed,'drum '+s)
  }
  // Work up one side of the farm, take that gun, then cross the quay.
- if(side>0){go(24,50,14);go(30,38,8);go(42,24,9);go(42,2,12);useCigar();go(45,-26,13);go(50,-48,11);go(46,-64,8)}
- else{go(-14,54,14);go(-10,38,9);go(-48,27,18);go(-50,2,13);useCigar();go(-50,-28,13);go(-54,-46,10);go(-54,-61,8)}
+ // The scripted squad wins about two runs in three. The seed shifts its first move,
+ // so a different seed gives a different battle.
+ const start=(Number(process.argv[3]||43)-43)*.3;
+ if(side>0){go(24+start,50,14);go(30,38,8);go(42,24,9);go(42,2,12);useCigar();go(45,-26,13);go(50,-48,11);go(46,-64,8)}
+ else{go(-14+start,54,14);go(-10,38,9);go(-48,27,18);go(-50,2,13);useCigar();go(-50,-28,13);go(-54,-46,10);go(-54,-61,8)}
  ignite(side);
- if(side>0){go(34,-70,10);go(4,-70,13);useCigar();go(-14,-65,10);go(-44,-68,14);ignite(-1)}
- else{go(-44,-67,8);go(-14,-65,13);useCigar();go(4,-70,10);go(34,-70,14);ignite(1)}
+ if(side>0){go(34,-70,10);mend();go(4,-70,13);useCigar();mend();go(-14,-65,10);mend();go(-44,-68,14);ignite(-1)}
+ else{go(-44,-67,8);go(-14,-65,13);useCigar();mend();go(4,-70,10);mend();go(34,-70,14);ignite(1)}
  if(side<0){go(48,-46,10);go(42,22,27);go(30,38,11);go(42,14,14);go(45,-43,23);go(34,-70,13)}
  go(side>0?-14:14,-72,12);useCigar();go(0,-82,12);
  if(side<0){select([ridge.hero]);order(V(13,-82),null,false)}
- go(null,0,36);
+ // Spend the setup time on positions: commander at the back, guns either side.
+ for(const [i,u] of team().filter(u=>u!==ridge.hero&&!u.tank).entries()){select([u]);order(V((i%2?1:-1)*(3+1.6*Math.floor(i/2)),-80-(i%3)),null,false)}
+ for(let i=0;i<19&&!ended;i++){go(null,0,9);if(ridge.hero.hp<110)useCigar()}
  // A late clearance can leave the non-interactive landing sequence in progress.
  if(operation.cinematic&&!ended)go(null,0,14);
+ if(process.argv.includes('--verbose')&&!ended)for(const u of units)if(alive(u))console.log(u.enemy?'foe':'own',u.role,u.hp|0,Math.round(u.p.x),Math.round(u.p.z),u.path.length,!!u.aware,!!u.patrol,!!u.investigate,!!u.holdBack,!!u.focus);
+ if(process.argv.includes('--verbose')&&!ended){const u=ridge.hero;for(const o of units)if(alive(o)&&o.enemy&&D(o.p,u.p)<9)console.log('SEE',D(u.p,o.p),unitRange(u),clear(sight(u),sight(o),0,true),clearArmor(u,o),u.station===o.station,u.holdFire,u.moving,u.path.length,u.reaction,u.climb,u.toss,o.root.visible,u.fleeing,JSON.stringify(u.slot&&u.slot.normal),units.filter(v=>v.tank&&D(v.p,u.p)<8).map(v=>[v.p.x,v.p.z,v.hp,v.enemy].join()).join(' | '))}
  console.log(operation.result,Math.round(clock)+'s',team().length+' survivors');
  assert(warned&&ended&&operation.result==='Fleet ashore • Campaign complete',operation.result||'Harbor incomplete')
 }

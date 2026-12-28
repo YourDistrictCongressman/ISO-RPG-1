@@ -589,7 +589,7 @@ function paintRoutes(routes){
 let soilPatch,soilTone;
 function captureSoil(){
  soilPatch=document.createElement('canvas');soilPatch.width=soilPatch.height=256;
- soilPatch.getContext('2d').drawImage(dirt,0,0,harbor?1536:768,harbor?1536:768*(creek?76/124:1),0,0,256,256);
+ soilPatch.getContext('2d').drawImage(dirt,0,0,harbor?1536:768,harbor?1536:768*(creek?creekLand.wide/creekLand.deep:1),0,0,256,256);
  if(typeof Image==='undefined'){soilTone=0xb08a58;return}
  const d=soilPatch.getContext('2d').getImageData(0,0,256,256).data,t=[0,0,0];
  for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++)t[j]+=d[i+j]/65536;
@@ -600,10 +600,10 @@ function captureSoil(){
 // that they never hide a unit standing at the edge.
 function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach=84,flatten=5}){
  const map=new T.CanvasTexture(soilPatch);map.encoding=T.sRGBEncoding;map.wrapS=map.wrapT=T.MirroredRepeatWrapping;map.anisotropy=4;
- const outside=(x,z)=>Math.max(Math.abs(x)-limitX,Math.abs(z-(horizon.middle||0))-limitZ);
+ const outside=(x,z)=>Math.max(Math.abs(x-(horizon.across||0))-limitX,Math.abs(z-(horizon.middle||0))-limitZ);
  const clearance=(x,z)=>nearRoute(routes,x,z);
  const ground=(x,z)=>{
-  const d=outside(x,z);if(d<=0)return .012;
+  const d=outside(x,z);if(d<=0)return .012+(creek?heightAt(x,z):0);
   const calm=smooth((clearance(x,z)-1)/flatten)*.96+.04,k=Math.max(0,d-6*terrainNoise(x,z,9,6)*Math.min(1,18/d));
   const h=height(x,z,k);
   // Shores drop away at once. Hills wait for the edge of play to clear.
@@ -620,7 +620,7 @@ function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach
    const a=j*2*Math.PI/n+(i%2)*Math.PI/n,c=Math.cos(a),s=Math.sin(a),k=1/Math.max(Math.abs(c),Math.abs(s));
    const round=Math.min(1,d/60),wob=i?(terrainNoise(c*30,s*30,5,i)-.5)*d*.12:0;
    const f=k*(1-round)+(1+.2*round)*round;
-   const x=(limitX+d+wob)*Math.min(k,f)*s,z=(horizon.middle||0)+(limitZ+d+wob)*Math.min(k,f)*c;
+   const x=(horizon.across||0)+(limitX+d+wob)*Math.min(k,f)*s,z=(horizon.middle||0)+(limitZ+d+wob)*Math.min(k,f)*c;
    row.push(new T.Vector3(x,ground(x,z),z))
   }
   rows.push(row)
@@ -649,7 +649,7 @@ function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach
   for(let x=Math.floor(Math.min(ax,bx,cx)/4);x<=x1/4;x++)for(let z=Math.floor(Math.min(az,bz,cz)/4);z<=z1/4;z++){const k=x+':'+z;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(i)}
  }
  horizon.surface=(x,z)=>{
-  if(outside(x,z)<=0)return .012;
+  if(outside(x,z)<=0)return .012+(creek?heightAt(x,z):0);
   let top=-Infinity;
   for(const i of cells.get(cell(x,z))||[]){
    const ax=pos[i],az=pos[i+2],bx=pos[i+3]-ax,bz=pos[i+5]-az,cx=pos[i+6]-ax,cz=pos[i+8]-az,det=bx*cz-cx*bz;if(Math.abs(det)<1e-9)continue;
@@ -728,7 +728,7 @@ function layRoute(s,{list,width,kind},ground){
 function wild(list,seed=1){
  const roll=sceneryRandom(seed),rocks=sculpt(seed+5);let stones=0;
  for(const {kind,count,near=5,far=62,size=[1,2],spread=1,gap=1.4,color,where} of list)for(let i=0,tries=0;i<count&&tries<count*6;tries++){
-  const reach=(horizon.reach||fieldLimit)+far,x=(roll()*2-1)*reach,z=(horizon.middle||0)+(roll()*2-1)*reach,d=horizon.outside(x,z);
+  const reach=(horizon.reach||fieldLimit)+far,x=(horizon.across||0)+(roll()*2-1)*reach,z=(horizon.middle||0)+(roll()*2-1)*reach,d=horizon.outside(x,z);
   if(d<near||d>far||horizon.clearance(x,z)<gap+size[1]*(kind==='stone'?.6:.22)||where&&!where(x,z,d))continue;
   // Keep the first rows short so they cannot cover the edge of play.
   const h=(size[0]+(size[1]-size[0])*roll())*(kind==='stone'?1:Math.min(1,.45+d/22));i++;
@@ -795,7 +795,7 @@ const regions={
  // Dunes behind the beach, falling away under the Gulf.
  coast:{
   height:(x,z,d)=>{const s=z-operation.coast(x);return s<0?-.35-1.6*smooth(-s/(Math.abs(x)<91?1:9)):.05+.35*smooth(s/5)+(.5*terrainNoise(x,z,9,4)+4.4*terrainNoise(x,z,21,2)*smooth((d-7)/22))*smooth((s-4)/14)},
-  tone:(x,z,d,y)=>{const s=z-operation.coast(x);return s<2.5?0xb39a70:s<9?inSun([0xdcc394,0xd4b988],x,z,5):y>2.4?inSun([0xd2b884,0xc4a873],x,z,5):inSun([0xb9945a,0xab8f56,0xc39c61,0xa28c50],x,z,8)},
+  tone:(x,z,d,y)=>{const s=z-operation.coast(x);return s<2.5?0xb39a70:s<9?inSun([0xdcc394,0xd4b988],x,z,5):y>2.4?inSun([0xd2b884,0xc4a873],x,z,5):inSun([0xa1965a,0x8f8c4d,0xaf9c5e,0x87884a],x,z,8)},
   wild:[{kind:'palm',count:80,near:5,size:[5,8]},{kind:'scrub',count:420,near:1.5,far:60,size:[.5,1.2]},{kind:'mesquite',count:70,near:5,size:[1.8,3]},{kind:'stone',count:40,near:2,size:[.8,2],color:0xa08c6c}],
   edge:[['scrub',.4,1],['scrub',.4,1],['scrub',.5,1.1],['bush',.5,1]]
  },
@@ -876,7 +876,23 @@ function storefront(g,w,d,name,trim){
   s.box(.95,2.52,f+.2,3.1,.24,.36,0x7b827d);
   for(let i=0;i<4;i++){s.geo(sceneryRod,2.82,.12+i*.2,f+.5,.62,.19,.62,0x23231f);s.geo(sceneryRod,2.82,.12+i*.2,f+.5,.3,.2,.3,0x494a44)}s.geo(sceneryRod,2.35,.34,f+.42,.62,.19,.62,0x23231f,Math.PI/2-.2);s.geo(sceneryRod,2.35,.34,f+.45,.3,.2,.3,0x8b8c84,Math.PI/2-.2);
   for(let r=0;r<9;r++)for(let i=0;i<12;i++)if(s.roll()<.3)s.box((i/11-.5)*(w-.5)+(r%2?.12:0),.55+r*.26,-f-.005,.42,.2,.02,s.roll()<.5?dark:lite);
-  shopSign(g,name,'',0,3.07,f+.14,3.7,'#7c3122')
+  if(w<10)shopSign(g,name,'',0,3.07,f+.14,3.7,'#7c3122');
+  else{
+   // The long store: a display window, a second bay and a full-width sign.
+   pane(-4.25,2.7,.62,2.2);awning(-4.25,3.1,trim,ivory);
+   for(let i=0;i<9;i++){s.geo(sceneryRod,-5.3+i*.27,.98+(i%3)*.3,f-.16+.24,.24,.05,.24,[0x2b2b28,0xa5a69c,0xb4542f][i%3],Math.PI/2);s.box(-5.3+i*.27,1.95,f+.12,.14,.2,.02,[0xd9b23c,0x3f6f8a,0xc84a32][i%3])}
+   s.box(4.5,1.22,f+.04,2.7,2.5,.14,trimDark);s.box(4.5,1.18,f+.1,2.4,2.3,.06,0x8f9791);for(let i=0;i<11;i++)s.box(4.5,.18+i*.205,f+.14,2.4,.03,.04,0x6f7772);for(const u of [-.6,0,.6])s.box(4.5+u,1.72,f+.14,.42,.3,.03,lit);s.box(4.5,2.52,f+.2,2.6,.24,.36,0x7b827d);
+   for(const u of [-.75,2.62,3.05,5.92]){s.rod(u,.42,f+.62,.16,.84,0xe0a436);s.rod(u,.6,f+.62,.17,.1,0x37332f)}
+   // Painted brick piers divide the front.
+   for(const u of [-5.94,-2.72,5.94])s.box(u,1.6,f+.05,.2,2.8,.14,dark);
+   // Backing board and braces carry the sign over the parapet.
+   s.box(-.4,3.72,f+.02,7.5,1.95,.12,0x5b3024);for(const u of [-3.6,-1.4,.8,3])s.bar([u,3.2,f-1.3],[u,4.5,f-.04],.07,0x6e6257);
+   shopSign(g,name,'Tires  •  Batteries  •  Mufflers',-.4,3.72,f+.1,6.9,'#7c3122');
+   // More plant on the bigger roof, an exhaust stack and a tire rack out back.
+   rooftopUnit(s,3.4,h+.08,1.3,1,0);roofVent(s,-3.9,h+.08,1.2,1);roofVent(s,-4.5,h+.08,-1.8,.8);roofVent(s,4.6,h+.08,-2.3,.9);s.bar([3.4,h+.2,.5],[1.7,h+.2,-.9],.07,0x8d4f34);
+   s.box(-3.7,h+.12,-.4,1.7,.12,1.2,0x86a2a8);s.box(-3.7,h+.05,-.4,1.9,.14,1.4,0x4f5352);
+   for(let r=0;r<2;r++)for(let i=0;i<8;i++)s.geo(sceneryRod,-4.9+i*.32,.42+r*.72,-f-.42,.64,.22,.64,i%3?0x23231f:0x2f2f2a,0,0,Math.PI/2);for(const y of [.08,.82])for(const q of [-.58,-.26])s.bar([-5.2,y,-f+q],[-2.4,y,-f+q],.05,0x77736a);for(const u of [-5.2,-2.4])for(const q of [-.58,-.26])s.bar([u,0,-f+q],[u,1.5,-f+q],.05,0x77736a)
+  }
  }else{
   door(0);each(q=>{pane(q*1.86,1.5,diner?.62:.78);if(!radio&&!gas)awning(q*1.86,1.86,feed?ivory:trim,feed?trim:ivory)});
   if(feed){

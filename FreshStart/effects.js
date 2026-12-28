@@ -590,7 +590,14 @@ function billow(p,v,kind,size,life,opacity,station,delay=0){
  effects.push({m,v,kind,station,size,life,opacity,ttl:life+delay,billow:true,spin:(Math.random()-.5)*(kind==='dust'?.25:2.3)})
  return effects.at(-1)
 }
+// Fire and smoke out of the squad's sight dim like the ground under them.
 function stepBillow(e,dt){
+ shapeBillow(e,dt);
+ if(clearFog||practice||insert||operation?.cinematic)return;
+ if(!(clock<e.lookAt)){e.lookAt=clock+.35;e.unseen=!inTeamSight(team(),e.m.position)}
+ if(e.unseen)e.m.material.color.multiplyScalar(e.kind==='flame'?.025:.27)
+}
+function shapeBillow(e,dt){
  const {m,kind,life,size}=e;
  const t=life-e.ttl+dt;
  if(t<=0)return;

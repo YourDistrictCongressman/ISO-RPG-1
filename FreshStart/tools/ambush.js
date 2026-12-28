@@ -211,10 +211,12 @@ function check(){
  assert(units.filter(u=>u.defender&&u.tank).length===2,'armor');
  assert(units.filter(u=>u.defender&&u.role==='gunner'&&u.watch).length===4,'MG');
  assert(units.filter(u=>u.defender&&u.role==='rifle').length===16,'Blue riflemen');
- for(let i=0;i<210;i++){
-  update(1/30);assert(h.kick<=.042,'Commander recoil')
+ // The opening fight uses live rounds, so its length varies by a few seconds.
+ let spoke=false;
+ for(let i=0;i<450&&(i<210||!phase);i++){
+  update(1/30);assert(h.kick<=.042,'Commander recoil');spoke||=h.line?.until>clock
  }
- assert(h.line?.until>clock,'Commander dialogue');
+ assert(spoke,'Commander dialogue');
  assert(phase&&team().length===1&&h.hp>=90&&h.hp<180&&h.ammo<40&&ridge.story.filter(alive).length===1,'ambush');
  assert(ridge.sentry.hp===ridge.sentry.max/2&&ridge.sentry.watch,'last stand');
  assert(Math.abs(ridge.width*ridge.depth/(115.2*100)-1.30)<.0001,'map area');
