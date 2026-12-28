@@ -185,13 +185,27 @@ function equipment(type){
   barrel(black,.081,.759,.057,.087);
   for(let i=0;i<3;i++)barrel(steel,.081,.733+i*.022,.06,.009);
   barrel(edge,.081,.803,.052,.005);barrel(0x080908,.081,.806,.034,.004);
+  // Folded legs share a clamp and a transverse pin on the gas block.
+  barrel(steel,.081,.588,.069,.026);
+  block(steel,0,.051,.588,.072,.063,.032);
+  part(tube,black,0,.033,.588,.03,.098,.03,0,0,Math.PI/2);
   for(const side of [-1,1]){
-   block(steel,.036*side,.015,.507,.015,.019,.201,-.22);
-   block(black,.036*side,-.008,.411,.024,.024,.045);
-   block(black,.044*side,.055,.101,.009,.027,.105)
+   const x=side*.04;
+   part(tube,edge,side*.05,.033,.588,.016,.007,.016,0,0,Math.PI/2);
+   block(steel,x,.016,.5,.015,.019,.183,-.19);
+   block(black,x,.006,.448,.019,.021,.079,-.19);
+   block(black,x,-.006,.41,.03,.025,.037,-.19);
+   for(let j=0;j<4;j++)block(edge,x,.022+j*.002,.528+j*.011,.019,.022,.004,-.19);
+   block(black,.044*side,.055,.101,.009,.027,.105);
+   for(const z of [.012,.068,.184])part(tube,edge,.043*side,.085,z,.01,.007,.01,0,0,Math.PI/2)
   }
  }else if(type==='Feed box'){
   soft(0x575732,0,0,0,.132,.168,.116,.024);
+  for(const s of [-1,1]){
+   for(const z of [-.037,.037])block(olive,s*.066,0,z,.008,.132,.009);
+   block(black,s*.071,.055,0,.009,.034,.026);
+   block(edge,s*.076,.061,0,.004,.006,.023)
+  }
   block(olive,0,-.06,0,.14,.028,.12);
   block(0x383b25,0,.075,0,.141,.027,.12);
   for(let i=0;i<8;i++){
@@ -241,6 +255,7 @@ function equipment(type){
  }else if(type==='Carbine catch'){
   // The rig faces +Z, so the shooter's right is negative X.
   soft(steel,-.021,0,.062,.011,.016,.145,.003);
+  for(const s of [-1,1])for(const z of [.02,.107])part(tube,edge,s*.025,0,z,.009,.005,.009,0,0,Math.PI/2);
   const hook=new T.CatmullRomCurve3([[-.017,0],[-.035,-.004],[-.053,-.004],[-.061,.002]].map(([x,z])=>V(x,z,0)));
   const lip=new T.TubeGeometry(hook,9,.006,8,false);
   part(lip,edge,0,0,0,1,1.4,1);lip.dispose();
@@ -257,7 +272,8 @@ function equipment(type){
   if(type==='M1911 slide'){
    soft(blue,0,.066,.057,.043,.043,.275,.005);
    barrel(blue,.076,.057,.041,.274);
-   block(highlight,0,.086,.056,.037,.002,.268);
+   block(highlight,0,.088,.056,.037,.002,.268);
+  block(frame,0,.09,.036,.031,.004,.057);
    block(black,0,.097,-.063,.041,.012,.016);
    block(black,0,.099,.177,.006,.01,.012);
    block(steel,.021,.079,.017,.004,.022,.056);
@@ -427,6 +443,14 @@ function engineerKit(u){
  prop(0,-.016,.03,.054,.168,.059,steel,box,g).rotation.x=-.32;
  prop(0,.125,.064,.062,.239,.091,steel,box,g);
  prop(-.032,.146,.079,.006,.092,.033,0x686864,box,g);
+ prop(.032,.148,.077,.004,.098,.034,0x101113,box,g);
+ prop(.035,.15,.077,.004,.077,.025,0x898780,box,g);
+ for(const s of [-1,1]){
+  for(const z of [.048,.205])prop(.032*s,z,.051,.005,.011,.011,0x101114,pole,g).rotation.z=Math.PI/2;
+  prop(s*.031,-.18,.003,.004,.125,.05,0x242423,box,g).rotation.x=-.16
+ }
+ for(let i=0;i<7;i++)prop(0,-.295,-.069+i*.014,.069,.017,.007,0x191b1b,box,g);
+ prop(0,.425,.113,.012,.433,.009,0x323333,box,g);
  tube(.443,.091,.041,.486,steel);
  tube(.426,.044,.036,.45,0x444442);
  tube(.687,.091,.032,.004,0x080806);
@@ -449,6 +473,11 @@ function bazookaKit(u){
  tube(.38,.111,1.42,olive,pipe);
  tube(.38,.095,1.41,0x171810,new T.CylinderGeometry(.5,.5,1,20));
  for(const z of [-.316,-.15,.13,.52,.64,1.075])tube(z,.121,.026,edge,pipe);
+ for(const z of [-.155,.135,.645]){
+  part(0,z,.061,.041,.025,.012,steel);
+  for(const x of [-.012,.012])prop(x,z,.069,.009,.009,.005,0xb6a77b,pole,g)
+ }
+ for(const z of [.932,.958])tube(z,.113,.008,0xbca56b,pipe);
  part(0,0,-.059,.081,.17,.023,steel);
  for(const z of [.29,.48]){
   part(0,z,-.078,.052,.076,.065,edge);

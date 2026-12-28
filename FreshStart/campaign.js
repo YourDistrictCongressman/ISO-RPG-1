@@ -335,11 +335,33 @@ function scoutKit(u){
  block(-.16,.063,.062,.167,.033,khaki);
  block(.023,-.011,.044,.061,.144,web).rotation.x=.29;
  block(.128,.058,.068,.304,.081,steel);
- block(.388,.053,.074,.317,.083,khaki);
- for(let i=0;i<7;i++)for(const s of [-1,1])block(.307+.032*i,.066,.006,.019,.021,steel,s*.037);
+ // A tapered octagonal fore-end. Rounded ports follow the two side flats.
+ const fore=sculpt(67);
+ const rings=[[.223,.038,.044],[.255,.043,.048],[.505,.034,.036],[.538,.029,.032]].map(([z,w,h])=>
+  [[-.64,1],[.64,1],[1,.53],[1,-.51],[.65,-1],[-.65,-1],[-1,-.51],[-1,.53]].map(([x,y])=>new T.Vector3(w*x,.057+h*y,z)));
+ fore.loft(rings,(i,j)=>j===0?0x544731:j===4?web:khaki);
+ for(let i=0;i<7;i++){
+  const z=.278+.034*i;
+  for(const s of [-1,1]){
+   const x=s*(.043-(z-.255)*.036);
+   fore.bar([x,.061,z-.007],[x,.061,z+.007],.012,0x30291f)
+  }
+  fore.box(0,.108-i*.0016,z,.045,.008,.016,steel,.047)
+ }
+ fore.bar([0,.081,.5],[0,.081,.558],.048,steel);
+ for(const z of [.065,.213]){
+  fore.box(0,.116,z,.058,.038,.028,steel);
+  fore.bar([0,.157,z-.013],[0,.157,z+.013],.063,steel);
+  for(const s of [-1,1])fore.geo(sceneryRod,s*.029,.124,z,.012,.009,.012,0x8b8378,0,0,Math.PI/2)
+ }
+ fore.bar([0,.157,.217],[0,.157,.249],.057,web);
+ fore.bar([0,.157,.282],[0,.157,.304],.087,web);
+ fore.bar([0,.155,.144],[.046,.155,.144],.032,steel);
+ fore.bar([-.029,.072,.1],[-.066,.057,.073],.012,steel);
+ fore.geo(sceneryBall,-.065,.056,.073,.012,.012,.016,steel);
+ fore.mesh(g);
  tube(.709,.081,.032,.375,steel);tube(.925,.081,.046,.094,steel);
  for(const z of [.898,.925,.952])block(z,.081,.048,.012,.015,0x111313);
- for(const z of [.065,.213])block(z,.118,.047,.033,.068,steel);
  tube(.136,.157,.045,.35,web);tube(.282,.157,.083,.093,khaki);
  tube(-.012,.157,.061,.078,steel);tube(.33,.157,.066,.005,0x13343e);
  prop(0,.145,.184,.048,.048,.047,steel,pole,g);
