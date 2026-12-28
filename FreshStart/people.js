@@ -37,10 +37,9 @@ function person(x,z,look){
 function dressPeople(){while(undressed.length)dressPerson(undressed.pop())}
 function dressPerson(p){
  const {look,root,figure,joints:bones}=p,kind=look.build||'lean',J=personJoints;
- const id=civilianPortrait(look),key=kind+id;
- if(!personShapes.has(key))personShapes.set(key,personShape(personBuilds[kind],id));
+ const id=civilianPortrait(look),key=kind+id+(look.longBeard?'beard':'');
+ if(!personShapes.has(key))personShapes.set(key,personShape(personBuilds[kind],id,look.longBeard));
  const mat=new T.MeshStandardMaterial({map:personCloth(look),roughness:.84,side:T.DoubleSide,skinning:true});
- if(p.beard)p.beard.material.map=mat.map;
  if(p.collar)p.collar.material.map=mat.map;
  const mesh=new T.SkinnedMesh(personShapes.get(key),mat);
  mesh.name='Civilian';mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;figure.add(mesh);
@@ -60,75 +59,47 @@ function dressPerson(p){
 // source pixels, depths in mm from the head joint. Columns follow the nasal
 // bridge, alar crease, eyelids, cheekbone and temple out to the jaw hinge.
 const civilianHeads=[
- // centre, eye line, eye spacing (half), nose half-width, mm/px, nose projection
- [326,212,95,58,.44,4],
- [950,223,96,54,.45,0],
- [329,841,105,72,.445,2],
- [950,850,98,55,.44,-2]
+ // centre, eye line, half eye spacing, nose width (half), nose base, lips, chin
+ [326,212,95,58,335,412,572],
+ [950,223,96,54,341,414,552],
+ [329,841,105,72,955,1047,1204],
+ [950,850,98,55,975,1059,1203]
 ];
 function civilianPortrait(look){
  return look.longBeard||look.kind==='conductor'?0:look.kind==='pilot'?1:
   look.kind==='dock'?(look.build==='lean'?3:2):look.kind==='driver'||look.build==='stout'?2:look.hair===0x574438?1:3
 }
 function faceSections(id){
- const [cx,eye,spacing,ala,scale,projection]=civilianHeads[id];
- const nose=[335,341,955,975][id],mouth=[412,414,1047,1059][id],chin=[572,552,1204,1203][id];
- // Coordinates at the bottom and top of the portrait taper into the neck and hat.
- const cuts=[
-  [chin+7,[66,65,85,60], 69,68,67,66,65,64,62,59,55,51,46,40,35],
-  [chin-17,[114,109,132,98], 98,98,97,96,95,93,91,87,82,74,65,53,28],
-  [chin-48,[143,147,177,143], 108,108,107,106,104,102,99,94,87,77,64,47,16],
-  [mouth+55,[161,176,198,162], 101,101,101,100,99,97,94,90,83,74,62,43,8],
-  [mouth+24,[168,183,204,172], 109,109,108,106,104,102,99,95,88,78,65,45,5],
-  [mouth+10,[170,184,205,176], 112,112,111,109,106,103,99,96,90,80,66,46,4],
-  [mouth,[172,185,206,179], 109,109,108,107,105,102,99,96,91,81,67,47,3],
-  [mouth-15,[174,186,207,182], 113,114,112,109,107,104,101,98,92,82,68,47,2],
-  [mouth-35,[178,187,208,187], 109,111,110,108,105,102,101,99,94,84,69,48,1],
-  [nose+14,[182,189,209,190], 114,113,110,108,106,103,102,101,96,86,71,49,0],
-  [nose,[186,190,210,194], 126,121,112,116,113,104,103,102,98,88,73,50,0],
-  [nose-13,[189,192,211,197], 136,134,125,121,116,105,104,103,99,90,74,51,0],
-  [nose-30,[192,194,213,200], 138,136,129,119,112,105,105,104,101,92,76,52,0],
-  [nose-53,[196,195,215,203], 133,130,119,111,107,105,106,106,103,94,78,53,0],
-  [eye+39,[201,197,216,205], 124,120,110,105,102,101,103,105,102,93,77,52,0],
-  [eye+19,[201,197,216,205], 119,115,105,100,98,99,101,101,98,89,74,51,0],
-  [eye,[199,196,215,203], 116,111,101,96,95,99,102,100,94,86,71,49,0],
-  [eye-15,[197,194,214,201], 114,110,102,99,100,102,104,102,96,86,70,48,0],
-  [eye-34,[197,195,214,200], 115,114,112,112,113,113,112,109,103,90,72,49,0],
-  [eye-54,[199,197,214,202], 115,115,115,114,113,112,110,107,101,89,72,49,0],
-  [eye-100,[203,200,216,206], 113,113,112,111,110,109,107,104,98,86,70,48,0],
-  [eye-172,[202,202,210,206], 106,106,105,104,103,102,100,96,90,78,63,42,0],
-  [eye-214,[170,174,178,176], 84,84,83,82,81,80,78,75,70,60,49,33,0]
- ];
- // Extra cuts isolate the fold above each lid, the nostril and the lip seam.
- const fine=[];
- for(const [i,row] of cuts.entries()){
-  fine.push(row);
-  if([4,5,6,9,10,15,16,17].includes(i)){
-   const next=cuts[i+1];
-   fine.push(row.map((v,j)=>j===1?v.map((x,k)=>(x+next[j][k])/2):(v+next[j])/2))
-  }
- }
- return fine.map(([py,widths,...depth])=>{
-  const w=widths[id],y=148+(eye-py)*scale*(py>eye?.87:1);
-  const e=Math.min(spacing,w*.53),a=Math.min(ala,e*.72);
-  const xs=[0,a*.26,a*.5,a*.76,a,(a+e)/2,e,e+(w-e)*.24,e+(w-e)*.46,w*.86,w*.94,w*.985,w];
-  const falloff=x=>Math.exp(-x*x);
-  for(let j=0;j<12;j++){
-   const x=xs[j],r=x/w;
-   const lid=(x-spacing)/48,arc=Math.max(0,1-lid*lid),dy=py-eye;
-   const lip=py-mouth-7*(x/85)**2;
-   depth[j]+=projection*(1-r)**5*falloff((py-nose+25)/62)
-    +[-5,0,4,-2][id]*Math.sin(r*Math.PI)*falloff((py-mouth)/132)
-    +falloff(lid)*([0,3,1,2][id]+3*falloff((dy+14*arc)/6)+2*falloff((dy-12*arc)/6)
-      -4*falloff((dy+24*arc)/7)-2*falloff((dy-27)/9))*falloff(dy/37)
-    -5*falloff((x-ala*.52)/14)*falloff((py-nose)/8)
-    +falloff(x/76)*(1.3*falloff((lip+10)/6)+1.3*falloff((lip-10)/6)-1.7*falloff(lip/4))
-  }
-  return {py,w,y,xs,depth,scale,cx}
- })
+ const [cx,eye,,,nose,mouth,chin]=civilianHeads[id];
+ // Each row follows a feature from the midline to the ear. The outer
+ // landmarks climb toward the jaw hinge instead of slicing across the cheek.
+ // Source Y, crop radii, centre Y, side Y, width, then depths to the temple.
+ return [
+  [chin+5,[72,68,90,67], 10,29,34, 87,86,85,83,80,76,69,61,49],
+  [chin-23,[117,115,138,107], 18,39,54, 106,106,104,101,95,86,74,56,24],
+  [chin-57,[144,150,182,140], 33,50,68, 112,112,109,105,97,85,69,48,7],
+  [mouth+39,[165,180,199,168], 48,58,72, 102,103,102,99,94,83,68,45,-2],
+  [mouth+15,[170,184,204,174], 59,65,73, 112,112,109,104,97,84,69,46,-5],
+  [mouth,[172,185,206,179], 65,71,73, 108,108,106,103,98,85,69,46,-6],
+  [mouth-16,[175,186,207,183], 71,77,74, 113,114,110,105,99,86,70,47,-7],
+  [nose+18,[182,189,210,191], 88,87,75, 111,110,108,104,99,89,74,48,-8],
+  [nose,[186,190,210,194], 95,94,76, 124,116,111,115,102,93,79,52,-9],
+  [nose-20,[190,193,212,198], 104,103,78, 137,135,122,114,105,99,86,57,-9],
+  [nose-56,[195,195,215,202], 119,116,82, 129,126,110,105,108,106,94,62,-9],
+  [eye+40,[200,197,216,205], 132,128,85, 121,117,104,99,100,103,96,65,-9],
+  [eye+15,[201,197,216,205], 142,138,84, 116,111,99,97,103,98,89,59,-9],
+  [eye,[199,196,215,203], 148,148,83, 113,107,97,98,106,99,85,56,-9],
+  [eye-15,[197,194,214,201], 155,155,82, 112,107,99,102,105,99,86,56,-9],
+  [eye-24,[197,195,214,200], 159,161,82, 111,108,102,100,99,97,89,57,-9],
+  [eye-38,[198,196,215,201], 165,169,83, 116,116,118,118,116,108,96,61,-9],
+  [eye-61,[200,198,215,203], 175,180,85, 113,113,113,112,108,102,91,60,-9],
+  [eye-117,[203,200,216,206], 201,202,87, 108,108,107,105,102,96,85,58,-8],
+  [eye-174,[199,199,208,201], 222,222,83, 97,97,96,94,91,85,77,52,-7],
+  [eye-214,[170,174,178,176], 240,239,71, 76,76,75,74,71,66,60,41,-6]
+ ].map(([py,radii,y,sideY,width,...depth])=>({cx,py,w:radii[id],y,sideY,width,depth}))
 }
 // Retarget the trouser and boot islands before joining the tailored upper body.
-function personShape(build,id){
+function personShape(build,id,longBeard){
  const J=personJoints,meshes=[];
  soldierAsset.scene.updateMatrixWorld(true);
  soldierAsset.scene.traverse(m=>{if(m.isSkinnedMesh)meshes.push(m)});
@@ -228,7 +199,7 @@ function personShape(build,id){
  // The neck fans out at the clavicles. Move the sternomastoid ridge
  // from behind the ear toward the hollow between the collar points.
  strip([[1.41,.076,.085],[1.44,.079,.108],[1.455,.078,.094],
-  [1.482,.067,.071],[1.506,.061,.062],[1.535,.059,.064],[1.594,.071,.069]],
+  [1.482,.067,.071],[1.506,.059,.059],[1.535,.057,.061],[1.594,.063,.065]],
   24,([y,w,d],s,c,t)=>{
    const h=smooth((y-1.428)/.116),ridge=Math.exp(-((Math.abs(s)-.28-.64*h)**2)/.023);
    const relief=.0035*ridge+.003*Math.max(0,c)**12*Math.exp(-((y-1.497)**2)/.00028);
@@ -260,43 +231,57 @@ function personShape(build,id){
    });
   easyHand({pos,normal,uv,skins,weights,faces},arm+2,side,new T.Vector3(side*across,J.shoulder[1]-J.upper-J.fore,0))
  }
- // Front vertices project directly into the portrait. The back half of
- // each ring turns behind the ears and blends into the nape.
+ // Keep each portrait's eyes, nostrils and lips attached to its own planes.
  const jawStart=pos.length/3;
- strip(faceSections(id),48,({y,w,xs,depth,scale,py},s,c,t)=>{
-  const index=Math.round(t*48)-12,j=Math.abs(index),side=Math.sign(index);
-  const v=692+(py-civilianHeads[id][1]+216)*.53;
-  // Set back the temples, taper under the cheekbone and round the
-  // occiput into the nape. Keep the portrait coordinates independent.
-  const jaw=1-smooth((y-20)/99),temple=Math.exp(-((y-163)**2)/570);
-  const width=w*scale*(1-jaw*[.095,.055,.03,.12][id]-.026*temple-.053*smooth((y-186)/56));
-  const lift=jaw*16;
-  if(j<=12){
-   const r=xs[j]/w;
-   const cheek=[5,4,5,5][id]*Math.exp(-((y-118-12*r)**2)/397)*Math.sin(r*Math.PI);
-   const brow=[7,5,7,4][id]*Math.exp(-((y-163-(r-.45)*[-7,3,10,-10][id])**2)/52)
-    *Math.exp(-((r-.46)**2)/.088);
-   const hollow=[5,2,1,4][id]*Math.exp(-((y-92)**2)/510-((r-.78)**2)/.037);
-   const chin=[4,5,2,3][id]*Math.exp(-((y-43)**2)/165-((r/.49)**2));
-   const z=depth[j]+cheek+brow+chin-hollow-12*r*r*(.6+jaw)-8*smooth((y-171)/66);
-   return [side*r*width/1000,J.head+(y+lift*r*r)/1000,z/1000,
-    690+side*(j<=9?r*216:186+22*(j-9)),v,2]
+ const [,eye,spacing,ala]=civilianHeads[id];
+ const profile=[
+  // skull width, jaw breadth, chin length, nose projection, outer brow rise
+  [.99,1.015,3,4,1],[1,1.04,2,0,4],[1.06,1.07,-2,2,6],[.98,.99,3,-2,-3]
+ ][id];
+ const [breadth,jaw,length,nose,brow]=profile;
+ strip(faceSections(id),32,({py,w,y,sideY,width,depth},s,c,t)=>{
+  const index=Math.round(t*32)-8,j=Math.abs(index),side=Math.sign(index);
+  const v=692+(py-eye+216)*.53,lower=1-smooth((y-34)/91);
+  const fullness=Math.max(0,1-Math.abs(y-94)/46);
+  const radius=width*breadth*(1+(jaw-1)*lower)+[5,3,3,6][id]*fullness;
+  if(j<=8){
+   const e=Math.min(spacing/w,.54),a=Math.min(ala/w,e*.67);
+   const r=[0,a*.4,a*.7,a,e,e+(1-e)*.35,.815,.95,1][j];
+   const orbit=Math.max(0,1-Math.abs(j-4)/2);
+   const lid=Math.max(0,1-Math.abs(y-148)/16);
+   const arch=Math.max(0,1-Math.abs(y-165)/14);
+   const h=y+(sideY-y)*r*r-length*lower*(1-r)
+    +lid*(y-148)*.49*(orbit-1)+arch*(r-.35)*brow;
+   const cheek=fullness*Math.max(0,1-Math.abs(r-.68)/.36);
+   const crease=Math.max(0,1-r/.56)*(y===65?3:0);
+   const z=depth[j]+nose*Math.max(0,1-Math.abs(y-112)/39)*Math.max(0,1-r/.3)
+    +[4,3,4,6][id]*cheek+[1,2,3,1][id]*lower*Math.sin(Math.PI*r)-crease;
+   // Grow the lower jaw rows into whiskers so the cheek and beard share normals.
+   if(longBeard&&y<48){
+    const drop=(48-y)/38,front=1-r*r;
+    return [side*r*(radius+6*drop)/1000,
+     J.head+(h-drop*front*(61+4*Math.sin(index*4)))/1000,
+     (z+front*drop*(y===10?12:16))/1000,
+     690+side*(j===8?252:r*216),v+13*drop,2]
+   }
+   return [side*r*radius/1000,J.head+h/1000,z/1000,
+    690+side*(j<=6?r*216:j===7?217:252),v,2]
   }
-  const angle=(j-12)*Math.PI/24,back=Math.sin(angle);
-  const nape=smooth((y-30)/96),z=depth[12]-12*(.6+jaw)-8*smooth((y-171)/66);
-  const rear=29+82*nape-.0038*(y-150)**2*nape;
-  return [width*Math.cos(angle)/1000,J.head+(y+lift+(1-nape)*32*back)/1000,
-   (z-(rear+z)*back)/1000,690+side*Math.min(270,252+6*(j-12)),v,2]
+  const angle=(j-8)*Math.PI/16,back=Math.sin(angle);
+  const nape=1-smooth((sideY-47)/87);
+  const rear=105-61*nape-.0033*Math.max(0,sideY-158)**2;
+  return [radius*Math.cos(angle)/1000,J.head+(sideY+29*nape*back)/1000,
+   (depth[8]-(rear+depth[8])*back)/1000,690+side*(245+25*smooth((sideY-67)/40)),v,2]
  });
  // Round the crown under the hats and close the underside of the jaw.
- const crownStart=pos.length/3-49;
+ const crownStart=pos.length/3-33;
  for(const top of [false,true]){
   const rim=top?crownStart:jawStart;
-  const rings=top?[[.77,.256],[.41,.267],[0,.271]]:[[0,.022]];
+  const rings=top?[[.74,.254],[.38,.263],[0,.266]]:[[0,.022]];
   let prev=rim;
   for(const [radius,height] of rings){
    const start=pos.length/3;
-   for(let i=0;i<=48;i++){
+   for(let i=0;i<=32;i++){
     const k=rim+i;
     pos.push(pos[3*k]*radius,J.head+height,pos[3*k+2]*radius);
     normal.push(0,0,0);uv.push(uv[2*k],top?.67:uv[2*k+1]);
@@ -313,12 +298,12 @@ function personShape(build,id){
  // Recessed concha, raised helix and lobe. Both ears use the ear
  // beside this portrait, in a separate island beside the head UVs.
  for(const side of [-1,1]){
-  const base=[.081,.08,.088,.081][id];
-  strip([[0,.006],[.36,.006],[.54,.012],[.69,.009],[.85,.014],[1,.01],[.7,-.006]],20,
+  const base=[.084,.084,.089,.083][id];
+  strip([[0,.006],[.36,.006],[.54,.012],[.69,.009],[.85,.014],[1,.01],[.7,-.011]],20,
    ([r,h],s,c)=>{
     const up=c*r,out=s*r*side;
-    return [side*(base+h+.004*up+.009*out),J.head+.112+.034*up,
-     .003-.019*out*(1+.18*up)-.006*up,400+15*out,955-41*up,2]
+    return [side*(base+h+.004*up+.009*out),J.head+.121+.035*up,
+     -.006-.019*out*(1+.18*up)-.006*up,400+15*out,955-41*up,2]
    })
  }
  const g=new T.BufferGeometry();
@@ -333,34 +318,45 @@ function personShape(build,id){
 // get an open hand that hangs easily: palm to the thigh, fingers a little curled.
 function easyHand(shape,id,side,wrist){
  const {pos,normal,uv,skins,weights,faces}=shape;
- const skin=[841/1024,310/1024];
- const face=(...points)=>{
-  const n=points[1].clone().sub(points[0]).cross(points[2].clone().sub(points[0])).normalize();
-  for(let i=1;i<points.length-1;i++)for(const p of [points[0],points[i],points[i+1]]){
-   faces.push(pos.length/3);pos.push(p.x,p.y,p.z);normal.push(n.x,n.y,n.z);uv.push(...skin);skins.push(id,0,0,0);weights.push(1,0,0,0)
-  }
- };
- // Each part is a six-sided tube through [toward the palm, down, forward, width, thickness].
- const tube=rows=>{
-  const rings=rows.map(([x,y,z,w,t],i)=>{
-   const a=rows[Math.max(0,i-1)],b=rows[Math.min(rows.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;
-   return [[1,0],[.55,1],[-.55,1],[-1,0],[-.55,-1],[.55,-1]].map(([q,r])=>
-    new T.Vector3(wrist.x-side*(x+r*t*dy/l),wrist.y-(y-r*t*dx/l),wrist.z+z+q*w))
+ // Cross-sections in mm, measured inward from the wrist and down the
+ // finger. Align each section to its bend so the pads keep their volume.
+ const ring=[[1,0],[.65,.82],[0,1],[-.65,.82],[-1,0],[-.56,-.84],[0,-1],[.56,-.84]];
+ const tri=(a,b,c)=>side>0?faces.push(a,b,c):faces.push(a,c,b);
+ const loft=rows=>{
+  const start=pos.length/3;
+  rows.forEach(([x,y,z,w,d,u],i)=>{
+   const a=rows[Math.max(0,i-1)],b=rows[Math.min(rows.length-1,i+1)];
+   const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+   ring.forEach(([q,r],j)=>{
+    const p=start+i*8+j,k=start+i*8+(j+1)%8;
+    pos.push(wrist.x-side*(x+r*d*dy/l)/1000,wrist.y-(y-r*d*dx/l)/1000,wrist.z+(z+q*w)/1000);
+    normal.push(0,0,0);uv.push(u/1024,(310+11*r)/1024);
+    skins.push(id,0,0,0);weights.push(1,0,0,0);
+    if(i){tri(p-8,k-8,k);tri(p-8,k,p)}
+   })
   });
-  const put=(...p)=>face(...(side>0?p:p.reverse()));
-  for(let i=1;i<rings.length;i++)for(let j=0;j<6;j++){const k=(j+1)%6;put(rings[i-1][j],rings[i-1][k],rings[i][k],rings[i][j])}
-  put(...rings[0].slice().reverse());put(...rings.at(-1))
+  const end=pos.length/3-8;
+  for(let i=1;i<7;i++)tri(end,end+i,end+i+1)
  };
- tube([[0,-.014,0,.033,.027],[-.001,.012,.001,.036,.024],[-.002,.03,.002,.037,.02],[-.004,.06,.002,.042,.018],[-.001,.092,0,.041,.014]]);
- // Fore, middle, ring and little finger. The curl grows toward the little finger.
- for(const [z,l,c] of [[.031,.07,.3],[.0105,.078,.38],[-.0105,.072,.47],[-.03,.056,.55]]){
-  const rows=[];let x=-.001,y=.084,a=c*.35;
-  for(const [k,w,t] of [[0,.0105,.0115],[.44,.0105,.0108],[.32,.0097,.0098],[.24,.007,.0068]]){
-   x+=Math.sin(a)*k*l;y+=Math.cos(a)*k*l;rows.push([x,y,z*(1-.12*(y-.084)/l),w,t]);if(k)a+=c*.95
+ // Heel, thumb mound, metacarpals, and the web behind the knuckles.
+ loft([[0,-17,0,31,28,580],[0,4,0,32,24,600],[1,24,1,36,22,622],
+  [0,48,2,40,19,652],[-2,68,2,42,16,686],[-2,80,3,40,13,703],[0,89,5,34,7,710]]);
+ // Offset the knuckles in an arc. The little finger curls in the most.
+ for(const [z,y,length,size,curl,spread] of [[31,74,81,1,.25,4],[11,76,88,1,.33,1],
+  [-10,74,81,.97,.42,-2],[-29,70,67,.85,.53,-5]]){
+  let x=-2,h=y;
+  const rows=[];
+  for(const [t,segment,radius,angle,u] of [[0,0,12,0,728],[.16,.16,11,.36,753],
+   [.44,.28,9,.45,783],[.49,.05,10,.9,798],[.74,.25,8,1.46,829],
+   [.8,.06,8.6,1.96,840],[.94,.14,7.5,2.25,870],[1,.06,4,2.25,883]]){
+   x+=length*segment*Math.sin(angle*curl);h+=length*segment*Math.cos(angle*curl);
+   rows.push([x,h,z+t*spread,radius*size,radius*size*1.05,u])
   }
-  tube(rows)
+  loft(rows)
  }
- tube([[.004,.018,.024,.013,.014],[.013,.044,.043,.0135,.0135],[.02,.069,.05,.0115,.0115],[.024,.088,.05,.0075,.0075]])
+ loft([[2,16,17,15,15,613],[7,34,28,19,17,646],[13,48,37,15,15,720],
+  [19,59,46,12,13,756],[24,72,52,11,11,800],[30,81,53,10,10,841],
+  [37,88,53,8,9,870],[40,91,52,5,5,883]])
 }
 // Repaint the uniform atlas. The folds come from the soldiers' own trousers,
 // so the cloth has the same brushwork whatever its color.
@@ -532,10 +528,10 @@ function personCloth(look){
  // their painted widths. Extend the temple colour into the hairline.
  const id=civilianPortrait(look),sections=faceSections(id),{cx}=sections[0];
  const eye=civilianHeads[id][1];
- const flesh=new T.Color(0xdc9057).multiply(new T.Color(skin));
+ const flesh=new T.Color([0xe5a478,0xecac7e,0xe8a473,0xf0b48a][id]).multiply(new T.Color(skin));
  const tone=k=>'#'+flesh.clone().multiplyScalar(k).getHexString();
  c.fillStyle=hex(hair);c.fillRect(372,680,652,344);
- c.save();c.filter='brightness(112%) saturate(95%)';
+ c.save();c.filter='brightness(127%) saturate(86%)';
  for(let i=1;i<sections.length;i++){
   const {py,w}=sections[i],end=sections[i-1];
   const start=692+(py-eye+216)*.53,stop=start+(end.py-py)*.53;
@@ -546,10 +542,27 @@ function personCloth(look){
   }
  }
  c.restore();
+ // Soften painted age lines at atlas creation. Keep the brow, eye,
+ // nostril and lip boundaries sharp so they still read at game scale.
+ const wash=document.createElement('canvas');wash.width=38;wash.height=32;
+ const brush=wash.getContext('2d');brush.imageSmoothingQuality='high';
+ brush.drawImage(canvas,486,704,408,294,0,0,38,32);
+ brush.globalCompositeOperation='source-atop';brush.fillStyle='#eaa77738';brush.fillRect(0,0,38,32);
+ brush.globalCompositeOperation='destination-out';
+ brush.scale(38/408,32/294);brush.translate(-486,-704);
+ function keep(x,y,w,h){
+  brush.save();brush.translate(x,y);brush.scale(w,h);
+  const g=brush.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,'#000');g.addColorStop(.5,'#000');g.addColorStop(1,'#0000');
+  brush.fillStyle=g;brush.fillRect(-1,-1,2,2);brush.restore()
+ }
+ for(const s of [-1,1])keep(690+s*103,796,91,31);
+ keep(690,854,62,40);keep(690,910,114,25);
+ c.save();c.globalAlpha=[.54,.72,.8,.83][id];c.drawImage(wash,486,704,408,294);c.restore();
  // The front view supplies very few pixels at grazing angles. Carry
  // a swatch from each cheek around the side, under the sideburns.
  for(const s of [-1,1]){
-  c.save();c.filter='brightness(108%)';
+  c.save();c.filter='brightness(122%) saturate(87%)';
   for(let x=177;x<266;x++){
    c.globalAlpha=smooth((x-177)/35);
    c.drawImage(civilianFaces,cx+s*(107+(x-177)*.65),eye+50,2,60,690+s*x,690,1,334)
@@ -564,33 +577,58 @@ function personCloth(look){
  }
  tint(424,690,532,334,skin);
  const [ex,ey,ew,eh]=[[535,238,58,149],[1156,227,42,147],[545,849,56,169],[1157,853,54,154]][id];
- c.drawImage(civilianFaces,ex,ey,ew,eh,382,909,36,92);
+ c.save();c.filter='brightness(117%) saturate(88%)';
+ c.drawImage(civilianFaces,ex,ey,ew,eh,382,909,36,92);c.restore();
  tint(382,909,36,92,skin);
  if(look.longBeard){
-  c.drawImage(civilianFaces,211,483,224,81,560,0,336,180);
-  c.fillStyle='#c8beab';c.globalCompositeOperation='screen';c.globalAlpha=.28;c.fillRect(560,0,336,180);
-  c.globalAlpha=1;c.globalCompositeOperation='source-over'
+  // Feather the whiskers into the cheeks and keep the lips visible.
+  wash.width=432;wash.height=160;
+  brush.drawImage(civilianFaces,211,483,224,81,0,0,432,160);
+  brush.fillStyle='#c8beab40';brush.fillRect(0,0,432,160);
+  brush.globalCompositeOperation='destination-out';
+  for(let x=-216;x<216;x++){
+   const edge=74-76*(x/216)**2+3*Math.sin(x*2.6);
+   const fade=brush.createLinearGradient(0,edge-23,0,edge+22);
+   fade.addColorStop(0,'#000');fade.addColorStop(1,'#0000');
+   brush.fillStyle=fade;brush.fillRect(x+216,0,1,160)
+  }
+  const sides=brush.createLinearGradient(0,0,432,0);
+  for(const stop of [0,.11,.89,1])sides.addColorStop(stop,stop===0||stop===1?'#000':'#0000');
+  brush.fillStyle=sides;brush.fillRect(0,0,432,160);
+  c.drawImage(wash,474,858)
  }
  // Neutral fabric grain for the folded collar. Its vertex colors supply the dye.
  c.fillStyle='#ffffff';c.fillRect(904,0,116,180);
  c.save();c.globalAlpha=.34;c.drawImage(personFolds.soft,904,0,116,180);c.restore();
- // Carry actual painted skin from below the eyes around the neck.
- c.save();c.filter='brightness(108%) saturate(94%)';
- for(let i=0;i<5;i++){
-  c.save();c.translate(566+i*90+(i%2?90:0),0);c.scale(i%2?-1:1,1);
-  c.drawImage(civilianFaces,cx+87,eye+49,65,64,0,185,90,107);c.restore()
- }
- c.restore();tint(566,185,450,107,skin);
+ // Use one continuous skin swatch, with only a little of the portrait grain.
+ c.fillStyle=tone(.94);c.fillRect(566,185,450,107);
+ c.save();c.globalAlpha=.27;
+ c.drawImage(canvas,739,846,92,50,566,185,450,107);
+ c.restore();
  const shadow=c.createLinearGradient(0,194,0,284);
- for(const [k,a] of [[0,.45],[.27,.39],[.47,.18],[.68,.06],[1,.28]])shadow.addColorStop(k,'rgba(47,15,6,'+a+')');
+ for(const [k,a] of [[0,.45],[.27,.31],[.47,.13],[.68,.06],[1,.28]])shadow.addColorStop(k,'rgba(47,15,6,'+a+')');
  c.fillStyle=shadow;c.fillRect(566,185,450,107);
  for(const s of [-1,1]){
   line([[683+s*79,208],[683+s*47,235],[683+s*17,265]],'#45170432',11);
   line([[683+s*75,208],[683+s*42,235],[683+s*13,265]],'#ffcf9326',7)
  }
- c.fillStyle=tone(.93);c.fillRect(826,298,70,25);
+ // Longitudinal hand UV strip. The back of each terminal joint
+ // samples the nail, while the opposite side picks up the pad creases.
+ c.fillStyle=tone(.97);c.fillRect(568,294,328,32);
+ c.save();c.globalAlpha=.19;c.drawImage(civilianFaces,cx+86,eye+49,66,55,568,294,328,32);c.restore();
+ const palm=c.createLinearGradient(0,294,0,326);
+ palm.addColorStop(0,'#ffebd133');palm.addColorStop(.51,'#59260836');palm.addColorStop(1,'#ffceab33');
+ c.fillStyle=palm;c.fillRect(568,294,328,32);
+ for(const x of [604,793,836]){
+  line([[x,314],[x+3,320],[x,323]],'#69311655',2);
+  line([[x-4,296],[x,301],[x-2,305]],'#81391a44',2)
+ }
+ c.fillStyle='#fbe0c375';c.beginPath();c.ellipse(861,299,13,3.5,0,0,Math.PI*2);c.fill();
  if(look.sleeve!=='long'){
-  c.fillStyle=tone(.96);c.fillRect(0,542,656,135);
+  c.fillStyle=tone(.97);c.fillRect(0,542,656,135);
+  c.save();c.globalAlpha=.18;
+  for(const x of [0,329])c.drawImage(civilianFaces,cx+86,eye+49,66,55,x,542,328,135);
+  c.restore();
   for(const x of [0,329])line([[x,543],[x+326,543]],'#7b391d88',4)
  }
  const map=new T.CanvasTexture(canvas);map.encoding=source.encoding;map.flipY=source.flipY;map.anisotropy=4;
@@ -616,12 +654,12 @@ function headgear(p){
   m.castShadow=m.receiveShadow=true;parent.add(m);return m
  };
  const dark=(c,k)=>new T.Color(c).multiplyScalar(k).getHex();
- const hair=look.hair,b=.222;// Hat band height.
+ const hair=look.hair,ranchHat=look.hat==='straw'||look.hat==='felt',b=ranchHat?.2:.222;
  // Tuck the hair under the hat, leaving the nape to the head mesh.
- turned([[.148,.08,.074,-.022],[.187,.092,.085,-.016],[.217,.096,.092,-.008],[b+.02,.09,.089,-.004]],hair);
- if(look.hat==='straw'||look.hat==='felt'){
+ turned([[.148,.08,.074,-.022],[.187,.092,.085,-.016],[b,.096,.096,-.008],[b+.02,.09,.089,-.004]],hair);
+ if(ranchHat){
   const c=look.hatColor||0xe0b064,rim=dark(c,.62),felt=look.hat==='felt';
-  turned([[b-.004,.108,.119],[b-.012,.17,.176,0,dark(c,.8)],[b+.016,.213,.205,.004,rim],[b+.022,.213,.205,.004,rim],[b+.004,.168,.176,0,dark(c,.92)],
+  turned([[b+.002,.079,.086],[b-.009,.094,.106,0,dark(c,.55)],[b-.004,.108,.119],[b-.012,.17,.176,0,dark(c,.8)],[b+.016,.213,.205,.004,rim],[b+.022,.213,.205,.004,rim],[b+.004,.168,.176,0,dark(c,.92)],
    [b+.01,.113,.124],[b+.014,.115,.126,0,look.band||0x3a2a22],[b+.04,.112,.123,0,look.band||0x3a2a22],[b+.042,.11,.12],[b+.092,.1,.112,.002],[b+.124,.083,.1,.004],[b+.129,.05,.08,.004,dark(c,.86)],[b+.116,.008,.06,.004,dark(c,.74)],[b+.115,0,0,.004,dark(c,.74)]],c,28);
   if(!felt)for(let i=0;i<5;i++)turned([[b+.05+i*.012,.1105-i*.0024,.1215-i*.0024],[b+.053+i*.012,.1105-i*.0024,.1215-i*.0024]],dark(c,.7),28)
   if(!felt){
@@ -688,18 +726,6 @@ function headgear(p){
   const c=look.hatColor||0x6a5a48;
   turned([[b-.01,.109,.119],[b+.014,.113,.126,.002],[b+.04,.127,.15,.014],[b+.062,.118,.142,.016],[b+.076,.07,.09,.012],[b+.079,.001,.001,.01]],c,22);
   const peak=prop(0,.142,b+.004,.17,.1,.018,dark(c,.8),ball,g);peak.rotation.x=.22
- }
- if(look.longBeard){
-  // Taper the painted whiskers under the jaw, leaving the lip exposed.
-  const beard=p.beard=turned([[-.055,.012,.014,.089],[-.035,.041,.033,.083],[-.009,.057,.045,.073],[.014,.063,.05,.063],[.04,.071,.052,.045]],0xffffff,20);
-  const uv=[],pos=beard.geometry.attributes.position;
-  for(let i=0;i<pos.count;i++){
-   const x=pos.getX(i),y=pos.getY(i);
-   pos.setY(i,y+.011*Math.sin(i*4.8)*smooth((.04-y)/.07)+.041*(x/.071)**2*smooth((y+.02)/.06));
-   uv.push((728+1780*x)/1024,(12+(.073-y)*1230)/1024)
-  }
-  beard.geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  beard.geometry.computeVertexNormals()
  }
  if(!look.scarf){
   const pilot=look.kind==='pilot',cloth=pilot?0xf1eee1:look.shirt;
@@ -817,10 +843,10 @@ const ranchLooks=[
  {hat:'straw',braces:0x5a3524,beard:1,longBeard:true,pants:0x3f4e69},
  {hat:'felt',hatColor:0x6d4a31,check:0x2f4b63,pants:0x4d4438,scarf:0xb8402a,beard:.45},
  {hat:'straw',hatColor:0xd5a24e,braces:0x2f2a28,build:'stout',pants:0x4b5a70,beard:.8},
- {hat:'felt',hatColor:0xb39a72,pants:0x3c4860,scarf:0x3e6d78,skin:0xc99a80}
+ {hat:'felt',hatColor:0xb39a72,pants:0x3c4860,scarf:0x3e6d78,skin:0xdbb39c}
 ];
 function ranchHand(x,z,shirt,hair=0xd4cdc1,trade){
  const style=trade?0:hair===0x644436?1:hair===0x897566?2:hair===0x574438?3:0;
- const base=trade==='dock'?{kind:'dock',hat:'hard',vest:hair===0x302523?0xff681a:0xd8ea35,pants:0x454b52,sleeve:'long',build:hair===0x302523?'lean':'stout',beard:hair===0x302523?0:.28,skin:hair===0x302523?0xb98a70:0xffffff,boots:0xc9a884}:tradeLooks[trade]||{kind:'ranch',...ranchLooks[style]};
+ const base=trade==='dock'?{kind:'dock',hat:'hard',vest:hair===0x302523?0xff681a:0xd8ea35,pants:0x454b52,sleeve:'long',build:hair===0x302523?'lean':'stout',beard:hair===0x302523?0:.28,skin:hair===0x302523?0xcba28c:0xffffff,boots:0xc9a884}:tradeLooks[trade]||{kind:'ranch',...ranchLooks[style]};
  return person(x,z,{shirt,...base,hair})
 }
