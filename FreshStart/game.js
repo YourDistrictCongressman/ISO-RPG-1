@@ -1433,6 +1433,8 @@ function fieldShirt(src){
  g.save();g.beginPath();g.moveTo(96,0);g.lineTo(188,0);g.lineTo(161,27);
  g.quadraticCurveTo(142,39,123,27);g.closePath();g.clip();
  g.drawImage(src.image,0,0);g.restore();
+ g.beginPath();g.moveTo(119,24);g.quadraticCurveTo(142,41,165,24);
+ g.strokeStyle='#a18b4a';g.lineWidth=3;g.stroke();
  // Palm and knuckle islands beside the neck, with padding for mipmaps.
  g.fillStyle='#f49152';g.fillRect(826,298,32,26);
  g.fillStyle='#dc7740';g.fillRect(863,298,32,26);
@@ -1538,7 +1540,7 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false){
  const neutral=Object.entries(bones).filter(([name])=>/^(thigh|shin|foot)/.test(name)).map(([,b])=>[b,b.quaternion.clone()]);
  const hipY=bones.pelvis.position.y;
  mixer.setTime(.2);const circle=ring(.61,0xffd754),u={root,model,mixer,clip,neutral,hipY,carbine,bones,muzzle:socket(carbine),pivot:0,turnSpeed:0,rest:new Map(),twist:0,trim:new T.Quaternion(),spine:model.getObjectByName("spine"),circle,p:root.position,enemy,lost,hp:100,frags:2,cd:rand()*.45,path:[],selected:!enemy&&!lost,ammo:weapons.capacity,focus:null,auto:false,scan:0,step:(units.length*.381966)%1};
- fitSleeves(u,'patch');
+ fitSleeves(u,'rifle');
  u.bones.chest.add(equipment('Canvas roll'),equipment('Field harness'));
  fitMagazine(u);u.seed=units.length*5.37+1;u.relax=u.quiet=0;u.nextSmoke=24+((units.length*37+17)%68);
  circle.visible=false;root.rotation.y=enemy?-.525:Math.PI-.825;units.push(u);return u

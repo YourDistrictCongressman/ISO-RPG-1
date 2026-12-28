@@ -417,8 +417,7 @@ function buildRidge(){
 // Role attachments share the rifleman's hands, shoulders and animation rig.
 function kit(u,role){
  u.role=role;u.frags=fragLimit(u);u.ammo=capacity(u);
- if(['engineer','gunner','commander'].includes(role))fitSleeves(u,'armor');
- if(role==='medic')fitSleeves(u,'medic');
+ if(role!=='rifle'&&faceCuts[role])fitSleeves(u,role);
  if(role==='butler')butlerKit(u);
  if(role==='bazooka'){bombSuit(u);if(!kids)bazookaKit(u)}
  if(role==='scout'||role==='engineer')specialistKit(u);

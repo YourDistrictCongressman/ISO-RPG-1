@@ -124,7 +124,7 @@ function fieldMarkers(){
  }
 }
 
-const lightSleeves=new WeakMap(),fatigues=new WeakMap(),bareBack=new WeakMap();
+const bareBack=new WeakMap();
 function replacePack(u,type){
  const chest=u.bones.chest,roll=chest.getObjectByName('Canvas roll');
  if(roll)chest.remove(roll);
@@ -150,7 +150,18 @@ function shoulderMark(g,kind,enemy){
   g.fillStyle=color;g.fill();
   if(width){g.lineWidth=width;g.strokeStyle=edge;g.stroke()}
  }
- if(kind==='armor'){
+ if(kind==='plate'){
+  // Two overlapping panels from the harness to the deltoid.
+  const shade=enemy?'#193b78':'#8c211f',shine=enemy?'#76b4ff':'#ff8870';
+  shape([[-86,-82],[86,-82],[94,-41],[79,-3],[51,7],[0,-3],[-51,7],[-79,-3],[-94,-41]],shade,4);
+  shape([[-84,-80],[84,-80],[91,-42],[76,-8],[50,1],[0,-10],[-50,1],[-76,-8],[-91,-42]],team);
+  shape([[-89,-44],[0,-54],[89,-44],[88,-40],[0,-50],[-88,-40]],shade);
+  shape([[-88,-39],[0,-49],[88,-39],[88,-37],[0,-47],[-88,-37]],shine);
+  for(const s of [-1,1]){
+   g.fillStyle=shade;g.fillRect(68*s-3,-20,6,6);
+   g.fillStyle=shine;g.fillRect(68*s-2,-20,4,2)
+  }
+ }else if(kind==='armor'){
   g.fillStyle=edge;g.fillRect(-159,11,318,18);
   g.fillStyle='#554932';g.fillRect(-159,14,318,12);
   shape([[-19,-57],[19,-57],[48,-26],[50,42],[34,53],[-34,53],[-50,42],[-48,-26]],'#83754c',5);
@@ -166,18 +177,48 @@ function shoulderMark(g,kind,enemy){
   g.fillStyle='#b49958';g.fillRect(-17,15,34,12);
   g.fillStyle='#534732';g.fillRect(-13,17,26,8)
  }else{
+  g.translate(0,-14);g.scale(1.42,1.24);
   const shield=[[-33,-28],[0,-36],[33,-28],[30,10],[21,24],[0,40],[-21,24],[-30,10]];
   shape(shield,team,6);g.strokeStyle=gold;g.lineWidth=2;g.stroke();
-  if(kind==='medic'){
+  g.scale(.76,.76);
+  if(kind==='at'){
+   shape([[-18,2],[0,-14],[18,2],[18,12],[0,-3],[-18,12]],gold,2)
+  }else if(kind==='medic'){
    g.fillStyle='#fff4dc';g.fillRect(-7,-22,14,42);g.fillRect(-21,-8,42,14)
   }else shape(Array.from({length:10},(_,i)=>{
    const a=i*Math.PI/5,r=i%2?9:22;return [r*Math.sin(a),-r*Math.cos(a)]
   }),gold,2)
  }
 }
-function fatigueMap(src,enemy,kind){
+// Jaw width, chin drop and nose projection. Do not stretch the eye strip.
+const faceCuts={
+ rifle:[0,0,0],medic:[-.19,.003,-.006],
+ commander:[-.06,.006,.004],scout:[-.13,.002,.002],engineer:[-.07,-.005,.007],bazooka:[-.12,.005,-.003]
+};
+function faceDetail(g,role){
+ g.save();g.translate(661,0);
+ function stroke(color,w,...points){
+  g.beginPath();g.strokeStyle=color;g.lineWidth=w;g.lineCap='round';
+  for(const [x,y] of points)g.lineTo(x,y);
+  g.stroke()
+ }
+ if(role==='engineer'){
+  for(const side of [-1,1]){
+   stroke('#65341c',5,[side*2,74],[side*13,74],[side*23,77],[side*26,79]);
+   stroke('#401f15',4,[side*12,43],[side*31,39],[side*44,41])
+  }
+ }else if(role==='medic'){
+  for(const s of [-1,1]){
+   stroke('#703820',2,[s*14,41],[s*29,38],[s*40,41]);
+   for(let i=0;i<6;i++)stroke('#99452288',1.6,[s*(25+4*i),58+i%3],[s*(26+4*i),59+i%3])
+  }
+ }else if(role==='bazooka'){
+  stroke('#9b4729',2,[36,54],[29,69]);stroke('#ffc082',1,[38,54],[31,69])
+ }
+ g.restore()
+}
+function fatigueMap(src,enemy,kind,maps,role){
  if(!src?.image)return src;
- const maps=kind==='armor'?armorMaps:kind==='medic'?medicMaps:fatigues;
  if(maps.has(src))return maps.get(src);
  const c=document.createElement('canvas');c.width=src.image.width;c.height=src.image.height;
  const ctx=c.getContext('2d');ctx.drawImage(src.image,0,0);
@@ -197,34 +238,51 @@ function fatigueMap(src,enemy,kind){
  for(const x of [163,492]){
   ctx.save();ctx.translate(x,414);ctx.scale(.93,1);shoulderMark(ctx,kind,enemy);ctx.restore()
  }
+ faceDetail(ctx,role);
  maps.set(src,map);return map
 }
-const armorSleeves=new WeakMap(),armorMaps=new WeakMap(),medicMaps=new WeakMap();
-function fitSleeves(u,kind){
- const armor=kind==='armor',cache=armor?armorSleeves:lightSleeves;
+// The basic rifle kit is installed at spawn. Specialists use the untouched
+// source so neither the paint nor the shoulder offset gets applied twice.
+const rifleSources=new WeakMap(),uniforms=new Map();
+function fitSleeves(u,role){
+ const kind=role==='rifle'||role==='commander'?'plate':role==='engineer'?'armor':role==='medic'?'medic':'patch';
+ if(!uniforms.has(role))uniforms.set(role,{maps:new WeakMap(),cache:new WeakMap()});
+ const {maps,cache}=uniforms.get(role);
  u.model.traverse(m=>{
   if(!m.isSkinnedMesh)return;
-  m.material.map=fatigueMap(m.material.map,u.enemy,kind);
-  if(kind==='medic')return;
-  const src=m.geometry;
+  const src=rifleSources.get(m.geometry)||m.geometry,atlas=rifleSources.get(m.material.map)||m.material.map;
+  m.material.map=fatigueMap(atlas,u.enemy,kind,maps,role);
   if(!cache.has(src)){
    const g=src.clone(),{position:p,uv}=g.attributes;
    for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),v=uv.getY(i);
-    if(v<.319||v>.49||uv.getX(i)>.645||y<1.24||Math.abs(x)<.1)continue;
-    const k=clamp((y-1.27)/.153,0,1),side=Math.sign(x);
-    if(armor){
-     const d=Math.abs(uv.getX(i)*1024-(x<0?163:492));
-     const plate=clamp((64-d)/20,0,1)*clamp((v*1024-345)/27,0,1)*clamp((483-v*1024)/24,0,1);
-     p.setXYZ(i,x+side*.011*plate,y,z*(1+.105*plate))
-    }else{
-     const outer=clamp((Math.abs(x)-.22)/.105,0,1);
-     p.setXYZ(i,x-side*.043*k*outer,y-.018*k*outer,z*(1-.22*k))
+    if(v<.12&&uv.getX(i)>.545&&y>1.55){
+     // Taper only below the eye sockets. Keep eyelids on their original UVs.
+     const jaw=clamp((1.66-y)/.085,0,1),nose=Math.max(0,1-Math.abs(y-1.645)/.025)*clamp((z-.1)/.03,0,1);
+     const [width,length,bridge]=faceCuts[role]||faceCuts.rifle;
+     p.setXYZ(i,x*(1+width*jaw),y-length*jaw,z+bridge*nose);
+     continue
     }
+    // Ease the jacket's outer corners into the armhole under the straps.
+    if(v<.1&&uv.getX(i)<.545&&y>1.39&&Math.abs(x)>.17){
+     const ease=clamp((Math.abs(x)-.17)/.08,0,1);
+     p.setXYZ(i,x*(1-.08*ease),y-.022*ease,z*(1-.09*ease));
+     continue
+    }
+    if(v<.319||v>.49||uv.getX(i)>.645||y<1.24||Math.abs(x)<.1)continue;
+    const k=clamp((y-1.27)/.153,0,1),outer=clamp((Math.abs(x)-.22)/.105,0,1);
+    const d=Math.abs(uv.getX(i)*1024-(x<0?163:492));
+    const lift=kind==='plate'?clamp((101-d)/30,0,1)*clamp((427-v*1024)/23,0,1):
+     kind==='armor'?clamp((64-d)/20,0,1)*clamp((v*1024-345)/27,0,1)*clamp((483-v*1024)/24,0,1):0;
+    p.setXYZ(i,x+Math.sign(x)*(.011*lift-.043*k*outer),y-.018*k*outer+.007*lift-.019*clamp((y-1.448)/.046,0,1),z*(1-.22*k)*(1+.105*lift))
    }
    g.computeVertexNormals();cache.set(src,g)
   }
-  m.geometry=cache.get(src)
+  m.geometry=cache.get(src);
+  if(role==='rifle'){
+   rifleSources.set(m.geometry,src);
+   if(atlas)rifleSources.set(m.material.map,atlas)
+  }
  })
 }
 // Keep the soldier's original face UVs and animated hand sockets.
@@ -236,7 +294,7 @@ function scoutKit(u){
  const p=brim.attributes.position;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),z=p.getZ(i);
-  p.setXYZ(i,x,p.getY(i)+.66*x*x-.07*z,z*1.09)
+  p.setXYZ(i,x,p.getY(i)+.66*x*x+.06*z,z*1.09)
  }
  brim.computeVertexNormals();
  prop(0,0,.146,1,1,1,khaki,brim,hat);
@@ -246,12 +304,25 @@ function scoutKit(u){
   const a=i*Math.PI/7;
   prop(.114*Math.sin(a),.132*Math.cos(a),.165,.021,.012,.034,i%3?0xb09760:web,box,hat).rotation.y=a
  }
- for(const s of [-1,1]){
-  prop(s*.106,0,.198,.009,.023,.012,steel,ball,hat);
-  prop(s*.047,.111,.105,.092,.038,.046,0x252b28,ball,hat);
-  prop(s*.047,.13,.112,.053,.006,.01,0x6d8581,box,hat)
- }
- prop(0,.12,.109,.04,.012,.01,steel,box,hat);
+ for(const s of [-1,1])prop(s*.106,0,.198,.009,.023,.012,steel,ball,hat);
+ if(!scoutKit.glasses){
+  const frame=sculpt(5),wire=0x343638;
+  for(const s of [-1,1]){
+   const lens=[[11,112],[17,120],[34,125],[60,126],[79,122],[87,113],[89,97],[85,81],[75,71],[65,69],[52,72],[36,82],[21,93],[12,103]]
+    .map(([x,y])=>new T.Vector3(s*x/1000,y/1000,.129-x*.00035));
+   const center=new T.Vector3(.051*s,.098,.114);
+   lens.forEach((v,i)=>{
+    const next=lens[(i+1)%lens.length];
+    frame.tri(center,s>0?next:v,s>0?v:next,i<5?0x435558:0x20282b);
+    frame.bar(v.toArray(),next.toArray(),.004,wire)
+   });
+   frame.bar([s*.087,.107,.099],[s*.105,.109,.014],.004,wire);
+   frame.bar([s*.105,.109,.014],[s*.104,.079,-.018],.007,wire);
+   frame.bar([s*.011,.111,.126],[0,.116,.131],.004,wire)
+  }
+  frame.bar([-.034,.125,.118],[.034,.125,.118],.0035,wire);
+  scoutKit.glasses=frame.mesh(hat);scoutKit.glasses.name='Aviators'
+ }else hat.add(scoutKit.glasses.clone());
  batchParts(hat);
  if(kids)return;
  const old=u.carbine,g=new T.Group();

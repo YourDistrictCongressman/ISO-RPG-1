@@ -22,6 +22,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 01:37 -08:00 | Codex | Concept shoulder plates and larger shields
+- Files: campaign.js, gun.js, game.js (spawn), ambush.js (kit), suit.js, motion.js, tools/motion.js, tools/range.js, review/walk95.cjs, review/walk95*, mission.html, splash.html, review/kit88Q* through kit88T* captures
+- What and why: Restore broad faction color on slim plates and raise and enlarge the specialist insignia. Differentiate infantry faces and rebuild Scout aviators. Blend shoulder seams and reshape the collar. Refine moving stance and hip motion. Keep original Gunner face.
+- Tested: Matched close-ups, Blue and Texan colors, front/side animated stride review, ten route scans, motion including knee/boot alignment, range --uniform with and without --kids, --moving-fire and git diff --check passed.
+- Good to know: Rifleman and Gunner share the clean-shaven face by request. Scout, Engineer, Commander, Medic and AT use role-specific features. Boot target correction is limited to the procedural moving pose. Kids mode keeps its separate stride. No movement speed, gameplay tuning or version change.
+
 ### 2026-12-28 01:27 -08:00 | Codex | Shoulder armor and sleeve patches
 - Files: game.js (spawn and field shirt), gun.js, campaign.js, suit.js, ambush.js (kit), tools/range.js, mission.html, splash.html, review/kit88.cjs, review/kit88L* through kit88N* captures
 - What and why: Trim oversized shoulder caps and give each infantry role fitted armor or a shield insignia. Restore the textured throat and raise the collar. Match hand swatches to wrists.

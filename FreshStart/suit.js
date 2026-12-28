@@ -27,7 +27,7 @@ function suitMaterial(enemy){
  fill('lining',tones.line);grain('lining',150,.05);
  fill('team',enemy?'#2f6fd0':'#d2281c');grain('team',200,.08);
  fill('sleeve',tones.cloth);grain('sleeve',300,.085);
- g.save();g.translate(448,448);g.scale(.65,.83);shoulderMark(g,'patch',enemy);g.restore();
+ g.save();g.translate(448,448);g.scale(.72,.85);shoulderMark(g,'at',enemy);g.restore();
  fill('helmet',enemy?'#697a85':'#83875c');grain('helmet',320,.055);
  fill('boot','#26231f');grain('boot',160,.07);
  // Edge binding, reinforced canvas and scuffed hard plates.

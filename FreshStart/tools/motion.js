@@ -12,6 +12,15 @@ function check(){
   const p=boot(frame/30);
   assert(Math.abs(p.z+1.88*frame/30-start.z)<.016,'foot slip')
  }
+ if(!kids){
+  u.gait=1;u.pace=u.lastPace=3.55;strideLength(u,u.pace);
+  for(let i=0;i<24;i++){
+   u.step=i/24;pose(u,null,true,1/30);
+   const spread=part=>worldPos(u.bones[part+'.L']).x-worldPos(u.bones[part+'.R']).x;
+   assert(spread('shin')>.17&&spread('shin')<.26,'knee alignment '+i);
+   assert(spread('foot')>.14&&spread('foot')<.22,'boot clearance '+i)
+  }
+ }
  u.p.copy(V(-15.2,17.03));
  const goal=V(-9.16,4.13);
  u.path=route(u.p,goal);

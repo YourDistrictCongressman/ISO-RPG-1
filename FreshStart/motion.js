@@ -47,7 +47,7 @@ function standing(u,side,part){
 }
 function setWorld(b,q){b.quaternion.copy(b.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q))}
 // Bend one leg toward an ankle position with the knee facing `pole`.
-function placeLeg(u,remember,side,ankle,pitch,weight,pole,turn=0){
+function placeLeg(u,remember,side,ankle,pitch,weight,pole,turn=0,travel=false){
  const parts=['thigh','shin','foot'].map(p=>remember(u.bones[p+'.'+side])),[a,b,foot]=parts;
  const from=parts.map(v=>v.quaternion.clone());
  const s=worldPos(a),l=s.distanceTo(worldPos(b)),r=worldPos(b).distanceTo(worldPos(foot));
@@ -63,7 +63,13 @@ function placeLeg(u,remember,side,ankle,pitch,weight,pole,turn=0){
   forward.normalize();
   const x=new T.Vector3().crossVectors(line,forward).negate();
   const basis=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,line.clone().negate(),forward));
-  setWorld(bone,basis.multiply(u.root.quaternion.clone().invert()).multiply(standing(u,side,part)));
+  const rest=u.root.quaternion.clone().invert().multiply(standing(u,side,part));
+  if(travel){
+   // Remove the wide stance baked into the rest clip before aiming each segment.
+   const axis=(bone===a?b:foot).position.clone().normalize().applyQuaternion(rest);
+   rest.premultiply(new T.Quaternion().setFromUnitVectors(axis,new T.Vector3(0,-1,0)))
+  }
+  setWorld(bone,basis.multiply(rest));
   bone.updateMatrixWorld(true)
  };
  aim(a,'thigh',knee);
@@ -92,18 +98,18 @@ function runPose(u,remember,weight,aim=0){
  // Moving fire was balanced around a tighter hip swing. Return to it as the rifle comes up.
  const mix=(run,fire)=>run+(fire-run)*aim;
  const bounce=-Math.cos(2*w-1.9),sway=Math.cos(w-mix(.95,1.1));
- const from=hips.quaternion.clone(),level=new T.Quaternion().setFromEuler(new T.Euler(mix(.09+.03*Math.sin(2*w),.1),-mix(.15*reach,.15)*Math.cos(w),-mix(.062,.055)*sway));
+ const from=hips.quaternion.clone(),level=new T.Quaternion().setFromEuler(new T.Euler(mix(.09+.03*Math.sin(2*w),.1),-mix(.205*reach,.15)*Math.cos(w+.16),-mix(.034,.029)*sway));
  setWorld(hips,u.root.quaternion.clone().multiply(level));
  hips.quaternion.copy(from.slerp(hips.quaternion.clone(),weight));
  hips.position.y+=(u.hipY-mix(.002,.052)+mix(.027*lift,.034)*bounce-hips.position.y)*weight;
- hips.position.x+=(mix(.02,.024)*sway-hips.position.x)*weight;
+ hips.position.x+=(mix(.013,.015)*sway-hips.position.x)*weight;
  hips.updateMatrixWorld(true);
  const base=u.p.clone().addScaledVector(Y,u.model.position.y);
  for(const [name,sign,phase] of [['L',1,p],['R',-1,p+.5]]){
   const [z,h,pitch]=strideAt(phase);
   // Boots land close to one line and swing past each other just clear of the calf.
-  const ankle=base.clone().addScaledVector(side,(.045+.09*Math.min(.3,h))*sign).addScaledVector(ahead,z*reach).addScaledVector(Y,ankleHeight(u)+h*lift);
-  placeLeg(u,remember,name,ankle,pitch*clamp(.35+.65*reach,.4,1.1),weight,ahead.clone().addScaledVector(side,.03*sign),.05*sign)
+  const ankle=base.clone().addScaledVector(side,(.077+.077*Math.min(.3,h))*sign).addScaledVector(ahead,z*reach).addScaledVector(Y,ankleHeight(u)+h*lift);
+  placeLeg(u,remember,name,ankle,pitch*clamp(.35+.65*reach,.4,1.1),weight,ahead.clone().addScaledVector(side,.058*sign),.035*sign,true)
  }
 }
 // The upper body answers the legs: shoulders turn against the hips, the chest
@@ -116,8 +122,8 @@ function carryPose(u,remember,k,dt,loose=1){
  const w=u.step*Math.PI*2+.25,reach=clamp((u.stride||1.88)/2.5,.4,1.15),lag=loose*Math.sin(2*w-2.5),twist=loose*Math.cos(w-.18),roll=loose*Math.cos(w-1.1);
  const lean=.13+.013*pace+.016*u.push*loose,bank=-.032*u.bank*loose;
  const bend=(b,x,y,z)=>swivel(remember(b),new T.Quaternion().setFromEuler(new T.Euler(x*k,y*k,z*k)).premultiply(u.root.quaternion).multiply(u.root.quaternion.clone().invert()));
- bend(u.spine,lean*.62+.03*lag,.12*reach*twist,.05*roll+bank*.6);
- bend(u.bones.chest,lean*.38+.028*lag,.125*reach*twist,-.028*roll+bank*.4);
+ bend(u.spine,lean*.62+.03*lag,.15*reach*twist,.027*roll+bank*.6);
+ bend(u.bones.chest,lean*.38+.028*lag,.141*reach*twist,-.018*roll+bank*.4);
  bend(u.bones.neck,-lean*.72-.05*lag,-.17*reach*twist,-.02*roll-bank*.7);
  // The rifle swings with the shoulders and dips as each boot lands.
  bend(u.bones['upper_arm.R'],.05*lag-.05*twist,.05*twist,.03*roll);

@@ -257,13 +257,14 @@ function check(){
    });
    return outer
   }
-  const width=shoulderWidth(trainees[0]);
-  assert(width>.34&&width<.38,'trimmed rifle sleeve');
+  const width=shoulderWidth(scout);
+  assert(width>.34&&width<.38,'trimmed scout sleeve');
   for(const i of [2,10])assert(shoulderWidth(trainees[i])===width,'flush patch '+i);
-  for(const i of [1,3,11]){
+  for(const i of [0,1,3,11]){
    const lift=shoulderWidth(trainees[i])-width;
    assert(lift>.005&&lift<.02,'fitted shoulder guard '+i)
   }
+  assert(has(scout,'Aviators'),'scout glasses');
   assert(has(scout,'Field harness')&&has(engineer,'Field harness'),'field straps');
   for(const side of ['L','R'])assert(engineer.bones['shin.'+side].getObjectByName('Knee guard'),'engineer knee '+side);
   assert(has(engineer,'Shell carrier')===!kids,'shell belt');
