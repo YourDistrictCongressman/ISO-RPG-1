@@ -79,9 +79,9 @@ function buildSoundRange(template,clips){
    ['Rescue Huey',p=>{const h=huey();h.root.position.set(p.x,0,p.z);h.root.scale.setScalar(.5);h.root.rotation.y=.25;root.add(h.root);const beat={};ticks.push(dt=>{if(loops.has('huey')){h.main.rotation.y+=dt*29;h.tail.rotation.z-=dt*47;beat.t=(beat.t||0)+dt;rotorBeat(beat,beat.t,1)}});
     return [['Start / stop',()=>{loops.has('huey')?loops.delete('huey'):loops.set('huey',null)},'huey']]}]]],
   ['Horns',[
-   ['County bus',p=>{truck(0xe3a62d,'suv',4)(p);return [['Pull away',()=>report('bus')]]}],
+   ['County bus',p=>{truck(0xe3a62d,'suv',4)(p);return [['Pull away',()=>report('bus')],['Horn',()=>report('bushorn')]]}],
    ['Train 404',p=>{shape(p,s=>{hornPost(0xe0a02c)(s)});return [['Horn',()=>report('train')]]}],
-   ['Landing craft',p=>{shape(p,hornPost(0x4f7184));return [['New wave',()=>horn([220,277],.16,.7,.8)]]}],
+   ['Landing craft',p=>{shape(p,hornPost(0x4f7184));return [['New wave',()=>report('boat')]]}],
    ['Allied fleet',p=>{shape(p,hornPost(0x8a959a));return [['Fleet horn',()=>horn([98,147,196],.3,1.6)]]}],
    ['Artillery siren',p=>{shape(p,hornPost(0xc23b2c));return [['Siren',()=>horn([366,440],.14,.5,1.18)]]}]]],
   ['Notices',[

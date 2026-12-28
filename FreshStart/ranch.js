@@ -167,6 +167,7 @@ function aweboRoast(){
  }
  s.mesh(g);g.scale.setScalar(.95);g.name='Awebo roast';return g
 }
+const bead=new THREE.SphereGeometry(.5,8,6);
 function ptarmigan(x,z,flock){
  const home=V(x,z),root=new T.Group(),body=new T.Group(),neck=new T.Group(),head=new T.Group(),legs=[],wings=[];
  const index=flock?flock.positions.push(root.position)-1:0;
@@ -180,7 +181,7 @@ function ptarmigan(x,z,flock){
  root.add(body);body.add(neck);neck.add(head);
  neck.position.set(0,.045,.103);head.position.set(0,.113,.045);
  const white=0xfffcf4,grey=0xdadbe1,black=0x191720;
- const oval=(parent,c,x,y,z,w,h,d)=>prop(x,z,y,w,d,h,c,ball,parent);
+ const oval=(parent,c,x,y,z,w,h,d)=>prop(x,z,y,w,d,h,c,Math.max(w,h,d)<.1?bead:ball,parent);
  oval(body,white,0,0,0,.29,.268,.437).rotation.x=-.18;
  oval(body,white,0,.024,.108,.236,.26,.252);
  oval(neck,white,0,.063,.026,.16,.201,.154).rotation.x=.33;
@@ -213,9 +214,9 @@ function ptarmigan(x,z,flock){
    oval(leg,white,j*.014,-.119,.019,.023,.026,.073).rotation.y=j*.47;
    oval(leg,black,j*.03,-.125,.053,.013,.012,.032).rotation.y=j*.47
   }
-  batchParts(wing);batchParts(leg)
+  weld(wing);weld(leg)
  }
- for(const group of [body,neck,head])batchParts(group);
+ for(const group of [body,neck,head])weld(group);
  let voice,nextCall=0,nextIdle=18+Math.random()*28,call=1+index%5;
  function sing(n){
   if(!volume||typeof Audio==='undefined'||voice&&!voice.ended&&!voice.paused)return;
@@ -701,7 +702,7 @@ function ranchMission(){
   if(filler.worker&&filler.elapsed>.24&&filler.elapsed<.8&&clock>=(filler.glug||0)){filler.glug=clock+.42;report('splash',carrier.p,'',.3)}
   if(done){
    fueled=true;scene.attach(can);can.position.set(2.05,0,3.7);can.rotation.set(0,.5,0);
-   report('valve',carrier.p);driverSays('That did it! She is running. Get everybody aboard!')
+   report('valve',carrier.p);setTimeout(()=>report('bushorn'),600);driverSays('That did it! She is running. Get everybody aboard!')
   }
  }
  // Bring the can round to the front, tip the spout into the filler neck, let it
@@ -930,7 +931,7 @@ function ranchMission(){
     say('Windpump secured. The ranch hand is headed to the bus.')
    }
   }
-  if(!told&&clock>6){told=1;driverSays('Blue drained my tank! There is diesel up north, behind the farmhouse. I can’t leave without it.')}
+  if(!told&&clock>6){told=1;driverSays('The SSF drained my tank! There is diesel up north, behind the farmhouse. I can’t leave without it.')}
   carry(dt,hostile,allies);
   if(!wave&&fueled&&sites.every(s=>s.when)){wave=clock;busZone.visible=true;waveIn()}
   for(const [i,w] of workers.entries()){
@@ -970,7 +971,7 @@ function ranchMission(){
    for(const s of shots)s.m.visible=false;
    for(const e of effects)if(!e.rest&&!e.dry)e.m.visible=false;
    busZone.visible=false;busBlock.destroyed=true;sceneryVersion++;
-   report('bus');
+   report('bus');report('bushorn');
    rangeView(V(0,7,1.35),10,-1.21,23);
    driving=.001
   }
@@ -991,7 +992,7 @@ function ranchMission(){
    const text=left.join(', ');
    return text.charAt(0).toUpperCase()+text.slice(1)+'. Any order. '+evacuated+'/4 aboard.'
   }
-  return 'Hold the gold ring by the bus. Keep Blue outside. '+Math.min(holdSeconds,Math.floor(defence))+'/'+holdSeconds+' s  ·  '+evacuated+'/4 aboard.'
+  return 'Hold the gold ring by the bus. Keep the SSF outside. '+Math.min(holdSeconds,Math.floor(defence))+'/'+holdSeconds+' s  ·  '+evacuated+'/4 aboard.'
  }
  function objectives(){
   return {main:[['Free three ranch hands in the barn',sites[0].when],['Reach the ranch hand at the windpump',sites[1].when],
@@ -999,7 +1000,7 @@ function ranchMission(){
    wave&&['Hold the bus perimeter · '+holdSeconds+' s',defence>=holdSeconds]],
    optional:[['Collect county emergency stores',cache.collected],['Keep all three cattle alive',driving&&cows.every(c=>c.hp),cows.some(c=>!c.hp)]]}
  }
- return {syncSight,gateAt,toggleGate,penEntry,gateLabel:()=>gate.open?'Right-click to close':'Right-click to open',get civilians(){return workers.concat(cows)},objectives,makeBus,inField,eggTotal:2,eggFound:()=>Number(!!bird.found)+Number(discovered),title:'Last Bus at Copper Ranch',brief:'Blue took Copper Ranch this morning. Four ranch hands are still here and so is the last county bus, but Blue drained its tank. Free three hands from the barn to the west, reach the fourth at the windpump to the east, and fill a can at the diesel tank behind the farmhouse to the north. Do it in any order and carry the can back to the bus. Once it starts, Blue will come for it, so hold the road for 21 seconds while everyone boards. Every ranch hand must survive.',work:workAtStation,workPose:(u,remember)=>(u.stationJob===filler?fillPose:panelPose)(u,remember),
+ return {syncSight,gateAt,toggleGate,penEntry,gateLabel:()=>gate.open?'Right-click to close':'Right-click to open',get civilians(){return workers.concat(cows)},objectives,makeBus,inField,eggTotal:2,eggFound:()=>Number(!!bird.found)+Number(discovered),title:'Last Bus at Copper Ranch',brief:'The SSF took Copper Ranch this morning. Four ranch hands are still here and so is the last county bus, but they drained its tank. Free three hands from the barn to the west, reach the fourth at the windpump to the east, and fill a can at the diesel tank behind the farmhouse to the north. Do it in any order and carry the can back to the bus. Once it starts, the SSF will come for it, so hold the road for 21 seconds while everyone boards. Every ranch hand must survive.',work:workAtStation,workPose:(u,remember)=>(u.stationJob===filler?fillPose:panelPose)(u,remember),
   region:'farmland',routes,tree:['oak'],stone:0x9a8a70,ground:0x9b9b4f,edge:0x8a6343,clearEdge:(x,z)=>Math.abs(x)<5,build,deploy,tick,goal,
   markers:()=>driving?[]:wave?[[-4,6,'Hold the bus']]:[...sites.filter(s=>!s.when).map(s=>[s.x,s.z,s.name]),...(pump.done?fueled?[]:carrier?[filler.marker()]:[[can.position.x,can.position.z,'Fuel can']]:[pump.marker()])]}
 }

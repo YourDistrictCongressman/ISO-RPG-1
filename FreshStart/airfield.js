@@ -30,7 +30,14 @@ function controlTower(x,z,label='ATC  •  RELAY'){
  prop(0,0,10.32,.13,.13,2.02,iron,pole,mast);
  const beacon=prop(0,0,11.4,.42,.42,.45,0xd04a29,ball,mast);
  for(const s of [-1,1])prop(1.6*s,.59,10,.07,.07,1.63,navy,pole,mast);
- prop(0,2.4,1.24,1.34,.12,2.48,navy,box,mast);
+ // A hinged steel door in front of an unlit stairwell.
+ prop(0,2.375,1.24,1.24,.05,2.44,0x101516,box,mast).castShadow=false;
+ for(const q of [-1,1])prop(.7*q,2.43,1.27,.14,.16,2.56,navy,box,mast);
+ prop(0,2.43,2.55,1.54,.16,.14,navy,box,mast);
+ const door=new T.Group();mast.add(door);door.position.set(-.62,0,2.47);door.name='Tower door';
+ prop(.62,0,1.24,1.22,.07,2.42,0x3d5f69,box,door);prop(.62,.045,1.85,.62,.03,.5,navy,box,door);
+ for(const q of [-1,1])prop(1.1,.07*q,1.12,.07,.09,.26,0xd6a63d,box,door);
+ for(const y of [.4,1.24,2.1])prop(.03,.03,y,.1,.1,.2,0x24292b,box,door);
  // One facet of the shaft is just under two metres wide.
  signBoard(mast,label,0,2.52,2.84,1.86).scale.y=1.35;
  // Gallery rail, floodlights and an outside stair.
@@ -39,7 +46,7 @@ function controlTower(x,z,label='ATC  •  RELAY'){
  for(let i=0;i<20;i++)s.box(2.75,.35+i*.3,-1.9+i*.19,.9,.06,.3,0x5a6468);for(const u of [2.32,3.18])s.bar([u,.2,-2],[u,6.3,1.8],.09,0x4b5559);s.bar([3.2,1.1,-2],[3.2,7.2,1.8],.05,0xd6a63d);
  rooftopUnit(s,0,9.42,-1.7,.8);for(const q of [-1,1]){s.bar([q*2.4,9.4,1.8],[q*2.4,10,1.8],.07,0x4b5559);s.box(q*2.4,10.1,1.95,.5,.34,.22,0x33393b);s.box(q*2.4,10.1,2.07,.42,.26,.02,0xffe9b0)}
  s.mesh(mast);batchParts(mast);
- return {mast,beacon}
+ return {mast,beacon,door,panes}
 }
 // Woven fence on steel posts. Soldiers can see and shoot through it.
 let wovenWire;
@@ -165,8 +172,9 @@ function openCell(u,remember){
  turn(X.clone(),(.2-.34*pull)*k);turn(Y.clone(),(.25-.7*pull)*k);
  reachLeft(u,remember,worldPos(j.grip),k,V(-.8,0,-1),'R')
 }
+const beaconRed=()=>new T.MeshBasicMaterial({color:0xd04a29});
 function airfieldMission(){
- let jail,freed,friend,door,doorTime=0,offscreen=0,pilot,prison,fuel,tower,launch,cache,plane,flightPath,beacon,valve,departure,roll,aboard=false,attack=false;
+ let jail,freed,friend,door,doorTime=0,offscreen=0,pilot,prison,fuel,tower,launch,cache,plane,flightPath,beacon,valve,departure,roll,gantry,aboard=false,attack=false;
  const routes=[
   routeLine([[0,38],[0,-122]],12.4,'runway'),
   routeLine([[5,27],[13,26],[19,21],[20,12],[19.4,-2],[19,-20],[14,-29],[5,-33]],5.4,'taxi'),
@@ -320,7 +328,7 @@ function airfieldMission(){
    for(let i=0;i<6;i++)s.box(17.6+i*1.2,.35,30.2-.0*i,1,.7,.36,i%2?0xc9c1ac:0xd8622d);
    s.mesh(g);blocks.push({x:23.6,z:8,w:2,d:1.1,h:1},{x:23.2,z:20.6,w:2,d:1.1,h:1},{x:29,z:18.2,w:1.6,d:1.4,h:1.5},{x:20.6,z:30.2,w:7,d:.4,h:.75})
   }
-  const control=controlTower(-26,-34);beacon=control.beacon;
+  const control=controlTower(-26,-34);beacon=control.beacon;gantry=control;
   {
    const s=sculpt(61),g=site(0,0);
    storageTank(s,33,-25,2,3.4,0xe3d6bb,{band:paint,stair:2.6});storageTank(s,39.6,-24.6,2.3,4.2,0xe3d6bb,{band:paint,stair:3.4});storageTank(s,36,-29,1.4,2.4,0xd1c6ad,{band:navy,stair:2});
@@ -342,7 +350,7 @@ function airfieldMission(){
   prop(0,-.17,0,.17,.17,.49,iron,pole,valve).rotation.x=Math.PI/2;
   fuel.grip=prop(.3,.1,0,.084,.084,.23,0xffca46,pole,valve);fuel.grip.rotation.x=Math.PI/2;
   fuel.dock=V(33,-18.79);fuel.yaw=Math.PI-.45;
-  tower=holdSite(-26,-29.65,1.98,'Seize relay');launch=holdSite(-3.7,12,2.15,'Launch');
+  tower=Object.assign(holdSite(-26,-29.65,1.98,'Seize relay'),{dock:V(-26,-31.02),yaw:Math.PI,work:climbTower,pose:u=>{u.model.position.y=0}});launch=holdSite(-3.7,12,2.15,'Launch');
   launch.circle.visible=false
  }
  function deploy(){
@@ -352,7 +360,40 @@ function airfieldMission(){
    [-7,-20],[7.6,-20],[-29.4,-27.6],[-20.6,-30.4,'gunner']]);
   speak(ridge.hero,'The pilot has the radar logs. Get him airborne before they close the runway.',5)
  }
- const clearing=[];
+ // One soldier goes in through the tower door, takes over the relay upstairs and
+ // comes back out. Orders given meanwhile wait until they are outside again.
+ const visit={open:.45,enter:1.5,shut:2.1,leave:5,out:6.3};
+ function climbTower(u,dt){
+  const t=tower.visit;
+  if(t===undefined)return workAtStation(u,dt);
+  const inside=t>=visit.enter&&t<visit.leave,depth=t<visit.enter?smooth((t-visit.open)/(visit.enter-visit.open)):1-smooth((t-visit.leave)/(visit.out-visit.leave));
+  const moving=!inside&&t>visit.open;
+  u.p.set(tower.dock.x,0,tower.dock.z-1.95*depth);u.moving=moving;u.cd-=dt;
+  if(t<visit.leave)face(u,Math.PI,dt);else u.root.rotation.y=0;
+  u.stride=1.6;u.step=(u.step+dt*1.35)%1;pose(u,null,moving,dt);
+  u.root.visible=depth<.8;
+  u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&u.root.visible
+ }
+ function seizeRelay(dt){
+  const j=tower;
+  gantry.door.rotation.y=-1.85*(j.visit===undefined?0:smooth(j.visit/visit.open)-smooth((j.visit-visit.enter)/.5)+smooth((j.visit-visit.leave+.4)/.45)-smooth((j.visit-visit.out)/.5));
+  if(j.done){if(j.visit<visit.out+.6)j.visit+=dt;return false}
+  if(j.visit===undefined){
+   const u=j.worker;j.update=()=>!!j.ready;
+   if(!operatePanel(j,dt))return false;
+   j.guest=u;u.stationJob=j;j.visit=0;report('gate',V(-26,-31.6),'',.5);return false
+  }
+  const u=j.guest,before=j.visit;
+  if(!alive(u)){u.stationJob=null;j.visit=undefined;j.elapsed=0;return false}
+  j.visit+=dt;j.elapsed=Math.min(.99,j.visit/visit.out);
+  const passed=t=>before<t&&j.visit>=t;
+  if(passed(visit.shut-.2)||passed(visit.leave-.4))report('gate',V(-26,-31.6),'',.5);
+  if(passed(3))report('signal',V(-26,-34),'',.8);
+  if(j.visit>3)beacon.material=relayLamp[+(j.visit>4.4||j.visit*7%1<.5)];
+  if(j.visit<visit.out)return false;
+  u.root.visible=true;u.stationJob=null;j.done=true;j.circle.visible=false;sound(740,.08,.36);return true
+ }
+ const clearing=[],relayLamp=[beaconRed(),new T.MeshBasicMaterial({color:0x73ff76})];
  function tick(dt){
   if(departure){
    const t=clock-departure;
@@ -372,8 +413,8 @@ function airfieldMission(){
    return
   }
   cache();
-  if(!departure&&tower.update(dt,5)){
-   beacon.material=new T.MeshBasicMaterial({color:0x73ff76});
+  if(!departure&&seizeRelay(dt)){
+   beacon.material=relayLamp[1];
    say('Relay seized. A Texan Demolitions Expert is on the way.');
    friend=fieldUnit('bazooka',-14,45);friend.path=route(friend.p,V(-4,23),.4);
    speak(friend,'Heard you on the tower radio. I brought rockets.',5);refresh()
@@ -410,7 +451,7 @@ function airfieldMission(){
   const fueled=operatePanel(fuel,dt);
   valve.rotation.z=-Math.PI*2*smooth(fuel.elapsed);
   if(fueled){
-   raidFrom(7,-45,[[4,8,'tank']]);say('Fuel alarm! Enemy tank inbound from the north.');
+   raidFrom(7,-45,[[4,8,'tank']]);say('Fuel alarm! SSF tank inbound from the north.');
    const lit=new T.MeshBasicMaterial({color:0xffe165});
    for(const lamp of lamps)lamp.material=lit
   }
@@ -419,25 +460,25 @@ function airfieldMission(){
    attack=true;launch.circle.visible=true;
    raidFrom(-6,-45,[[-5,11],[-4,12],[-3,11]]);
    raidFrom(40,37,[[-3,11],[0,10]]);
-   speak(ridge.hero,'Blue coming from the north and east! Cover the pilot!',4)
+   speak(ridge.hero,'SSF coming from the north and east! Cover the pilot!',4)
   }
   if(aboard&&!doorTime&&launch.update(dt,10)){
    clearStrip(clearing,7.8,-46,38);departure=clock;this.cinematic=true;rangeView(V(0,8,1.67),19,-1.04,22);
    sound(118,.2,.61)
   }
  }
- return {work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),transport,title:'Last Flight Out',ground:0xaf985d,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,paved:(x,z)=>x>17&&x<44&&z>-30&&z<31&&(z>3||x>24&&z<-15)||x<-25&&x>-38&&z>9&&z<13.6,
-  brief:'Our coastal radars are reporting empty skies. A courier pilot recorded enemy flights over the Gulf, but Blue detained him before he could deliver the logs. He is locked in the cell inside Holding. Free him, open the fuel valve and defend the plane for 10 seconds. The fuel alarm brings a Blue tank. Take the control tower first and you can radio for a Demolitions Expert to help stop it.',
+ return {work:(u,dt)=>(u.stationJob.work||workAtStation)(u,dt),workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),transport,title:'Last Flight Out',ground:0xaf985d,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,paved:(x,z)=>x>17&&x<44&&z>-30&&z<31&&(z>3||x>24&&z<-15)||x<-25&&x>-38&&z>9&&z<13.6,
+  brief:'Our coastal radars are reporting empty skies. A courier pilot recorded SSF flights over the Gulf, but their troops detained him before he could deliver the logs. He is locked in the cell inside Holding. Free him, open the fuel valve and defend the plane for 10 seconds. The fuel alarm brings an SSF tank. Take the control tower first and you can radio for a Demolitions Expert to help stop it.',
   build,deploy,tick,syncSight:(allies,dt)=>jail?.sync(allies,dt),
   objectives(){
    return {main:[['Free the pilot from the cell in Holding',prison.done],['Infantry • Turn fuel valve · 4 s',fuel.done],prison.done&&['Get the pilot aboard',aboard],
     attack&&['Protect the launch crew · 10 s',launch.done]],
-    optional:[['Seize the tower relay · 5 s · Calls in a Demolitions Expert',tower.done]]}
+    optional:[['Send a soldier into the tower to seize the relay · Calls in a Demolitions Expert',tower.done]]}
   },
   goal(){
    if(departure)return roll?'Courier cleared for takeoff.':'Hold for runway clearance.';
-   if(attack)return aboard?'Hold the launch ring for 10 s. Keep Blue clear.':'Return to the launch ring. Pilot en route.';
-   return [!prison.done&&'Go inside Holding and open the cell',!fuel.done&&'Turn the fuel valve (4 s)',!tower.done&&'Optional · seize the tower relay (5 s)'].filter(Boolean).join(' • ')
+   if(attack)return aboard?'Hold the launch ring for 10 s. Keep the SSF clear.':'Return to the launch ring. Pilot en route.';
+   return [!prison.done&&'Go inside Holding and open the cell',!fuel.done&&'Turn the fuel valve (4 s)',!tower.done&&'Optional · send a soldier into the tower to seize the relay'].filter(Boolean).join(' • ')
   },
   markers(){return [prison,fuel,tower,launch].filter(c=>c.circle.visible).map(c=>c.marker())}
  }

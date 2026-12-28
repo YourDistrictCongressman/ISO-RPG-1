@@ -24,6 +24,17 @@ None.
 
 Newest first.
 
+### 2026-12-28 00:38 PST | Claude | 0.87.0: new sounds, faster maps, relay and transmitter scenes. Codex can start on unit models
+- Files: airfield, ambush, base, campaign, editor, game, harbor, locks, menu, missions, radar, rail, ranch, soundrange, sounds, README, tools/radar-test.js, audio/soundbank.js, audio/fx, mission.html, splash.html
+- What and why:
+  - Faster maps: scattered brush and rocks draw in square plots that are skipped off screen, props made of many plain painted parts are joined into one mesh, and tiny parts cast no shadow. `layPlots`, `weld` and `trimShadows` in game.js do this. Draw calls at the opening view fell from 1091 to 885 on Ambush and 2897 to 1961 on the Test Range.
+  - Rattlesnake: softer scales, one eye and brow style, and a neck that stays joined to the head.
+  - Sounds: new rifle, DMR, shotgun, machine gun, rocket, magazine, impact and notice clips with more bass. Matt's own clips are in for the boat horn, bus horn, train horn and Morse code.
+  - Last Flight Out: a soldier opens the tower door, goes in to seize the relay and comes back out. Dead Air: the Engineer sends the all-clear on a field radio, so the mission is lost if the Engineer dies first.
+  - Every briefing and radio line names the SSF. `foeText()` in game.js turns that into "the blue team" in Kid's Mode.
+- Tested: full build with 0 failed routes, menu check, mission sims (Last Tide loses some runs to battle luck: 43, 45 and 48 failed, 46 and 47 won), and a Medic healing while kneeling under fire.
+- Good to know: Claude's list is finished. The unit model files are free for Codex: suit.js, campaign.js, gun.js, the kit code in ambush.js, `spawn` in game.js, and models/rifleman.glb. Claude will not change soldier models unless Matt asks.
+
 ### 2026-12-28 00:11 PST | Claude | 0.86.1: unit models back to 0.85.8, Awebo pen fixes
 - Files: suit (back), uniform (removed), ambush, campaign, game, gun, menu, ranch, tools/sim.cjs, tools/mission-shell.html, README, mission.html, splash.html
 - What and why:

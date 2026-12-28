@@ -134,7 +134,7 @@ function locksMission(){
  return {title:'Twin Falls',ambience:[
   {clip:'falls',level:bedLevels.falls,reach:13,near:p=>Math.hypot(p.x+45.6,p.z+7)},
   {clip:'river',level:bedLevels.river,reach:9,near:p=>Math.max(0,Math.abs(p.z-(p.x>-45?bend(p.x):-7))-4)}
- ],brief:'Get our Behemoth across the canal and out by the north road. The lift bridge is stuck open because its counterweight pits are flooded. The west pump drains the west pair and the east pump drains the east pair. Run both and the span will come down. Expect Blue armor from the east.',ground:0x8a974a,
+ ],brief:'Get our Behemoth across the canal and out by the north road. The lift bridge is stuck open because its counterweight pits are flooded. The west pump drains the west pair and the east pump drains the east pair. Run both and the span will come down. Expect SSF armor from the east.',ground:0x8a974a,
  region:'bluffs',routes,shelf:water.shelf,eggFound:()=>!!water.fishing?.found(),work:workAtStation,workPose:(u,r)=>u.stationJob.pose(u,r),tree:['oak','oak','pine'],stone:0xa8875f,country:{limitZ:42.4},
  height:(x,z)=>Math.abs(x)<3.72?ramp(z):0,rise:deck,
  paved:(x,z)=>Math.abs(z-bend(x))<6||x>-20&&x<-9&&z<-25&&z>-32||Math.abs(x)<8&&Math.abs(z)<9,
@@ -204,7 +204,7 @@ function locksMission(){
    raidFrom(-9,-22.6,[[-13,9],[3,7]])
   }
   if(!passed&&team().some(u=>u.p.z< -8)){
-   passed=true;raidFrom(40.4,-21.6,[[5,-14.5,'tank']]);say('Blue armor is coming down the east road!')
+   passed=true;raidFrom(40.4,-21.6,[[5,-14.5,'tank']]);say('SSF armor is coming down the east road!')
   }
   // The clue for the fishing spot.
   if(!hinted&&!water.fishing.found()){
@@ -227,7 +227,7 @@ function locksMission(){
  goal(){
   if(leaving)return 'The Behemoth is through. North road open.';
   const wet=controls.filter(c=>!c.done);
-  return wet.length===2?'The bridge counterweights are under water. Turn the valve at both pumps to drain the pits. Engineers work faster.':wet.length?'One side is dry. Turn the valve at the '+wet[0].label.toLowerCase()+' to drain the other.':!gate.destroyed?'Pits draining. The span is coming down…':!passed?'Drive the Behemoth across the bridge. Watch the east road for Blue armor.':'Drive the Behemoth into the gold ring on the north road.'
+  return wet.length===2?'The bridge counterweights are under water. Turn the valve at both pumps to drain the pits. Engineers work faster.':wet.length?'One side is dry. Turn the valve at the '+wet[0].label.toLowerCase()+' to drain the other.':!gate.destroyed?'Pits draining. The span is coming down…':!passed?'Drive the Behemoth across the bridge. Watch the east road for SSF armor.':'Drive the Behemoth into the gold ring on the north road.'
  },
  markers(){return leaving?[]:[...controls.filter(c=>!c.done),...(exit.circle.visible?[exit]:[])].map(c=>c.marker?.()||c)}
  };

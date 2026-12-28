@@ -2,14 +2,14 @@
 // into audio/soundbank.js by tools/soundbank.cjs. Sources are in the README.
 // Each entry: loudness, then the clips it picks from.
 const recordings={
- rifle:[.5,'rifle1','rifle2'],dmr:[.66,'dmr1','dmr2'],shotgun:[.74,'shotgun1','shotgun2'],medic:[.4,'pistol1','pistol2','pistol3'],gunner:[.46,'gunner1','gunner2','gunner3'],
+ rifle:[.48,'rifle1','rifle2','rifle3'],dmr:[.66,'dmr1','dmr2'],shotgun:[.76,'shotgun1','shotgun2'],medic:[.4,'pistol1','pistol2','pistol3'],gunner:[.42,'gunner1','gunner2','gunner3'],
  tank:[.95,'tank1','tank2'],blast:[1.1,'blast1','blast2','blast3'],grenade:[.8,'rocket'],
  riflerelease:[.3,'riflerelease'],rifleseat:[.42,'rifleseat'],riflerack:[.36,'riflerack'],riflelock:[.42,'riflelock'],
  pistolseat:[.36,'pistolseat'],pistolrack:[.32,'pistolrack'],pistollock:[.36,'pistollock'],
  gunnerseat:[.48,'gunnerseat'],gunnerrack:[.4,'gunnerrack'],gunnerlock:[.46,'gunnerlock'],
  shellseat:[.36,'shellseat1','shellseat2'],shellrack:[.42,'shellrack'],shelllock:[.44,'shelllock'],
- impact:[.15,'impact1','impact2','impact3'],metal:[.16,'metal1','metal2'],splat:[.34,'splat1','splat2'],splash:[.4,'splash1','splash2'],reel:[.34,'reel'],
- rattle:[.33,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge'],signal:[.3,'signal'],bus:[.95,'busleave'],train:[.85,'trainhorn']
+ impact:[.17,'impact1','impact2','impact3'],metal:[.16,'metal1','metal2'],splat:[.34,'splat1','splat2'],splash:[.4,'splash1','splash2'],reel:[.34,'reel'],
+ rattle:[.33,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge'],signal:[.3,'signal'],notice:[.34,'notice'],bus:[.95,'busleave'],bushorn:[.5,'bushorn'],train:[.85,'trainhorn'],boat:[.42,'boathorn']
 };
 const clips=new Map(),reportBuffers=new Map(),lastTake={},lastPlayed={};
 let limiter;
@@ -20,7 +20,7 @@ function unlockSound(){
  if(!window.AudioContext)return;
  if(!ac){
   ac=new AudioContext();limiter=ac.createDynamicsCompressor();
-  limiter.threshold.value=-12;limiter.ratio.value=5;limiter.attack.value=.004;limiter.release.value=.18;
+  limiter.threshold.value=-9;limiter.ratio.value=5;limiter.attack.value=.004;limiter.release.value=.18;
   limiter.connect(ac.destination);
   if(window.soundBank)for(const [name,data] of Object.entries(soundBank)){
    const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
@@ -45,7 +45,7 @@ function emit(buffer,level,p,rate=1){
 // action names the weapon family for the steps of a reload.
 function report(kind,p,action='',gain=1){
  if(!ac||!volume||p&&ac.state!=='running')return;
- if(kids&&kind!=='bus'&&kind!=='train')return waterReport(kind,p);
+ if(kids&&!['bus','bushorn','train','boat'].includes(kind))return waterReport(kind,p);
  const key=recordings[action+kind]?action+kind:kind,[level,...takes]=recordings[key]||recordings.impact;
  // Two of the same sound in one frame only add up to a louder click.
  if(ac.currentTime-(lastPlayed[key]??-1)<.022)return;
@@ -80,6 +80,8 @@ function waterReport(kind,p){
 function sound(freq,vol,duration){
  if(!ac||!volume)return;
  if(kids){freq=480+freq*.4;vol*=.5;duration=.14}
+ // Good news lands on two warm mallet notes. Short clicks and refusals stay small.
+ if(!kids&&freq>=600&&duration>=.18&&clips.has('notice'))return emit(clips.get('notice'),recordings.notice[0]*Math.min(1.2,vol/.06),null,(freq/760)**.4);
  const t=ac.currentTime,bell=freq>=300,length=bell?Math.max(.22,duration*1.6):Math.max(.12,duration);
  for(const [ratio,part] of bell?[[1,1],[2.01,.28],[3.98,.07]]:[[1,1],[1.5,.22]]){
   const s=ac.createOscillator(),g=ac.createGain(),end=t+length/Math.sqrt(ratio);

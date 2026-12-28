@@ -2,12 +2,12 @@
 const campaignIds=['dry','ambush','ranch','rail','base','locks','porch','airfield','radar','harbor'];
 const fieldDispatch={
  ambush:'The helicopter crew spotted a county bus at Copper Ranch. Four ranch hands are still missing.',
- ranch:'A ranch hand recognized the freight cars on the north line. Train 404 is carrying our missing supplies.',
+ ranch:'A ranch hand recognized the freight cars on the north line. Train 404 is carrying the supplies the SSF took from our convoy.',
  rail:'The cargo is ours again. Fort Switchback has enough gear to train replacements, if we can hold the pass.',
  base:'The convoy made it through. The drivers report a raised bridge at Twin Falls. That crossing is our only way into town.',
  locks:'The road is open. We just picked up a distress call from the clinic across the canal. The entire neighborhood has gone dark.',
- porch:'The ambulance brought out a flight mechanic. He says Blue is holding a courier pilot at the county airstrip.',
- airfield:'The courier’s logs confirm it. Blue hacked two of our coastal radar stations. Take them back so our pilots can cover the fleet.',
+ porch:'The ambulance brought out a flight mechanic. He says the SSF is holding a courier pilot at the county airstrip.',
+ airfield:'The courier’s logs confirm it. The SSF hacked two of our coastal radar stations. Take them back so our pilots can cover the fleet.',
  radar:'Air patrols report the channel is clear. Two shore guns still command the harbor. The relief fleet is standing by.',
  harbor:'The destroyer has her brow down on the pier and both frigates are standing by. The county bus is waiting on the quay to take the first relief crews inland. Welcome home, Commander.'
 };

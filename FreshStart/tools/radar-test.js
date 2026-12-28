@@ -10,7 +10,7 @@ function check(){
   select(list);order(V(x,z),null,false);
   for(let i=0;i<secs*30&&!ended;i++){
    update(1/30);
-   for(const u of team())if(u.stationJob&&u.stationJob.elapsed>.5){
+   for(const u of team())if(u.stationJob&&u.stationJob.elapsed>.5&&!u.stationJob.label.startsWith('Transmit')){
     const roof=scene.getObjectByName((u.p.x<0?'LARK':'KITE')+' roof');
     if(roof.children.some(m=>m.material.opacity>.15))throw Error('Roof obscures console')
    }
@@ -28,6 +28,6 @@ function check(){
  move(team().filter(u=>u.tank),-1,-24,15);
  move(team(),0,-18,14);
  move(team(),-7,-37,24);
- if(!ended)move([ridge.hero],-7,-37,10);
+ if(!ended)move(team().filter(u=>u.role==='engineer'),-7,-37,14);
  if(operation.result!=='Air corridor open')throw Error('Failed transmission')
 }

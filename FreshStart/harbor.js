@@ -524,7 +524,7 @@ function harborMission(){
    }
    for(const u of units.slice(before)){u.scan=1;raiders.push(u)}
   }
-  horn([220,277],.16,.7,.8);say('WAVE '+wave+' OF 3 • '+w.text);speak(ridge.hero,w.text,3.6)
+  report('boat');say('WAVE '+wave+' OF 3 • '+w.text);speak(ridge.hero,w.text,3.6)
  }
  function defend(){
   const left=attackers().length;
@@ -553,7 +553,7 @@ function harborMission(){
   star.m.position.copy(p);star.m.scale.setScalar(.42+.12*Math.sin(clock*31));
   if(clock>star.trail){star.trail=clock+.09;illuminate(p,0xff4b2e,4.5,30,.2);if(!kids)billow(p,V(.4,0,.3),'soot',.8,1.7,.42)}
  }
- return {battery,cutter,container,title:'Last Tide',ambience:[{clip:'sea',level:bedLevels.sea,reach:16,near:p=>Math.max(0,p.z-coast(p.x)-4)}],impact:()=>warning.visible,brief:'Port Isabel, Texas. '+(kids?'Blue':'The Chino-Russian invasion force')+' has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
+ return {battery,cutter,container,title:'Last Tide',ambience:[{clip:'sea',level:bedLevels.sea,reach:16,near:p=>Math.max(0,p.z-coast(p.x)-4)}],impact:()=>warning.visible,brief:'Port Isabel, Texas. The SSF has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
  country:{limitX:90.4,limitZ:88.4,where:(x,z)=>z>coast(x)+4},coast,
  build(){
   paintPort();seaAndShore();

@@ -393,7 +393,7 @@ function baseMission(){
  }
  function goal(){
   const next=waves[wave];
-  const alert=losing?'Uplink falling! Enter the ring in '+Math.ceil(7-breach)+'s.':clock>=deadline?'The convoy is at the gate. Hold the ring clear for '+Math.ceil(3-signal)+'s to bring it through.':'Keep Blue off the uplink until the convoy arrives. '+(next?'Wave '+(wave+1)+'/4 · '+next[1]+' in '+Math.ceil(next[0]-clock)+'s.':'Final wave!');
+  const alert=losing?'Uplink falling! Enter the ring in '+Math.ceil(7-breach)+'s.':clock>=deadline?'The convoy is at the gate. Hold the ring clear for '+Math.ceil(3-signal)+'s to bring it through.':'Keep the SSF off the uplink until the convoy arrives. '+(next?'Wave '+(wave+1)+'/4 · '+next[1]+' in '+Math.ceil(next[0]-clock)+'s.':'Final wave!');
   return alert
  }
  function markers(){
@@ -412,5 +412,5 @@ function baseMission(){
    clock>=deadline&&['Hold the ring clear and bring the trucks through · 3 s',departed]],
    optional:[['Collect supply caches · '+collected+'/'+caches.length,collected===caches.length,caches.some(c=>c.crate.destroyed&&!c.collected)]]}
  }
- return {drop,objectives,order,stock:()=>credits,queued:()=>queue,eggFound:()=>!!hermit?.found,hermit:()=>hermit,barracks,title:'Fort Switchback',brief:'The cargo we took back from Train 404 is crossing Switchback Pass tonight in three trucks. The road is washed out in places and the drivers are running without lights, so this uplink talks them through every bend. If it goes dark, we lose the convoy. Hold the yellow ring for just under two minutes while Blue attacks four times. If Blue controls it alone for seven seconds, the signal is cut. Recruits come out of the barracks behind you. Each attack brings three supplies, and the teal caches hold three more.',routes,region:'mountains',stone:0x85796a,paved:(x,z)=>Math.abs(x)<8&&z>1&&z<19,ground:0x8c8e56,build,deploy,tick,goal,markers}
+ return {drop,objectives,order,stock:()=>credits,queued:()=>queue,eggFound:()=>!!hermit?.found,hermit:()=>hermit,barracks,title:'Fort Switchback',brief:'The cargo we took back from Train 404 is crossing Switchback Pass tonight in three trucks. The road is washed out in places and the drivers are running without lights, so this uplink talks them through every bend. If it goes dark, we lose the convoy. Hold the yellow ring for just under two minutes while the SSF attacks four times. If they control it alone for seven seconds, the signal is cut. Recruits come out of the barracks behind you. Each attack brings three supplies, and the teal caches hold three more.',routes,region:'mountains',stone:0x85796a,paved:(x,z)=>Math.abs(x)<8&&z>1&&z<19,ground:0x8c8e56,build,deploy,tick,goal,markers}
 }

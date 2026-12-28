@@ -308,7 +308,7 @@ function openEditor(){
  <button id="resetEd">Reset</button><input type="file" accept=".json" id="fileEd" hidden>
  <button id="importEd">Import</button><button id="exportEd">Export JSON</button><button id="runLevel">▶ Playtest</button></header>
  <aside><section><button data-tool="">↖ Select / drag</button><button id="homeEd">Center map</button></section>
- <details open><summary>Units</summary><div id="side"><label><input name="teamEd" type="radio" id="redEd"> Texans</label><label><input name="teamEd" type="radio" id="blueEd" checked> Blue</label></div>
+ <details open><summary>Units</summary><div id="side"><label><input name="teamEd" type="radio" id="redEd"> Texans</label><label><input name="teamEd" type="radio" id="blueEd" checked> SSF</label></div>
  <section>${palette(kitNames)}</section></details>${Object.entries(propGroups).map(([title,items],i)=>`<details name="palette" ${i===0?"open":""}><summary>${title}</summary><section>${palette(items)}</section></details>`).join("")}
  <div id="info"></div><label><input id="snapEd" type="checkbox" checked> Snap to 0.5 m</label>
  <label><input id="gridEd" type="checkbox"> Show grid</label></aside>
@@ -317,7 +317,7 @@ function openEditor(){
  let doc=parseLayout(initial),selected=-1,brush=null,gesture=null,dirty=true;
  const undo=[],redo=[],models=new Map(),pressed=new Set();
  const status=t=>$('noteEd').textContent=t;
- const message=()=>status(doc.items.length+' editable objects · '+(battle?'Place Texans and Blue units to play':'Terrain, story actors and objectives are fixed'));
+ const message=()=>status(doc.items.length+' editable objects · '+(battle?'Place Texans and SSF units to play':'Terrain, story actors and objectives are fixed'));
  try{const local=localStorage.getItem(key);if(local&&parseLayout(local).map===layout.map)doc=parseLayout(local)}catch{status('Local draft unavailable. Export to save.')}
  function save(){
   try{localStorage.setItem(key,JSON.stringify(doc));$('saveNote').textContent='Saved locally'}

@@ -182,20 +182,42 @@ function radarMission(){
   const roof=controlRoom(name,target,lamp.material,turned);
   dishes.push({x,side,name,target,fuel,rotor,lamp,roof})
  }
+ // Air Control's field set: a transmitter on a trestle with a whip aerial.
+ function transmitter(){
+  const g=site(-7,-38.3,1.5,.6,1.1),s=sculpt(19),olive=0x4d5a3c,dark=0x23292a;
+  for(const q of [-1,1])for(const z of [-.2,.2])s.bar([q*.62,0,z*1.3],[q*.54,.78,z],.07,0x6b5237);
+  s.box(0,.81,0,1.5,.06,.58,0x86694a);
+  s.box(-.2,1.03,-.04,.72,.38,.4,olive);s.box(-.2,1.03,.17,.66,.32,.03,0x353f2b);
+  for(let i=0;i<3;i++)s.rod(-.42+i*.17,.95,.2,.09,.04,dark,Math.PI/2);
+  s.box(-.27,1.12,.19,.34,.11,.02,0xffd98a);for(let i=0;i<5;i++)s.box(-.4+i*.065,1.12,.203,.008,.08,.01,dark);
+  s.box(.4,.96,0,.3,.24,.36,0x3a4630);for(let i=0;i<4;i++)s.box(.4,.89+i*.05,.19,.22,.016,.02,dark);
+  s.bar([-.5,1.2,-.16],[-.62,3.1,-.3],.02,0xc9c2b0);s.bar([.1,.86,.1],[.24,.9,.12],.02,dark);
+  s.bar([.5,.85,-.24],[.9,.04,-.7],.03,dark);s.bar([.9,.04,-.7],[1.1,.04,-1.95],.03,dark);
+  s.mesh(g);
+  uplink.lamp=prop(.07,.205,1.15,.045,.03,.045,0xff5a2a,ball,g);uplink.lamp.material=new T.MeshBasicMaterial({color:0xff5a2a});
+  uplink.grip=prop(-.08,.24,.95,.07,.05,.07,dark,pole,g);uplink.grip.rotation.x=Math.PI/2
+ }
+ // The engineer tunes the set, calls it in on their handset and listens for the reply.
+ function transmit(u,remember){
+  if(kids)return panelPose(u,remember);
+  if(!u.handset){u.handset=fieldHandset(u);u.handset.call(0,b=>b)}
+  u.model.position.y=0;u.returnCall=false;u.callTime=clamp(uplink.elapsed*12.3,.001,12.3);
+  u.handset.call(u.callTime,remember)
+ }
  function restore(d){
   d.lamp.material.color.setHex(0x5aff9a);
   if(dishes.every(e=>e.target.done)){
    uplink.circle.visible=true;
    raidFrom(-8,-58,[[-4,-38,'gunner'],[-9,-35],[1,-36]]);
-   speak(ridge.hero,'Both radars back under Texan control. Get me to Air Control!',4)
+   speak(ridge.hero,'Both radars back under Texan control. Get our Engineer to the radio at Air Control!',4)
   }else{
    raidFrom(-16,-42,[[d.target.x+(d.side<0?7:-7),8],[d.target.x*.5,5,'gunner'],[d.target.x+(d.side<0?8:-8),-4]]);
    speak(ridge.hero,d.name+' back online! Patrol incoming from the north.',4)
   }
  }
  return {
-  title:'Dead Air',brief:'Blue hacked our coastal radar. Send an engineer inside LARK and KITE to lock them out. Keep the red drums intact to avoid alerting armor. Have the Commander transmit the all-clear at Air Control.',
-  ground:0xbb966b,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,paved:(x,z)=>x>18&&x<33&&z>-50&&z<-32||x<-44&&x>-60&&z>-28&&z<4,work:workAtStation,workPose:panelPose,
+  title:'Dead Air',brief:'The SSF hacked our coastal radar. Send an engineer inside LARK and KITE to lock them out. Keep the red drums intact to avoid alerting armor. Then have an engineer radio the all-clear from Air Control.',
+  ground:0xbb966b,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,paved:(x,z)=>x>18&&x<33&&z>-50&&z<-32||x<-44&&x>-60&&z>-28&&z<4,work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),
   repairAt(p){return dishes.find(d=>!d.target.done&&D(p,d.target)<=d.target.r)?.target},
   build(){
    const chalk='#f7e9ce',s=sculpt(81),yard=site(0,0);
@@ -249,7 +271,7 @@ function radarMission(){
     ['rock',-16,27],['rock',-23,36],['rock',9,38],['rock',-44,46],['rock',6,-50],['rock',-32,-46],['rock',58,24],['rock',-14,-27],['cactus',-19,22],['cactus',-37,31],['cactus',18,46],['cactus',-9,40],['cactus',-46,-56],['cactus',7.4,33],['cactus',57,-6],['cactus',-12,53]
    ])fieldProp(type,x,z,q);
    outcrop(-46,54,9,5,3.2,0xa9693f);outcrop(-58,-37,4,5,3,0xa9693f);outcrop(-28,53,5,4,2.4,0xa9693f);outcrop(20,56.6,7,4,2.6,0xa9693f);outcrop(-58,31,4,5,2.6,0xa9693f);
-   uplink=holdSite(-7,-37,2.3,'Transmit');uplink.circle.visible=false
+   uplink=Object.assign(holdSite(-7,-37,2.3,'Transmit • Engineer'),{dock:V(-7,-37.42),yaw:Math.PI,seconds:7,pose:transmit});uplink.circle.visible=false;uplink.prompt='Send an engineer to transmit the all-clear.';transmitter()
   },
   deploy(){
    fieldSquad(0,40,['commander','rifle','medic','engineer','scout','gunner','rifle','bazooka']);
@@ -268,26 +290,31 @@ function radarMission(){
   },
   tick(dt){
    for(const cache of caches)cache();
-   if(!dishes.every(d=>d.target.done)&&!team().some(u=>u.role==='engineer'))return fieldLoss('Engineer lost. Radar control cannot be restored.');
+   if(!uplink.done&&!team().some(u=>u.role==='engineer'))return fieldLoss(dishes.every(d=>d.target.done)?'Engineer lost. Nobody can send the all-clear.':'Engineer lost. Radar control cannot be restored.');
    for(const d of dishes){
     d.rotor.rotation.y=clock*.39+d.side;
     if(d.target.done)continue;
     d.lamp.material.color.setHex(clock%1<.25?0xff9462:0xe34012);
     if(!alarm&&d.fuel.destroyed){
-     alarm=true;raidFrom(6,-46,[[d.side<0?-18:8,6,'tank']]);say('Blast detected! Enemy armor incoming.')
+     alarm=true;raidFrom(6,-46,[[d.side<0?-18:8,6,'tank']]);say('Blast detected! SSF armor incoming.')
     }
     d.target.grip.position.z=-1+.05*Math.sin(80*d.target.elapsed);
     if(operatePanel(d.target,dt,true))restore(d)
    }
-   if(uplink.circle.visible&&uplink.update(dt,4,u=>u===ridge.hero))flyover()
+   if(!uplink.circle.visible)return;
+   const before=uplink.elapsed,sent=operatePanel(uplink,dt,true),passed=t=>before<t&&uplink.elapsed>=t;
+   uplink.lamp.material.color.setHex(uplink.elapsed>.33?clock%.4<.2?0x8dffa0:0x2f8a4a:0xff5a2a);
+   if(passed(.3))report('click',uplink.dock);
+   if(passed(.36)){report('signal',uplink.dock,'',.8);speak(uplink.worker,'All stations, this is Air Control. The sky belongs to Texas.',4)}
+   if(sent)flyover()
   },
   markers(){return uplink.circle.visible?[uplink.marker()]:dishes.filter(d=>!d.target.done).map(d=>d.target.marker())},
   objectives(){
    const restored=dishes.every(d=>d.target.done);
-   return {main:[...dishes.map(d=>['Engineer • Reclaim '+d.name+' · 4 s',d.target.done]),restored&&['Transmit at Air Control · 4 s',uplink.done]],
+   return {main:[...dishes.map(d=>['Engineer • Reclaim '+d.name+' · 4 s',d.target.done]),restored&&['Engineer • Radio the all-clear at Air Control',uplink.done]],
     optional:[['Reclaim both radars without detonating nearby fuel drums',restored&&!alarm,alarm]]}
   },
-  goal(){return uplink.done?'Air corridor open.':uplink.circle.visible?'Commander • Transmit the all-clear at Air Control (4s).':'Engineer • Use each radar terminal (4 s). '+(alarm?'Alarm raised.':'Fuel blasts alert armor.')}
+  goal(){return uplink.done?'Air corridor open.':uplink.circle.visible?'Engineer • Radio the all-clear at Air Control.':'Engineer • Use each radar terminal (4 s). '+(alarm?'Alarm raised.':'Fuel blasts alert armor.')}
  }
 }
 

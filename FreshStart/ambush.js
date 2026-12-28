@@ -320,9 +320,8 @@ function buildRidge(){
  let owner=null;
  const groups=new Map();
  function batch(geo,c,x,z,y,w,d,h,rx=0,ry=0,rz=0){
-  const key=geo.uuid+c;
-  if(!groups.has(key))groups.set(key,{geo,c,matrices:[]});
-  const o=new T.Object3D();o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);o.updateMatrix();o.matrix.owner=owner;groups.get(key).matrices.push(o.matrix)
+  if(!groups.has(geo))groups.set(geo,[]);
+  const o=new T.Object3D();o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,rz);o.updateMatrix();groups.get(geo).push([o.matrix,new T.Color(c).convertSRGBToLinear(),owner])
  }
  for(let i=0;i<860;i++){
   const x=rand()*160-80,z=edgeZ(x)+rand()*5.5-2.5;
@@ -408,10 +407,10 @@ function buildRidge(){
  owner=null;
  ridge.pad=groundV(0,-100);
  landingZone();
- for(const {geo,c,matrices} of groups.values()){
-  const batchMesh=new T.InstancedMesh(geo,geo.attributes.color?plantPaint():new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear()}),matrices.length);
-  matrices.forEach((m,i)=>{batchMesh.setMatrixAt(i,m);bindInstance(m.owner,batchMesh,i,m);delete m.owner});
-  batchMesh.castShadow=batchMesh.receiveShadow=true;scene.add(batchMesh)
+ for(const [geo,rows] of groups){
+  // Plants carry their own paint; everything else is tinted row by row.
+  if(geo.attributes.color)for(const row of rows)row[1]=null;
+  layPlots(geo,geo.attributes.color?plantPaint():new T.MeshStandardMaterial(),rows,42)
  }
 }
 
@@ -1193,7 +1192,7 @@ function ridgeTick(dt){
  const mg=ridge.sentry;
  if(mg.lost&&allies.some(u=>D(u.p,mg.p)<9.5)){
   mg.lost=false;mg.selected=true;ridge.radio=true;
-  speak(mg,'Blues took the LZ! Take a flank and watch for armor.',9);
+  speak(mg,'The SSF took the LZ! Take a flank and watch for armor.',9);
   refresh();sound(710,.06,.18)
  }
  if(!alive(ridge.hero))return;
@@ -1311,9 +1310,9 @@ function drillResult(d){
  }
  if(d.matched&&d.started){
   const r=red[0],b=blue[0];
-  const title=!alive(r)&&!alive(b)?'Draw':!alive(r)?'Blue wins':!alive(b)?'Texans win':r.sheltered?'Behind cover':'In the open';
-  const lead=r.firstShot==null&&b.firstShot==null?'Both start at 100 HP.':r.firstShot===b.firstShot?'Simultaneous first shots.':(r.firstShot??Infinity)<(b.firstShot??Infinity)?'Texans fired first.':'Blue fired first.';
-  return title+'   |   Texans '+Math.max(0,r.hp)+' HP   /   Blue '+Math.max(0,b.hp)+' HP. '+lead
+  const title=!alive(r)&&!alive(b)?'Draw':!alive(r)?'SSF wins':!alive(b)?'Texans win':r.sheltered?'Behind cover':'In the open';
+  const lead=r.firstShot==null&&b.firstShot==null?'Both start at 100 HP.':r.firstShot===b.firstShot?'Simultaneous first shots.':(r.firstShot??Infinity)<(b.firstShot??Infinity)?'Texans fired first.':'SSF fired first.';
+  return title+'   |   Texans '+Math.max(0,r.hp)+' HP   /   SSF '+Math.max(0,b.hp)+' HP. '+lead
  }
  if(!red.some(alive))return 'Team down. Reset to repeat.';
  if(d===drills[5]&&d.started){
@@ -1725,7 +1724,7 @@ function buildRange(){
  if(options.has("portrait"))return;
  const originalSeed=seed;buildDrills();seed=originalSeed
  if(tutorial)return;
- dressRange();
+ const before=scene.children.length;dressRange();fusePlots(scene.children.slice(before).filter(m=>m.geometry===box));
  if(!options.has("portrait")){
   for(const z of [-17,-13])picket(54,z,10);
   penFence(flockPen);
@@ -2052,7 +2051,7 @@ function practiceButtons(button){
   else if([5,8].includes(lesson)&&!activeDrill.started)button('Start drill',()=>startDrill(activeDrill),true);
   return
  }
- button('Dummies',()=>showBank(0),!activeDrill&&!rangeBank);button('Blues',()=>showBank(1),!activeDrill&&rangeBank===1);
+ button('Dummies',()=>showBank(0),!activeDrill&&!rangeBank);button('SSF',()=>showBank(1),!activeDrill&&rangeBank===1);
  button('Specialists',()=>showBank(2),!activeDrill&&rangeBank===2);
  for(const d of drills.slice(8)){
   button(d.name,()=>openDrill(d),d===activeDrill);
@@ -2205,7 +2204,7 @@ function rockDen(x,z,sign){
  }
  prop(0,-.22*sign,.18,1,.55,.5,0x341f1c,rock,root);
  prop(0,0,.52,1.74,1.31,.48,0xc37c52,rock,root).rotation.z=.09;
- prop(-.15,-.12*sign,.69,1.26,.96,.43,0xd08d59,rock,root);
+ prop(-.15,-.12*sign,.69,1.26,.96,.43,0xd08d59,rock,root);weld(root);
  const b=destructible({x,z,w:1.65,d:1.2,h:.9,pen:true},'stone',[root]);
  blocks.push(b);return b
 }
@@ -2573,9 +2572,7 @@ function dressRange(compose){
  dc.restore();tex.needsUpdate=true;
  const mat=new T.MeshStandardMaterial({roughness:.96}),plantMat=new T.MeshStandardMaterial({roughness:.91,vertexColors:true});
  for(const [geometry,items] of batches){
-  const m=new T.InstancedMesh(geometry,geometry.attributes.color?plantMat:mat,items.length);
-  items.forEach(([matrix,color,b],i)=>{bindInstance(b,m,i,matrix);m.setMatrixAt(i,matrix);m.setColorAt(i,color)});
-  m.castShadow=m.receiveShadow=true;scene.add(m)
+  layPlots(geometry,geometry.attributes.color?plantMat:mat,items.map(([matrix,color,b])=>[matrix,color,b]),24)
  }
  if(!compose)roamingPair()
 }
@@ -2588,19 +2585,18 @@ function scaleSkin(w,h,across,along,shade,seed){
  const paint=cv(),relief=cv(),p=paint.getContext('2d'),r=relief.getContext('2d');
  const noise=()=>((seed=seed*16807%2147483647)/2147483647);
  const css=(c,k)=>'#'+[16,8,0].map(n=>Math.round(clamp((c>>n&255)*k,0,255)).toString(16).padStart(2,'0')).join('');
- p.fillStyle='#2b170d';p.fillRect(0,0,w,h);r.fillStyle='#101010';r.fillRect(0,0,w,h);
+ p.fillStyle='#6b4526';p.fillRect(0,0,w,h);r.fillStyle='#101010';r.fillRect(0,0,w,h);
  const sw=w/across,sh=h/along;
  // Start at the tail so every scale laps over the one behind it.
  for(let j=along+1;j>=-1;j--)for(let i=-1;i<=across;i++){
   const x=(i+(j&1?.5:0)+.5)*sw,y=(j+.3)*sh,u=clamp(x/w,0,1),v=clamp(y/h,0,1);
   const [color,belly]=shade(u,v);if(belly)continue;
-  const k=.9+.2*noise(),a=sw*.56,b=sh*1.12;
-  for(const [g,rim,fill,ridge] of [[p,css(color,.52),css(color,k),css(color,k*1.22)],[r,'#1c1c1c','#9a9a9a','#ffffff']]){
+  const k=.96+.08*noise(),a=sw*.56,b=sh*1.12;
+  for(const [g,rim,fill] of [[p,css(color,.8),css(color,k)],[r,'#5a5a5a','#9a9a9a']]){
    const leaf=n=>{g.beginPath();g.moveTo(x,y-b*.62*n);g.quadraticCurveTo(x+a*1.15*n,y-b*.3*n,x+a*.8*n,y+b*.25*n);
     g.quadraticCurveTo(x+a*.45*n,y+b*.72*n,x,y+b*.95*n);g.quadraticCurveTo(x-a*.45*n,y+b*.72*n,x-a*.8*n,y+b*.25*n);
     g.quadraticCurveTo(x-a*1.15*n,y-b*.3*n,x,y-b*.62*n);g.fill()};
    g.fillStyle=rim;leaf(1.04);g.fillStyle=fill;leaf(.84);
-   g.fillStyle=ridge;g.fillRect(x-sw*.055,y-b*.3,sw*.11,b*.85)
   }
  }
  // Broad plates cross the underside from flank to flank.
@@ -2608,8 +2604,8 @@ function scaleSkin(w,h,across,along,shade,seed){
   const u=(i+.5)/8,v=(j+1)/along,[color,belly]=shade(u,v);
   if(!belly)continue;
   const x=i*w/8,y=j*sh;
-  p.fillStyle=css(color,.93+.1*noise());p.fillRect(x,y,w/8+1,sh*2);p.fillStyle=css(color,.62);p.fillRect(x,y+sh*1.75,w/8+1,sh*.25);
-  r.fillStyle='#8c8c8c';r.fillRect(x,y,w/8+1,sh*2);r.fillStyle='#222';r.fillRect(x,y+sh*1.75,w/8+1,sh*.25)
+  p.fillStyle=css(color,.97+.05*noise());p.fillRect(x,y,w/8+1,sh*2);p.fillStyle=css(color,.82);p.fillRect(x,y+sh*1.75,w/8+1,sh*.25);
+  r.fillStyle='#8c8c8c';r.fillRect(x,y,w/8+1,sh*2);r.fillStyle='#666';r.fillRect(x,y+sh*1.75,w/8+1,sh*.25)
  }
  return {paint,relief,finish(){
   return [paint,relief].map((c,i)=>{const t=new T.CanvasTexture(c);t.flipY=false;t.anisotropy=8;if(!i)t.encoding=T.sRGBEncoding;return t})
@@ -2618,10 +2614,10 @@ function scaleSkin(w,h,across,along,shade,seed){
 const rattlerRows=50,rattlerSkin={};
 function rattlerMaterial(part){
  const [map,bumpMap]=rattlerSkin[part]??=part==='body'?bodySkin():headSkin();
- return new T.MeshStandardMaterial({map,bumpMap,bumpScale:.006,vertexColors:true,side:T.DoubleSide,roughness:.72})
+ return new T.MeshStandardMaterial({map,bumpMap,bumpScale:.003,vertexColors:true,side:T.DoubleSide,roughness:.72})
 }
 function bodySkin(){
- const skin=scaleSkin(256,2048,11,118,(u,v)=>{
+ const skin=scaleSkin(256,2048,8,84,(u,v)=>{
   const row=v/.98*rattlerRows;
   if(row>=42)return [(row-42)%4<2?0x2c211b:0xf5e6c2,u>.8];
   if(u>.76)return [0xf3d9a4,true];
@@ -2638,7 +2634,7 @@ function bodySkin(){
 }
 // v runs from the neck (0) to the snout (1).
 function headSkin(){
- const skin=scaleSkin(512,512,15,21,(u,v)=>{
+ const skin=scaleSkin(512,512,11,15,(u,v)=>{
   if(u>.74)return [0xf6dfb0,true];
   if(u>.60)return [0xf0cf94];
   // Pale lines edge the dark stripe that runs from the eye to the jaw.
@@ -2671,7 +2667,9 @@ function rattlerHead(head){
   for(let j=0;j<count;j++){
    const phi=j*Math.PI*2/count,c=Math.cos(phi),s=Math.sin(phi);
    // Flat crown, full cheeks, shallow jaw.
-   xyz.push(w*Math.sign(s)*Math.pow(Math.abs(s),.86),h*Math.sign(c)*Math.pow(Math.abs(c),c>0?.72:.8)*(c<0?.86:1),z);
+   // A ridge of the same skin overhangs each eye, with a shallow socket under it.
+   const around=Math.min(phi,Math.PI*2-phi),near=Math.exp(-(((z-.058)/.034)**2)),brow=1+.2*near*Math.exp(-(((around-.98)/.2)**2))-.1*near*Math.exp(-(((around-1.42)/.2)**2));
+   xyz.push(brow*w*Math.sign(s)*Math.pow(Math.abs(s),.86),brow*h*Math.sign(c)*Math.pow(Math.abs(c),c>0?.72:.8)*(c<0?.86:1),z);
    uvs.push(Math.min(j,count-j)/(count/2),(z+.168)/.338);tints.push(...white.toArray());
    const a=i*count+j,b=i*count+(j+1)%count;
    if(i)indices.push(a-count,a,b,b,b-count,a-count)
@@ -2688,12 +2686,10 @@ function rattlerHead(head){
  }
  for(const sign of [-1,1]){
   const yaw=-sign*.44;
-  spot(.092*sign,.069,.03,.044,.052,.05,0x2a170e,yaw);
-  spot(.098*sign,.073,.03,.039,.046,.044,0xe5b04a,yaw);
-  spot(.1155*sign,.081,.03,.008,.009,.034,0x120a06,yaw);
-  spot(.116*sign,.085,.039,.006,.008,.008,0xffffff);
-  // A heavy brow plate gives the glare.
-  spot(.082*sign,.066,.057,.052,.088,.02,0xb98246,yaw,-sign*.3);
+  // One amber eye with a slit, sunk into its socket.
+  spot(.086*sign,.062,.02,.04,.052,.042,0x2f1a10,yaw);
+  spot(.09*sign,.063,.02,.038,.042,.034,0xd9a23c,yaw);
+  spot(.107*sign,.069,.02,.006,.009,.027,0x1a0d08,yaw);
   spot(.072*sign,.122,.006,.017,.02,.015,0x2a130a,yaw);
   spot(.036*sign,.152,.022,.012,.014,.01,0x2a130a)
  }
@@ -2852,6 +2848,7 @@ function rattleTick(){
   s.warnAt=clock+(near<4.5?2.6+1.4*Math.random():near<9?5+4*Math.random():8+8*Math.random())
  }
 }
+const neckRows=13,neckPoint=new THREE.Vector3();
 function rangeWildlife(trail,s=rangeSnake){
  if(!s||clock<s.next)return;
  if(s.down?.broken){
@@ -2939,13 +2936,24 @@ function rangeWildlife(trail,s=rangeSnake){
    if(i===3)head.rotation.y=Math.atan2(head.position.x-x,head.position.z-z)+.16*curl*Math.sin(age*1.57);
    if(i===rows){rattle.position.set(x,y,z);rattle.rotation.set(.4*(1-settle)+.22*arch,yaw+.29*Math.sin(age*46)*(1-settle)*(1-curl),roll,'YXZ')}
    // Slim behind the jaws, thickest a third of the way down.
-   const radius=(.043+.037*smooth((i-1.5)/9))*(1-.52*smooth((i-24)/26));
+   const radius=(.047+.033*smooth((i-4)/8))*(1-.52*smooth((i-24)/26));
    for(let j=0;j<n;j++){
     const phi=j*2*Math.PI/n-roll,offset=radius*Math.sin(phi);
     pos.setXYZ(i*n+j,x+cs*offset,y+radius*Math.cos(phi),z-sn*offset)
    }
   }
   x0=x;z0=z
+ }
+ // The neck leaves the skull rigidly and only then eases onto the trail, so
+ // no turn, nod or roll of the head can open a gap behind the jaws.
+ head.updateMatrix();
+ for(let i=0;i<neckRows;i++){
+  const free=smooth((i-3)/(neckRows-3)),radius=.047+.033*smooth((i-4)/8);
+  for(let j=0;j<n;j++){
+   const phi=j*2*Math.PI/n,k=i*n+j;
+   neckPoint.set(radius*1.06*Math.sin(phi),radius*Math.cos(phi),-.02-i*.043).applyMatrix4(head.matrix);
+   pos.setXYZ(k,neckPoint.x+(pos.getX(k)-neckPoint.x)*free,neckPoint.y+(pos.getY(k)-neckPoint.y)*free,neckPoint.z+(pos.getZ(k)-neckPoint.z)*free)
+  }
  }
  pos.needsUpdate=true;body.geometry.computeVertexNormals()
 }

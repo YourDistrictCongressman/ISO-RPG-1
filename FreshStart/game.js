@@ -66,8 +66,12 @@ function vehicleGlass(pane){
  pane.material=vehicleGlass.material??=new T.MeshStandardMaterial({color:0x76aec1,transparent:true,opacity:.24,roughness:.18,depthWrite:false});
  pane.castShadow=false;return pane
 }
+const plainPaint=new Set();
+function plainColor(c){
+ const m=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.87});plainPaint.add(m);return m
+}
 function prop(x,z,y,w,d,h,c,g=box,parent=scene){
- const m=new T.Mesh(g,colors[c]??=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.87}));
+ const m=new T.Mesh(g,colors[c]??=plainColor(c));
  m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;parent.add(m);return m
 }
 const dirt=document.createElement('canvas'),dirtSize=harbor||creek?4096:2048;dirt.width=dirt.height=dirtSize;
@@ -188,6 +192,66 @@ function plotBatch(m,size){
   list.forEach((i,k)=>{m.getMatrixAt(i,at);p.setMatrixAt(k,at);if(m.instanceColor){m.getColorAt(i,tint);p.setColorAt(k,tint)}});
   p.name=m.name;p.castShadow=m.castShadow;p.receiveShadow=m.receiveShadow;parent.add(p);return boundBatch(p)
  })
+}
+// Draw a scattered batch in square plots. Each row is [matrix,color,owner].
+function layPlots(geo,mat,rows,size){
+ const plots=new Map(),tint=new T.Color();
+ for(const row of rows){
+  const e=row[0].elements,key=Math.floor(e[12]/size)+','+Math.floor(e[14]/size);
+  if(!plots.has(key))plots.set(key,[]);
+  plots.get(key).push(row)
+ }
+ for(const list of plots.values()){
+  const m=new T.InstancedMesh(geo,mat,list.length);
+  list.forEach(([matrix,color,owner],i)=>{m.setMatrixAt(i,matrix);if(color!=null)m.setColorAt(i,tint.set(color));bindInstance(owner,m,i,matrix)});
+  m.castShadow=m.receiveShadow=true;scene.add(boundBatch(m))
+ }
+}
+// Join plain painted parts that never move apart into one mesh, with the paint in
+// its vertices. A part keeps its own mesh if it has a name, a texture or children.
+const fusedPaint=new T.MeshStandardMaterial({roughness:.87,vertexColors:true});
+function weld(group,parts=group.children){
+ const list=parts.filter(m=>m.isMesh&&m.visible&&!m.name&&!m.children.length&&!m.isSkinnedMesh&&m.castShadow&&plainPaint.has(m.material));
+ if(list.length<2)return;
+ const pos=[],normal=[],color=[],index=[],at=new T.Matrix4(),turn=new T.Matrix3(),v=new T.Vector3();
+ for(const m of list){
+  const g=m.geometry,p=g.attributes.position,q=g.attributes.normal,dye=m.material.color;m.updateMatrix();
+  for(let k=0;k<(m.isInstancedMesh?m.count:1);k++){
+   const base=pos.length/3;
+   if(m.isInstancedMesh){m.getMatrixAt(k,at);at.premultiply(m.matrix)}else at.copy(m.matrix);
+   turn.getNormalMatrix(at);
+   for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i).applyMatrix4(at);pos.push(v.x,v.y,v.z);
+    v.fromBufferAttribute(q,i).applyMatrix3(turn).normalize();normal.push(v.x,v.y,v.z);
+    color.push(dye.r,dye.g,dye.b)
+   }
+   const n=g.index?g.index.count:p.count;for(let i=0;i<n;i++)index.push(base+(g.index?g.index.getX(i):i))
+  }
+  group.remove(m)
+ }
+ const g=new T.BufferGeometry();
+ for(const [name,data] of [['position',pos],['normal',normal],['color',color]])g.setAttribute(name,new T.Float32BufferAttribute(data,3));
+ g.setIndex(index);
+ const m=new T.Mesh(g,fusedPaint);m.castShadow=m.receiveShadow=true;group.add(m);return m
+}
+// A stud or buckle is smaller than the shadow map can show, so skip its shadow.
+function trimShadows(root){
+ root.updateMatrixWorld(true);
+ root.traverse(m=>{
+  if(!m.isMesh||!m.castShadow||m.isInstancedMesh||m.isSkinnedMesh)return;
+  if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();
+  if(m.geometry.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis()<.055)m.castShadow=false
+ })
+}
+// Loose rocks and ground markings, joined in square plots.
+function fusePlots(meshes,size=24){
+ const plots=new Map();
+ for(const m of meshes){
+  const key=Math.floor(m.position.x/size)+','+Math.floor(m.position.z/size);
+  if(!plots.has(key))plots.set(key,[]);
+  plots.get(key).push(m)
+ }
+ for(const list of plots.values())weld(scene,list)
 }
 // Batch repeated parts locally so each obstacle can still be destroyed.
 function batchParts(group,looseRocks=false){
@@ -780,6 +844,10 @@ function registerDesertObstacles(){
   for(const stone of b.stones)blocks.push({...stone,owner:b,natural:true,get destroyed(){return b.destroyed}})
  }
 }
+{
+ const owned=new Set(scenery.flatMap(b=>b.meshes));
+ fusePlots(scene.children.filter(m=>m.isMesh&&(m.geometry===rock||practice&&m.geometry===box)&&!owned.has(m)))
+}
 // Dim scenery and persistent remains. The sight texture is shared across materials.
 const visibility=practice?()=>{}:installVision();
 const showSilhouettes=unitSilhouettes();
@@ -1177,7 +1245,7 @@ function gridRoute(a,b,r,vaults){
  return path
 }
 function speak(unit,text,seconds=5){
- unit.line={text,until:clock+seconds}
+ unit.line={text:foeText(text),until:clock+seconds}
 }
 // Limit chatter locally. Scripted dialogue and retreat notices have priority.
 const nearbyCalls=new Map();
@@ -1200,7 +1268,7 @@ function fieldCalls(u){
   if(callOut(u,'medic',kids?'A little help, doc?':"I'm hurt, doc!",3))u.docAfter=clock+15;
  }else if(u.hitNotice>clock&&!(clock<u.hitAfter)){
   if(callOut(u,'hit',kids?"I'm soaked!":"I'm hit!",2))u.hitAfter=clock+8
- }else if(fresh)callOut(u,'contact',kids?'Blue team spotted!':'Enemy spotted!',1)
+ }else if(fresh)callOut(u,'contact',kids?'Blue team spotted!':'SSF spotted!',1)
 }
 function dialogue(){
  const boxes=[];
@@ -1232,7 +1300,9 @@ function dialogue(){
  }
  ctx.restore()
 }
-function say(t){if(kids)t=t.replace('a rifleman','a friend');$('hint').textContent=t;notice=clock+4}
+// The story's enemy is the SSF. Kid's mode calls them the blue team.
+function foeText(t){return kids?t.replace(/\b([Tt]he )?SSF\b(’s)?/g,(m,the,own)=>(the?the:'')+'blue team'+(own||'')).replace(/^b/,'B'):t}
+function say(t){t=foeText(t);if(kids)t=t.replace('a rifleman','a friend');$('hint').textContent=t;notice=clock+4}
 // Cache one sound per weapon. A short transient, pitched body and filtered
 // noise tail are mixed once, then played with slight pitch variation.
 // Keep the light count constant so volleys never change the shader variant.
@@ -3038,14 +3108,14 @@ function briefing(){
    if(service.textContent!==label)service.textContent=label
   }
  }
- if(operation){$('goal').textContent=operation.goal();return}
+ if(operation){$('goal').textContent=foeText(operation.goal());return}
  if(practice){
   $('goal').textContent=drillBrief();
   $('repair').hidden=true;return
  }
  if(ambush){$('goal').hidden=true;return ridgeBrief()}
  if(battle){
-  $('goal').textContent=team().length+' Texans / '+units.filter(v=>v.enemy&&alive(v)).length+' blue remaining. '+(kids?'Splash the blue team.':'Clear the opposing team.');
+  $('goal').textContent=team().length+' Texans / '+units.filter(v=>v.enemy&&alive(v)).length+foeText(' SSF')+' remaining. '+(kids?'Splash the blue team.':'Clear the opposing team.');
   return
  }
  $('goal').textContent=[
@@ -3059,7 +3129,7 @@ function briefing(){
  $('repairLabel').textContent=hold===6?'Warning sent':contested?'Contested':relay.dropped?'Fuse dropped':!workers?(hold?'Repair paused':'Fuse carrier needed'):'Repairing radio';
  $('progress').value=hold;
  $('percent').textContent=Math.floor(100*hold/6)+'%';
- $('detail').textContent=hold===6?'Transmission sent':contested?'Blue is within 4 m. Check behind the mast.':relay.dropped?'Send someone to pick it up.':!workers?'Only the soldier with the fuse can fix it.':'Fitting the new fuse';
+ $('detail').textContent=hold===6?'Transmission sent':contested?foeText('SSF within 4 m. Check behind the mast.'):relay.dropped?'Send someone to pick it up.':!workers?'Only the soldier with the fuse can fix it.':'Fitting the new fuse';
 }
 // A short camera insert freezes orders, combat and objective timers together.
 let insert=null;
@@ -3092,7 +3162,7 @@ function relaySignal(){
   const m=ring(1,0x8affb7);m.material.transparent=true;m.position.set(9,6.91,-62);return m
  });
  flag.visible=false;
- // The first thing the repaired set sends is Morse, "DE TEXAS". The clip carries its own fade.
+ // The first thing the repaired set sends is Morse. The clip carries its own fade.
  if(kids)for(const [i,f] of [690,775,860].entries())setTimeout(()=>sound(f,.045,.31),i*480);else report('signal',null);
  cutaway(4.6,t=>{
   focus.set(9,3.6,-62);angle=goalAngle=.72-t*.11;zoom=10+t*.8;cameraRise=24;
@@ -3827,10 +3897,10 @@ function pause(show){
  paused=show;$('dialog').hidden=!show;$('pause').textContent=show?'Resume':'Pause';
  if(show){
  $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>F</b> select all<br><b>Right click</b> move or target · <b>Shift</b> queue<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>WASD</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click beside a wall to spread out along it. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
- if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+operation.brief+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
+ if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+foeText(operation.brief)+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
  if(ambush)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Ambush</h2>Find the four squads and the gunner. Medics move beside their patients to restore 30% every 6.5 seconds. Select the gunner and press B to build permanent sandbags. Use the Behemoth and grenades to break through. Stop at the cargo truck’s tailgate to refill grenades. Keep the Commander alive. Keep the Commander inside the LZ for two uninterrupted seconds. Clear enemies within seven metres.<p><b>C</b> Commander '+(kids?'bubble pipe':'cigar')+' heals up to 50% over 12 seconds. Combat halves the remaining recovery. Cooldown is 30 seconds.<br>');
  if(tutorial)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Squad training</h2>Take the Commander to each sergeant. Shoot at the practice targets across the trail anytime. Complete each task to unlock the next step. Reset step restores the current exercise. Space centers the camera on the selected soldier.<p>');
- else if(practice)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Test Range</h2>1-5 inspect units. Snake pen visits the rattlesnakes. Reset snakes restores the snakes and their shelters. Choose Awebo pen and right-click inside to visit the flock. Fire lane attacks the left target. Fire 10x attacks the right target with ten times the HP. Dummies reset after two seconds. Specialists opens the Scout, Engineer and Demolitions lanes. Neighbors shows the ranch hands, pilot, cow and dog. Blues in the original lanes never fire and return after seven seconds. Choose a tactics station to the right. Position the team, then Start drill for live opposition. Reset restarts just that station. The medic automatically heals the green target, which loses 50 HP three seconds after a full heal. B deploys sandbags. C activates recovery.<p>');
+ else if(practice)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Test Range</h2>1-5 inspect units. Snake pen visits the rattlesnakes. Reset snakes restores the snakes and their shelters. Choose Awebo pen and right-click inside to visit the flock. Fire lane attacks the left target. Fire 10x attacks the right target with ten times the HP. Dummies reset after two seconds. Specialists opens the Scout, Engineer and Demolitions lanes. Neighbors shows the ranch hands, pilot, cow and dog. SSF targets in the original lanes never fire and return after seven seconds. Choose a tactics station to the right. Position the team, then Start drill for live opposition. Reset restarts just that station. The medic automatically heals the green target, which loses 50 HP three seconds after a full heal. B deploys sandbags. C activates recovery.<p>');
  if(battle)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,layout.name+'</h2>Keep your team standing. <p>');
  if(kids)$('dialog').innerHTML=$('dialog').innerHTML.replace('riflemen','friends').replaceAll('grenade','water balloon').replace('Riflemen fire','Friends splash').replace('Soldiers','Friends').replace('Flank to get a clear shot.','');
  $('settings').onclick=gameSettings;
@@ -3862,7 +3932,7 @@ function finish(win){
  if(!practice&&!battle)$('dialog').querySelector('h2').insertAdjacentHTML('afterend','<div class="objectives"><strong>Mission log</strong>'+objectiveLog(true)+'</div>');
  if(win&&fieldDispatch[fieldId]){
   const message=document.createElement('p');
-  message.textContent='Radio • '+fieldDispatch[fieldId];
+  message.textContent='Radio • '+foeText(fieldDispatch[fieldId]);
   $('dialog').querySelector('h2').after(message)
  }
  if(next)$('nextMission').onclick=()=>location.assign(next)
@@ -4165,7 +4235,7 @@ Promise.all([loadGLB(window.RIFLE),loadGLB(window.FRAG)]).then(([g,frag])=>{
  deploy(g.scene,g.animations);
  if(layout?.editing){openEditor();return}
  checkpoint(fieldId);
- ready=true;speedUI();if(kids)$('brief').querySelector('small').textContent='SPLASH TEAM  /  01';refresh();let last=performance.now();
+ trimShadows(scene);ready=true;speedUI();if(kids)$('brief').querySelector('small').textContent='SPLASH TEAM  /  01';refresh();let last=performance.now();
  if(operation){
   document.querySelector('#brief h1').textContent=operation.title;
   $('brief').querySelector('small').textContent='TEXANS CAMPAIGN / '+String(campaignIds.indexOf(fieldId)+1).padStart(2,'0');
@@ -4196,10 +4266,10 @@ Promise.all([loadGLB(window.RIFLE),loadGLB(window.FRAG)]).then(([g,frag])=>{
  if(operation||!layout&&(creek||ambush)){
   const title=operation?.title||(ambush?'Ambush':'Dry Creekbed');
   const brief=operation?.brief||(ambush?
-   'Your warning reached the convoy too late. Survive the ambush, regroup with the scattered squads and reach the plateau. Hold the helipad with the Commander for two seconds.':
-   'The north relay went silent halfway through a warning. '+(kids?'Blue has blocked the road.':'Chino-Russian troops have landed on the Texas coast. Our maps mark them in blue.')+' You were checking the line alone. Find your squad by the service station and get the warning out.');
+   'Your warning reached the convoy too late, and the SSF was waiting in the pass. Survive the ambush, regroup with the scattered squads and reach the plateau. Hold the helipad with the Commander for two seconds.':
+   'The north relay went silent halfway through a warning. SSF troops have crossed the border from Mexico. Our maps mark them in blue. You were checking the line alone. Find your squad by the service station and get the warning out.');
   pause(true);
-  $('dialog').innerHTML='<small>TEXANS CAMPAIGN &nbsp; / &nbsp; '+String(ambush?2:creek?1:campaignIds.indexOf(fieldId)+1).padStart(2,'0')+'</small><h2>'+title+'</h2>'+brief+'<p>'+(creek?'Find the gold star. Right-click to move.':'Keep the Commander alive. Press C to heal.')+' Esc opens the field manual.</p><button id="resume" class="active">Begin mission</button>';
+  $('dialog').innerHTML='<small>TEXANS CAMPAIGN &nbsp; / &nbsp; '+String(ambush?2:creek?1:campaignIds.indexOf(fieldId)+1).padStart(2,'0')+'</small><h2>'+title+'</h2>'+foeText(brief)+'<p>'+(creek?'Find the gold star. Right-click to move.':'Keep the Commander alive. Press C to heal.')+' Esc opens the field manual.</p><button id="resume" class="active">Begin mission</button>';
   $('resume').onclick=()=>pause(false)
  }
  start();

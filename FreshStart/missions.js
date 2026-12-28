@@ -61,6 +61,7 @@ function fieldCase(x,z,medical=true,small=false,paint){
   for(const s of [-1,1])prop(.13*s,.26,.16,.064,.53,.029,0xffce52,box,lid);
   for(const x of [-.24,-.08,.08,.24])prop(x,0,.32,.13,.34,.05,x<0?0x879251:ivory,box,contents)
  }
+ weld(contents);weld(lid);weld(g);
  return g
 }
 function openSupply(g,progress){
@@ -494,7 +495,7 @@ function porchMission(){
  const stop=-19,speed=15,brake=5,cruise=(76+stop-speed*speed/2/brake)/speed,pulled=cruise+speed/brake,leaves=pulled+1.9;
  const vanAt=t=>{const b=clamp(t-cruise,0,speed/brake),u=Math.max(0,t-leaves);return -76+speed*Math.min(t,cruise)+speed*b-brake*b*b/2+(u<2.4?2.9*u*u:16.7+13.9*(u-2.4))};
  return {inField:(x,z)=>Math.abs(x+23.5)<4.3&&z>-3&&z<11.3,title:'Porch Lights',ground:0x70834d,region:'suburb',routes,tree:['oak','oak','pine'],stone:0x8a8272,paved:(x,z)=>x>14&&x<22.4&&z>-29.4&&z<-20||x>-15.4&&x<-6&&z>-27&&z<-21.8,
- brief:'The neighborhood clinic has lost power. Send your engineer to any two substations. Protect him while he works or the clinic stays dark. Hold the clinic until the ambulance gets through. The third substation powers the warning lamps on Blue’s approach.',
+ brief:'The neighborhood clinic has lost power. Send your engineer to any two substations. Protect him while he works or the clinic stays dark. Hold the clinic until the ambulance gets through. The third substation powers the warning lamps on the SSF’s approach.',
  soil(){
   const roll=sceneryRandom(44);
   for(let i=0;i<5600;i++){const x=(roll()-.5)*groundSpan,z=(roll()-.5)*groundSpan;dc.fillStyle=i%3?'#51663033':'#a3a45c22';dc.fillRect(x,z,.2,.2)}
@@ -688,7 +689,7 @@ function porchMission(){
    c.light.material=new T.MeshBasicMaterial({color:0x73ff76});
    lit.add(c);
    for(const l of lamps)if(Math.hypot(l.x-c.x,l.z-c.z)<15||lit.size===3){l.m.material=new T.MeshBasicMaterial({color:0xffdf89});l.m.visible=true}
-   if(lit.size===1){raidFrom(-1.6,-35,[[1,9],[-7,12]]);say('Blue patrol coming down Main!')}
+   if(lit.size===1){raidFrom(-1.6,-35,[[1,9],[-7,12]]);say('SSF patrol coming down Main!')}
    if(lit.size===2){clinic.circle.visible=true;say('Clinic online. Move north!')}
    if(lit.size===3)say('Warning lights on. Watch the red markers.')
   }
@@ -727,7 +728,7 @@ function porchMission(){
   if(lit.size<2)return 'Send an engineer to any two substations ('+lit.size+'/2). Keep enemies clear for 2 s.';
   if(!deadline&&lit.size===3)return 'All lights on. Reach the clinic.';
   if(!deadline)return team().some(u=>u.role==='engineer')?'Reach the clinic. A third substation reveals patrols.':'Reach the clinic. Warning lamps offline.';
-  return clock<deadline?'Defend the clinic for '+Math.ceil(deadline-clock)+' s.':'Return to the clinic and clear Blue within 6 m.'
+  return clock<deadline?'Defend the clinic for '+Math.ceil(deadline-clock)+' s.':'Return to the clinic and clear the SSF within 6 m.'
  },
  markers(){
   const pins=relays.filter(c=>!c.done&&c.circle.visible).map(c=>units.some(u=>u.enemy&&alive(u)&&D(u.p,c)<c.r+.7)?[c.x,c.z,c.label+' • Clear enemies','#ff9970']:c.marker());

@@ -457,12 +457,12 @@ function railMission(){
   if(jobs[0].done&&jobs[1].done){
    jobs[2].zone.visible=true;
    platformRaid=clock+3;
-   say('Incoming! Enemy reinforcements from the '+(raidSide<0?'west':'east')+'!')
+   say('Incoming! SSF reinforcements from the '+(raidSide<0?'west':'east')+'!')
    speak(u,'Dispatch cleared us. Get the Commander to the cab!',5)
   }else{
    raidAt=clock+5;raidSide=Math.sign(j.x);
    speak(u,j===jobs[0]?'The line is open. We need the paperwork!':'Manifest secure. Now open the line!',4);
-   say('Incoming! Enemy patrol on the '+(raidSide<0?'west':'east')+' service road!')
+   say('Incoming! SSF patrol on the '+(raidSide<0?'west':'east')+' service road!')
   }
  }
  function boarding(dt){
@@ -604,6 +604,6 @@ function railMission(){
    jobs[0].done&&jobs[1].done&&['Board Train 404 with the Commander',jobs[2].done]],
    optional:[['Collect medical supplies by the west fence',stash.collected]]}
  }
- return {syncSight,eggFound:()=>woke!==undefined,work:workAtStation,workPose,objectives,railcar,title:'Dead Freight',brief:'Reclaim our stolen supplies aboard Train 404. Take both yard controls and escort the Commander to the cab.',ground:0x8c7d5d,edge:0x6f6250,region:'badlands',stone:0x8d7558,tree:['mesquite','oak'],routes,country:{limitZ:34.4},paved:(x,z)=>z<-7&&Math.abs(x)<26||z<-18,clearEdge:(x,z)=>Math.abs(z+20)<5,build,deploy,intro,tick,goal,markers}
+ return {syncSight,eggFound:()=>woke!==undefined,work:workAtStation,workPose,objectives,railcar,title:'Dead Freight',brief:'The SSF loaded our stolen supplies onto Train 404. Take them back. Take both yard controls and escort the Commander to the cab.',ground:0x8c7d5d,edge:0x6f6250,region:'badlands',stone:0x8d7558,tree:['mesquite','oak'],routes,country:{limitZ:34.4},paved:(x,z)=>z<-7&&Math.abs(x)<26||z<-18,clearEdge:(x,z)=>Math.abs(z+20)<5,build,deploy,intro,tick,goal,markers}
 }
 
