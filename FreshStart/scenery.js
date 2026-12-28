@@ -204,7 +204,7 @@ function flushPlants(parent=scene){
    o.position.set(x,y-.02*h,z);o.rotation.set(.05*Math.sin(k*3),k,.05*Math.cos(k*5));o.scale.set(h*spread,h,h*spread);o.updateMatrix();m.setMatrixAt(i,o.matrix);
    const t=.88+.2*(k*7%1);m.setColorAt(i,tint.setRGB(t*(.97+.07*(k*3%1)),t,t*.96))
   });
-  m.castShadow=m.receiveShadow=true;m.name='Planting '+kind;parent.add(m);out.push(m)
+  m.castShadow=m.receiveShadow=true;m.name='Planting '+kind;parent.add(m);out.push(...plotBatch(m,42))
  }
  plantings.clear();return out
 }
@@ -390,22 +390,25 @@ const carShapes={
   cab:[-2.28,1.62,-2.2,.86],roof:2.1,belt:1.18,posts:[-1.05,.18],solid:true}
 };
 const carCache=new Map();
-function carShape(type,paint,wrecked){
- const key=type+paint+wrecked;if(carCache.has(key))return carCache.get(key);
+// Flipped wrecks keep the bonnet shut and drop their debris on the ground they lie on.
+function carShape(type,paint,wrecked,flipped=false){
+ const key=type+paint+wrecked+flipped;if(carCache.has(key))return carCache.get(key);
  const f=carShapes[type],s=sculpt(paint%97+type.length+(wrecked?31:0)),V3=(x,y,z)=>new T.Vector3(x,y,z);
  const chrome=wrecked?0x6d655a:0xc9c6b6,black=0x1f1f20,glass=wrecked?0x151517:0x2a434d,seam=shadeHex(paint,.5),lite=shadeHex(paint,1.13),low=shadeHex(paint,.8);
  const at=(x,k)=>{const b=f.body;let i=1;while(i<b.length-1&&b[i][0]<x)i++;const a=b[i-1],c=b[i],t=clamp((x-a[0])/(c[0]-a[0]),0,1);return a[k]+(c[k]-a[k])*t};
  const burn=(tone,y)=>wrecked?new T.Color(tone).lerp(new T.Color(s.roll()<.35?0x74432a:0x2f2723),.5+.22*s.roll()).getHex():tone;
  // Rounded flanks: tucked sill, full shoulder, then a crowned deck.
  const xs=[];for(let i=0;i<f.body.length-1;i++){const [a]=f.body[i],[b]=f.body[i+1],n=Math.max(1,Math.round((b-a)/.32));for(let j=0;j<n;j++)xs.push(a+(b-a)*j/n)}xs.push(f.body.at(-1)[0]);
+ const deck=wrecked?.64:.4,bay=wrecked&&!flipped?[f.cab[1]+.12,f.body.at(-1)[0]-.3]:null;
+ if(bay)xs.push(...bay),xs.sort((a,b)=>a-b);
  const rings=xs.map(x=>{
   const y0=at(x,1),y1=at(x,2),w=at(x,3),h=y1-y0;
   // Lift the sill over each wheel to open the arch.
   let sill=y0;for(const a of f.axles){const k=Math.abs(x-a)/(f.wheel+.11);if(k<1)sill=Math.max(sill,f.wheel+(f.wheel+.09)*Math.sqrt(1-k*k)-.02)}
   sill=Math.min(sill,y1-.12);const mid=Math.max(sill+.03,y0+h*.42),shoulder=Math.max(mid+.02,y1-.13);
-  return [[-w*.93,sill],[-w,mid],[-w*.985,shoulder],[-w*.87,y1-.015],[-w*.4,y1+.022],[w*.4,y1+.022],[w*.87,y1-.015],[w*.985,shoulder],[w,mid],[w*.93,sill],[w*.6,sill],[-w*.6,sill]].map(([z,y])=>V3(x,y,z))
+  return [[-w*.93,sill],[-w,mid],[-w*.985,shoulder],[-w*.87,y1-.015],[-w*deck,y1+.022],[w*deck,y1+.022],[w*.87,y1-.015],[w*.985,shoulder],[w,mid],[w*.93,sill],[w*.6,sill],[-w*.6,sill]].map(([z,y])=>V3(x,y,z))
  });
- s.loft(rings,(i,j)=>j>=9?black:burn(j===0||j===8?low:j===2||j===6?lite:paint));
+ s.loft(rings,(i,j)=>j===4&&bay&&xs[i]>bay[0]+.001&&xs[i]<=bay[1]+.001?null:j>=9?black:burn(j===0||j===8?low:j===2||j===6?lite:paint));
  // Cabin: glass between painted posts under a crowned roof.
  const [r0,f0,r1,f1]=f.cab,b=f.belt,top=f.roof-.07,wb=at(0,3)*.9,wt=wb-(f.solid?.1:.17);
  const base=[V3(r0,b,-wb),V3(f0,b,-wb),V3(f0,b,wb),V3(r0,b,wb)],roof=[V3(r1,top,-wt),V3(f1,top,-wt),V3(f1,top,wt),V3(r1,top,wt)];
@@ -443,7 +446,8 @@ function carShape(type,paint,wrecked){
  }
  // Bonnet creases, wipers and an aerial.
  const hood=(f0+nose[0])/2,hy=at(hood,2)+.03;
- if(wrecked){s.box(f0+.42,at(f0+.2,2)+.38,0,1.1,.05,1.5,burn(paint),0,0,.72);s.box(hood,hy-.08,0,.8,.18,1.1,0x2b2723);for(let i=0;i<5;i++)s.box(hood-.3+i*.15,hy+.03,.2*Math.sin(i*3),.1,.14,.34,i%2?0x4c443c:0x5d3a28)}
+ if(bay)engineBay(s,bay,at(bay[0],3)*deck,at(bay[1],2),paint,burn);
+ else if(wrecked);
  else{for(const z of [-1,1]){s.box(hood,hy-.012,z*.46,nose[0]-f0-.35,.022,.035,lite);s.bar([f0+.05,b+.03,z*.36],[f0-.18,b+.17,z*.08],.018,black)}
   s.box(f0+.16,at(f0+.16,2)+.02,0,.1,.02,1.1,black);s.bar([f0+.3,at(f0+.3,2),.66],[f0+.24,at(f0,2)+.75,.66],.014,0x3b3b3b)}
  if(f.rack&&!wrecked){for(const z of [-1,1])s.bar([r1+.2,top+.17,z*wt*.8],[f1-.25,top+.17,z*wt*.8],.035,black);for(let i=0;i<4;i++)s.bar([r1+.3+i*.6,top+.15,-wt*.8],[r1+.3+i*.6,top+.15,wt*.8],.03,black)}
@@ -463,16 +467,60 @@ function carShape(type,paint,wrecked){
   s.box(x,f.wheel+.25,z*(at(x,3)-.3),f.wheel*2.1,f.wheel*1.1,.3,0x141414)
  }
  s.box(0,at(0,1)+.02,0,3.6,.1,1.2,black);s.bar([tail[0]-.04,.3,-.5],[tail[0]+.6,.32,-.5],.06,0x5b5750);
- if(wrecked)for(let i=0;i<14;i++){const a=i*2.4,r=1.2+s.roll();s.box(r*1.6*Math.sin(a),.03,r*.75*Math.cos(a),.08+.3*s.roll(),.03,.06+.2*s.roll(),i%3?0x3a302a:burn(paint),0,a,.1)}
+ // A flipped wreck shows its belly: axles, driveshaft, exhaust, tank and crossmembers.
+ if(flipped){
+  const y=at(0,1)-.03,[a,b]=f.axles,rust=0x5b3a28,steel=0x45413b;
+  for(const x of f.axles)s.bar([x,f.wheel-.02,-at(x,3)+.2],[x,f.wheel-.02,at(x,3)-.2],.09,steel);
+  s.geo(sceneryBall,a,f.wheel-.05,0,.15,.13,.15,steel);s.bar([a,f.wheel-.05,0],[b-.35,y,0],.075,0x6a6358);s.box(b-.3,y,0,.75,.12,.34,steel);s.box(b+.05,y,0,.42,.08,.46,0x37332e);
+  s.bar([b-.2,y-.01,.3],[a+.55,y-.01,.36],.06,rust);s.box(a+.62,y-.01,.36,.62,.1,.24,rust);s.bar([a+.3,y,.36],[tail[0]+.06,y+.06,.5],.055,rust);s.box(a-.5,y+.02,-.12,.5,.1,.8,0x4e4a43);
+  for(const x of [a+.45,0,b-.8])s.box(x,y+.015,0,.09,.05,1.3,0x36322d)
+ }
+ if(wrecked)for(let i=0;i<14;i++){const a=i*2.4,r=1.2+s.roll(),x=r*1.6*Math.sin(a);s.box(x,flipped?1.43-.05*x:.03,r*.75*Math.cos(a),.08+.3*s.roll(),.03,.06+.2*s.roll(),i%3?0x3a302a:burn(paint),0,a,.1)}
  const g=s.build();carCache.set(key,g);return g
 }
 const carTypes={sedan:'sedan',suv:'suv',pickup:'pickup',van:'van'};
+// What shows with the bonnet up: a scorched V8 between the inner wings, with its
+// air cleaner, radiator, battery, brake servo, belts and hoses.
+function engineBay(s,[x0,x1],w,y,paint,burn){
+ const L=x1-x0,mid=(x0+x1)/2,soot=0x1c1917,iron=0x3f3a34,alloy=0x77736a,rust=0x6d4027,rubber=0x24211f,floor=y-.42;
+ s.box(mid,floor,0,L,.03,w*2,soot);
+ for(const q of [-1,1]){s.box(mid,y-.2,q*(w+.005),L,.42,.03,shadeHex(paint,.34));s.geo(sceneryRod,mid+.12,y-.13,q*(w-.07),.17,.2,.17,0x2e2a26);s.geo(sceneryRod,mid+.12,y-.02,q*(w-.07),.1,.03,.1,alloy)}
+ s.box(x0,y-.19,0,.03,.42,w*2,0x2b2723);s.box(x1,y-.2,0,.03,.4,w*2,soot);
+ // Block, cylinder heads, ribbed rocker covers and exhaust manifolds.
+ const e=mid-.06;s.box(e,y-.29,0,.6,.22,.34,iron);
+ for(const q of [-1,1]){
+  s.box(e,y-.19,q*.17,.58,.12,.17,0x4d463e,q*.6);s.box(e,y-.115,q*.205,.55,.07,.13,rust,q*.6);
+  for(let i=0;i<4;i++){const x=e-.2+i*.135;s.box(x,y-.075,q*.222,.02,.02,.11,0x8a5334,q*.6);s.bar([x,y-.2,q*.25],[x-.03,y-.29,q*.33],.05,0x5a3c2b);s.bar([x+.03,y-.13,q*.27],[e+.3,y-.09,q*.06],.012,rubber)}
+  s.bar([e-.27,y-.3,q*.34],[e+.24,y-.3,q*.34],.065,0x68452f)
+ }
+ // Intake, carburettor and a round air cleaner with its wing nut.
+ s.box(e,y-.14,0,.42,.07,.18,alloy);s.rod(e,y-.09,0,.13,.08,0x8b8575);
+ s.geo(new T.CylinderGeometry(.5,.5,1,20),e,y-.025,0,.36,.075,.36,0x37322d);s.geo(new T.CylinderGeometry(.5,.5,1,20),e,y+.016,0,.31,.012,.31,0x5c544a);s.rod(e,y+.03,0,.03,.03,alloy);s.bar([e+.14,y-.02,.06],[e+.36,y-.03,.2],.075,0x37322d);
+ // Fan, pulleys and belt behind the radiator.
+ const f=e+.35;s.geo(sceneryRod,f,y-.24,0,.17,.04,.17,alloy,0,0,Math.PI/2);s.geo(sceneryRod,f,y-.13,.15,.11,.04,.11,alloy,0,0,Math.PI/2);s.geo(sceneryRod,f,y-.15,-.16,.1,.04,.1,alloy,0,0,Math.PI/2);
+ for(const [a,b] of [[[f,y-.32,.03],[f,y-.18,.2]],[[f,y-.155,-.03],[f,y-.08,.13]],[[f,y-.155,.03],[f,y-.1,-.14]],[[f,y-.32,-.03],[f,y-.2,-.19]]])s.bar(a,b,.018,rubber);
+ for(let i=0;i<5;i++){const a=i*1.257;s.box(f+.05,y-.2+.09*Math.cos(a),.09*Math.sin(a),.012,.15,.055,0x4d4a44,-a,.3)}
+ s.box(x1-.06,y-.19,0,.06,.32,w*1.45,0x2d2a27);for(let i=0;i<9;i++)s.box(x1-.095,y-.19,(i-4)*w*.165,.008,.28,.012,0x5b554b);
+ s.box(x1-.06,y-.025,0,.09,.04,w*1.5,0x57503f);s.rod(x1-.06,y+.008,-w*.35,.05,.03,alloy);
+ s.bar([x1-.09,y-.06,w*.3],[f-.05,y-.05,.16],.05,rubber);s.bar([f-.05,y-.05,.16],[e+.16,y-.09,.07],.05,rubber);s.bar([x1-.09,y-.31,-w*.3],[f,y-.3,-.12],.05,rubber);
+ // Battery, washer bottle, brake servo and the heater hoses.
+ const b=x1-.24;s.box(b,y-.17,-w+.16,.2,.17,.14,0x26262a);s.box(b,y-.08,-w+.16,.21,.02,.15,0x3a3a3e);s.rod(b-.06,y-.06,-w+.13,.03,.035,0xa05a3a);s.rod(b+.06,y-.06,-w+.13,.03,.035,0x9a978c);s.bar([b-.06,y-.05,-w+.13],[e+.2,y-.12,-.22],.02,0x6b2a1f);
+ s.box(b,y-.15,w-.13,.16,.17,.1,0xa39a83);s.rod(b,y-.055,w-.13,.05,.03,0x37586a);
+ s.geo(sceneryRod,x0+.09,y-.11,w-.17,.21,.1,.21,0x38342e,0,0,Math.PI/2);s.box(x0+.2,y-.11,w-.17,.14,.06,.06,alloy);
+ for(const q of [0,1])s.bar([x0+.02,y-.08-.05*q,-.12-.07*q],[e-.22,y-.1-.04*q,-.05-.07*q],.03,rubber);
+ // The bonnet stands on its stay, hinged at the scuttle, with bracing underneath.
+ const tilt=.86,len=L+.24,up=(d,h=0)=>[x0-.08+d*Math.cos(tilt)-h*Math.sin(tilt),y+.04+d*Math.sin(tilt)+h*Math.cos(tilt)],lid=(d,z,l,t,h,wide,c)=>{const p=up(d,h);s.box(p[0],p[1],z,l,t,wide,c,0,0,tilt)};
+ lid(len/2,0,len,.03,0,w*2.14,burn(paint));
+ for(const z of [-w*.92,0,w*.92])lid(len/2,z,len*.94,.03,-.028,.06,0x2f2a25);for(const d of [.07,len*.5,len-.07])lid(d,0,.06,.03,-.028,w*1.9,0x2f2a25);
+ const top=up(len*.72,-.03);s.bar([x1-.08,y,w*.8],[top[0],top[1],w*.82],.018,alloy)
+}
 function civilianVehicle(root,type,length,paint){
  const spot=Math.abs(Math.round(root.position.x*3+root.position.z*5)),wreck=type==='wreck';
  const form=wreck?['sedan','pickup','sedan','suv'][spot%4]:carTypes[type]||'sedan';
  plantPaint();
- const m=new T.Mesh(carShape(form,paint,wreck),sceneryPaint);m.castShadow=m.receiveShadow=true;m.name='Vehicle '+form;m.userData.car={form,paint,wreck};
- m.scale.set(length/4.86,1,wreck?.9:1);
+ const m=new T.Mesh(carShape(form,paint,wreck,wreck&&spot%4===2),sceneryPaint);m.castShadow=m.receiveShadow=true;m.name='Vehicle '+form;m.userData.car={form,paint,wreck};
+ // A wreck keeps a full car's proportions. The heat only sags it a little wider.
+ m.scale.set(wreck?clamp(length/4.86,.95,1.05):length/4.86,1,wreck?1.06:1);
  // Some wrecks went over. The rest burned where they stopped.
  if(wreck&&spot%4===2){m.rotation.x=Math.PI;m.position.y=1.46;m.rotation.z=.05}
  else if(wreck){m.rotation.z=.03*(spot%3-1);m.rotation.x=.04*(spot%2?1:-1);m.position.y=-.03}

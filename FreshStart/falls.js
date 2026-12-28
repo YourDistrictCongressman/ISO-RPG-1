@@ -29,6 +29,51 @@ function fishModel(back,side,belly,fin){
  for(const q of [-1,1]){flap(v(q*.08,-.06,.2),v(q*.22,-.12,.08),v(q*.08,-.08,.08));s.geo(sceneryBall,q*.062,.03,.37,.017,.017,.017,0x111614)}
  s.mesh(g);return g
 }
+// The catch, seen close: a coho salmon with scales, gill plates, jaws and rayed fins.
+function salmonModel(){
+ const s=sculpt(29),g=new T.Group(),v=(x,y,z)=>new T.Vector3(x,y,z),n=20;
+ // [z, half width, height above and below the midline], nose along +z, one metre long.
+ const rows=[[-.4,.018,.036,.034],[-.36,.02,.038,.036],[-.3,.028,.05,.047],[-.22,.043,.074,.07],[-.13,.058,.1,.096],[-.03,.068,.119,.115],[.07,.072,.125,.122],[.16,.071,.12,.118],[.23,.068,.111,.11],[.29,.063,.1,.099],[.35,.054,.083,.082],[.4,.043,.065,.063],[.445,.029,.043,.043],[.475,.014,.02,.022]];
+ const fine=[];for(let i=1;i<rows.length;i++)for(let k=0;k<3;k++)fine.push(rows[i-1].map((a,j)=>a+(rows[i][j]-a)*k/3));fine.push(rows.at(-1));
+ const rings=fine.map(([z,w,up,low])=>Array.from({length:n},(_,i)=>{const a=(i+.5)*2*Math.PI/n,c=Math.cos(a);return v(w*Math.sin(a),(c>0?up:low)*c,z)}));
+ const head=i=>!fine[i]||fine[i][0]>.262,skin=(i,j)=>{
+  const a=Math.abs(((j+1)*2*Math.PI/n+Math.PI)%(2*Math.PI)-Math.PI),mark=(i*7+j*5+i*j)%9;
+  if(a<.75)return head(i)?0x34504a:mark<2?0x16211f:[0x3b5b52,0x34524b,0x43665b][(i+j)%3];
+  if(a<1.2)return head(i)?0x5e7a70:mark===4?0x23302d:[0x66877c,0x5b7b72][(i+j)%2];
+  if(a<1.85)return head(i)?0xb9a79b:[0xd79a8e,0xcf8c82,0xe0aa9c][(i*2+j)%3];
+  if(a<2.45)return head(i)?0xd3d3c8:[0xd2dad6,0xc0cbc8,0xe2e8e4][(i+j*2)%3];
+  return 0xf4f1e6
+ };
+ s.loft(rings,skin,true,.02);
+ // Gill plate, cheek line, eye and mouth on each side.
+ for(const q of [-1,1]){
+  const at=(z,y,out=.003)=>{let i=1;while(i<fine.length-1&&fine[i][0]<z)i++;const [a,b]=[fine[i-1],fine[i]],k=clamp((z-a[0])/(b[0]-a[0]),0,1),w=a[1]+(b[1]-a[1])*k,h=(y>0?a[2]+(b[2]-a[2])*k:a[3]+(b[3]-a[3])*k);return v(q*(w*Math.sqrt(Math.max(.02,1-(y/h)**2))+out),y,z)};
+  const line=(points,w,c)=>{for(let i=1;i<points.length;i++)s.bar(points[i-1].toArray(),points[i].toArray(),w,c)};
+  line(Array.from({length:9},(_,i)=>{const a=-1.25+i*.29;return at(.3-.052*Math.cos(a),.075*Math.sin(a))}),.011,0x3f4d48);
+  line(Array.from({length:7},(_,i)=>{const a=-1+i*.33;return at(.335-.04*Math.cos(a),.05*Math.sin(a))}),.006,0x8f8d80);
+  const eye=at(.39,.022,0);s.geo(sceneryBall,eye.x,eye.y,eye.z,.012,.016,.016,0xe3c56a);s.geo(sceneryBall,eye.x+q*.006,eye.y,eye.z,.008,.01,.01,0x0c0f0f);s.geo(sceneryBall,eye.x+q*.012,eye.y+.005,eye.z+.004,.003,.003,.003,0xffffff);
+  line([at(.472,-.006),at(.44,-.013),at(.405,-.022),at(.38,-.03)],.007,0x2a2422);
+  // The lateral line runs the length of the body.
+  line(Array.from({length:12},(_,i)=>at(.25-i*.056,.012-.001*i,.001)),.005,0x7a6f68)
+ }
+ s.geo(sceneryBall,0,-.024,.452,.017,.014,.035,0xdad6c8);
+ // Fins are fans of rays with the skin stretched between them.
+ const fan=(roots,tips,web,ray)=>{for(let i=0;i<roots.length;i++){if(i){for(const flip of [0,1]){const a=[roots[i-1],roots[i],tips[i],tips[i-1]];s.quad(...(flip?a.reverse():a),web,.92+.1*(i%2))}}s.bar(roots[i].toArray(),tips[i].toArray(),.006,ray)}};
+ const row=(count,f)=>Array.from({length:count},(_,i)=>f(i/(count-1)));
+ fan(row(9,k=>v(0,.118-.012*k,.1-.17*k)),row(9,k=>v(0,.215-.075*k-.02*(1-k)**4,.045-.2*k)),0x5a7468,0x31463f);
+ fan(row(4,k=>v(0,.064-.008*k,-.235-.03*k)),row(4,k=>v(0,.093-.012*k,-.262-.03*k)),0x5a7468,0x31463f);
+ fan(row(7,k=>v(0,-.078+.022*k,-.185-.1*k)),row(7,k=>v(0,-.155+.05*k,-.235-.09*k)),0xc79a8c,0x8a6459);
+ fan(row(13,k=>v(0,.034-.068*k,-.395)),row(13,k=>v(0,.15-.3*k,-.555+.075*(1-Math.abs(2*k-1))**1.2)),0x546d63,0x2c3f39);
+ for(const q of [-1,1]){
+  fan(row(7,k=>v(q*(.062-.004*k),-.05-.012*k,.235-.025*k)),row(7,k=>v(q*(.15-.045*k),-.12-.02*k,.12-.02*k)),0xb79c8e,0x6f5a51);
+  fan(row(5,k=>v(q*.035,-.112+.003*k,-.02-.03*k)),row(5,k=>v(q*(.08-.02*k),-.17+.008*k,-.095-.02*k)),0xc9a596,0x8a6459)
+ }
+ const shape=s.build(),m=new T.Mesh(shape,new T.MeshStandardMaterial({vertexColors:true,roughness:.34,metalness:.12}));m.castShadow=m.receiveShadow=true;g.add(m);
+ // The spine bends in a travelling wave that grows toward the tail.
+ const p=shape.attributes.position,rest=p.array.slice();
+ g.userData.flex=(t,power)=>{for(let i=0;i<p.count;i++){const z=rest[i*3+2],k=clamp((.3-z)/.85,0,1);p.array[i*3]=rest[i*3]+power*.16*k*k*Math.sin(t*20+z*3.4)}p.needsUpdate=true};
+ return g
+}
 function twinFallsWater(bend){
  const lip={x:-49.2,y:8.7},cliff={x:-45.6,top:8.6,mid:-7},upper=x=>-7.1-4*smooth((-x-58)/24)+3*smooth((-x-88)/26);
  const pond={x:50.4,z:-7.6,rx:5.6,rz:4.3},ford={x:34,z:-20.8,open:3.4,path:null,wide:2.55};
@@ -340,8 +385,7 @@ function twinFallsWater(bend){
   const tip=new T.Object3D();tip.position.z=.3;last.add(tip);
   const line=prop(0,0,0,.013,.013,1,0xf4f6f2);line.castShadow=false;
   const bob=new T.Group();scene.add(bob);prop(0,0,.05,.13,.13,.1,0xd8392b,sceneryBall,bob);prop(0,0,0,.12,.12,.08,0xf5f1e4,sceneryBall,bob);
-  const fish=fishModel(0x4f6a72,0xb9c4c2,0xf0ece0,0x6f8286);fish.scale.setScalar(.88);scene.add(fish);fish.visible=false;
-  const blush=prop(0,.02,.02,.2,.42,.16,0xd98a78,sceneryBall,fish);blush.castShadow=false;
+  const fish=salmonModel();fish.scale.setScalar(.88);scene.add(fish);fish.visible=false;
   const rings=[ripple(),ripple(),ripple()],spray=Array.from({length:14},()=>{const m=prop(0,0,-1,.07,.07,.07,0xdff4ee,sceneryBall);m.visible=false;m.castShadow=false;return m});
   const spark=glint(x+.3,1.5,z+.3,8),rest={p:V(x+.28,shore-.95,.42),yaw:-.75,tilt:-.5},cast=V(x-1.75,shore+2.2,.06);
   const job={x,z,r:1.7,dock:V(x+.32,z-.12),yaw:-.35,time:0,found:false,again:0,worker:null,
@@ -349,7 +393,7 @@ function twinFallsWater(bend){
     const t=job.time,k=smooth(t/.55)*(1-smooth((t-5.5)/.5)),pull=t>2.2&&t<4.2?1:0,fwd=X.clone().applyQuaternion(u.root.quaternion);
     u.model.position.y=0;u.carbine.visible=k<.08;
     swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(fwd,(t<.6?.3*smooth(t/.4):.06-.2*pull*(.6+.4*Math.sin(t*6)))*k));
-    const hold=rod.localToWorld(V(0,-.22,0)),wind=t<4.4?crank.localToWorld(V(.09,.0,.06)):t<5.7?fish.position.clone().add(V(0,0,.08)):hold;
+    const hold=rod.localToWorld(V(0,-.22,0)),wind=t<4.4?crank.localToWorld(V(.09,.0,.06)):t<5.7?fish.localToWorld(V(-.02,.3,-.03)):hold;
     reachLeft(u,remember,hold,k,V(-.8,0,-1),'R');reachLeft(u,remember,wind,k*smooth((t-.7)/.3),V(.8,0,-1),'L')
    }};
   const splash=(p,from)=>spray.forEach((m,i)=>{const t=(job.time-from-.02*(i%3))/.62;if(from<0||t<0||t>1){if(from===3.95)m.visible=false;return}m.visible=true;const a=i*2.4;m.position.set(p.x+.65*t*Math.sin(a),.08+(1+.3*(i%4))*t*(1-t)*2.4,p.z+.65*t*Math.cos(a));m.scale.setScalar(.09*(1-t)+.02)});
@@ -384,9 +428,10 @@ function twinFallsWater(bend){
    if(t>.9&&t<3.95){const k=ease(1.2,3.95,t);hook.set(cast.x+.9*k+.6*Math.sin(t*3.1)*(1-k),.02,cast.z-.85*k+.2*Math.sin(t*5)*(1-k))}
    if(t>=3.95){
     // Out of the water, over the wall and into the hand.
-    const from=V(cast.x+.9,cast.z-.85,.05),palm=u?u.p.clone().add(V(-.36,.46,1.1)):from,k=ease(3.95,4.75,t);
+    const from=V(cast.x+.9,cast.z-.85,.05),palm=u?u.p.clone().add(V(-.2,.6,.93)):from,k=ease(3.95,4.75,t);
     fish.visible=t<5.75;fish.position.copy(from).lerp(palm,k);fish.position.y+=1.15*Math.sin(Math.PI*k);
-    fish.rotation.set(-1.35+.25*Math.sin(clock*19)*(1-ease(5,5.4,t)),.5+.3*Math.sin(clock*23)*(1-ease(5,5.4,t)),0,'YXZ');
+    fish.rotation.set(-1.35+.25*Math.sin(clock*19)*(1-ease(5,5.4,t)),.5+.3*Math.sin(clock*23)*(1-ease(5,5.4,t)),1.25*ease(4.2,4.8,t),'YXZ');
+    fish.userData.flex(clock,1-.75*ease(4.9,5.4,t));
     hook=fish.position.clone();hook.y+=.3;if(t>5.4)hook.lerp(cast,ease(5.4,6,t))
    }else if(!u)fish.visible=false;
    bob.position.copy(hook);bob.visible=t<3.95||t>5.6;bob.rotation.z=.2*Math.sin(clock*1.6);

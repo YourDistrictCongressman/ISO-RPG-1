@@ -135,7 +135,7 @@ function gasForecourt(pumpModel){
  s.box(mid,.34,pumps+.28,.7,.4,.26,0x8d4a34);for(let i=0;i<5;i++)s.rod(mid-.27+i*.135,.62,pumps+.28,.1,.2,[0xd9b23c,0x456d74,0xc84a32][i%3]);
  // The price sign stands on the verge between the two mouths.
  const px=-4.7;for(const q of [-.55,.55])s.box(px,1.6,pumps+q,.13,3.2,.13,0xe8dfca);s.box(px,2.62,pumps,.18,1.25,1.7,0xf0e7d3);s.box(px,3.42,pumps,.22,.42,1.86,0x2f7f83);
- for(const f of [-1,1]){s.box(px+f*.1,2.95,pumps,.03,.22,1.4,0xb23a2a);for(const [i,w] of [.5,.5,.5].entries()){s.box(px+f*.1,2.62-i*.26,pumps-.42,.03,.13,w,0x2b2a28);s.box(px+f*.1,2.62-i*.26,pumps+.4,.03,.15,.52,0x2b2a28)}}
+ priceSign(px,pumps);
  s.mesh(g);blocks.push({x:px,z:pumps,w:.3,d:1.4,h:3.4});
  for(const x of [island[0]+1.6,island[1]-1.6]){const pump=site(x,pumps);pump.position.y=.13;pumpModel(pump);blocks.push(destructible({x,z:pumps,w:.8,d:.67,h:1.7,fuel:true},'fixture',[pump]))}
  for(const q of [-1,1]){prop(mid+q*2.95,pumps,1.9,.17,.17,3.8,0x2f7f83);prop(mid+q*2.95,pumps,.32,.3,.3,.36,0xd8cfbb)}
@@ -147,6 +147,29 @@ function gasForecourt(pumpModel){
  const board=shopSign(scene,'LONE STAR GAS','',mid,4.62,pumps+d/2-.1,4.6,'#1f5f63');
  roof.push(board,prop(mid,pumps+d/2-.17,4.62,4.75,.09,1,ivory));for(const q of [-1,1])roof.push(prop(mid+q*1.7,pumps+d/2-.62,4.5,.07,.07,.9,0x7c776c));
  return roof
+}
+// Average pump prices for 1985, federal figures: leaded 1.12, unleaded 1.20 and
+// premium 1.34 a gallon. Stations priced to nine tenths of a cent, as they do now.
+function priceSign(x,z){
+ const face=(w,h,y,pixels,draw)=>{
+  const c=document.createElement('canvas'),tall=Math.round(pixels*h/w);c.width=pixels;c.height=tall;
+  const g=c.getContext('2d');draw(g,pixels,tall);
+  for(let i=0;i<120;i++){g.fillStyle=i%3?'#fff2d412':'#1d120c1c';g.fillRect(Math.random()*pixels,Math.random()*tall,2+Math.random()*18,1+Math.random()*2)}
+  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.anisotropy=8;
+  const paint=new T.MeshStandardMaterial({map,roughness:.85});
+  for(const q of [-1,1]){const m=new T.Mesh(new T.PlaneGeometry(w,h),paint);m.position.set(x+q*(y>3.2?.115:.095),y,z);m.rotation.y=q*Math.PI/2;m.receiveShadow=true;scene.add(m)}
+ };
+ face(1.84,.4,3.42,512,(g,w,h)=>{g.fillStyle='#1f6a6e';g.fillRect(0,0,w,h);g.fillStyle='#ffeec6';g.textAlign='center';g.font='bold 74px Georgia, serif';g.fillText('LONE STAR',w/2,h*.72,w-40)});
+ face(1.66,1.2,2.62,640,(g,w,h)=>{
+  g.fillStyle='#f6efdc';g.fillRect(0,0,w,h);
+  for(const [i,[name,price,color]] of [['REGULAR','1.11','#1d1c1a'],['UNLEADED','1.19','#1c5a34'],['SUPER','1.33','#a62a1c']].entries()){
+   const y=i*h/3,mid=y+h/6;
+   if(i){g.fillStyle='#8d846f';g.fillRect(14,y-2,w-28,4)}
+   g.fillStyle=color;g.textAlign='left';g.textBaseline='middle';g.font='bold 62px Arial, sans-serif';g.fillText(name,20,mid+4,262);
+   g.font='bold 146px Arial Narrow, Arial, sans-serif';g.fillText(price,298,mid+9,258);
+   g.textAlign='center';g.font='bold 52px Arial, sans-serif';g.fillText('9',596,mid-30);g.fillRect(568,mid-3,56,5);g.font='bold 44px Arial, sans-serif';g.fillText('10',596,mid+28)
+  }
+ })
 }
 // Close the wash with a flood jam at each end of the map. The rest of the edge is
 // open desert. Roads are barricaded, and the edge line shows near the cursor.
@@ -166,21 +189,24 @@ function creekEdges(){
 }
 // Growth and stone over the painted ground outside the edge of play and on the banks.
 function creekWild(){
- const s=sculpt(911),{wide,deep,x:mx,z:mz}=creekLand;
+ const s=sculpt(911),beds=new Map(),{wide,deep,x:mx,z:mz}=creekLand;
+ // Stone is gathered in short lengths of map, so only the lengths in view are drawn.
+ const plot=(x,z)=>{const k=Math.floor(x/42)+','+Math.floor(z/24);if(!beds.has(k))beds.set(k,sculpt(k.length+beds.size));return beds.get(k)};
  for(let i=0,n=0;n<330&&i<3000;i++){
   const x=mx+(s.roll()-.5)*(wide-3),z=mz+(s.roll()-.5)*(deep-6),out=Math.max(creekArea[0]-x,x-creekArea[1],creekArea[2]-z,z-creekArea[3]);
-  if(out<.8||Math.abs(x)<5.4||Math.abs(x-creekCenter(z))<4.6)continue;
+  if(out<.8||Math.abs(x)<7.4||Math.abs(x-creekCenter(z))<4.6)continue;
   n++;const y=creekHeight(x,z),k=s.roll(),far=Math.min(1,.45+out/18);
-  if(k<.2){const r=(.5+1.5*s.roll()**2)*far;stone(s,x,y+r*.2,z,r*1.5,r,r*1.25,[0xa9693f,0x9a5f3a,0xb67a4c][n%3])}
+  if(k<.2){const r=(.5+1.5*s.roll()**2)*far;stone(plot(x,z),x,y+r*.2,z,r*1.5,r,r*1.25,[0xa9693f,0x9a5f3a,0xb67a4c][n%3])}
   else if(k<.4)plant('mesquite',x,z,(1.6+1.7*s.roll())*far,1,y);else plant('scrub',x,z,(.4+.7*s.roll())*far,1,y)
  }
  // Willow scrub follows the top of the bank. Pebbles collect in the bed.
  for(let z=-118;z<74;z+=1.15){
   const q=s.roll()<.5?-1:1,x=creekCenter(z)+q*(creekBed(z)+2.7+1.1*s.roll());
   if(s.roll()<.34&&!blocks.some(b=>Math.abs(b.x-x)<b.w/2+.7&&Math.abs(b.z-z)<b.d/2+.7))plant('scrub',x,z,.35+.45*s.roll(),1,creekHeight(x,z));
-  for(let i=0;i<5;i++){const u=creekCenter(z)+(s.roll()*2-1)*(creekBed(z)+.5),w=z+s.roll(),r=.08+.17*s.roll()**2;stone(s,u,creekHeight(u,w)+r*.22,w,r*1.4,r*.8,r*1.2,[0xb98a60,0x9d7350,0xcaa278,0x8d6547][i%4])}
+  for(let i=0;i<5;i++){const u=creekCenter(z)+(s.roll()*2-1)*(creekBed(z)+.5),w=z+s.roll(),r=.08+.17*s.roll()**2;stone(plot(u,w),u,creekHeight(u,w)+r*.22,w,r*1.4,r*.8,r*1.2,[0xb98a60,0x9d7350,0xcaa278,0x8d6547][i%4],undefined,sceneryBall)}
  }
- s.mesh().name='Creek stone';flushPlants()
+ for(const bed of beds.values())bed.mesh().name='Creek stone';
+ flushPlants()
 }
 // ---------------------------------------------------------------- Relay fuse
 // One soldier carries the fuse from the truck and only they can fit it. If they
@@ -191,12 +217,18 @@ function fuseModel(){
  const g=new T.Group(),s=sculpt(404);
  s.bar([0,-.15,0],[0,.15,0],.115,0xefe3c8);s.bar([0,-.055,0],[0,.055,0],.122,0xf0761f);
  for(const q of [-1,1]){s.bar([0,q*.13,0],[0,q*.2,0],.135,0xc9963c);s.bar([0,q*.2,0],[0,q*.27,0],.06,0xe2b85a)}
- s.mesh(g);scene.add(g);return g
+ s.mesh(g);
+ // The leather loop that hangs it from a belt.
+ const loop=sculpt(405);loop.box(0,.12,0,.16,.07,.16,0x4a3222);loop.box(-.09,.2,0,.035,.26,.12,0x4a3222);loop.box(-.09,.05,0,.05,.05,.05,0xb99a4e);
+ g.userData.loop=loop.mesh(g);
+ scene.add(g);return g
 }
+// A cartridge fuse about as long as a hand.
+const fuseSize=.4;
 function takeFuse(u,recovered){
  relay.carrier=u;relay.model??=fuseModel();
  if(relay.dropped){scene.remove(relay.dropped.ring,relay.dropped.glint);relay.dropped=null}
- relay.model.scale.setScalar(1);
+ relay.model.scale.setScalar(fuseSize);relay.model.userData.loop.visible=true;
  speak(u,recovered?'I have the fuse. Heading for the relay!':'Got the fuse! Watch for a machine gun at the relay.');
  if(recovered)sound(860,.06,.28);refresh()
 }
@@ -208,7 +240,7 @@ function dropFuse(){
  p=groundV(p.x,p.z);
  const mark=ring(.62,0xffc34d);mark.position.copy(p);mark.position.y+=.05;
  relay.dropped={p,ready:clock+1.2,ring:mark,glint:glint(p.x,p.y+.5,p.z,1)};
- relay.model.position.copy(p);relay.model.position.y+=.09;relay.model.rotation.set(0,.7,Math.PI/2);relay.model.scale.setScalar(1.7);relay.model.visible=true;
+ relay.model.position.copy(p);relay.model.position.y+=.05;relay.model.rotation.set(0,.7,Math.PI/2);relay.model.scale.setScalar(fuseSize*1.7);relay.model.userData.loop.visible=false;relay.model.visible=true;
  say('Fuse carrier down. Send someone to pick up the fuse.',5);sound(170,.05,.2);refresh()
 }
 function freeRepair(){
@@ -260,7 +292,7 @@ function relayBox(){
  relayDoor=new T.Group();relayDoor.position.set(8.72,.84,-60.9);
  const d=sculpt(78);d.box(.29,0,0,.58,.46,.035,0x3f7f7b);d.box(.29,0,.02,.5,.38,.012,0x4e938e);d.box(.52,0,.035,.04,.12,.03,0xd8c9a0);d.box(.29,.1,.03,.2,.07,.01,0xf0a030);d.mesh(relayDoor);scene.add(relayDoor);
  // The bay behind the door, with the fuse clips and wiring.
- const b=sculpt(79);b.box(9.01,.84,-60.93,.56,.44,.03,0x1c2224);for(const q of [-1,1])b.box(9.02,.84+q*.17,-60.9,.1,.05,.05,0xc9963c);for(let i=0;i<4;i++)b.bar([8.8+.03*i,.66,-60.91],[8.83+.04*i,1.02,-60.91],.016,[0xc2372b,0xe0b23c,0x3c74b0,0x4f8f4a][i]);b.mesh()
+ const b=sculpt(79);b.box(9.01,.84,-60.93,.56,.44,.03,0x1c2224);for(const q of [-1,1])b.box(9.02,.84+q*.105,-60.9,.08,.05,.05,0xc9963c);for(let i=0;i<4;i++)b.bar([8.8+.03*i,.66,-60.91],[8.83+.04*i,1.02,-60.91],.016,[0xc2372b,0xe0b23c,0x3c74b0,0x4f8f4a][i]);b.mesh()
 }
 // Runs after everyone has been posed, so the fuse follows the body.
 function relayShow(){
@@ -268,12 +300,20 @@ function relayShow(){
  const open=repairSpan(.15,.7)*(1-repairSpan(5.2,5.8));relayDoor.rotation.y=-1.9*open;
  const m=relay.model,u=relay.carrier;if(!m||!u)return;
  const working=relay.job?.worker===u;
- if(hold>2.95){m.visible=hold<5.8;m.scale.setScalar(.72);m.position.set(9.02,.84,-60.88);m.rotation.set(0,0,0)}
- else if(working&&hold>2){m.visible=true;m.scale.setScalar(.8);m.position.copy(worldPos(u.bones['hand.R']));m.rotation.set(0,0,.2)}
+ m.userData.loop.visible=!(working&&hold>2);m.scale.setScalar(fuseSize);
+ if(hold>2.95){m.visible=hold<5.8;m.userData.loop.visible=false;m.position.set(9.02,.84,-60.88);m.rotation.set(0,0,0)}
+ else if(working&&hold>2){m.visible=true;m.position.copy(worldPos(u.bones['hand.R']));m.rotation.set(0,0,.2)}
  else{
-  // Strapped across the top of the pack.
-  m.visible=u.root.visible;m.scale.setScalar(1.25);
-  m.position.copy(worldPos(u.bones.chest)).add(V(0,-.36,.2).applyAxisAngle(Y,u.root.rotation.y));m.rotation.set(0,u.root.rotation.y,Math.PI/2,'YXZ')
+  // Hung upright from the belt, outside the hip pouch. The rest pose fixes the spot
+  // once, and from then on it swings with the hips.
+  const hips=u.bones.pelvis;
+  if(!u.belt){
+   let body;u.model.traverse(o=>{if(o.isSkinnedMesh)body??=o});
+   const into=body.skeleton.boneInverses[body.skeleton.bones.indexOf(hips)].clone().multiply(body.bindMatrix),at=new T.Vector3().setFromMatrixPosition(into.clone().invert());
+   u.belt={at:at.add(V(.285,.02,.06)).applyMatrix4(into),turn:new T.Quaternion().setFromRotationMatrix(into)}
+  }
+  m.visible=u.root.visible;m.position.copy(hips.localToWorld(u.belt.at.clone()));
+  hips.getWorldQuaternion(m.quaternion).multiply(u.belt.turn)
  }
  if(working&&!kids&&hold>1.05&&clock>(relay.spark||0)&&(hold<1.5||hold>3&&hold<4.6)){relay.spark=clock+.35+.3*Math.random();sparks(V(9.02,-60.84,.88),4,0x9fe3ff);report('impact',radio,'',.35)}
  const stage=[.15,1,2.95,5.2].filter(t=>hold>t).length;

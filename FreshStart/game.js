@@ -164,6 +164,31 @@ function wall(x,z,w,d,h=.94){
  const b={x,z,w,d,h};blocks.push(b);
  return destructible(b,'wall',[masonry(b,false)])
 }
+// This Three build never culls instances. Bound the whole batch in local space,
+// sharing vertex buffers but never changing the source mesh bounds.
+function boundBatch(m){
+ const source=m.geometry,g=new T.BufferGeometry(),box=new T.Box3(),part=new T.Box3(),at=new T.Matrix4();
+ if(!source.boundingBox)source.computeBoundingBox();
+ for(let i=0;i<m.count;i++){m.getMatrixAt(i,at);box.union(part.copy(source.boundingBox).applyMatrix4(at))}
+ g.attributes=source.attributes;g.index=source.index;
+ g.boundingSphere=box.getBoundingSphere(new T.Sphere());
+ m.geometry=g;m.frustumCulled=true;return m
+}
+// Cut a batch that covers the map into square plots, so only the plots in view are drawn.
+function plotBatch(m,size){
+ const plots=new Map(),at=new T.Matrix4(),tint=new T.Color(),parent=m.parent||scene;
+ for(let i=0;i<m.count;i++){
+  const a=m.instanceMatrix.array,key=Math.floor(a[i*16+12]/size)+','+Math.floor(a[i*16+14]/size);
+  if(!plots.has(key))plots.set(key,[]);
+  plots.get(key).push(i)
+ }
+ m.parent?.remove(m);
+ return [...plots.values()].map(list=>{
+  const p=new T.InstancedMesh(m.geometry,m.material,list.length);
+  list.forEach((i,k)=>{m.getMatrixAt(i,at);p.setMatrixAt(k,at);if(m.instanceColor){m.getColorAt(i,tint);p.setColorAt(k,tint)}});
+  p.name=m.name;p.castShadow=m.castShadow;p.receiveShadow=m.receiveShadow;parent.add(p);return boundBatch(p)
+ })
+}
 // Batch repeated parts locally so each obstacle can still be destroyed.
 function batchParts(group,looseRocks=false){
  const sets=new Map();
@@ -177,16 +202,7 @@ function batchParts(group,looseRocks=false){
   const m=new T.InstancedMesh(list[0].geometry,list[0].material,list.length);
   list.forEach((p,i)=>{p.updateMatrix();m.setMatrixAt(i,p.matrix);group.remove(p)});
   if(looseRocks&&m.geometry===rock)for(let i=0;i<m.count;i++)looseStones.push({m,i});
-  if(harbor){
-   // This Three build skips culling instances. Bound the whole batch in local
-   // space, sharing vertex buffers but never changing the source mesh bounds.
-   const source=m.geometry,g=new T.BufferGeometry(),box=new T.Box3(),part=new T.Box3();
-   if(!source.boundingBox)source.computeBoundingBox();
-   for(const p of list)box.union(part.copy(source.boundingBox).applyMatrix4(p.matrix));
-   g.attributes=source.attributes;g.index=source.index;
-   g.boundingSphere=box.getBoundingSphere(new T.Sphere());
-   m.geometry=g;m.frustumCulled=true
-  }
+  boundBatch(m);
   m.castShadow=m.receiveShadow=true;group.add(m)
  }
 }
@@ -278,14 +294,14 @@ function roadside(x,z,w,d,h=.94,style='wreck',paint){
   for(let i=0;i<n;i++){
    const offset=(i+.5)*span-L/2,part=new T.Group();g.add(part);
    for(const m of [...g.children])if(m.isMesh&&m.position.x<offset+span/2)part.add(m);
-   batchParts(part);
+   mergeSacks(part);
    const b=destructible({x:x+(long?0:offset),z:z-(long?offset:0),w:long?w:span,d:long?span:d,h,side:V(long?0:1,long?-1:0),row},kind,[part]);
    blocks.push(b);row.push(b)
   }
   return row[Math.floor(n/2)]
  }
  batchParts(g);
- const r=style==='suv'||style==='van'||style==='pickup'?2.04:style==='sedan'?1.86:kind==='wreck'?1.6:kind==='fixture'?1:thick;
+ const r=style==='suv'||style==='van'||style==='pickup'?2.04:style==='sedan'?1.86:kind==='wreck'?1.94:kind==='fixture'?1:thick;
  const b=destructible({x,z,w:long?r:w,d:long?d:r,h,side:V(long?0:1,long?1:0)},kind,[g]);
  if(style==='wreck'&&kind==='wreck'&&!layout?.editing&&!layout?.collect){
   b.flameAt=b.smokeAt=0;burningCars.push(b)
@@ -538,10 +554,11 @@ function radioMast(g){
 }
 function millWheel(mill){
 const part=(o,x,z,y,w,d,h,c,g)=>prop(x,z,y,w,d,h,c,g,o);
-return windPump(mill,part,(o,a,b,r,c)=>{
+const wheel=windPump(mill,part,(o,a,b,r,c)=>{
  const p=V(...a),q=V(...b),mid=p.clone().lerp(q,.5);
  part(o,mid.x,mid.z,mid.y,r,r,p.distanceTo(q),c).quaternion.setFromUnitVectors(V(0,0,1),q.sub(p).normalize())
 },iron,red,ivory,0xe39946);
+batchParts(mill);batchParts(wheel);return wheel
 }
 const lots=[];
 function onLot(x,z){
@@ -699,21 +716,26 @@ if(creek){
 }
 // Batch desert grasses and scattered debris.
 let dummy=new T.Object3D();
+// These stones are a hand wide. The full cut stone would spend 80 faces on each.
+const pebble=new T.IcosahedronGeometry(.5,0);
 for(let k=0;k<3;k++){
- let batch=new T.InstancedMesh(k==2?rock:leaf,new T.MeshStandardMaterial({color:new T.Color([0xb67d29,0xedbc56,0x966340][k]).convertSRGBToLinear()}),2400);
+ let batch=new T.InstancedMesh(k==2?pebble:leaf,new T.MeshStandardMaterial({color:new T.Color([0xb67d29,0xedbc56,0x966340][k]).convertSRGBToLinear()}),2400);
  for(let i=0;i<2400;i++){let x=creek?rand()*68-39:rand()*51-25,z=rand()*(creek?130:51)-(creek?88:25);if(creek&&Math.abs(x-creekCenter(z))<3.4)x+=7;if(Math.abs(x)<4)x+=x<0?-5:5;
  if(onLot(x,z))x+=creek?200:Math.sign(x)*24;
  let s=rand()*.3+.07;dummy.position.set(x,heightAt(x,z),z);dummy.scale.set(.11,k==2?.15:s*1.55,.13);dummy.rotation.set(rand()-.5,rand()*6,rand()-.5);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix)}
- if(k===2)for(let i=0;i<batch.count;i++)looseStones.push({m:batch,i});
- scene.add(batch)
+ for(const m of plotBatch(batch,24))if(k===2)for(let i=0;i<m.count;i++)looseStones.push({m,i})
 }
 // Prickly pears and worn markings break up the roadside.
+// Dry Creekbed keeps its road verges cleared, as a county crew would.
 for(let [x,z] of [[-10.8,10],[-18.8,7.4],[-6,12],[-4,6],[-3,9],[5,8],[3,4],[-16,3],[13.7,-8.2],[11,-17],[3,-6],[13.4,1]]){
- if(onLot(x,z))continue;
+ if(creek&&Math.abs(x)<8.4)x=Math.sign(x)*(8.4+Math.abs(z)%1.7);
+ if(onLot(x,z)||creek&&blocks.some(b=>Math.abs(b.x-x)<b.w/2+.8&&Math.abs(b.z-z)<b.d/2+.8))continue;
  const b=plantAt('pear',x,z,.98,.4*Math.sin(x+z));
  b.w=1.24;b.d=.6;b.h=.9;
  }
-for(let j=creek?-127:-22;j<(creek?79:23);j+=3.5)prop(.03,j,.006,.1,1.4,.012,0xe1bc83);
+const dashes=new T.Group();scene.add(dashes);
+for(let j=creek?-127:-22;j<(creek?79:23);j+=3.5)prop(.03,j,.006,.1,1.4,.012,0xe1bc83,box,dashes);
+batchParts(dashes);
 
 for(let i=0;i<3;i++)oilDrum(-20.6+i*.73,-9.2,i!==1);
 
@@ -1431,21 +1453,16 @@ function grenadeDen(){
   s.next=0;s.track={a,b,length:5.72,path:t=>[a.x+dx*t,a.z]};
   s.restFor=Infinity;s.arrival=0;s.home=b;s.group.visible=true;s.start=clock-5;
   s.target={snake:s,hp:1,p:V(x,z),aimHeight:.1};
-  denPrize={s,p:V(x,z),eggs:[]};
+  denPrize={s,p:groundV(x,z),eggs:[]};
   // A heaped clutch: seven on the sand, three resting in the hollows, one on top.
   const nest=[[0,0,.066]];
   for(let i=0;i<6;i++)nest.push([i*Math.PI/3+.2,.128+.012*(i%2),.064]);
   for(let i=0;i<3;i++)nest.push([i*2*Math.PI/3+.72,.074,.158]);nest.push([1.9,.012,.238]);
   for(const [i,[a,r,h]] of nest.entries()){
-   const m=throwable(),p=V(x+r*Math.sin(a),z+r*Math.cos(a));
-   m.position.copy(p);m.position.y=h+heightAt(p.x,p.z);m.rotation.set(i%3*.5-.4,a*1.7+i*2.1,1.12+.5*Math.sin(i*2.3),'YXZ');
+   const m=throwable(),p=groundV(x+r*Math.sin(a),z+r*Math.cos(a));
+   m.position.copy(p);m.position.y+=h;m.rotation.set(i%3*.5-.4,a*1.7+i*2.1,1.12+.5*Math.sin(i*2.3),'YXZ');
    scene.add(m);fogObject(m);denPrize.eggs.push({p,m})
   }
-  // Scraped hollow with a raised lip and scraps of shed skin.
-  const bed=sculpt(77),bowl=new T.Group();scene.add(bowl);bowl.position.set(x,heightAt(x,z),z);
-  for(let i=0;i<34;i++){const a=i*2.4,r=.27+.07*bed.roll();bed.geo(sceneryBall,r*Math.sin(a),.012,r*Math.cos(a),.13+.06*bed.roll(),.05+.03*bed.roll(),.1,i%4?0xb98554:0x9a6c43,0,a,0)}
-  for(let i=0;i<9;i++){const a=i*2.1;bed.box(.33*Math.sin(a),.035,.33*Math.cos(a),.11,.012,.035,0xd9cdb0,.2,a,.2)}
-  bed.mesh(bowl);fogObject(bowl);
   denPrize.glint=glint(x,.42+heightAt(x,z),z,1);
   return
  }
@@ -1900,8 +1917,10 @@ function guardFall(u){
    m.skeleton.update();
    for(let i=0;i<m.geometry.attributes.position.count;i++){
     m.boneTransform(i,q).applyMatrix4(m.matrixWorld);
-    if(q.y>b.h+heightAt(q.x,q.z)+.04||Math.abs((q.x-b.x)*normal.z-(q.z-b.z)*normal.x)>half)continue;
-    move=Math.max(move,limit-q.dot(normal))
+    // The ground lookup is the slow test, so only vertices past the face reach it.
+    const over=limit-q.dot(normal);
+    if(over<=move||Math.abs((q.x-b.x)*normal.z-(q.z-b.z)*normal.x)>half||q.y>b.h+heightAt(q.x,q.z)+.04)continue;
+    move=over
    }
   });
   if(move>0){u.p.addScaledVector(normal,move);u.root.updateMatrixWorld(true)}
@@ -2137,6 +2156,7 @@ function face(u,yaw,dt){
 }
 function kickDuration(u){return machineGun(u)?.042:.133}
 function pose(u,t,moving,dt){
+ if(!wholePose(u))mendPose(u);
  aimPose(u,t,moving,dt);
  if(u.perch&&!t&&!u.reload&&!u.toss&&!u.aid&&!u.climb&&!u.repairing){
   const k=u.perch.phase,swat=smooth((k-.38)/.19)*(1-smooth((k-.68)/.2));
@@ -3006,16 +3026,20 @@ function relaySignal(){
   const m=ring(1,0x8affb7);m.material.transparent=true;m.position.set(9,6.91,-62);return m
  });
  flag.visible=false;
- cutaway(2.8,(t,prev)=>{
-  focus.set(9,3.6,-62);angle=goalAngle=.72-t*.18;zoom=10+t*1.25;cameraRise=24;
+ // The set warms up, crackles and finds the station. The recording carries its own fade.
+ if(kids)for(const [i,f] of [690,775,860].entries())setTimeout(()=>sound(f,.045,.31),i*480);else report('signal',null);
+ cutaway(4.6,t=>{
+  focus.set(9,3.6,-62);angle=goalAngle=.72-t*.11;zoom=10+t*.8;cameraRise=24;
   waves.forEach((m,i)=>{
-   const k=clamp((t-i*.48)/1.8,0,1);
-   if(prev<=i*.48&&t>i*.48)sound(690+i*85,.045,.31);
+   const k=t<i*.48?0:(t-i*.48)/1.8%1;
    m.visible=k>0;m.scale.setScalar(.4+8*k);m.material.opacity=.87*(1-k)
   })
  },()=>finish(true))
 }
 function update(dt){
+ // Two animation frames can carry the same timestamp. Dividing by that zero once
+ // left soldiers with broken poses, so no simulation step is ever empty.
+ if(!(dt>0))return;
  if(insert){insert(dt);return}
  for(const f of flashes)if(clock>=f.until)f.light.intensity=0;
  clock+=dt;wreckPlumes();barricadeTick();stepCases(dt);updateStains();rotor.rotation.z+=dt*.46;
@@ -4080,11 +4104,12 @@ Promise.all([loadGLB(window.RIFLE),loadGLB(window.FRAG)]).then(([g,frag])=>{
  }
  let countFrame;resetMeter=()=>{countFrame=fpsMeter($('fps'),showFPS,performance.now())};resetMeter();
  function loop(now){
-  if(now>last)countFrame(now);
+  if(now<=last){requestAnimationFrame(loop);return}
+  countFrame(now);
   frame(clamp((now-last)/1000,0,.05));last=now;requestAnimationFrame(loop)}
  if(practice&&!kids&&options.get('portrait')==='1'){convoyMap();return}
  primeEffects();drawChart();
- const start=()=>{last=performance.now(); loop(last)};
+ const start=()=>{last=performance.now()-16; loop(last+16)};
  if(operation||!layout&&(creek||ambush)){
   const title=operation?.title||(ambush?'Ambush':'Dry Creekbed');
   const brief=operation?.brief||(ambush?

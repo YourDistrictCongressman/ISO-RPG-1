@@ -90,7 +90,7 @@ function buildSoundRange(template,clips){
    ['Squad',p=>{shape(p,bellPost(0x4c7fa8));return [['Found',chime(710,.06,.18)],['Medic joins',chime(680,.04,.4)]]}],
    ['Objectives',p=>{shape(p,bellPost(0xd19a35));return [['Bonus done',chime(880,.05,.22)],['Site cleared',chime(740,.08,.36)],['Rail job',chime(750,.055,.37)]]}],
    ['Supplies',p=>{shape(p,bellPost(0xb5533c));return [['Medical',chime(780,.06,.35)],['Restock',chime(860,.06,.28)],['Buy',chime(515,.05,.15)]]}],
-   ['Repairs',p=>{shape(p,bellPost(0x7d6fa5));return [['Fixed',chime(640,.04,.23)],['Radio signal',()=>[690,775,860].forEach((f,i)=>later.push([clock+i*.48,()=>sound(f,.045,.31)]))]]}],
+   ['Repairs',p=>{shape(p,bellPost(0x7d6fa5));return [['Fixed',chime(640,.04,.23)],['Radio signal',()=>report('signal',p)]]}],
    ['Heavy thuds',p=>{shape(p,s=>{s.box(0,.4,0,1.2,.8,1.2,0x6d675c);s.box(0,.85,0,1.3,.1,1.3,0x575248)});return [['Dish falls',chime(93,.12,1.05)],['Aircraft',chime(118,.2,.61)]]}]]]
  ];
  const slab=sculpt(8);

@@ -623,11 +623,12 @@ function sandSack(style){
   }
   for(let x=0;x<256;x+=4){g.fillStyle='#735033';g.fillRect(x,63,3,3);g.fillStyle='#ffffcf';g.fillRect(x,63,2,1)}
   const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping;map.repeat.x=3;
-  for(const color of [0xc6ab7e,0xcbb186,0xbfa376,0xc3a980])sackCloth.push(new T.MeshStandardMaterial({map,color:new T.Color(color).convertSRGBToLinear(),vertexColors:true,roughness:1}))
+  // The last cloth is plain: finished walls carry their dye in the vertices.
+  for(const color of [0xc6ab7e,0xcbb186,0xbfa376,0xc3a980,0xffffff])sackCloth.push(new T.MeshStandardMaterial({map,color:new T.Color(color).convertSRGBToLinear(),vertexColors:true,roughness:1}))
  }
  if(!sackShapes[style]){
-  const pos=[],uv=[],tints=[],idx=[],n=40;
-  const rows=[-1,-.93,-.78,-.56,-.29,-.09,-.036,0,.036,.09,.29,.56,.78,.93,1];
+  const pos=[],uv=[],tints=[],idx=[],n=26;
+  const rows=[-1,-.9,-.66,-.33,-.07,0,.07,.33,.66,.9,1];
   const rounded=x=>Math.sign(x)*Math.abs(x)**.52;
   rows.forEach((v,j)=>{
    for(let i=0;i<=n;i++){
@@ -637,7 +638,7 @@ function sandSack(style){
     const y=v*(.164-w*.048*end)+w*(.008*fold+.012*Math.sin(x*4+style)+.009*z);
     pos.push(.363*x*(w**.36+welt+w*end*.031),y,.293*z*(w**.51+welt)*(1-.11*end+.044*fold));
     uv.push(i/n,(v+1)*.5);
-    const value=(v===0?1.19:Math.abs(v)<.05?.68:1)*(.86+.11*v+.06*fold);
+    const value=(v===0?1.19:Math.abs(v)<.08?.68:1)*(.86+.11*v+.06*fold);
     tints.push(value,value,value);
     const k=j*(n+1)+i;
     if(j&&i<n)idx.push(k-n-1,k,k+1,k-n-1,k+1,k-n)
@@ -648,6 +649,25 @@ function sandSack(style){
   g.setAttribute('color',new T.Float32BufferAttribute(tints,3));g.setIndex(idx);g.computeVertexNormals();sackShapes[style]=g
  }
  const m=new T.Mesh(sackShapes[style],sackCloth[style]);m.castShadow=m.receiveShadow=true;return m
+}
+// A finished wall never moves a single sack, so each bay is one mesh.
+function mergeSacks(part){
+ const sacks=part.children.filter(m=>sackShapes.includes(m.geometry));if(sacks.length<2)return;
+ const pos=[],normal=[],uv=[],color=[],index=[];
+ for(const m of sacks){
+  m.updateMatrix();
+  const g=m.geometry.clone().applyMatrix4(m.matrix),a=g.attributes,base=pos.length/3,dye=m.material.color;
+  for(const v of a.position.array)pos.push(v);
+  for(const v of a.normal.array)normal.push(v);
+  for(const v of a.uv.array)uv.push(v);
+  for(let i=0;i<a.color.count;i++)color.push(a.color.getX(i)*dye.r,a.color.getY(i)*dye.g,a.color.getZ(i)*dye.b);
+  for(const i of g.index.array)index.push(base+i);
+  part.remove(m)
+ }
+ const g=new T.BufferGeometry();
+ for(const [name,list,n] of [['position',pos,3],['normal',normal,3],['uv',uv,2],['color',color,3]])g.setAttribute(name,new T.Float32BufferAttribute(list,n));
+ g.setIndex(index);
+ const m=new T.Mesh(g,sackCloth[4]);m.castShadow=m.receiveShadow=true;part.add(m)
 }
 function stackBags(u){
  const {b,start}=u.building;
@@ -2215,7 +2235,7 @@ function buildSaguaro(variant){
   const tint=new T.Color(0x77603b).convertSRGBToLinear().multiplyScalar((j%2?.44:1.08)*(.82+.022*k+.07*Math.sin(j*23+k)));
   shades.push(...tint.toArray());
   if(k&&j>4)skirtIndices.push(i-32,i-31,i-1,i-31,i,i-1);
-  if(j%2===0&&(k===2||k===6))part(p[0],p[2],p[1],.022,.022,.032,0xe1cd86,rock)
+  if(j%2===0&&(k===2||k===6))part(p[0],p[2],p[1],.022,.022,.032,0xe1cd86,budGeo())
  }
  skirt.setAttribute('position',new T.Float32BufferAttribute(points,3));
  skirt.setAttribute('color',new T.Float32BufferAttribute(shades,3));
@@ -2304,7 +2324,7 @@ function flutedStem(part,pieces,hex,curve,radius,ribs,trunk,basePoint){
     }
     if(!(j%2)&&k>0&&k<steps+3&&(k+j)%2===0){
      const size=young?(trunk?.032:.024):trunk?.022:.016;
-     const thorn=part(p.x,p.z,p.y,size,size,size*1.55,0xe1cd86,young?budGeo():rock);
+     const thorn=part(p.x,p.z,p.y,size,size,size*1.55,0xe1cd86,budGeo());
      cuts.forEach(([lo,hi],i)=>{if(k>lo&&k<hi)sections[i].push(thorn)})
     }
    }

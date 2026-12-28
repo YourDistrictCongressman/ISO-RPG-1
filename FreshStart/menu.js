@@ -17,7 +17,7 @@ let portrait,portraitTimer;
 function backdrop(){
  clearTimeout(portraitTimer);
  const art=document.getElementById('art');
- const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+prefs.shadows+'&build=0852'+(motion?.matches?'&freeze=1':'');
+ const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+prefs.shadows+'&build=0853'+(motion?.matches?'&freeze=1':'');
  if(portrait?.getAttribute('src')===src)return;
  portrait?.remove();portrait=null;
  if(!src)return;
@@ -35,7 +35,7 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.85.2'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.85.3'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
 function link(dest,title,lead=''){return '<a href="#'+dest+'">'+lead+title+'</a>'}
@@ -49,7 +49,7 @@ function menu(){
  let html='';
  const listing=view==='select'||view==='campaign';
  document.body.classList.toggle('listing',listing);
- const start='mission.html?build=0852&'+new URLSearchParams(prefs);
+ const start='mission.html?build=0853&'+new URLSearchParams(prefs);
  if(listing){
   html='<h2>'+(view==='campaign'?'Campaign':'Mission Select')+'</h2>';
   html+='<div class="tabs">'+names.map(t=>'<a aria-current="'+(team===t?'page':'false')+'" style="--team:'+teams[t]+'" href="#'+view+'/'+t+'">'+badge(t)+t+'</a>').join('')+'</div>';
@@ -60,7 +60,7 @@ function menu(){
     try{saved=localStorage.getItem('oa.texans')}catch{}
     const checkpoint=missions.find(([id])=>id===saved);
     if(checkpoint)html+='<a class="go" href="'+start+'&campaign=texans&mission='+saved+'">Continue · '+checkpoint[1]+'</a>';
-    html+='<a href="'+start+'&campaign=texans&mission=dry">New campaign</a><p>Progress saves at the start of each mission.'+(checkpoint?' Starting over replaces your checkpoint.':'')+'</p>'
+    html+='<a id="newCampaign" href="'+start+'&campaign=texans&mission=dry">New campaign</a><p>Progress saves at the start of each mission.'+(checkpoint?' Starting over replaces your checkpoint.':'')+'</p>'
    }else html+='<p>'+team+' campaign coming soon</p>'
   }else for(const [i,[mission,title]] of missions.entries()){
    const id='<b>'+String(i+1).padStart(2,'0')+'</b>';
@@ -110,10 +110,43 @@ function menu(){
   try{localStorage.setItem('orange-prefs',JSON.stringify(prefs))}catch{}
   menu()
  };
+ const fresh=view==='campaign'&&team==='Texans'&&document.getElementById('newCampaign');
+ if(fresh)fresh.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();prologue(()=>{location.href=fresh.href})};
  if(view==='quit')document.getElementById('exit').onclick=()=>{
   window.close();document.getElementById('exitText').textContent='Your browser keeps this tab open. Close it with Ctrl + W.'
  }
 }
+// The story so far, on black before the first mission. Each passage waits long enough
+// to be read, then the next fades in beneath it.
+const story=[
+ "In 1935 China and Japan made peace, Japan doesn't invade in 1937. China rapidly industrializes.",
+ 'In 1972 a faltering USSR allies with the Chinese to stabilize their nation. In 1979 the two nations merge into the Sino-Soviet Federation (SSF).',
+ 'In 1985, after a secret arrangement with Mexico, SSF troops amass in secret on the US border...'
+];
+let intro;
+function prologue(done){
+ if(intro)return;
+ const root=document.createElement('div');root.id='prologue';root.setAttribute('role','dialog');root.setAttribute('aria-label','The story so far');
+ const lines=story.map(text=>{const p=document.createElement('p');p.textContent=text;root.append(p);return p});
+ const hint=document.createElement('small');hint.textContent='CLICK OR SPACE: NEXT     ESC: SKIP';root.append(hint);
+ document.body.append(root);portrait?.remove();portrait=null;clearTimeout(portraitTimer);
+ let i=-1,timer;
+ const leave=()=>{clearTimeout(timer);if(i>story.length)return;i=story.length+1;root.classList.add('out');setTimeout(done,900)};
+ const next=()=>{
+  clearTimeout(timer);if(++i>=story.length)return leave();
+  lines[i].classList.add('shown');
+  // About two and a half words a second, after the fade.
+  timer=setTimeout(next,2600+story[i].split(' ').length*400)
+ };
+ intro={next,leave};root.onclick=next;
+ // One painted frame on plain black first, so the first passage also fades.
+ timer=setTimeout(next,900)
+}
+// Coming back with the browser's Back button should find the menu, not a black page.
+window.addEventListener('pageshow',e=>{if(e.persisted&&intro){document.getElementById('prologue')?.remove();intro=null;backdrop()}});
 onhashchange=menu;
-onkeydown=e=>{if(e.key==='Escape')page.querySelector('.back')?.click()};
+onkeydown=e=>{
+ if(intro){if(e.key==='Escape')intro.leave();else if(!e.repeat&&[' ','Enter','ArrowRight'].includes(e.key)){e.preventDefault();intro.next()}return}
+ if(e.key==='Escape')page.querySelector('.back')?.click()
+};
 menu();backdrop();

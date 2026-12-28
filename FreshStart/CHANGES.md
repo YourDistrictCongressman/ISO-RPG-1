@@ -24,6 +24,17 @@ None.
 
 Newest first.
 
+### 2026-12-27 22:15 PST | Claude | 0.85.3: invisible soldiers fixed, faster maps, Dry Creekbed notes, campaign intro
+- Files: ambush, creek, falls, game, menu, motion, scenery, soundrange, sounds, audio/soundbank, index.html, README, tools/check.js, mission.html
+- What and why:
+  - Soldiers turning invisible or showing only legs: two animation frames with the same timestamp gave a zero-length step, and stride/dt became NaN for good. `update()` and the frame loop now ignore zero steps, and `mendPose` restarts any pose that is not made of real numbers.
+  - Speed: instanced batches are culled on every map (`boundBatch`, `plotBatch`), finished sandbag bays are one mesh (`mergeSacks`), sacks, thorns and pebbles use fewer faces, road dashes and the windpump are batched.
+  - Dry Creekbed: grenade rings on the ground, nest bowl removed, relay radio recording with a fade, cactuses 8.4 m or more from the road's centre, debris on the ground under flipped wrecks, wider wrecks, `engineBay`, hand-sized fuse on the belt, `priceSign` with 1985 prices.
+  - Twin Falls: `salmonModel` for the fishing catch.
+  - Menu: New campaign opens with three passages on black (`prologue` in menu.js), then Dry Creekbed.
+- Tested: full build with 0 failed routes, menu check, 25 of 26 sims (harbor 43 loses its Commander to battle luck), nine maps run with mixed frame times including zero, looking for broken bones.
+- Good to know: call `boundBatch` again if a batch's instances move outside their first bounds. The dry sim now takes the left flank to the relay.
+
 ### 2026-12-28 03:40 UTC | Claude | Dry Creekbed relay fuse, still v0.85.2
 - Files: `README.md`, `creek.js`, `game.js`, `missions.js`, `tools/check.js`, `tools/field.js`, and the generated `mission.html`.
 - What and why: Matt asked for the fuse to belong to one soldier. The carrier has a fuse on their pack and a badge above their health bar, and only they can repair the relay, with an animation. If they fall, the fuse drops and another soldier can pick it up.

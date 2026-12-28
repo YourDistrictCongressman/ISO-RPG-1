@@ -10,8 +10,17 @@ const strideKeys=[
  [0,.28,.012,-.16],[.05,.155,0,-.03],[.12,-.02,0,0],[.19,-.195,.008,.14],[.25,-.325,.05,.48],[.31,-.43,.125,.92],
  [.40,-.47,.265,1.25],[.50,-.36,.355,1.28],[.60,-.14,.315,.98],[.70,.11,.225,.52],[.80,.305,.145,.13],[.89,.38,.08,-.1],[.96,.33,.03,-.18]
 ];
+// A pose that is not made of real numbers hides the whole soldier. Start it afresh
+// from the clip instead of carrying the fault into every later frame.
+const wholePose=u=>Number.isFinite(u.step+(u.push||0)+(u.bank||0)+(u.gait||0)+(u.twist||0)+u.trim.x+u.trim.w+u.bones.chest.quaternion.w+u.bones.pelvis.quaternion.w+u.bones.pelvis.position.y);
+function mendPose(u){
+ u.step=u.push=u.bank=u.gait=u.twist=u.gaze=0;u.stride=1.88;u.lastPace=u.pace=Number.isFinite(u.pace)?u.pace:0;
+ u.trim.identity();u.source=u.recoil=null;u.mode=null;
+ for(const [b,q] of u.neutral)b.quaternion.copy(q);
+ u.rest.clear?.();u.bones.pelvis.position.set(u.bones.pelvis.position.x||0,u.hipY,u.bones.pelvis.position.z||0)
+}
 // Faster troops reach farther instead of only stepping quicker.
-function strideLength(u,speed){return u.stride=Math.max(.85,(1.1+.4*speed)*(.97+.06*Math.abs(Math.sin((u.seed||0)*7.3))))}
+function strideLength(u,speed){return u.stride=!Number.isFinite(speed)?u.stride||1.88:Math.max(.85,(1.1+.4*speed)*(.97+.06*Math.abs(Math.sin((u.seed||0)*7.3))))}
 function strideAt(p){
  p=(p%1+1)%1;
  const n=strideKeys.length;let i=n-1;
