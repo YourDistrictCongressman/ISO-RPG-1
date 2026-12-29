@@ -52,5 +52,5 @@ def handMesh(L,loops,sides=5,preferred=(0,1,0)):
   for i in range(S_):
    a=start+k*S_+i;b=start+k*S_+(i+1)%S_
    smoothFaces.add(len(faces));face([a,b,b+S_,a+S_],[uv(i,k),uv(i+1,k),uv(i+1,k+1),uv(i,k+1)])
- face(list(range(start,start+S_)),[uv(S_//4,0)]*S_)
+ if not finger:face(list(range(start,start+S_)),[uv(S_//4,0)]*S_)
  smoothFaces.add(len(faces));face(list(range(len(points)-S_,len(points))),[uv(S_//4,n-1)]*S_)

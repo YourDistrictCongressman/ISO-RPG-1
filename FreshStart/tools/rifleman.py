@@ -2,6 +2,7 @@ import bpy,math,os,pathlib,numpy as np
 from mathutils import Vector,Quaternion,Matrix
 from math import sin,cos,pi
 bpy.ops.wm.read_factory_settings(use_empty=True)
+soleRing={}
 FACE=1.05 # Head width against the original art.
 root=pathlib.Path.cwd()
 scene=bpy.context.scene
@@ -161,8 +162,12 @@ def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
     # Narrow shaft, squared-off welt, flat instep and projecting toe box.
     xc=np.interp(h,[793,877,910,955,989],[286,284,283,280,280])
     radius=np.interp(h,[793,841,877,895,913,925,934,948,961,969,989],[37,28,26,30,27,31,35,38,38,42,42])
-    x=xc+radius*np.sign(u)*abs(u)**(.68 if h>=925 else .9)
-    if h>=925:d=(b+f)*.5+(f-b)*.5*np.sign(w)*abs(w)**.66
+    # Flared cuff, pinched ankle, round bulging toe over a proud welt.
+    radius=np.interp(h,[793,818,824,861,883,893,903,917,930,938,950,961,965,989],[38,37,31,30,26,31,27,31,34,37,39,38.5,45,45])
+    toe=.62 if h>=965 else .86 if h>=925 else .9
+    x=xc+radius*np.sign(u)*abs(u)**toe
+    if h>=925:d=(b+f)*.5+(f-b)*.5*np.sign(w)*abs(w)**(.68 if h>=965 else .9)
+    if 924<=h<=950 and w>.2:d+=np.interp(h,[924,930,938,950],[3,-9,2,5])*w
     # Raised leather counter and toe cap, tapering into the welt.
     if 917<=h<=961 and w<-.4:d-=3*(-w)
     if 938<=h<=961 and w>.4:
@@ -193,6 +198,7 @@ def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
     lift=-u*14-(3 if h==322 else 0)
    if section in (11,16) and h==938 and w>.4:lift=2*w
    if flip:x=766-x
+   if section in (11,16) and i==len(rows)-1:soleRing.setdefault(bool(flip),[]).append((x,d))
    points.append(v(x,h-lift+((7-13*w-10*w*w)*float(smooth((h-27)/48)) if section==1 else 0),d));weights.append(skin(h,chain))
    if section in (9,14) and h<276:
     k=float(smooth((h-176)/102))
@@ -213,13 +219,18 @@ def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
    uv=[((675+4*float(smooth((149-y)/21))+860*(x-383)*S)*1.5,141+(y-128)*.69)
        if y<225 else (595*1.5,178) for (x,h),(_,y) in zip([coords[i][j%n] for i,j in items],uv)]
   if not flip:ids.reverse();uv.reverse()
+  if section in (11,16) and min(i for i,j in items)==len(rows)-2:uv=[(1.5*994,270)]*len(ids)
   face(ids,uv,int(red and R>G*1.6 and R>.46))
  for i in range(1,len(rows)):
   for j in range(n):
    emit([(i-1,j),(i,j),(i,j+1),(i-1,j+1)],j<n//2)
  for j in range(1,n-1):
   emit([(0,0),(0,j),(0,j+1)],True)
-  if section!=1:emit([(-1,0),(-1,j+1),(-1,j)],False)
+  if section in (11,16):
+   ids=[offset+(len(rows)-1)*n+q for q in (0,j+1,j)]
+   if not flip:ids.reverse()
+   face(ids,[(1.5*994,270)]*3)
+  elif section!=1:emit([(-1,0),(-1,j+1),(-1,j)],False)
 # Facial planes around brows, recessed eyes, cheeks, nasal bridge and chin
 def sculpt(x,h,d,w):
  if w<0:return d
@@ -344,7 +355,7 @@ for flip,L in [(False,'.R'),(True,'.L')]:
  trace([(178,274,298,-21,20),(188,244,298,-41,45),(208,227,295,-55,58),(240,207,284,-62,60),(263,208,278,-53,53),(281,192,272,-50,46),(295,189,258,-44,44),(299,175,269,-54,55),(305,172,267,-57,55),(322,162,252,-55,52),(330,163,241,-51,48),(333,171,229,-39,39),(344,166,225,-40,43),(361,144,213,-41,46),(391,131,203,-36,45),(423,114,163,-22,33),(448,100,138,-17,27),(457,98,132,-12,21)],armchain,10,flip,True)
  leg=['thigh'+L,(651,36,'shin'+L),(888,27,'foot'+L)]
  trace([(450,288,381,-50,51),(485,269,384,-61,63),(514,271,381,-57,62),(551,261,373,-54,57),(604,249,365,-48,59),(634,257,359,-41,59),(658,259,354,-37,56),(683,255,345,-42,48),(717,233,348,-58,50),(740,236,350,-55,49),(766,243,337,-42,46),(790,231,341,-51,49),(806,244,328,-39,37)],leg,12,flip)
- trace([(793,252,322,-37,32),(818,252,320,-43,39),(824,252,320,-38,32),(861,253,314,-39,35),(883,248,316,-33,30),(893,248,316,-41,41),(903,250,316,-33,32),(915,245,317,-38,45),(917,245,317,-40,47),(924,243,317,-41,58),(930,240,317,-42,89),(935,238,317,-43,98),(938,236,317,-43,102),(950,234,318,-44,106),(961,233,319,-45,107),(965,228,323,-48,110),(969,228,323,-48,111),(979,228,323,-48,110)],leg,12,flip)
+ trace([(793,252,322,-37,32),(818,252,320,-43,39),(824,252,320,-38,32),(861,253,314,-39,35),(883,248,316,-33,30),(893,248,316,-41,41),(903,250,316,-33,32),(915,245,317,-38,45),(917,245,317,-40,47),(924,243,317,-41,58),(930,240,317,-42,89),(935,238,317,-43,98),(938,236,317,-43,102),(950,234,318,-44,106),(961,233,319,-45,107),(965,228,323,-48,110),(972,228,323,-48,110),(980,228,323,-48,110)],leg,12,flip)
  trace([(402,265,305,-38,32),(419,256,306,-42,55),(486,243,293,-39,52),(498,256,287,-30,39)],'pelvis',8,flip)
  trace([(519,269,310,-15,28),(554,252,306,-27,45),(609,242,295,-31,43),(631,251,294,-21,35)],'thigh'+L,8,flip)
 # Paint compact islands in the free strip next to the neck.
@@ -413,19 +424,25 @@ def plate(sign,L):
    detail([start+a,start+b,start+b+21,start+a+21],6)
 
 def tread(flip,L):
-
- lugs=[(-33,18,33),(-10,19,38),(29,13,37),(49,13,39),(69,13,38),(94,18,31)]
- for z,length,width in lugs:
-  start=len(points)
-  for h in (977,989):
-   for dx,dz in [(-1,-1),(1,-1),(1,1),(-1,1)]:
-    x=280+(width-(h-977)*.13)*dx+dz*2
-    points.append(v(766-x if flip else x,h,z+dz*length/2))
-    weights.append({'foot'+L:1})
-  for j in range(4):
-   a=start+j;b=start+(j+1)%4
-   detail([a,b,b+4,a+4],(3 if j%2 else 6))
-  detail(list(range(start+4,start+8)),6)
+ # Each lug is a slice of the boot's own bottom outline, so the edges line up.
+ def cut(ring,z,keep):
+  out=[]
+  for p,q in zip(ring,ring[1:]+ring[:1]):
+   a,b=(p[1]-z)*keep,(q[1]-z)*keep
+   if a>=0:out.append(p)
+   if a*b<0:t=a/(a-b);out.append((p[0]+(q[0]-p[0])*t,z))
+  return out
+ for lo,hi in [(-60,-34),(-28.5,-18.4),(-13,0),(14,26),(31.1,44),(49.5,62),(67.5,80.2),(86,120)]:
+  ring=[]
+  for p in cut(cut(soleRing[flip],lo,1),hi,-1):
+   if not ring or abs(p[0]-ring[-1][0])+abs(p[1]-ring[-1][1])>.05:ring.append(p)
+  if abs(ring[0][0]-ring[-1][0])+abs(ring[0][1]-ring[-1][1])<.05:ring.pop()
+  if sum(p[0]*q[1]-q[0]*p[1] for p,q in zip(ring,ring[1:]+ring[:1]))<0:ring.reverse()
+  start=len(points);k=len(ring)
+  for h in (980,989):
+   for x,z in ring:points.append(v(x,h,z));weights.append({'foot'+L:1})
+  for j in range(k):detail([start+j,start+(j+1)%k,start+(j+1)%k+k,start+j+k],6)
+  detail(list(range(start+k,start+2*k)),6)
 
 for sign,L in [(-1,'.R'),(1,'.L')]:
  plate(sign,L)

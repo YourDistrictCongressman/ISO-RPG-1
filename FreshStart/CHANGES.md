@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 10:05 -08:00 | Claude | 0.96.2: Rifleman boots
+- Files: README.md, CHANGES.md, menu.js, tools/rifleman.py, tools/hand_shape.py, models/rifleman.glb, models/field.png, models/Rifleman.blend, models/embedded.js, mission.html
+- What and why: Matt approved the Rifleman's new boots: flared cuff, rounder toe over a brown welt, and a black sole whose ridges are cut from the boot's own outline. Other roles are unchanged. A new arm and sleeve shape is still being worked on and is not in the game.
+- Tested: `range 43 --uniform` with and without `--kids`, `dry 43` gives the same result and `combat 43` stops at the same check as 0.96.1, menu checks, close-ups of boots and hands, and Test Range and Fort Switchback loaded in Chrome with no page errors. mission.html was made by replacing only models/embedded.js inside the 0.96.1 page. The route scans were not run again, since no map or movement code changed.
+- Good to know: hand_shape.py no longer draws the hidden end caps inside the fingers, which keeps the Rifleman under the range test's 7,560 triangle limit. He has about 25 to spare.
+
 ### 2026-12-29 09:45 -08:00 | Claude | 0.96.1: Rifleman head and helmet
 - Files: README.md, CHANGES.md, menu.js, effects.js, game.js, tools/rifleman.py, tools/face_paint.py (new), models/rifleman.glb, models/field.png, models/Rifleman.blend, models/embedded.js, mission.html
 - What and why: Matt approved the new Rifleman head and helmet: a longer, narrower face with a stronger jaw, painted closer to the original art, and a lower flared steel helmet. The hair under a lost helmet and the closed eyes now fit this head. Other roles are unchanged. Slimmer sleeves and new boot soles are still being worked on and are not in the game.
