@@ -110,19 +110,21 @@ function equipment(type){
   for(const side of [-1,1]){
    const path=[[.145,.125,.154],[.149,.206,.139],[.143,.247,.112],[.132,.267,.062],[.132,.272,-.026],[.131,.245,-.121],[.12,.18,-.148]];
    if(rifle)path.splice(2,4,[.148,.244,.109],[.143,.268,.063],[.142,.27,-.026],[.137,.231,-.121]);
-   for(const [offset,w,color] of [[0,.056,0x49361f],[0,.047,0xc6934c],[-.018,.003,0xf2ce83],[.018,.003,0xf2ce83]]){
-    const rise=w===.056?0:w===.047?.003:.005;
-    panel(path.map(([x,y,z],i)=>[(x+offset)*side-w/2,y+rise,z+(i<4?rise:-rise),(x+offset)*side+w/2,y+rise,z+(i<4?rise:-rise)]),color)
+   if(rifle)path.unshift([.146,-.035,.158],[.146,.03,.151],[.146,.085,.152]);
+   for(const [offset,w,color] of rifle?[[0,.06,0x3a2a16],[0,.052,0xa87a34],[0,.040,0xcf9d49],[-.0215,.004,0xf0cc7c],[.0215,.004,0xf0cc7c]]:[[0,.056,0x49361f],[0,.047,0xc6934c],[-.018,.003,0xf2ce83],[.018,.003,0xf2ce83]]){
+    const rise=rifle?{.06:0,.052:.003,.04:.0045,.004:.005}[w]:w===.056?0:w===.047?.003:.005;
+    panel(path.map(([x,y,z],i)=>[(x+offset)*side-w/2,y+rise,z+(i<(rifle?7:4)?rise:-rise),(x+offset)*side+w/2,y+rise,z+(i<(rifle?7:4)?rise:-rise)]),color)
    }
    const x=side*.147;
    if(rifle){
-    // Raised brass frame surrounding the web, with a leather tongue.
-    for(const dx of [-.031,.031])block(0xd6b378,x+dx,.158,.16,.006,.057,.012,-.18);
-    for(const dy of [-.026,.026])block(dy>0?0xffdfa3:0xb78951,x,.158+dy,.161-dy*.18,.066,.006,.012);
-    block(0x6a4825,x,.16,.159,.052,.039,.009,-.18);
-    block(0xe0a752,x,.159,.163,.044,.03,.009,-.18);
-    block(0xf4cf84,x,.173,.169,.044,.003,.003,-.18);
-    panel(path.map(([x,y,z],i)=>[(x+.028)*side,y,z,(x+.026)*side,y-.008,z+(i<4?-.007:.007)]),0x583b22)
+    // Square steel buckle: open frame, worn top edge, web passing behind a prong.
+    for(const dx of [-.030,.030])block(0xa39b82,x+dx,.158,.163,.006,.058,.012,-.18);
+    for(const dy of [-.028,.028])block(dy>0?0xe6dcbc:0x8a8268,x,.158+dy,.163-dy*.18,.066,.006,.012,-.18);
+    block(0x35260f,x,.158,.1545,.054,.051,.005,-.18);
+    block(0xdba94f,x,.156,.159,.045,.040,.008,-.18);
+    block(0xf3cf80,x,.1745,.1605,.045,.0035,.006,-.18);
+    // Leather keeper above the buckle, stitched web below it.
+    block(0x6b4a20,x*.985,.212,.1445,.058,.016,.012,-.55);block(0xb98838,x*.985,.213,.148,.056,.009,.009,-.55)
    }else{
    for(const dx of [-.028,.028])block(steel,x+dx,.158,.155,.007,.044,.011,-.18);
    for(const dy of [-.018,0,.018])block(dy?0x977349:0xe9c071,x,.158+dy,.157-dy*.18,.06,.007,.012);

@@ -355,6 +355,9 @@ canvas[951:1023,370:442]=side[143:215,69:141]
 for x in [829,866]:
  canvas[298:325,x:x+28]=sheet[461:488,92:120]
 canvas[298:325,866:894,:3]*=.87
+smoothFaces=set()
+# Painted skin for the forearms, hands and fingers.
+exec(open(root/'tools/arm_paint.py').read())
 # Preserve value separation under the game's warm lighting.
 canvas[:,:,:3]=np.clip((canvas[:,:,:3]-.38)*1.09+.38,0,1)
 img.pixels.foreach_set(canvas[::-1].copy().ravel())
@@ -368,6 +371,7 @@ def make(name,skinned):
  uv=mesh.uv_layers.new()
  for p,tex,slot in zip(mesh.polygons,maps,slots):
   p.material_index=slot
+  if skinned and p.index in smoothFaces:p.use_smooth=True
   for j,xy in zip(p.loop_indices,tex):uv.data[j].uv=xy
  if skinned:
   for b in arm.bones:ob.vertex_groups.new(name=b.name)
@@ -432,37 +436,7 @@ bpy.context.view_layer.update()
 low=gun.matrix_world.copy()
 # Shape the palms in carbine space, then bind back into each hand's rest space.
 points,faces,maps,weights,slots=bodyData
-def handMesh(L,loops,sides=5,preferred=(0,1,0)):
- name='hand'+L
- B=arm.bones[name].matrix_local @ rig.pose.bones[name].matrix.inverted() @ low
- start=len(points)
- centers=[Vector(l[:3]) for l in loops]
- for k,(_,_,_,r,t) in enumerate(loops):
-  if sides==5 and k==len(loops)-1:r*=.91;t*=.88
-  tangent=(centers[min(k+1,len(loops)-1)]-centers[max(0,k-1)]).normalized()
-  a=Vector(preferred);a=(a-tangent*tangent.dot(a)).normalized()
-  b=tangent.cross(a)
-  for i in range(sides):
-   theta=2*pi*i/sides+pi/sides
-   joint=centers[k].copy()
-   if k==0 and sides==5:joint+=(centers[0]-centers[1])*.32
-   points.append(B @ ((joint+a*r*cos(theta)+b*t*sin(theta))*.001))
-   weights.append({name:1})
- # Seat the metacarpal end in the palm in bind space, leaving the grip fixed.
- if sides==5 and L=='.R' and loops[0][2]<0:
-  high=max(p.z for p in points[start:])
-  for p in points[start:]:
-   f=float(smooth((p.z-high+.048)/.036))
-   p.x+=(-.494-p.x)*f*.23;p.z+=f*.012;p.y+=(-.012-p.y)*f*.27
- def skinface(ids,shade):
-  x=841+shade*37
-  face(ids,[((x+9*cos(i*2*pi/len(ids)))*1.5,311+9*sin(i*2*pi/len(ids))) for i in range(len(ids))])
- for k in range(len(loops)-1):
-  for i in range(sides):
-   a=start+k*sides+i;b=start+k*sides+(i+1)%sides
-   skinface([a,b,b+sides,a+sides],1 if i==0 else 0)
- skinface(list(range(start,start+sides)),0)
- skinface(list(range(len(points)-sides,len(points))),0)
+exec(open(root/'tools/hand_shape.py').read())
 # Right hand wraps the narrow wooden wrist of the stock.
 handMesh('.R',[(-56,55,-57,33,33),(-51,32,-34,40,34),(-43,6,-12,44,29),(-37,-28,-2,37,23)],8,(0,0,1))
 for i in range(3):
