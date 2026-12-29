@@ -151,11 +151,11 @@ function locksMission(){
   pipeRun(s,[[24.8,.5,-28.8],[24.8,.5,-27.4],[30.4,.5,-27.4],[30.4,.5,-31.7]],.15,0x4d7f86);
   s.mesh(g);blocks.push({x:24.8,z:-31.6,w:4.8,d:4.8,h:4.6},{x:30.4,z:-34,w:4,d:4,h:3.6},{x:27.6,z:-27.4,w:6,d:.5,h:.7});
   for(const [x,z,turn] of [[-10,9.6,0],[-24.6,9.8,0],[16,15,0],[30,18,0],[-4.8,-17.4,0],[8.4,-15,0],[-10,-12.6,1],[13.6,-15.4,1],[5.8,-20.4,0],[-3.4,-28.4,0],[20.6,-23.4,0],[5.6,27,0],[-6.6,33,0],[-33,1.8,0]])fieldProp('sand',x,z,turn);
-  fieldProp('wreck',-9.4,-17.2);fieldProp('sedan',10.6,24.8);fieldProp('van',-11.6,-29,1);fieldProp('pickup',-10,25,1);fieldProp('suv',16.4,-26.4,1);
-  for(const [x,z] of [[-12.4,-15],[13.5,-7],[5.4,-33.8],[19,18.4],[-22,-19]]){fieldProp('fuel',x,z);fieldProp('drum',x-.86,z+.2)}
+  fieldProp('wreck',-9.4,-17.2);fieldProp('sedan',10.6,24.8);fieldProp('van',-11.3,-29,1);fieldProp('pickup',-10,25,1);fieldProp('suv',16.4,-26.4,1);
+  for(const [x,z] of [[-12.4,-15],[13.5,-7],[8.4,-35.4],[19,18.4],[-22,-19]]){fieldProp('fuel',x,z);fieldProp('drum',x-.86,z+.2)}
   for(const [x,z] of [[-9,-34.6],[-20.8,-11.6],[14.6,-31.6],[-14.6,6.4],[27.6,-15.6]])fieldProp('crate',x,z);
-  for(const [x,z] of [[-30,17],[-25,22],[-32.6,28],[-22,30],[-28,37],[-14,31],[-15,38],[-38,11],[-38,34],[13,30],[20,27],[17,36],[27,33],[35,31],[31,25],[38,37],[9,39],[36,16],[-38,-14],[-37,-20],[-22.6,-29],[-5.6,-38],[21,-37],[23,-14],[27.6,-9],[34.6,-13.4],[40.4,-28.6],[30,-40],[14,-38],[-23,-40],[-10,16.6],[32.6,-29]])fieldProp('tree',x,z);
-  for(const [x,z] of [[-20,24],[23,24],[-34,8],[12,-34],[29,-22],[-37,-29],[7,34],[-22.6,-14.4]])fieldProp('rock',x,z);
+  for(const [x,z] of [[-30,11.2],[-25,22],[-32.6,28],[-22,30],[-28,37],[-14,31],[-15,38],[-38,11],[-38,34],[13,30],[20,27],[17,36],[27,33],[35,31],[31,25],[38,37],[9,39],[36,16],[-38,-14],[-37,-20],[-22.6,-29],[-5.6,-38],[21,-37],[23,-14],[27.6,-9],[34.6,-13.4],[40.4,-28.6],[30,-40],[14,-38],[-23,-40],[-10,21.6],[32.6,-29]])fieldProp('tree',x,z);
+  for(const [x,z] of [[-20,24],[23,24],[-34,8],[12,-34],[29,-24.4],[-37,-29],[7,34],[-22.6,-14.4]])fieldProp('rock',x,z);
   outcrop(-38.6,26.5,3,5,2.6,0xa8875f);outcrop(-24,40,7,3,2.4,0xa8875f);outcrop(39.4,18,3.4,4,2.6,0xa8875f);
   cache=fieldCache(-27,-15,'Service locker');
   controls=pumps.map((p,i)=>Object.assign(holdSite(p.x,p.z,2.15,i?'East pump':'West pump',true),{dock:V(p.x,p.z-.48),yaw:Math.PI,seconds:4,valve:valves[i],pose:turnValve}));
@@ -212,6 +212,7 @@ function locksMission(){
    if(u){hinted=clock;speak(u,'Locals say the salmon bite at the far east end of this bank.',5)}
   }
  },
+ life(dt){water.tick(dt)},
  epilogue(dt){if(leaving&&escort.root.visible)roll(dt)},
  afterMove(){
   if(!leaving&&gate.destroyed&&alive(ridge.hero)&&alive(escort)&&D(escort.p,exit)<=exit.r){

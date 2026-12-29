@@ -1,7 +1,7 @@
 'use strict';
 const page=document.getElementById('page'),foot=document.getElementById('foot');
 const teams={Texans:'#ff5743',Blue:'#50b3ff',Green:'#83cf58'};
-const prefs={showAllUnits:false,enemyVision:false,clearFog:false,autoContact:false,fps:false,kids:false,volume:100,shadows:true,speed:1,cheats:false,godMode:false};
+const prefs={showAllUnits:false,enemyVision:false,clearFog:false,autoContact:false,fps:false,kids:false,volume:100,shadows:true,speed:1,difficulty:1,cheats:false,godMode:false};
 const cheatKeys=['godMode','enemyVision','clearFog','autoContact'];
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('orange-prefs')))}catch{}
 const incoming=new URLSearchParams(location.search||"");
@@ -17,7 +17,7 @@ let portrait,portraitTimer;
 function backdrop(){
  clearTimeout(portraitTimer);
  const art=document.getElementById('art');
- const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+prefs.shadows+'&build=0870'+(motion?.matches?'&freeze=1':'');
+ const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+prefs.shadows+'&build=0880'+(motion?.matches?'&freeze=1':'');
  if(portrait?.getAttribute('src')===src)return;
  portrait?.remove();portrait=null;
  if(!src)return;
@@ -35,7 +35,7 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.87.0'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.88.0'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
 function link(dest,title,lead=''){return '<a href="#'+dest+'">'+lead+title+'</a>'}
@@ -49,7 +49,7 @@ function menu(){
  let html='';
  const listing=view==='select'||view==='campaign';
  document.body.classList.toggle('listing',listing);
- const start='mission.html?build=0870&'+new URLSearchParams(prefs);
+ const start='mission.html?build=0880&'+new URLSearchParams(prefs);
  if(listing){
   html='<h2>'+(view==='campaign'?'Campaign':'Mission Select')+'</h2>';
   html+='<div class="tabs">'+names.map(t=>'<a aria-current="'+(team===t?'page':'false')+'" style="--team:'+teams[t]+'" href="#'+view+'/'+t+'">'+badge(t)+t+'</a>').join('')+'</div>';
@@ -71,6 +71,8 @@ function menu(){
  }else if(view==='settings'){
   html=`<h2>Settings</h2><label>Kid's Mode<input id="kids" type="checkbox"></label>
    <p>Water blasters, balloons and naps. No blood or smoking.</p>
+   <label>Difficulty <output id="level"></output><input id="difficulty" type="range" min="0" max="2" step="1"></label>
+   <p>Easy gives your units 20% more health. Hard takes 20% away.</p>
    <label>Sound volume<input id="volume" type="range" min="0" max="100"></label>
    <label>Show all units above mini-map<input id="showAllUnits" type="checkbox"></label>
    <label>FPS counter<input id="fps" type="checkbox"></label>
@@ -102,9 +104,12 @@ function menu(){
    prefs[key]=toggle?field.checked:Number(field.value);
    const unlock=key==='fps'&&++flips>=5&&!prefs.cheats;if(unlock)prefs.cheats=true;
    try{localStorage.setItem('orange-prefs',JSON.stringify(prefs))}catch{}
+   if(key==='difficulty')levelText();
    theme();if(key==='kids'||key==='shadows')backdrop();if(unlock)menu()
   }
  }
+ const levelText=()=>{const el=document.getElementById('level');if(el)el.value=['Easy','Medium','Hard'][prefs.difficulty]};
+ if(view==='settings')levelText();
  if(view==='settings'&&prefs.cheats)document.getElementById('hideCheats').onclick=()=>{
   flips=0;for(const k of ['cheats',...cheatKeys])prefs[k]=false;
   try{localStorage.setItem('orange-prefs',JSON.stringify(prefs))}catch{}

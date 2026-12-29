@@ -44,7 +44,9 @@ function check(){
   if(Math.abs(angle-before-direction*Math.PI/4)>.001)throw Error('rotation step')
  }
  if(Math.abs(angle-original)>.001)throw Error('rotation return');
- go(-8.5,4);result.scouts=tick(8);
+ go(rally.x,rally.z+3);result.scouts=tick(9);
+ if(!phase)throw Error('regroup');
+ go(-8.5,4);tick(8);
  if(!phase||team().length!==5||!team().some(u=>u.role==='medic'))throw Error('regroup');
  tick(1);
  // Frag the dug-in groups the way the field dialogue suggests, then walk on.
@@ -58,12 +60,13 @@ function check(){
    order(foe.p.clone(),null,false);for(let i=0;i<240&&thrower;i++)update(1/30)
   }
  };
- for(const [x,z,n] of [[-3,2,270],[1,-5,280],[-5,-12,270],[-6,-25,300],[-8,-34,300],[-5,-40,300],[-5,-48,300],[-6,-53,300],[9,-59.5,380]]){
+ for(const [x,z,n] of [[-3,2,270],[1,-5,280],[-5,-12,270],[-6,-25,300],[-8,-34,300],[-9,-33.4,300],[-10,-45.4,300],[-6,-53,300],[9,-59.5,380]]){
   go(x,z);result[z]=tick(n/30);
   if(relay.dropped){go(relay.dropped.p.x,relay.dropped.p.z);tick(8);go(x,z);tick(n/30)}
   if(z===-5)frag(-3.4,-23,3);if(z===-34)frag(3.2,-41.4,4);if(z===-53){frag(2.2,-58.4,2);frag(9,-59.5,3)}
   // Let the medic work before the next push.
-  if(!process.argv.includes('--rush'))tick(14)
+  // Hold in cover while the medic works, and shoot whoever comes looking.
+  if(!process.argv.includes('--rush')){select(team());if(!chosen().every(u=>u.watch))overwatch();tick(14)}
  }
  document.body.innerHTML='<pre>'+JSON.stringify(result)+'</pre>'
 }

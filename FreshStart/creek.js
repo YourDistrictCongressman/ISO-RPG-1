@@ -1,9 +1,9 @@
 'use strict';
 // Dry Creekbed. The wash is cut into the ground on the west side of the map and
 // runs on at the same detail well past the edge of play.
-const creekArea=[-36,27,-70,22];
+const creekArea=[-36,27,-70,46],creekMid=(creekArea[2]+creekArea[3])/2;
 // The painted ground reaches far enough that its end is never on screen.
-const creekLand={wide:80,deep:210,x:-4.5,z:-24};
+const creekLand={wide:80,deep:224,x:-4.5,z:-17};
 function creekCenter(z){
  return -26.6-3.4*Math.exp(-((z+26)**2)/90)+2*Math.sin((-10-z)*.155)+1.1*Math.sin(z*.066+.8)+.32*Math.sin(z*1.13)
 }
@@ -14,7 +14,7 @@ function creekDip(x,z){
  const k=x-creekCenter(z),d=Math.abs(k);
  if(d>7)return 0;
  const bend=creekCenter(z+3)+creekCenter(z-3)-2*creekCenter(z),steep=clamp(k*bend*.9,-.55,.55),run=2.35+steep;
- const deep=(.96+.14*Math.sin(z*.23))*smooth((z+126)/8)*smooth((78-z)/8);
+ const deep=(.96+.14*Math.sin(z*.23))*smooth((z+126)/8)*smooth((92-z)/8);
  const lip=.05*Math.sin(z*2.3+x)*Math.exp(-((d-creekBed(z)-run)**2)/.3);
  return deep*(1-smooth((d-creekBed(z))/run))+.07*Math.exp(-((k-.8*Math.sin(z*.61))**2)/.16)*smooth(1.6-d)+lip
 }
@@ -207,7 +207,7 @@ function creekWild(){
   else if(k<.4)plant('mesquite',x,z,(1.6+1.7*s.roll())*far,1,y);else plant('scrub',x,z,(.4+.7*s.roll())*far,1,y)
  }
  // Willow scrub follows the top of the bank. Pebbles collect in the bed.
- for(let z=-118;z<74;z+=1.15){
+ for(let z=-118;z<88;z+=1.15){
   const q=s.roll()<.5?-1:1,x=creekCenter(z)+q*(creekBed(z)+2.7+1.1*s.roll());
   if(s.roll()<.34&&!blocks.some(b=>Math.abs(b.x-x)<b.w/2+.7&&Math.abs(b.z-z)<b.d/2+.7))plant('scrub',x,z,.35+.45*s.roll(),1,creekHeight(x,z));
   for(let i=0;i<5;i++){const u=creekCenter(z)+(s.roll()*2-1)*(creekBed(z)+.5),w=z+s.roll(),r=.08+.17*s.roll()**2;stone(plot(u,w),u,creekHeight(u,w)+r*.22,w,r*1.4,r*.8,r*1.2,[0xb98a60,0x9d7350,0xcaa278,0x8d6547][i%4],undefined,sceneryBall)}
@@ -377,7 +377,7 @@ function startle(u,from){
  }
  callOut(u,'startled','They are right there!',4)
 }
-function startleNear(p,radius){for(const u of units)if(u.absorbed&&alive(u)&&D(u.p,p)<radius)startle(u,p)}
+function startleNear(p,radius){for(const u of units)if(u.absorbed&&u.enemy&&alive(u)&&D(u.p,p)<radius)startle(u,p)}
 // Two guards lean over the crate and argue with their free hands.
 function absorbedPose(u,remember){
  const a=u.absorbed;
@@ -391,6 +391,49 @@ function absorbedPose(u,remember){
   reachLeft(u,remember,p,k*.9)
  }
 }
+// A coarse survey of this very map: road, wash, buildings and the relay. North runs
+// along the long side of the sheet.
+let sheetPaint;
+function levelSheet(){
+ const w=72,h=48,c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d'),at=(x,z)=>[(z-creekArea[2])/(creekArea[3]-creekArea[2])*w,(x-creekArea[0])/(creekArea[1]-creekArea[0])*h],dot=(x,z,a,b,color)=>{const [u,v]=at(x,z);g.fillStyle=color;g.fillRect(Math.round(u-a/2),Math.round(v-b/2),a,b)};
+ g.fillStyle='#e6d6a8';g.fillRect(0,0,w,h);
+ g.fillStyle='#d6c28d';for(let i=1;i<6;i++)g.fillRect(i*12,0,1,h);for(let i=1;i<4;i++)g.fillRect(0,i*12,w,1);
+ for(let z=creekArea[2];z<=creekArea[3];z+=1.2)dot(creekCenter(z),z,2,3,'#6d95a3');
+ for(let z=creekArea[2];z<=creekArea[3];z+=1.2)dot(0,z,2,3,'#8a5a3a');
+ for(const b of blocks)if(b.w>4.5&&b.d>3.5&&b.h>2.4)dot(b.x,b.z,Math.max(4,Math.round(b.d*.62)),Math.max(4,Math.round(b.w*.72)),'#4b4238');
+ const mark=(x,z)=>{const [u,v]=at(x,z).map(Math.round);g.fillStyle='#c22f1c';for(let i=-3;i<=3;i++){g.fillRect(u+i,v+i,1,1);g.fillRect(u+i,v-i,1,1);g.fillRect(u+i+1,v+i,1,1);g.fillRect(u+i+1,v-i,1,1)}};
+ mark(radio.x,radio.z);
+ const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.magFilter=T.NearestFilter;map.generateMipmaps=false;map.minFilter=T.LinearFilter;
+ return new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.95})
+}
+// The squad's Humvee south of town and what lies beside the road on the way in.
+const humveeAt=[-7.6,14.7];
+function southRoad(){
+ const [x,z]=humveeAt,g=new T.Group();g.position.copy(groundV(x,z));g.rotation.y=.12;scene.add(g);humvee(g,'cargo',0x566443);
+ blocks.push({x,z,w:5.6,d:2.7,h:2.7});
+ const clearOf=(x,z,r)=>Math.abs(x)>4.6&&Math.hypot(x+7.6,z-17)>5.5&&Math.abs(x-creekCenter(z))>5.6&&!blocks.some(b=>Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r);
+ const s=sculpt(1187);
+ for(let i=0,n=0;n<34&&i<400;i++){
+  const x=creekArea[0]+2+s.roll()*59,z=21.5+s.roll()*23,k=.5+s.roll()*.8;
+  if(!clearOf(x,z,1.5))continue;n++;
+  if(n%4===0){hollowSaguaro(x,z,s.roll()*6,n%3);continue}
+  if(n%4===1){const b=plantAt('pear',x,z,.98,s.roll()*3);Object.assign(b,{w:1.24,d:.6,h:.9});continue}
+  const m=prop(x,z,.33*k+heightAt(x,z),1.4*k,k,.89*k,[0xb17a54,0xa36a45][n%2],rock);m.rotation.y=s.roll()*5;
+  blocks.push(destructible({x,z,w:1.1*k,d:.89*k,h:.83*k},'stone',[m]))
+ }
+ // The cut line: poles on the east verge, the wire down between them.
+ const p=sculpt(1203),pole=(z,lean)=>{const y=groundV(5.4,z).y;p.bar([5.4,y,z],[5.4+lean,y+6.2,z],.2,0x6b4a33);p.bar([5.4+lean-.9,y+5.7,z],[5.4+lean+.9,y+5.7,z],.12,0x5d402c);for(const q of [-.75,.75])p.box(5.4+lean+q,y+5.84,z,.09,.16,.09,0x7fa39b)};
+ for(const [z,lean] of [[44,.1],[33.5,-.1],[23,.35]]){pole(z,lean);blocks.push({x:5.4,z,w:.3,d:.3,h:6})}
+ for(const q of [-.75,.75]){let last;for(let i=0;i<=9;i++){const k=i/9,a=[5.5-.2*k+q,groundV(5.4,44).y+5.92-1.1*Math.sin(Math.PI*k),44-10.5*k];if(last)p.bar(last,a,.03,0x2a2622);last=a}
+  last=null;for(let i=0;i<=8;i++){const k=i/8,a=[5.3+q-.9*k*Math.sin(i),Math.max(.04,5.92*(1-k)**3+.03),33.5-7*k];if(last)p.bar(last,a,.03,0x2a2622);last=a}}
+ const m=p.mesh();m.name='Relay line'
+}
+// Four of them lean over a map behind the Humvee until the player walks up.
+function briefingHuddle(){
+ const squad=units.filter(u=>u.lost),desk=idleCrate(-7.5,18.35,'map');
+ for(const [i,u] of squad.entries()){u.absorbed={kind:'map',guards:[],lead:i%2===0,desk,notice:0};u.root.rotation.y=Math.atan2(desk.x-u.p.x,desk.z-u.p.z)-.59}
+}
 // A supply crate with a road map or a field radio on it.
 function idleCrate(x,z,kind){
  const g=new T.Group(),s=sculpt(41+Math.round(x)),pine=0xa87a45,dark=0x7c5530;g.position.copy(groundV(x,z));g.rotation.y=.2;
@@ -398,11 +441,14 @@ function idleCrate(x,z,kind){
  for(const q of [-1,1])for(const f of [-1,1])s.box(q*.35,.31,f*.262,.07,.6,.02,dark);
  for(let i=0;i<4;i++)s.box(0,.61,-.19+i*.127,.82,.03,.12,i%2?pine:0xb4854e);
  if(kind==='map'){
+  if(!sheetPaint)sheetPaint=levelSheet();
   // The sheet lies open with its folds still standing a little.
-  const y=[.632,.648,.632,.648,.632],tone=[0xe9ddb8,0xded09f];
+  const y=[.632,.648,.632,.648,.632];
   const v=(i,j)=>new T.Vector3(-.3+i*.15,y[i],j*.2);
-  for(let i=0;i<4;i++)s.quad(v(i,-1),v(i,1),v(i+1,1),v(i+1,-1),tone[i%2]);
-  s.box(-.05,.645,.02,.5,.006,.022,0xb8472f,.5);s.box(.08,.647,-.06,.36,.006,.018,0x4f7f91,-.35);s.box(.12,.65,.08,.05,.01,.05,0xb8472f)
+  const pos=[],uv=[];
+  for(let i=0;i<4;i++)for(const [a,b] of [[i,-1],[i,1],[i+1,1],[i,-1],[i+1,1],[i+1,-1]]){pos.push(...v(a,b).toArray());uv.push(1-a/4,(1-b)/2)}
+  const paper=new T.BufferGeometry();paper.setAttribute('position',new T.Float32BufferAttribute(pos,3));paper.setAttribute('uv',new T.Float32BufferAttribute(uv,2));paper.computeVertexNormals();
+  const m=new T.Mesh(paper,sheetPaint);m.receiveShadow=true;g.add(m)
  }else{
   s.box(0,.75,0,.34,.24,.15,0x59653f);s.box(-.07,.75,.078,.15,.16,.012,0x2f3327);s.box(.09,.79,.078,.09,.05,.012,0xe9ddb8);
   s.box(.07,.7,.082,.035,.035,.02,0xc9a24a);s.box(.12,.7,.082,.035,.035,.02,0xc9a24a);

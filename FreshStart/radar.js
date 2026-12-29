@@ -288,6 +288,7 @@ function radarMission(){
     }
    }
   },
+  life(){for(const d of dishes)d.rotor.rotation.y=clock*.39+d.side},
   tick(dt){
    for(const cache of caches)cache();
    if(!uplink.done&&!team().some(u=>u.role==='engineer'))return fieldLoss(dishes.every(d=>d.target.done)?'Engineer lost. Nobody can send the all-clear.':'Engineer lost. Radar control cannot be restored.');

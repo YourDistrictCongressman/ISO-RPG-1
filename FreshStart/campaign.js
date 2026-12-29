@@ -56,7 +56,7 @@ function fieldTick(dt){
  if(!alive(ridge.hero))return;
  for(const u of units){
   const p=u.patrol;
-  if(!p||!alive(u)||u.path.length||u.aware||u.investigate||u.fleeing||u.climb||clock<p.next)continue;
+  if(!p||!alive(u)||u.path.length||u.aware||u.investigate||u.react||u.fleeing||u.climb||clock<p.next)continue;
   // Scenery can sit on a waypoint. Getting as close as the ground allows counts,
   // or the guard would shuttle beside it forever.
   if(D(u.p,p.end||V(...p.points[p.index]))<.95){

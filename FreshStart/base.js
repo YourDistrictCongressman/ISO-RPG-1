@@ -140,7 +140,29 @@ function humvee(root,style='slant',paint=0x566443){
   for(let j=0;j<8;j++){const a=j*Math.PI/4;w.geo(sceneryRod,r*.42*Math.sin(a),r*.42*Math.cos(a),q*.095,.03,.03,.03,black,Math.PI/2)}
   const hub=new T.Group();hub.position.set(x,r,q*.875);root.add(hub);w.mesh(hub);root.userData.wheels.push(hub)
  }
- return root
+ // Drawn at true size, then scaled up to stand right beside the stocky figures.
+ root.scale.setScalar(1.2);return root
+}
+// A timber observation post. Three soldiers fit behind its rail.
+function lookout(x,z,name='Road overlook'){
+ const g=site(x,z,2.5,2.5,3.6),s=sculpt(9),wood=0x7a5a3c,lid=sculpt(10),floor=3.42;
+ for(const a of [-1,1])for(const b of [-1,1])s.bar([a*1.25,0,b*1.25],[a*1.15,3.3,b*1.15],.2,wood);
+ for(const a of [-1,1]){s.bar([a*1.22,.4,-1.2],[a*1.17,2.9,1.15],.09,0x8f6d4a);s.bar([-1.2,.4,-1.22],[1.15,2.9,-1.17],.09,0x8f6d4a)}
+ s.box(0,3.3,0,3,.14,3,0x8d6b47);for(let i=0;i<8;i++)s.box(-1.33+i*.38,3.39,0,.34,.05,2.95,i%2?0x9a7650:0x84623f);
+ // Boards on three sides. The fourth has a gap at the head of the ladder.
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;for(const y of [3.62,3.9,4.14])for(const [u,w] of i?[[0,2.9]]:[[-.93,1.04],[.93,1.04]])s.box(1.42*Math.sin(a)+u*Math.cos(a),y,1.42*Math.cos(a)-u*Math.sin(a),w,.2,.08,[0x5e6a4a,0x6a7551,0x566244][Math.round(y*7)%3],0,a,0)}
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;for(let j=0;j<(i?4:2);j++)s.geo(sceneryBall,1.42*Math.sin(a)+(i?-1.05+j*.7:j?.95:-.95)*Math.cos(a),4.3,1.42*Math.cos(a)-(i?-1.05+j*.7:j?.95:-.95)*Math.sin(a),.34,.1,.16,j%2?0xb39c6c:0xa58e60,0,a,0)}
+ for(const a of [-1,1])for(const b of [-1,1])lid.bar([a*1.38,3.4,b*1.38],[a*1.38,5.62,b*1.38],.1,wood);
+ for(const q of [-1,1])lid.box(0,5.8,q*.86,3.5,.09,1.9,0x5b6357,q*.24);for(let i=0;i<8;i++)for(const q of [-1,1])lid.box(-1.6+i*.457,5.86,q*.86,.05,.05,1.88,0x6d766a,q*.24);
+ for(let i=0;i<11;i++)s.box(0,.3+i*.29,1.66-i*.012,.58,.05,.07,wood);for(const q of [-.3,.3])s.bar([q,0,1.7],[q,4.35,1.52],.07,wood);
+ // A spotting scope on its post and an ammunition crate.
+ s.bar([1.05,3.4,-1.05],[1.05,4.55,-1.05],.06,0x2f3430);s.bar([.98,4.6,-.86],[1.15,4.64,-1.32],.12,0x3b423b);s.box(-1.1,3.56,1.08,.5,.3,.32,0x5b6444);s.mesh(g);
+ const cap=new T.Group();lid.mesh(cap);g.add(cap);cap.traverse(m=>{if(m.isMesh)m.material=m.material.clone()});
+ const tower=addTower({name,base:0,gap:.58,guard:.6,yaw:Math.PI,away:V(0,1),block:blocks.at(-1),
+  way:[{p:V(x,z+2.2)},{p:V(x,z+2,floor),ladder:true},{p:V(x,z+.9,floor)}],
+  spots:[V(x+.62,z-.62,floor),V(x-.68,z-.62,floor),V(x+.68,z+.6,floor)],
+  boxes:[new T.Box3(V(x-1.6,z-1.6,3.1),V(x+1.6,z+1.6,5.9)),new T.Box3(V(x-.7,z+1.2),V(x+.7,z+2.5,3.3))]});
+ cap.traverse(m=>{if(m.isMesh)tower.roof.push(m)});return tower
 }
 // The switchyard is the only defensible patch of level ground between three passes.
 function baseMission(){
@@ -153,16 +175,17 @@ function baseMission(){
  ];
  const gates={N:[-5.5,-32.5],W:[-32.5,-7],E:[32.5,9.5]};
  const roster=[['rifle','Rifle',2,4],['medic','Medic',3,5],['gunner','Gunner',4,6],['bazooka','Demolitions',5,7]];
- let credits=6,wave=0,breach=0,losing=false,queue=[],armor=false,door,dish,beacon,zone,signal=0,convoy,departed,stash,board,hermit,overlook,spotted=false,serial=0,calls=0;
+ let credits=6,wave=0,breach=0,losing=false,queue=[],armor=false,door,dish,beacon,zone,signal=0,convoy,departed,stash,board,hermit,overlook,spotted=false,serial=0,fallen=0,calls=0;
  const radio=[[27,'Convoy: “Three trucks, no headlights. Tell us where the road is.”'],[51,'Convoy: “Past the washout. That was close.”'],[76,'Convoy: “We can see your dish from here. Keep talking.”'],[103,'Convoy: “Last bend. Clear the yard!”']];
  // Three passes climb out of the yard. The convoy road runs behind the barracks.
  const convoyZ=x=>21+5*smooth((-12-x)/26)-4*smooth((x-13)/24);
+ const convoyLine=x=>convoyZ(x)+(Math.abs(x)>40?5*Math.sin((Math.abs(x)-40)*.06):0);
  const routes=[
   routeLine([[0,13],[0,4],[1.5,-9],[3,-19],[-3,-30],[-9,-46],[-5,-66],[-16,-88],[-20,-118]],5,'dirt'),
   routeLine([[0,6],[-11,4.5],[-20,-1],[-33,-7],[-50,-6],[-66,-14],[-88,-10],[-120,-20]],4.6,'dirt'),
   routeLine([[0,6],[11,4.5],[20,8],[33,9.5],[47,5],[62,8],[84,-2],[118,2]],4.6,'dirt'),
   // The convoy leaves this way, so it stays clear.
-  {open:true,...routeLine(Array.from({length:44},(_,i)=>{const x=i*5.6-120;return [x,convoyZ(x)+(Math.abs(x)>40?5*Math.sin((Math.abs(x)-40)*.06):0)]}),5.2,'gravel')},
+  {open:true,...routeLine(Array.from({length:44},(_,i)=>{const x=i*5.6-120;return [x,convoyLine(x)]}),5.2,'gravel')},
   routeLine([[-9,21.5],[-10.5,15],[-9,7],[-13,3]],3.2,'dirt')
  ];
  function landscape(){
@@ -178,27 +201,6 @@ function baseMission(){
    // Spoil and tyre ruts around the old quarry.
    for(let i=0;i<60;i++){dc.fillStyle=i%2?'#7e6f5722':'#c4ae8426';dc.beginPath();dc.ellipse(22+7*Math.sin(i*3.1),-18+6*Math.cos(i*5.3),1+i%4*.6,.6+i%3*.4,i,0,7);dc.fill()}
   })
- }
- // An observation post over the east road. Three soldiers fit behind its rail.
- function lookout(x,z){
-  const g=site(x,z,2.5,2.5,3.6),s=sculpt(9),wood=0x7a5a3c,lid=sculpt(10),floor=3.42;
-  for(const a of [-1,1])for(const b of [-1,1])s.bar([a*1.25,0,b*1.25],[a*1.15,3.3,b*1.15],.2,wood);
-  for(const a of [-1,1]){s.bar([a*1.22,.4,-1.2],[a*1.17,2.9,1.15],.09,0x8f6d4a);s.bar([-1.2,.4,-1.22],[1.15,2.9,-1.17],.09,0x8f6d4a)}
-  s.box(0,3.3,0,3,.14,3,0x8d6b47);for(let i=0;i<8;i++)s.box(-1.33+i*.38,3.39,0,.34,.05,2.95,i%2?0x9a7650:0x84623f);
-  // Boards on three sides. The fourth has a gap at the head of the ladder.
-  for(let i=0;i<4;i++){const a=i*Math.PI/2;for(const y of [3.62,3.9,4.14])for(const [u,w] of i?[[0,2.9]]:[[-.93,1.04],[.93,1.04]])s.box(1.42*Math.sin(a)+u*Math.cos(a),y,1.42*Math.cos(a)-u*Math.sin(a),w,.2,.08,[0x5e6a4a,0x6a7551,0x566244][Math.round(y*7)%3],0,a,0)}
-  for(let i=0;i<4;i++){const a=i*Math.PI/2;for(let j=0;j<(i?4:2);j++)s.geo(sceneryBall,1.42*Math.sin(a)+(i?-1.05+j*.7:j?.95:-.95)*Math.cos(a),4.3,1.42*Math.cos(a)-(i?-1.05+j*.7:j?.95:-.95)*Math.sin(a),.34,.1,.16,j%2?0xb39c6c:0xa58e60,0,a,0)}
-  for(const a of [-1,1])for(const b of [-1,1])lid.bar([a*1.38,3.4,b*1.38],[a*1.38,5.62,b*1.38],.1,wood);
-  for(const q of [-1,1])lid.box(0,5.8,q*.86,3.5,.09,1.9,0x5b6357,q*.24);for(let i=0;i<8;i++)for(const q of [-1,1])lid.box(-1.6+i*.457,5.86,q*.86,.05,.05,1.88,0x6d766a,q*.24);
-  for(let i=0;i<11;i++)s.box(0,.3+i*.29,1.66-i*.012,.58,.05,.07,wood);for(const q of [-.3,.3])s.bar([q,0,1.7],[q,4.35,1.52],.07,wood);
-  // A spotting scope on its post and an ammunition crate.
-  s.bar([1.05,3.4,-1.05],[1.05,4.55,-1.05],.06,0x2f3430);s.bar([.98,4.6,-.86],[1.15,4.64,-1.32],.12,0x3b423b);s.box(-1.1,3.56,1.08,.5,.3,.32,0x5b6444);s.mesh(g);
-  const cap=new T.Group();lid.mesh(cap);g.add(cap);cap.traverse(m=>{if(m.isMesh)m.material=m.material.clone()});
-  const tower=addTower({name:'Road overlook',base:0,gap:.58,guard:.6,yaw:Math.PI,away:V(0,1),block:blocks.at(-1),
-   way:[{p:V(x,z+2.2)},{p:V(x,z+2,floor),ladder:true},{p:V(x,z+.9,floor)}],
-   spots:[V(x+.62,z-.62,floor),V(x-.68,z-.62,floor),V(x+.68,z+.6,floor)],
-   boxes:[new T.Box3(V(x-1.6,z-1.6,3.1),V(x+1.6,z+1.6,5.9)),new T.Box3(V(x-.7,z+1.2),V(x+.7,z+2.5,3.3))]});
-  cap.traverse(m=>{if(m.isMesh)tower.roof.push(m)});return tower
  }
  function barracks(x=0,z=15){
   const hut=site(x,z,8,4,3.3);
@@ -248,13 +250,13 @@ function baseMission(){
   landscape();barracks();
   // The west side is wooded. The east side was cut back for a quarry.
   for(const [x,z] of [[-18,15],[-21,18],[-15,17],[-25,14],[-28,19],[-31,12],[-23,9],[-29,6],[-17,-9],[-22,-12],[-26,-9],[-20,-16],[-14,-14],[-29,-15],[-31,-21],[-24,-22],[-17,-22],[-12,-25],[-27,-28],[-19,-30],[-13,-18],[-32,1],
-   [14,-6],[10,-14],[31,1],[29,-4],[19,14],[25,13],[30,16],[16,17],[12,-27],[17,-31],[27,-30],[8,-32],[-6,-14],[32.6,-10.4]])fieldProp('tree',x,z);
-  for(const [x,z] of [[-12,-6],[-16,11],[-25,-3],[8,-8],[15,-1.5],[12,14.5]])fieldProp('rock',x,z);
-  for(const [x,z,w,d,h] of [[24,-22,9,5,3.4],[18,-24,4,6,2.6],[29,-17,5,8,3],[21,-13,3.4,2.6,1.7],[-32,-29,6,6,3.4],[-16,-33,5,3,2.4],[33,24,5,7,3],[-33,27,5,5,2.6]])outcrop(x,z,w,d,h,0x8d8070);
-  overlook=lookout(16.5,3);
+   [14,-6],[10,-14],[31,1],[29,-4],[19,14],[25,13],[29.6,13.3],[16,17],[12,-27],[17,-31],[27,-30],[8,-32],[-6,-14],[32.6,-10.4]])fieldProp('tree',x,z);
+  for(const [x,z] of [[-12,-6],[-16,11],[-25.4,.8],[8,-8],[15,-1.5],[12,14.5]])fieldProp('rock',x,z);
+  for(const [x,z,w,d,h] of [[24,-22,9,5,3.4],[18,-24,4,6,2.6],[29,-17,5,8,3],[21,-13,3.4,2.6,1.7],[-32,-29,6,6,3.4],[-16,-33,5,3,2.4],[33,24,5,7,3],[-32,31.6,5,4,2.6]])outcrop(x,z,w,d,h,0x8d8070);
+  overlook=lookout(16.5,1.9);
   for(const [x,z,turn] of [[-5.9,5.65,1],[6.1,4.6,1],[.4,1.35,0],[-9.6,12.6,1],[9.4,13,1],[-13,.4,1],[13,9.6,1],[-2.5,-11.5,0],[5.4,-15,0]])fieldProp('sand',x,z,turn);
   fieldProp('crate',-7.9,11);fieldProp('crate',8.2,9.4);fieldProp('drum',6.7,12);fieldProp('drum',-6.4,11.4);fieldProp('drum',9.7,9.5);
-  fieldProp('fuel',-15,1.5);fieldProp('fuel',14.4,6.2);
+  fieldProp('fuel',-15,5.4);fieldProp('fuel',14.4,2.6);
   for(const [x,z] of [[11.5,-3],[-19,-4.6]]){
    const p=V(x,z),g=fieldCase(p.x,p.z,false),crate=destructible({x:p.x,z:p.z,w:.88,d:.56,h:.44},'fixture',[g]);blocks.push(crate);
    const mark=fieldZone(p.x,p.z,2.2,0x57e9cb);
@@ -265,7 +267,7 @@ function baseMission(){
   fieldProp('pickup',6.4,-12,1);
   fieldProp('fuel',-1.7,-15);
   fieldProp('fuel',5.6,-20.5);
-  fieldProp('van',-13.6,8.4,1);
+  fieldProp('van',-14,8.8,1);
   // Quarry plant left behind when the fort was built.
   const works=site(24.5,-9.5,4.6,2.4,2.2),s=sculpt(12);
   s.box(0,.7,0,4.4,.4,1.5,0xb5813a);for(const q of [-1,1])for(const u of [-1.4,0,1.4])s.rod(u,.4,q*.8,.8,.3,0x27251f,Math.PI/2);
@@ -323,22 +325,32 @@ function baseMission(){
    })
   }
  }
+ // The first of every three fallen leaves a crate, wherever it falls and whoever
+ // is watching. A teal ring keeps it easy to find in the dark.
  function drop(p){
-  if(rand()<.25){
-   const drop=fieldCase(p.x,p.z,false,true);fogObject(drop);drops.push(drop)
-  }
+  if(fallen++%3)return;
+  const drop=fieldCase(p.x,p.z,false,true);drop.name='Dropped supplies';
+  drop.ring=fieldZone(p.x,p.z,.75,0x57e9cb);drops.push(drop)
  }
  const friends0=()=>team().find(u=>u!==ridge.hero);
+ function roll(){
+  const t=clock-departed;let gone=true;
+  for(const [i,car] of convoy.children.entries()){
+   const x=t*9-23-i*8.4;car.visible=x<112;if(!car.visible)continue;gone=false;
+   const h=x=>horizon.outside(x,convoyLine(x))>0?horizon.surface(x,convoyLine(x))+.04:0;
+   car.position.set(x,h(x),convoyLine(x));car.rotation.order='YZX';
+   car.rotation.y=-Math.atan2(convoyLine(x+1)-convoyLine(x-1),2);car.rotation.z=Math.atan2(h(x+1.6)-h(x-1.6),3.2)+.008*Math.sin(t*7+i*2);car.rotation.x=.011*Math.sin(t*5.3+i)
+  }
+  if(!gone)for(const w of wheels)w.rotation.z=-t*9/.564
+ }
+ // The dish keeps turning and whatever lives in the timber goes about its night.
+ function life(dt){dish.rotation.y=departed?0:Math.sin(clock*.83)*1.17;hermit.update(dt,ended||operation.cinematic?[]:team())}
  function tick(dt){
   if(!board&&typeof Image!=='undefined'){board=musterBoard({roster,waves,deadline,buy:order,recruit:role=>roster.find(r=>r[0]===role)[1]});board.shoot()}
   board?.update({credits,queue,armor,wave});
   if(operation.cinematic){
    const t=clock-departed;
-   for(const [i,car] of convoy.children.entries()){
-    const x=t*9-23-i*7;car.position.set(x,0,convoyZ(x));
-    car.rotation.y=-Math.atan2(convoyZ(x+1)-convoyZ(x-1),2);car.rotation.z=.008*Math.sin(t*7+i*2);car.rotation.x=.011*Math.sin(t*5.3+i)
-   }
-   for(const w of wheels)w.rotation.z=-t*9/.47;
+   roll();life(dt);
    if(t>1)focus.x=13*smooth((t-1)/5);
    if(t>6.1)fieldWin('Convoy through the pass');
    return
@@ -356,7 +368,7 @@ function baseMission(){
    if(!g.opened&&!friends.some(u=>D(u.p,g.position)<1.35))continue;
    g.opened??=clock;openSupply(g,(clock-g.opened)*3);
    if(g.userData.contents.visible)continue;
-   drops.splice(i,1);credits++;say('Recovered +1 supply.');refresh()
+   scene.remove(g.ring);drops.splice(i,1);credits++;say('Recovered +1 supply.');refresh()
   }
   for(const item of caches)if(item.mark.visible){
    if(item.crate.destroyed){item.mark.visible=false;continue}
@@ -385,7 +397,7 @@ function baseMission(){
     rangeView(V(0,19,1.25),12,-.37,21);
     convoy=site(0,0);wheels.length=0;
     for(let i=0;i<3;i++){
-     const car=new T.Group();convoy.add(car);car.position.set(-23-i*7,0,convoyZ(-23-i*7));
+     const car=new T.Group();convoy.add(car);car.position.set(-23-i*8.4,0,convoyLine(-23-i*8.4));
      humvee(car,i===1?'cargo':'slant',[0x566443,0x5b6847,0x52603f][i]);wheels.push(...car.userData.wheels)
     }
    }
@@ -412,5 +424,5 @@ function baseMission(){
    clock>=deadline&&['Hold the ring clear and bring the trucks through · 3 s',departed]],
    optional:[['Collect supply caches · '+collected+'/'+caches.length,collected===caches.length,caches.some(c=>c.crate.destroyed&&!c.collected)]]}
  }
- return {drop,objectives,order,stock:()=>credits,queued:()=>queue,eggFound:()=>!!hermit?.found,hermit:()=>hermit,barracks,title:'Fort Switchback',brief:'The cargo we took back from Train 404 is crossing Switchback Pass tonight in three trucks. The road is washed out in places and the drivers are running without lights, so this uplink talks them through every bend. If it goes dark, we lose the convoy. Hold the yellow ring for just under two minutes while the SSF attacks four times. If they control it alone for seven seconds, the signal is cut. Recruits come out of the barracks behind you. Each attack brings three supplies, and the teal caches hold three more.',routes,region:'mountains',stone:0x85796a,paved:(x,z)=>Math.abs(x)<8&&z>1&&z<19,ground:0x8c8e56,build,deploy,tick,goal,markers}
+ return {life,epilogue(){if(departed)roll()},syncSight(squad){hermit?.sync(squad)},drop,objectives,order,stock:()=>credits,queued:()=>queue,eggFound:()=>!!hermit?.found,hermit:()=>hermit,barracks,title:'Fort Switchback',brief:'The cargo we took back from Train 404 is crossing Switchback Pass tonight in three trucks. The road is washed out in places and the drivers are running without lights, so this uplink talks them through every bend. If it goes dark, we lose the convoy. Hold the yellow ring for just under two minutes while the SSF attacks four times. If they control it alone for seven seconds, the signal is cut. Recruits come out of the barracks behind you. Each attack brings three supplies, and the teal caches hold three more.',routes,region:'mountains',stone:0x85796a,paved:(x,z)=>Math.abs(x)<8&&z>1&&z<19,ground:0x8c8e56,build,deploy,tick,goal,markers}
 }

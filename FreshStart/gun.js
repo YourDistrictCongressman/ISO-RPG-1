@@ -3,6 +3,8 @@ const weapons={
  capacity:15,box:50,reload:2,gunnerReload:5,commanderReload:3,burst:6,gap:.08,pause:.55,
  // A bomb suit lets through this much of a blast and of a bullet.
  suit:[.37,.9],
+ // A Scout works the trigger slowly. This multiplies the rifle's delay between shots.
+ scoutPace:4.2,
  delay:[.295,.4,.36],jitter:.085,rifle:[27,12,17],gunner:[16,7],medic:15,armor:[4,1]
 };
 // The collision sample is on the outside of the soldier. Trace through

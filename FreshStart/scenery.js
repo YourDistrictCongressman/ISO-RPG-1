@@ -691,8 +691,13 @@ function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach
   const normal=b.clone().sub(a).cross(c.clone().sub(a)).normalize(),mid=a.clone().add(b).add(c).multiplyScalar(1/3);
   const d=outside(mid.x,mid.z),blend=smooth((d-1)/7),k=.95+.1*roll(),col=colorAt(mid,normal.y);
   // The texture already carries the soil color, so tint relative to it.
-  const t=['r','g','b'].map(q=>(1-blend+blend*Math.min(3,col[q]/Math.max(.02,base[q])))*(1+(k-1)*blend));
-  for(const p of [a,b,c]){pos.push(p.x,p.y,p.z);uv.push((p.x-soilArea.x)/soilArea.wide,1-(p.z-soilArea.z)/soilArea.deep);rgb.push(...t)}
+  const t=(col,blend)=>['r','g','b'].map(q=>(1-blend+blend*Math.min(3,col[q]/Math.max(.02,base[q])))*(1+(k-1)*blend)),flat=t(col,blend),crisp=smooth((d-14)/22);
+  // Close to the map the ground shades corner to corner, as soft as the painted
+  // soil beside it. The bold facets only come in with the hills.
+  for(const p of [a,b,c]){
+   const e=outside(p.x,p.z),near=e<34?t(colorAt(p,1-(1-normal.y)*.6),smooth((e-1.5)/16)*(1-.35*(1-crisp))):flat;
+   pos.push(p.x,p.y,p.z);uv.push((p.x-soilArea.x)/soilArea.wide,1-(p.z-soilArea.z)/soilArea.deep);rgb.push(...flat.map((v,i)=>near[i]+(v-near[i])*crisp))
+  }
  };
  for(let i=1;i<rows.length;i++)for(let j=0;j<n;j++){
   const k=(j+1)%n,a=rows[i-1],b=rows[i];
@@ -700,6 +705,10 @@ function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach
  }
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+ // Round the light over the first rises too, then let the facets show farther out.
+ {const n=g.attributes.normal,sum=new Map(),key=i=>pos[i*3].toFixed(2)+','+pos[i*3+2].toFixed(2),v=new T.Vector3(),f=new T.Vector3();
+  for(let i=0;i<n.count;i++){const k=key(i);if(!sum.has(k))sum.set(k,new T.Vector3());sum.get(k).add(v.fromBufferAttribute(n,i))}
+  for(let i=0;i<n.count;i++){const e=outside(pos[i*3],pos[i*3+2]);if(e>34)continue;f.fromBufferAttribute(n,i);v.copy(sum.get(key(i))).normalize();if(e<=.01)v.set(0,1,0);v.lerp(f,smooth((e-14)/20)).normalize();n.setXYZ(i,v.x,v.y,v.z)}}
  const land=new T.Mesh(g,new T.MeshStandardMaterial({map,vertexColors:true,roughness:1}));land.receiveShadow=land.castShadow=true;land.name='Horizon';scene.add(land);
  // Height of the finished facets. Anything draped over the land follows these,
  // so a ridge between two samples can never poke through it.
@@ -806,9 +815,21 @@ function layRoute(s,{list,width,kind},ground){
    for(let k=0;k<6;k++)cell(i,j=>bank(j)*(k/3-1),j=>bank(j)*((k+1)/3-1),.035,s.roll()<.3?0xcf9a65:0xd7a16c)
   }
  }else if(kind==='rail'){
-  band(-1.9,1.9,.02,0x6a6354);band(-1.5,1.5,.07,0x676052);
-  for(let i=0;i<list.length-1;i++)for(let j=0;j<2;j++){const a=at(i,-1.2,.1).lerp(at(i+1,-1.2,.1),j/2),b=at(i,1.2,.1).lerp(at(i+1,1.2,.1),j/2),v=list[i+1].clone().sub(list[i]).normalize().multiplyScalar(.22);s.quad(a,b,b.clone().add(v),a.clone().add(v),0x3a2b22)}
-  for(const q of [-1,1])for(let i=0;i<list.length-1;i++)s.bar(at(i,q*.72,.17).toArray(),at(i+1,q*.72,.17).toArray(),.1,0x9a958a)
+  // The same sleepers, gauge and rail as the line inside the yard. The yard's wide
+  // cinder bed narrows to a single ballast shoulder over the first stretch out.
+  const beyond=p=>Math.max(0,(horizon.outside?.(p.x,p.z)??0)),flare=i=>.35+1.9*(1-smooth(beyond(list[i])/26));
+  for(let i=0;i<list.length-1;i++)for(const q of [-1,1]){
+   const a=flare(i)*(.85+.3*s.roll()),b=flare(i+1);
+   for(const [u,v,c] of [[0,.5,0x625c4e],[.5,1,0x716855]])s.quad(...(q>0?[at(i,1.9+a*u,.012),at(i,1.9+a*v,.012-.01*v),at(i+1,1.9+b*v,.012-.01*v),at(i+1,1.9+b*u,.012)]:[at(i,-1.9-a*v,.012-.01*v),at(i,-1.9-a*u,.012),at(i+1,-1.9-b*u,.012),at(i+1,-1.9-b*v,.012-.01*v)]),c,.95+.1*s.roll())
+  }
+  band(-1.95,1.95,.02,0x565045);band(-1.6,1.6,.045,0x4d4b42);
+  let run=0;
+  for(let i=0;i<list.length-1;i++){
+   const a=at(i,0,0),b=at(i+1,0,0),l=a.distanceTo(b),v=b.clone().sub(a),turn=-Math.atan2(v.z,v.x),tip=Math.asin(clamp(v.y/(l||1),-1,1));
+   for(;run<l;run+=.75){const p=a.clone().lerp(b,run/l);s.geo(sceneryBox,p.x,p.y+.04,p.z,.22,.1,3.08,s.roll()<.5?iron:shadeHex(iron,1.1),0,turn,tip)}
+   run-=l
+  }
+  for(const q of [-1,1])for(let i=0;i<list.length-1;i++){const a=at(i,q*.85,.115),b=at(i+1,q*.85,.115),v=b.clone().sub(a),l=v.length();s.geo(sceneryBox,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,l+.03,.11,.104,0x817e74,0,-Math.atan2(v.z,v.x),Math.asin(clamp(v.y/(l||1),-1,1)))}
  }
 }
 // Scatter planting and rock over the outer land, away from its roads.

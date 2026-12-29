@@ -500,6 +500,7 @@ function porchMission(){
   const roll=sceneryRandom(44);
   for(let i=0;i<5600;i++){const x=(roll()-.5)*groundSpan,z=(roll()-.5)*groundSpan;dc.fillStyle=i%3?'#51663033':'#a3a45c22';dc.fillRect(x,z,.2,.2)}
  },
+ life(dt){runDog(dt)},
  epilogue(){if(departure){park(Math.min(112,vanAt(clock-departure)));if(van.position.z>108)van.visible=false}},
  build(){
   sun.color.setHex(0xffb087);sun.intensity=.5;

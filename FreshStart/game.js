@@ -16,10 +16,18 @@ const battle=!practice&&(options.get('editor')||options.get('test'))==='blank';
 let showFPS=options.get('fps')==='true',showVision=options.get('enemyVision')==='true';
 // Cheats stay out of Settings until the FPS counter has been switched five times.
 let cheats=options.get('cheats')==='true',godMode=options.get('godMode')==='true';
+// Easy, Medium and Hard change only how much the player's own units can take.
+const levels=[['Easy',1.2],['Medium',1],['Hard',.8]];
+let difficulty=[0,1,2].includes(+(options.get('difficulty')||1))?+(options.get('difficulty')||1):1;
+function toughen(u){
+ const k=practice||battle?1:levels[difficulty][1],old=u.tough||1;
+ if(k===old)return;
+ u.max=(u.max||u.hp)*k/old;u.hp=u.hp*k/old;u.max=Math.round(u.max);u.hp=Math.max(1,Math.round(u.hp));u.tough=k
+}
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:44,radar:62,base:34,rail:34,harbor:90})[fieldId]||22,fieldScale=150/(fieldLimit+2);
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:44,radar:62,base:34,rail:43,harbor:90})[fieldId]||22,fieldScale=150/(fieldLimit+2);
 const harbor=fieldId==='harbor';
 const operation=typeof campaignIds!=='undefined'&&campaignIds.indexOf(fieldId)>=2?
  ({ranch:()=>ranchMission(),rail:()=>railMission(),base:()=>baseMission(),locks:()=>locksMission(),porch:()=>porchMission(),airfield:()=>airfieldMission(),radar:()=>radarMission(),harbor:()=>harborMission()})[fieldId]():null;
@@ -678,7 +686,7 @@ if(creek){
  house(-10.7,-29.5,6,4,'FEED & SEED',0x536438);house(16,-62,6,5,'RADIO KCTX',0x424d67);
  // Stagger the barricades so the road has short crossings and the wash
  // has exits onto the side of each position. Tall screens stop sight.
- roadside(-9.6,-11.6,.9,3.45,1.86,'ice').meshes[0].rotation.y=-Math.PI/2;
+ roadside(-9.6,-11.6,.9,3.45,1.86,'ice');
  for(const [x,z,w,d,type] of [
   [-1,-3,3.6,.55,'sedan'],[5.65,-10.4,.55,4.7,'suv'],[-4,-17.25,5,.55,'wreck'],
   [-3,-37.25,5.4,.55,'wreck'],[4.85,-45,.55,4.8,'suv'],[1,-53,4,.55,'wreck'],
@@ -704,12 +712,13 @@ if(creek){relayLamp=beacon.material=new T.MeshBasicMaterial({color:0xff4122});be
 }else buildRidge();
 // Authored encounter layout, independent of scenery and combat randomness.
 const starts=[
- [-15,17],
- [-10,4,0,1],[-8.5,3.6,0,1],[-7,4,0,1],
+ // The Commander's scout walks in from the south. The squad waits behind its Humvee.
+ creek?[2.2,42.5]:[-15,17],
+ ...(creek?[[-8.35,17.75,0,1],[-7.5,19.2,0,1],[-6.6,17.7,0,1]]:[[-10,4,0,1],[-8.5,3.6,0,1],[-7,4,0,1]]),
  [5.2,-5,1],[6.8,-5.2,1],
  [-4,-23,1],[-2.4,-23,1],[8,-28,1],
  [-3.7,-41.8,1],[-2.1,-41.9,1],[15,-43,1],[-9,-64,1],[9,-59.5,1,0,'gunner'],
- [-11.4,3.55,0,1,'medic'],
+ creek?[-8.6,18.8,0,1,'medic']:[-11.4,3.55,0,1,'medic'],
  // Dug-in groups behind sandbags. Rifle fire mostly hits the bags, so they reward grenades.
  [-5.3,-22.9,1],
  [2,-41.4,1],[3.3,-41.5,1],
@@ -746,8 +755,8 @@ function deploy(scene,clips){
    }
    const smoker=guard(8,-28);distract('smoke',smoker);look(smoker,V(11,-40))
   }
-  units[1].hp=55;
-  speak(units[0],"I go out to check one dead line and the whole town opens fire!",6)
+  briefingHuddle();focus.copy(units[0].p);
+  speak(units[0],'The line is cut all the way in. The squad should be parked just short of town.',7)
  }
  if(layout)deployLayout();
  contactSeparatedUnits();syncEnemyVisibility()
@@ -784,10 +793,10 @@ for(let i=0;i<(creek?96:46);i++){
  blocks.push(destructible({x,z,w:1.1*s,d:.89*s,h:.83*s},"stone",[stone]))
 }
 if(creek){
- creekWild();relayBox();const kept=seed,wash=[];for(let z=-190;z<130;z+=.6)wash.push([creekCenter(z),z]);
+ southRoad();creekWild();relayBox();const kept=seed,wash=[];for(let z=-190;z<150;z+=.6)wash.push([creekCenter(z),z]);
  horizon.middle=creekLand.z;horizon.across=creekLand.x;
- layHorizon('desert',[{...routeLine([[0,130],[0,22],[0,-70],[0,-130],[8,-160],[14,-190]],6.2,'county',false)},{...routeLine(wash,4,'wash',false)}],{limitX:38.6,limitZ:creekLand.deep/2-1.4});
- const lanes=[routeLine([[0,70],[0,22],[0,-70],[0,-96]],6.2,'county'),{...routeLine(wash.filter(p=>p[1]>-90&&p[1]<40),8.6,'wash',false)}];closeRoads(lanes);creekEdges();
+ layHorizon('desert',[{...routeLine([[0,150],[0,creekArea[3]],[0,-70],[0,-130],[8,-160],[14,-190]],6.2,'county',false)},{...routeLine(wash,4,'wash',false)}],{limitX:38.6,limitZ:creekLand.deep/2-1.4});
+ const lanes=[routeLine([[0,90],[0,creekArea[3]],[0,-70],[0,-96]],6.2,'county'),{...routeLine(wash.filter(p=>p[1]>-90&&p[1]<64),8.6,'wash',false)}];closeRoads(lanes);creekEdges();
  seed=kept
 }
 // Batch desert grasses and scattered debris.
@@ -796,7 +805,7 @@ let dummy=new T.Object3D();
 const pebble=new T.IcosahedronGeometry(.5,0);
 for(let k=0;k<3;k++){
  let batch=new T.InstancedMesh(k==2?pebble:leaf,new T.MeshStandardMaterial({color:new T.Color([0xb67d29,0xedbc56,0x966340][k]).convertSRGBToLinear()}),2400);
- for(let i=0;i<2400;i++){let x=creek?rand()*68-39:rand()*51-25,z=rand()*(creek?130:51)-(creek?88:25);if(creek&&Math.abs(x-creekCenter(z))<3.4)x+=7;if(Math.abs(x)<4)x+=x<0?-5:5;
+ for(let i=0;i<2400;i++){let x=creek?rand()*68-39:rand()*51-25,z=rand()*(creek?154:51)-(creek?88:25);if(creek&&Math.abs(x-creekCenter(z))<3.4)x+=7;if(Math.abs(x)<4)x+=x<0?-5:5;
  if(onLot(x,z))x+=creek?200:Math.sign(x)*24;
  let s=rand()*.3+.07;dummy.position.set(x,heightAt(x,z),z);dummy.scale.set(.11,k==2?.15:s*1.55,.13);dummy.rotation.set(rand()-.5,rand()*6,rand()-.5);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix)}
  for(const m of plotBatch(batch,24))if(k===2)for(let i=0;i<m.count;i++)looseStones.push({m,i})
@@ -810,7 +819,7 @@ for(let [x,z] of [[-10.8,10],[-18.8,7.4],[-6,12],[-4,6],[-3,9],[5,8],[3,4],[-16,
  b.w=1.24;b.d=.6;b.h=.9;
  }
 const dashes=new T.Group();scene.add(dashes);
-for(let j=creek?-127:-22;j<(creek?79:23);j+=3.5)prop(.03,j,.006,.1,1.4,.012,0xe1bc83,box,dashes);
+for(let j=creek?-127:-22;j<(creek?93:23);j+=3.5)prop(.03,j,.006,.1,1.4,.012,0xe1bc83,box,dashes);
 batchParts(dashes);
 
 for(let i=0;i<3;i++)oilDrum(-20.6+i*.73,-9.2,i!==1);
@@ -854,7 +863,7 @@ const showSilhouettes=unitSilhouettes();
 const speeds=[.25,.5,1,2,3,4];
 const units=[],shots=[],effects=[],keys={},ray=new T.Raycaster(),plane=new T.Plane(V(0,0,1),0);
 let paused=false,ended=false,ready=false,drag=null,rate=speeds.includes(+options.get("speed"))?+options.get("speed"):1,phase=battle||practice||operation?1:0,hold=0,clock=0,notice=0,grenading=false,ac;
-const rally=V(-8.5,4),fuse=V(-6,-25),radio=V(9,-59.5),checkpoints=[rally,fuse,radio];
+const rally=creek?V(-7.5,18.4):V(-8.5,4),fuse=V(-6,-25),radio=V(9,-59.5),checkpoints=[rally,fuse,radio];
 function ring(radius,c){
  let obj=new T.Mesh(new T.RingGeometry(radius-(radius>1?.14:.067),radius,48),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));
  obj.rotation.x=-Math.PI/2;scene.add(obj);return obj
@@ -920,7 +929,9 @@ function roundRoute(start,path,r){
  return out
 }
 const tankTopSpeed=4.5;
-function infantrySpeed(u){return u.role==='gunner'?2.84:u.role==='scout'?4.4:3.55}
+// Crawling costs most of a Scout's speed.
+const crawlSpeed=1.25;
+function infantrySpeed(u){return u.flat?T.MathUtils.lerp(4.4,crawlSpeed,smooth(u.flat*1.6)):u.role==='gunner'?2.84:u.role==='scout'?4.4:3.55}
 // Look ahead for facing. Spend one continuous distance budget across
 // waypoints, even when a single frame crosses several short segments.
 function resolveCrowd(u,dt){
@@ -1153,7 +1164,7 @@ function route(a,b,r=.29){
   const path=roundRoute(a,ridgeRoute(a,b,r),r);
   return r<.5?quickRoute(a,b,path,r):path
  }
- b.x=clamp(b.x,practice?-61:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?25:fieldLimit);
+ b.x=clamp(b.x,practice?-61:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?25:creek?creekArea[3]:fieldLimit);
  if(clear(a,b,r))return [b]
  const path=gridRoute(a,b,r);
  if(r>=.5)return path;
@@ -1194,7 +1205,7 @@ function gridRoute(a,b,r,vaults){
  const {open,push,pop}=routeHeap(),seen=new Map();
  let best={p:a,c:0,f:0};push(best);
  // A long detour between houses can explore most of a neighborhood.
- const budget=!hit(b.x,b.z,r)?(fieldLimit*4+1)*(creek?260:fieldLimit*4+1):2600;
+ const budget=!hit(b.x,b.z,r)?(fieldLimit*4+1)*(creek?330:fieldLimit*4+1):2600;
  for(let n=0;n<budget&&open.length;){
   const cur=pop(),p=cur.p;
   if(cur.c>seen.get(cur.key))continue;
@@ -1204,7 +1215,7 @@ function gridRoute(a,b,r,vaults){
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    if(!i&&!j)continue;
    let x=Math.round(2*p.x)+i,z=Math.round(2*p.z)+j,key=x*512+z,q=V(x/2,z/2),c=cur.c+D(p,q);
-   if((practice?Math.abs(x)>122:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>50:creek?z< -140||z>44:Math.abs(z)>fieldLimit*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
+   if((practice?Math.abs(x)>122:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>50:creek?z< -140||z>creekArea[3]*2:Math.abs(z)>fieldLimit*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
    seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
   }
   if(vaults)for(const v of vaults){
@@ -1215,7 +1226,7 @@ function gridRoute(a,b,r,vaults){
    seen.set(key,c);push({p:v.end.clone(),c,key,vault:{wall:v.wall,start,end:v.end,dir},f:c+1.14*D(v.end,b),prev:cur})
   }
   if(!cur.prev&&!open.length){
-   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:Math.abs(v.x)<=(practice?61:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?25:fieldLimit)&&clear(a,v,r),r)){
+   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:Math.abs(v.x)<=(practice?61:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?25:creek?creekArea[3]:fieldLimit)&&clear(a,v,r),r)){
     const c=D(a,q),key=q.x*1024+q.z*2;seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
    }
   }
@@ -1571,7 +1582,7 @@ function fragLimit(u){
  return u.tank||u.dummy?0:u.role==='commander'?5:!u.role||u.role==='rifle'?2:0
 }
 const pickups=[];
-let denPrize,fragTip=false,sneakTip=false;
+let denPrize,fragTip=false,sneakTip=false,medicTip=0;
 function grenadeDen(){
  // The nest lies in the bed of the dry wash about halfway up the map, so the
  // flanking route pays off before the roadblock. The rock sits against the west bank.
@@ -1974,20 +1985,6 @@ function hearNoise(p,radius,shooter){
   callOut(u,'heard',Math.random()<.5?'What was that?':'Did you hear that?',1)
  }
 }
-function underFire(u,source){
- if(clock<u.alertUntil)return;
- u.alertUntil=clock+4;
- callOut(u,'underFire','Under fire!',5);
- for(const v of units){
-  if(!v.enemy||!alive(v)||v.actor||v.tank||v.fleeing||v.climb||v.aware||v.focus||v.holdBack||D(u.p,v.p)>.7*visionRange(u))continue;
-  if(v.role==='gunner'&&(v.watch||v.post||v.slot))continue;
-  if(v!==u&&(v.watch||v.path.length&&!v.investigate))continue;
-  if(D(v.p,source)<unitRange(v)&&clear(sight(v),source,0,true))continue;
-  if(v===u&&v.hp<30){retreat(v,source);continue}
-  v.watch=false;
-  v.investigate={p:source.clone(),at:clock+(v===u?.12:.42),until:clock+7}
- }
-}
 function alertWitnesses(victim){
  startleNear(victim.p,8);
  if(!phase)return;
@@ -2085,7 +2082,7 @@ function retreat(u,from){
  const away=u.p.clone().sub(from);away.y=0;
  if(away.lengthSq()<.001)away.set(0,0,u.enemy?-1:1);
  away.normalize();
- u.watch=false;u.forced=null;u.focus=null;u.investigate=null;u.slot=null;u.path=[];
+ u.watch=u.prone=false;u.hunker=0;u.react=null;u.forced=null;u.focus=null;u.investigate=null;u.slot=null;u.path=[];
  const candidates=[];
  for(const s of slots){
   if(s.b.destroyed)continue;
@@ -2149,7 +2146,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
  if(u.role==='bazooka'&&source)power=Math.ceil(power*(impact?weapons.suit[1]:weapons.suit[0]));
  if(u.absorbed)startle(u,source);
  if(!practice&&u.enemy&&!u.actor){
-  if(!u.tank&&!heavy&&source&&impact&&phase&&power<u.hp&&!u.aware)underFire(u,source);
+  if(!u.tank&&!heavy&&source&&impact&&phase){if(power<u.hp)underFire(u,source);else warnNearby(u,source)}
   else alertWitnesses(u)
  }
  if(u.tank){u.hp-=godMode&&source?godDamage(u,power):power;if(u.hp<=0){if(u.enemy&&u.station?.manual)u.station.finish=clock;wreck(u)}else if(!u.enemy)refresh();return}
@@ -2164,6 +2161,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
  markCombat(u);
  // The opening is a survival scene. Incoming fire can wound the hero down to half HP.
  if(ambush&&!phase&&u===ridge.hero)power=Math.min(power,u.hp-u.max/2);
+ if(tutorial)power=trainingFloor(u,power);
  if(power<=0)return;
  if(godMode&&source)power=godDamage(u,power);
  const old=u.hp;
@@ -2216,10 +2214,11 @@ const handling={
 function toggleProne(){
  const scouts=chosen().filter(u=>u.role==='scout');
  if(!scouts.length)return;
- const down=scouts.some(u=>!u.watch||!u.prone);
+ const down=scouts.some(u=>!u.prone);
  for(const u of scouts){
-  takeControl(u);u.path=[];u.focus=u.slot=null;
-  u.watch=u.prone=down
+  // A man already on his way keeps going, just lower or higher.
+  if(!u.path.length){takeControl(u);u.focus=u.slot=null}
+  u.prone=down;u.watch=down&&!u.path.length
  }
  refresh()
 }
@@ -2259,7 +2258,8 @@ function suppressAlong(s,a,b){
   v.lastRound=clock;v.pressure=(v.pressure||0)+1;
   if(v.pressure<3)continue;
   if(!suppressed(v))v.cd=Math.max(v.cd,.32);
-  v.suppressedUntil=clock+suppressionDuration
+  v.suppressedUntil=clock+suppressionDuration;
+  if(v.enemy)react(v,s.u.p,false)
  }
 }
 const movingArc=95*Math.PI/180;
@@ -2540,9 +2540,12 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
  }
  let spread=baseSpread(u)*(u.enemy&&!battle&&!u.station?.matched?handling.blueSpread:1);
  if(suppressed(u))spread+=.19;
+ if(u.station?.duel)spread=.02;
  // Spread perpendicular to the line of fire, independent of map heading.
  dir.applyAxisAngle(Y,(rand()-.5)*spread);
  dir.y+=(rand()-.5)*spread*.5;
+ // Demonstration fire goes wide of the man and never runs dry.
+ if(u.station?.duel){dir.applyAxisAngle(Y,(rand()<.5?-1:1)*(.07+.05*rand()));u.ammo=Math.max(u.ammo,weapons.burst+1)}
  // If the muzzle overlaps a target, start collision sampling inside the barrel.
  const origin=contactOffset?a.clone().addScaledVector(dir,contactOffset):a;
  let m=prop(origin.x,origin.z,origin.y,.037,.63,.037,0xffdd66);m.material=glow;m.lookAt(a.clone().add(dir));dir.normalize();m.geometry=tracer;
@@ -2578,7 +2581,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
  u.ammo--;
  if(!u.ammo){startReload(u);return}
  const interval=machineGun(u)?((capacity(u)-u.ammo)%weapons.burst?weapons.gap:weapons.pause):weapons.delay[battle?2:u.enemy&&!u.station?.matched?1:0]+rand()*weapons.jitter;
- u.cd=interval*(u.role==='scout'?2:1)*(suppressed(u)?1.45:1)+(u.cd>=-dt?Math.min(u.cd,0):0);
+ u.cd=interval*(u.role==='scout'?weapons.scoutPace:1)*(suppressed(u)?1.45:1)+(u.cd>=-dt?Math.min(u.cd,0):0);
 }
 const waterMat=new T.MeshBasicMaterial({color:0x4ceaff});
 const tracer=box.clone().translate(0,0,-.5);
@@ -2846,7 +2849,7 @@ function scoutLane(u,t,h){
  return true
 }
 function stance(u,t,dt,moving,remember){
- if(u.prone&&(!u.watch||moving))u.prone=false;
+ if(u.prone&&!(u.role==='scout'&&!u.enemy)&&!(u.hunker>clock)&&(!u.watch||moving))u.prone=false;
  const s=u.slot;
  const settled=s&&!moving&&!u.path.length&&D(u.p,s.p)<.29;
  u.sheltered=s?.escort?D(u.p,s.p)<.65:!!settled&&(s.full||!t||protection(s,t.p));
@@ -2854,7 +2857,7 @@ function stance(u,t,dt,moving,remember){
  const low=settled&&(!s.full||s.b.tank)&&!u.rearAim;
  const brace=!moving&&!s?.full&&(u.holdBack&&!u.path.length||suppressed(u)||clock<(u.alarm||0)&&!u.tower||u.role==='gunner'&&(t||u.aware));
  const mark=t||u.aware,scout=u.role==='scout'&&mark&&!moving;
- const down=u.repairing||u.openCase?.low&&!moving||u.watch||brace||low||scout&&!s?.full;
+ const down=u.prone||u.repairing||u.openCase?.low&&!moving||u.watch||brace||low||scout&&!s?.full;
  const kneel=down&&(!scout||u.prone||scoutLane(u,mark,.935));
  u.kneel=clamp((u.kneel||0)+(kneel?dt:-dt)*3.6,0,1);
  u.flat=clamp((u.flat||0)+(u.prone?dt:-dt)*2.7,0,1);
@@ -3125,6 +3128,7 @@ function idleMotion(u,idle,dt,remember){
 }
 let workers=0,contested=false;
 function missionObjectives(){
+ if(tutorial)return {main:trainingObjectives(),optional:[]};
  if(operation)return operation.objectives();
  if(ambush)return ridgeObjectives();
  const medic=units.find(u=>u.role==='medic'&&!u.enemy);
@@ -3145,7 +3149,7 @@ function objectiveLog(final=false){
  return rows(main)+(extras?'<strong>Optional</strong>'+extras:'')
 }
 function briefing(){
- if(!practice&&!battle){
+ if((!practice||tutorial)&&!battle){
   const log=$('missionLog'),html=objectiveLog();
   if(log.lastHTML!==html){log.innerHTML=html;log.lastHTML=html;log.parentElement.hidden=false}
  }
@@ -3161,7 +3165,7 @@ function briefing(){
  }
  if(operation){$('goal').textContent=foeText(operation.goal());return}
  if(practice){
-  $('goal').textContent=drillBrief();
+  $('goal').textContent=drillBrief();$('goal').hidden=tutorial;
   $('repair').hidden=true;return
  }
  if(ambush){$('goal').hidden=true;return ridgeBrief()}
@@ -3170,7 +3174,7 @@ function briefing(){
   return
  }
  $('goal').textContent=[
-  "They cut the relay and set a trap for our convoy. Find your squad at the gold star.",
+  "They cut the relay and set a trap for our convoy. Follow the road north to your squad.",
   "Recover a spare fuse from the cargo truck up the road. Take the roadblock head-on or follow the dry wash on the left.",
   "Flank the relay gunner or press G to throw over the wreck. Bring the fuse carrier to the gold ring to fix the radio."
  ][phase];
@@ -3191,7 +3195,7 @@ function cutaway(duration,animate,done,ending=false){
   elapsed=Math.min(duration,elapsed+dt);
   animate(elapsed,prior);camera();
   // The game clock stands still here, so lend the idle poses this scene's time.
-  const held=clock;clock+=elapsed;carryOn(dt,ending);clock=held;
+  const held=clock;clock+=elapsed;operation?.life?.(dt);carryOn(dt,ending);worldLife(dt);clock=held;
   if(elapsed>=duration){
    insert=null;document.body.classList.remove('sceneEnd');done()
   }
@@ -3223,19 +3227,41 @@ function relaySignal(){
   })
  },()=>finish(true),true)
 }
+function stepEffects(dt){
+ for(let i=effects.length-1;i>=0;i--){let e=effects[i];if(e.rest||e.dry)continue;if(e.step)e.step(e,dt);else if(e.spill)settleBags(e);else if(e.bubble){floatSoap(e,dt)}else if(e.mag){fallMagazine(e,dt)}else if(e.wisp){drift(e,dt)}else if(e.flare){fadeFlare(e)}else if(e.flash){e.m.scale.setScalar(Math.min(1,e.ttl*10))}else if(e.aid){e.m.position.y+=dt*.77;e.m.rotation.y=angle+cameraOffset;e.m.scale.setScalar(smooth(e.ttl/.32))}else if(e.debris){stepPiece(e,dt);if(e.straps)flopStraps(e,dt)}else if(e.particles)stepSpray(e,dt);else if(e.water!==undefined)stepWater(e,dt);else if(e.billow)stepBillow(e,dt);else if(e.bits)stepGrit(e,dt);else if(e.puff){e.m.position.addScaledVector(e.v,dt);e.m.scale.addScalar(dt*.037)}else if(e.v){e.m.position.addScaledVector(e.v,dt);e.v.y-=10*dt}if((e.ttl-=dt)<=0){retireEffect(e);effects.splice(i,1)}}
+}
+// Everything that lives without orders: fire, smoke, brass, blood, birds and snakes.
+// It runs through scenes and on behind the report once a mission is over.
+function worldLife(dt){
+ for(const f of flashes)if(clock>=f.until)f.light.intensity=0;
+ wreckPlumes();barricadeTick();stepCases(dt);updateStains();rotor.rotation.z+=dt*.46;
+ rangeWildlife();rangeWildlife(null,farSnake);rattleTick();
+ for(const s of penSnakes)rangeWildlife(null,s);
+ for(const u of units)if(u.wreckState)updateWreck(u);
+ litter(dt);
+ // Rounds already in the air finish their flight without hurting anyone.
+ for(let i=shots.length-1;i>=0;i--){
+  const s=shots[i],p=s.m.position;s.ttl-=dt;
+  if(s.bomb){p.copy(s.arc.position(Math.min(1,1-s.ttl/s.arc.time)));if(s.ttl<=0&&!s.fruit)detonate(p,s.shell?s.u:null,true,s.u.station)}
+  else p.addScaledVector(s.v,dt);
+  if(s.ttl<=0||!s.bomb&&hit(p.x,p.z,0)?.h>p.y){scene.remove(s.m);shots.splice(i,1)}
+ }
+ stepEffects(dt)
+}
 function update(dt){
  // Two animation frames can carry the same timestamp. Dividing by that zero once
  // left soldiers with broken poses, so no simulation step is ever empty.
  if(!(dt>0))return;
  if(insert){insert(dt);return}
  for(const f of flashes)if(clock>=f.until)f.light.intensity=0;
- clock+=dt;wreckPlumes();barricadeTick();stepCases(dt);updateStains();rotor.rotation.z+=dt*.46;
- if(ridge.flight){pickupTick(dt);carryOn(dt);return}
+ clock+=dt;
+ if(!ridge.flight&&!operation?.cinematic){wreckPlumes();barricadeTick();stepCases(dt);updateStains();rotor.rotation.z+=dt*.46}
+ if(ridge.flight){pickupTick(dt);carryOn(dt);worldLife(dt);return}
  if((operation||ambush)&&ridge.hero.defeatAt&&clock+1e-7>=ridge.hero.defeatAt){
   if(operation)fieldLoss(team().length?'Commander lost':'Squad Lost');else finish(false);
   return
  }
- if(operation){fieldTick(dt);if(operation.cinematic)carryOn(dt);if(ended||operation.cinematic)return}
+ if(operation){fieldTick(dt);if(operation.cinematic){carryOn(dt);worldLife(dt)}if(ended||operation.cinematic)return}
  if(practice)rangeTick(dt);else if(ambush)ridgeTick(dt);
  if(ridge.flight)return;
  rangeWildlife();rangeWildlife(null,farSnake);rattleTick();
@@ -3249,19 +3275,22 @@ function update(dt){
  for(const u of units)if(!u.dummy&&u.hp<=0&&!u.settled){fall(u,dt);cigarette(u,false)}
  if(!friends.length&&!ridge.hero?.defeatAt){if(!tutorial&&!units.some(u=>!u.enemy&&!u.settled))finish(false);return}
  if(!ambush&&!phase&&friends.some(u=>D(u.p,rally)<5.75)){
-  const medic=units.find(u=>u.lost&&u.role==='medic');phase=1;for(let u of units)if(u.lost){u.lost=false;u.selected=true}
-  speak(medic,"Bogeys up ahead! If you get wounded, I can patch you up.",6);sound(680,.04,.4);refresh()
+  const medic=units.find(u=>u.lost&&u.role==='medic'),lead=units.find(u=>u.lost&&u.absorbed?.lead)||units.find(u=>u.lost);
+  phase=1;for(let u of units)if(u.lost){u.lost=u.absorbed=null;u.selected=true}
+  if(creek){speak(lead,'The SSF took the town and blew the relay. We take the town back, find a fuse and fix that radio.',7);medicTip=clock+7.2}
+  else speak(medic,"Bogeys up ahead! If you get wounded, I can patch you up.",6);sound(680,.04,.4);refresh()
  }
  supplyTick(friends,dt);
  const trafficTanks=(operation||ambush||practice||layout)?units.filter(v=>v.tank&&alive(v)&&v.path.length):[];
  flag.visible=!operation&&!!phase&&!battle&&!ambush&&!practice;
  flag.position.copy(checkpoints[phase]);flag.position.y=.04;
+ for(const u of units)if(!u.enemy&&!u.dummy&&u.hp>0)toughen(u);
  for(let u of units){
   if(cargo.runner===u)continue;
   if(u.building){stackBags(u);if(u.building){u.moving=false;pose(u,null,false,dt);continue}}
   if(u.dummy||u.actor||ambush&&!phase)continue;
   if(u.station&&!u.climb&&!u.station.started&&u.station!==activeDrill&&!u.path.length&&!u.toss&&!u.forced&&!u.reload)continue;
-  if(u.lost){if(u.triage&&u.aid)u.aid.elapsed=.45+.15*Math.sin(clock*4);u.root.visible=clearFog||!!(u.triage&&friends.some(v=>D(v.p,u.p)<12&&canSee(v,u.p)));if(u.root.visible&&!u.tank)pose(u,null,false,dt)}if(!alive(u))continue;
+  if(u.lost){if(u.triage&&u.aid)u.aid.elapsed=.45+.15*Math.sin(clock*4);u.root.visible=clearFog||!!((u.triage||u.absorbed)&&friends.some(v=>D(v.p,u.p)<(creek?17:12)&&canSee(v,u.p)));if(u.root.visible&&!u.tank)pose(u,null,false,dt)}if(!alive(u))continue;
   if(u.rangeBlue){if(!u.tank)pose(u,null,false,dt);continue}
   u.root.visible=clearFog||!!u.station||!u.enemy||friends.some(f=>canSee(f,sight(u),u));
   if(u.stationJob){(u.stationJob.own?workAtStation:operation.work)(u,dt);continue}
@@ -3332,13 +3361,16 @@ function update(dt){
   if(u.absorbed){absorbedTick(u,friends,dt);if(u.absorbed)t=null}
   if(u.holdFire||clock<u.startled)t=null;
   if(u.forced)t=forceAim(u);
+  // Flat on the ground he settles in place again before he shoots.
+  if(u.prone&&u.role==='scout'&&!u.enemy){if(u.path.length)t=null;else if(!u.fleeing)u.watch=true}
   if(t&&practice&&u.station===drills[3]&&!u.enemy)u.station.contact??=clock;
   checkReload(u,t);
   if(t&&u.recovery)interruptCigar(u);
   t=acquire(u,u.aid||u.fleeing&&u.path.length?null:t,!!u.path.length,dt);
+  if(u.enemy)reactTick(u,t);
   investigate(u);
-  if(!u.tower&&u.role!=='butler'&&!u.station?.matched&&!u.station?.manual&&!u.forced&&!u.investigate&&!u.absorbed&&(!practice||u.station?.started&&!u.enemy))takeCover(u,t);
-  if(!practice&&!u.post&&!u.absorbed&&!u.holdBack&&!u.watch&&!u.path.length&&u.enemy&&!u.aware&&!u.investigate&&u.scan<=0&&phase){
+  if(!u.react&&!u.tower&&u.role!=='butler'&&!u.station?.matched&&!u.station?.manual&&!u.forced&&!u.investigate&&!u.absorbed&&(!practice||u.station?.started&&!u.enemy))takeCover(u,t);
+  if(!practice&&!u.post&&!u.absorbed&&!u.holdBack&&!u.watch&&!u.path.length&&u.enemy&&!u.aware&&!u.investigate&&!u.react&&u.scan<=0&&phase){
    u.scan=1.5;let q=friends.find(f=>D(f.p,u.p)<13);
    if(q&&D(q.p,u.p)>9)u.path=route(u.p,q.p.clone()).slice(0,4)
   }
@@ -3398,12 +3430,15 @@ function update(dt){
    if(s.rocket&&s.ttl<=0)detonate(p,null,true,s.u.station);
    if(from)suppressAlong(s,from,p)
   }
-  if(s.ttl<=0){scene.remove(s.m);shots.splice(i,1)}
+  if(s.ttl<=0){if(!s.bomb&&!s.u.enemy)nearMiss(p,s.u.p);scene.remove(s.m);shots.splice(i,1)}
  }
- for(let i=effects.length-1;i>=0;i--){let e=effects[i];if(e.rest||e.dry)continue;if(e.step)e.step(e,dt);else if(e.spill)settleBags(e);else if(e.bubble){floatSoap(e,dt)}else if(e.mag){fallMagazine(e,dt)}else if(e.wisp){drift(e,dt)}else if(e.flare){fadeFlare(e)}else if(e.flash){e.m.scale.setScalar(Math.min(1,e.ttl*10))}else if(e.aid){e.m.position.y+=dt*.77;e.m.rotation.y=angle+cameraOffset;e.m.scale.setScalar(smooth(e.ttl/.32))}else if(e.debris){stepPiece(e,dt);if(e.straps)flopStraps(e,dt)}else if(e.particles)stepSpray(e,dt);else if(e.water!==undefined)stepWater(e,dt);else if(e.billow)stepBillow(e,dt);else if(e.bits)stepGrit(e,dt);else if(e.puff){e.m.position.addScaledVector(e.v,dt);e.m.scale.addScalar(dt*.037)}else if(e.v){e.m.position.addScaledVector(e.v,dt);e.v.y-=10*dt}if((e.ttl-=dt)<=0){retireEffect(e);effects.splice(i,1)}}
+ stepEffects(dt);
  if(battle){
   if(!units.some(v=>v.enemy&&(alive(v)||!v.settled)))finish(team().length>0)
   return
+ }
+ if(medicTip&&clock>medicTip){
+  const m=team().find(u=>u.role==='medic');medicTip=0;if(m)speak(m,'Stay close and I can patch you up.',4)
  }
  // Say so once when the squad first spots a guard who has not noticed it.
  if(creek&&phase&&!sneakTip){
@@ -3503,7 +3538,7 @@ function refresh(){
    el=rows.get(id)
   }
   const label=u.role==='butler'?'Mr. Bell':({scout:'SC',bazooka:'AT',engineer:'ENG',tank:'TANK',gunner:'MG',commander:'CO',medic:'MED'}[u.role]||'R')+(ambush?'':String(i+1).padStart(2,'0'));
-  button(label+(creek&&relay.carrier===u&&hold<6?' · Fuse':'')+'<i style="width:'+100*u.hp/(u.max||100)+'%"></i>',()=>{select([u]);focus.copy(u.p)},u.selected)
+  button(label+(creek&&relay.carrier===u&&hold<6?' · Fuse':'')+'<i style="width:'+100*u.hp/(u.max||100)+'%"></i>',()=>{if(doubled(u))return select(sameType(u));select([u]);focus.copy(u.p);viewMove=viewBack=null},u.selected)
  });
  if(practice){el=range;practiceButtons(button)}
  el=actions;
@@ -3527,7 +3562,7 @@ function refresh(){
  if(foot.length)button('X  Spread out',toggleSpread,foot.every(u=>u.spreadOut));
  if(foot.length)button('O  Overwatch',overwatch,foot.every(u=>u.watch&&!u.prone));
  const scouts=foot.filter(u=>u.role==='scout');
- if(scouts.length)button('Z  Prone',toggleProne,scouts.every(u=>u.watch&&u.prone)).title='Lie down and hold for 30% more range';
+ if(scouts.length)button('Z  Prone',toggleProne,scouts.every(u=>u.prone)).title='Lie down for 30% more range. Orders make him crawl until you press Z again.';
  const carriers=(thrower?[thrower]:foot).filter(fragLimit);
  if(list.includes(ridge.butler)){
   button('T  Tangerine line',()=>bellLine());
@@ -3535,9 +3570,28 @@ function refresh(){
  }
  if(carriers.length)button((kids?'G Balloon  ':'G Frag  ')+(carriers.length===1?carriers[0].frags+'/'+fragLimit(carriers[0]):carriers.filter(u=>u.frags).length+' ready'),toggleThrow,grenading)
 }
+// A second click on the same soldier takes everyone of that type on the screen.
+let lastPick=null;
+function doubled(u){
+ const now=performance.now(),again=lastPick?.u===u&&now-lastPick.at<380;
+ lastPick=again?null:{u,at:now};return again
+}
+const unitType=u=>u.tank?'tank':u.role||'rifle';
+function sameType(u){
+ return selectableUnits().filter(v=>{
+  if(v===u)return true;
+  const [x,y]=at(v.p,.94);
+  return unitType(v)===unitType(u)&&x>=0&&x<=width&&y>=0&&y<=height
+ })
+}
 function select(list){
  if(ridge.butler&&list.includes(ridge.butler)&&(list.length===1||!ridge.butler.selected))bellLine(true);
- if(tutorial)list=list.filter(u=>u===ridge.hero||u.station===activeDrill);
+ // Selecting anyone in a pen that has been opened hands that pen back to the player.
+ if(tutorial){
+  const other=list.find(u=>u.station?.open);
+  if(other&&!list.some(u=>u.station&&u.station===activeDrill))activeDrill=other.station;
+  list=list.filter(u=>u===ridge.hero||u.station===activeDrill)
+ }
  if(practice&&!tutorial&&list.length)activeDrill=list[0].station||null;if(practice&&list.length&&list.every(v=>v.lane>=10))rangeBank=2;else if(practice&&list.length&&list.every(v=>v.lane>=5))rangeBank=1;else if(practice&&list.length&&list.every(v=>v.lane<5))rangeBank=0;if(grenading&&!list.includes(thrower))cancelThrow();for(let u of team())u.selected=list.includes(u);refresh()}
 function point(x,y){ray.setFromCamera({x:x/width*2-1,y:1-y/height*2},cam);return ambush||creek||operation?.height?terrainPoint():ray.ray.intersectPlane(plane,new T.Vector3())}
 const controlGroups=[];
@@ -3728,6 +3782,7 @@ function order(p,target,queue,pendingHero=null){
   if(target)return say('Tank guns disabled for this drill.');
   if(!activeDrill.started&&!p.coverTank&&D(p,activeDrill.units[0].p)>=1.55)return say('Place all three riflemen behind the tank first.')
  }
+ if(tutorial&&activeDrill===drills[5]&&!activeDrill.started&&(!target||!list.includes(activeDrill.units[0])))return instructorLine(activeDrill,trainingTip(activeDrill));
  if(tutorial&&target&&list.some(u=>u.station!==target.station))return say("Select the team assigned to this station.");
  if(grenading){
   const u=grenadierAt(p);
@@ -3755,7 +3810,7 @@ function order(p,target,queue,pendingHero=null){
 
  const destinations=[];
  if(target&&activeDrill&&target.station===activeDrill){
-  if(tutorial&&activeDrill===drills[0]&&!activeDrill.started&&!activeDrill.inCover)return instructorLine(activeDrill,'Move into cover first. Right-click the low wall.',6);
+  if(tutorial&&activeDrill===drills[0]&&!activeDrill.started&&!activeDrill.inCover)return instructorLine(activeDrill,trainingTip(activeDrill));
   if(tutorial&&activeDrill===drills[6]&&!activeDrill.started)return say('Take cover behind the tank first.');
   if(activeDrill===drills[3]&&!activeDrill.started)return say('Press O to start the patrol.');
   startDrill(activeDrill)
@@ -3841,7 +3896,7 @@ function order(p,target,queue,pendingHero=null){
   if(!leg.length&&!target&&D(from,q)>.35)say('No path from here.');
   if(march&&march.offsets.has(u))for(const point of leg)point.march=march;
   u.path.push(...leg);
-  if(practice&&activeDrill===drills[4]&&u===activeDrill.units[0]&&leg.length)startDrill(activeDrill);
+  if(practice&&leg.length&&(activeDrill===drills[4]&&u===activeDrill.units[0]||tutorial&&activeDrill===drills[2]))startDrill(activeDrill);
   const last=u.path.at(-1)||u.p;
   if(!u.tank&&plan[i]&&D(last,q)>.001&&clear(last,q))u.path.push(q)
  });
@@ -3921,7 +3976,12 @@ function easeView(dt){
 }
 window.onpointermove=e=>{if(drag){drag.a=e.clientX;drag.b=e.clientY}};
 window.onpointerup=e=>{if(!drag)return;let {x,y,a,b}=drag;drag=null;
- let arr=team().filter(u=>{let [i,j]=at(u.p,.94);return Math.hypot(x-a,y-b)<6?near(u,x,y):(i-a)*(i-x)<=0&&(j-b)*(j-y)<=0});
+ const click=Math.hypot(x-a,y-b)<6;
+ let arr=team().filter(u=>{let [i,j]=at(u.p,.94);return click?near(u,x,y):(i-a)*(i-x)<=0&&(j-b)*(j-y)<=0});
+ if(click&&arr.length){
+  const u=arr.sort((p,q)=>{const [a,b]=at(p.p,.94),[c,d]=at(q.p,.94);return Math.hypot(a-x,b-y)-Math.hypot(c-x,d-y)})[0];
+  if(doubled(u))arr=sameType(u)
+ }else lastPick=null;
  select(e.shiftKey?[...chosen(),...arr]:arr)
 }
 canvas.onwheel=e=>{
@@ -3931,11 +3991,11 @@ canvas.onwheel=e=>{
  const size=clamp((viewMove?.size??wheelGoal??zoom)*Math.exp(delta*.001),practice?1.35:4.5,ambush||harbor?83:practice?Math.max(116,102*height/width):Math.max(41,fieldLimit*1.05));
  if(viewMove)viewMove.size=size;else wheelGoal=size
 };
-function mapScale(){return harbor?300/192:ambush?ridge.scale:practice?300/146:creek?3.125:fieldScale}
+function mapScale(){return harbor?300/192:ambush?ridge.scale:practice?300/146:creek?2.5:fieldScale}
 $('map').onclick=e=>{
  viewMove=viewBack=null;
  const r=e.target.getBoundingClientRect(),span=300/mapScale();
- focus=V(((e.clientX-r.left)/r.width-.5)*span,(practice?-13:creek?-24:0)+((e.clientY-r.top)/r.height-.5)*span)
+ focus=V(((e.clientX-r.left)/r.width-.5)*span,(practice?-13:creek?creekMid:0)+((e.clientY-r.top)/r.height-.5)*span)
 };
 function speedUI(){
  $('speed').value=speeds.indexOf(rate);
@@ -3947,10 +4007,10 @@ function pause(show){
  if(!show&&operation?.intro){operation.intro();operation.intro=null}
  paused=show;$('dialog').hidden=!show;$('pause').textContent=show?'Resume':'Pause';
  if(show){
- $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>F</b> select all<br><b>Right click</b> move or target · <b>Shift</b> queue<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>WASD</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click beside a wall to spread out along it. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
+ $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>Double-click</b> every unit of that type on screen · <b>F</b> select all<br><b>Right click</b> move or target · <b>Shift</b> queue<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>WASD</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click beside a wall to spread out along it. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
  if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+foeText(operation.brief)+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
  if(ambush)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Ambush</h2>Find the four squads and the gunner. Medics move beside their patients to restore 30% every 6.5 seconds. Select the gunner and press B to build permanent sandbags. Use the Behemoth and grenades to break through. Stop at the cargo truck’s tailgate to refill grenades. Keep the Commander alive. Keep the Commander inside the LZ for two uninterrupted seconds. Clear enemies within seven metres.<p><b>C</b> Commander '+(kids?'bubble pipe':'cigar')+' heals up to 50% over 12 seconds. Combat halves the remaining recovery. Cooldown is 30 seconds.<br>');
- if(tutorial)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Squad training</h2>Take the Commander to each sergeant. Shoot at the practice targets across the trail anytime. Complete each task to unlock the next step. Reset step restores the current exercise. Space centers the camera on the selected soldier.<p>');
+ if(tutorial)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Squad training</h2>Take the Commander to each sergeant and follow his orders. Reset beside a drill restores it, any time you like. Space centers the camera on the selected soldier.<p>');
  else if(practice)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Test Range</h2>1-5 inspect units. Snake pen visits the rattlesnakes. Reset snakes restores the snakes and their shelters. Choose Awebo pen and right-click inside to visit the flock. Fire lane attacks the left target. Fire 10x attacks the right target with ten times the HP. Dummies reset after two seconds. Specialists opens the Scout, Engineer and Demolitions lanes. Neighbors shows the ranch hands, pilot, cow and dog. SSF targets in the original lanes never fire and return after seven seconds. Choose a tactics station to the right. Position the team, then Start drill for live opposition. Reset restarts just that station. The medic automatically heals the green target, which loses 50 HP three seconds after a full heal. B deploys sandbags. C activates recovery.<p>');
  if(battle)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,layout.name+'</h2>Keep your team standing. <p>');
  if(kids)$('dialog').innerHTML=$('dialog').innerHTML.replace('riflemen','friends').replaceAll('grenade','water balloon').replace('Riflemen fire','Friends splash').replace('Soldiers','Friends').replace('Flank to get a clear shot.','');
@@ -4050,7 +4110,7 @@ function contactPin(p,danger=false,lift=2.5,screen){
  }
  draw(ctx,x,y,18);
  const scale=mapScale();
- draw(mini,150+p.x*scale,150+(p.z+(creek?24:0))*scale,9)
+ draw(mini,150+p.x*scale,150+(p.z+(creek?-creekMid:0))*scale,9)
 }
 function pinPosition(p){
  const [x,y]=at(p,tutorial&&p===exitMark?.position?1.65:3.6);
@@ -4060,7 +4120,7 @@ function pinPosition(p){
 let chart;
 function drawChart(){
  if(practice||typeof Image==='undefined')return;
- const span=150/mapScale(),n=600,eye=new T.OrthographicCamera(-span,span,span,-span,.1,400),mid=creek?-24:0;
+ const span=150/mapScale(),n=600,eye=new T.OrthographicCamera(-span,span,span,-span,.1,400),mid=creek?creekMid:0;
  eye.position.set(0,180,mid);eye.up.set(0,0,-1);eye.lookAt(0,0,mid);eye.updateMatrixWorld();
  const target=new T.WebGLRenderTarget(n,n),hidden=[],fog=clearFog,shadows=renderer.shadowMap.enabled;target.texture.encoding=T.sRGBEncoding;
  const hide=m=>{if(m?.visible){m.visible=false;hidden.push(m)}};
@@ -4138,7 +4198,7 @@ function hud(){
   ctx.fillStyle='#ffdb70';ctx.fillText(label,x,y+26);ctx.restore()
  }
  mini.fillStyle='#342e23';mini.fillRect(0,0,300,300);
- const scale=mapScale(),mz=z=>150+(z-(practice?-13:creek?-24:0))*scale,mx=x=>150+(x)*scale;if(chart)mini.drawImage(chart,0,0,300,300);else if(ambush)ridgeMap();
+ const scale=mapScale(),mz=z=>150+(z-(practice?-13:creek?creekMid:0))*scale,mx=x=>150+(x)*scale;if(chart)mini.drawImage(chart,0,0,300,300);else if(ambush)ridgeMap();
  if(creek&&!chart){mini.fillStyle="#ae8050";mini.fillRect(75,0,150,300);mini.fillStyle="#76533b";mini.fillRect(140,0,20,300)}
  if(!chart)for(let b of blocks){if(b.destroyed)continue;mini.fillStyle='#997f57';mini.fillRect(mx(b.x-b.w/2),mz(b.z-b.d/2),b.w*scale,b.d*scale)}
  if(flag.visible){mini.strokeStyle='#ffce45';mini.lineWidth=3;mini.beginPath();mini.arc(mx(flag.position.x),mz(flag.position.z),creek?8:16,0,7);mini.stroke()}
@@ -4251,12 +4311,12 @@ function frame(dt){
  focus.addScaledVector(V(x,z).applyAxisAngle(Y,angle+cameraOffset),dt*zoom*.83);
  if(harbor){focus.x=clamp(focus.x,-92,92);focus.z=clamp(focus.z,-104,92)}
  else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-61:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?61:creek?creekArea[1]+2:fieldLimit+2);
- if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?25:fieldLimit+2);camera();
+ if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?25:creek?creekArea[3]+1:fieldLimit+2);camera();
  const step=operation?.cinematic?dt:dt*rate;
  const n=Math.max(1,Math.ceil(step*30));for(let i=0;i<n&&!ended;i++)update(step/n)
  }
  // Whatever was leaving when the mission was won keeps going behind the report.
- if(ended&&!practice){clock+=dt;operation?.epilogue?.(dt);carryOn(dt)}
+ if(ended&&!practice){clock+=dt;operation?.epilogue?.(dt);operation?.life?.(dt);carryOn(dt);worldLife(dt)}
  const fade=previewStation||units.some(u=>u.root.visible&&((u.slot?.full&&u.slot.b.vat===undefined&&Math.abs(u.slot.b.z-forecourt.pumps)<.1&&u.slot.b.x<-9)||(Math.abs(u.p.x+12.8)<4.6&&Math.abs(u.p.z-forecourt.pumps)<3.9)));
  for(const m of awning)m.material.opacity+=( (fade?.12:1)-m.material.opacity)*Math.min(1,dt*16);
  if(operation||practice||creek){sun.target.position.copy(focus);sun.target.updateMatrixWorld();sun.position.set(-23,32,16).add(focus)}
@@ -4319,7 +4379,7 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
   const title=operation?.title||(ambush?'Ambush':'Dry Creekbed');
   const brief=operation?.brief||(ambush?
    'Your warning reached the convoy too late, and the SSF was waiting in the pass. Survive the ambush, regroup with the scattered squads and reach the plateau. Hold the helipad with the Commander for two seconds.':
-   'The north relay went silent halfway through a warning. SSF troops have crossed the border from Mexico. Our maps mark them in blue. You were checking the line alone. Find your squad by the service station and get the warning out.');
+   'The north relay went silent halfway through a warning. SSF troops have crossed the border from Mexico. Our maps mark them in blue. You were walking the line alone. Meet your squad at its Humvee south of town, then get the warning out.');
   pause(true);
   $('dialog').innerHTML='<small>TEXANS CAMPAIGN &nbsp; / &nbsp; '+String(ambush?2:creek?1:campaignIds.indexOf(fieldId)+1).padStart(2,'0')+'</small><h2>'+title+'</h2>'+foeText(brief)+'<p>'+(creek?'Find the gold star. Right-click to move.':'Keep the Commander alive. Press C to heal.')+' Esc opens the field manual.</p><button id="resume" class="active">Begin mission</button>';
   $('resume').onclick=()=>pause(false)

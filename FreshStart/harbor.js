@@ -352,7 +352,7 @@ function harborMission(){
   for(const [x,z,k=0] of [[-10.6,18],[8.6,15],[-12,-6],[4.8,-3,1],[-12,-20],[7,-20],[-7,-37],[9,-38],[-44,-16],[-57.6,-6,1],[-44,16],[-58,-36],[38,-19],[53,-10,1],[37.6,-28.4],[53,-28],[36.6,14],[51.6,4],
    [-80,-81],[-70,-77],[-48,-74,1],[-16,-81],[-9,-75],[8,-79],[17,-73],[43.4,-73,1],[62,-79],[70,-73],[-54,-65],[-35,-65],[0,-66],[4,-58],[47,-62],[46,-52],[-46,-48],[80,-70],
    [-14,36],[12,33],[-32,29.6+3],[21,28],[-50,34],[50,31],[78,27],[-74,36],[12,52],[-9,50],[34,64],[-30,55]])fieldProp('sand',x,z,k);
-  for(const [k,x,z,t=0] of [['wreck',12,24],['wreck',-3,34],['wreck',34,-14.6+3],['sedan',-57.4,18,1],['pickup',-60,-26,1],['truck',10,-9,0],['truck',-16.8,-35.9,2],['forklift',-24,-1.2],['van',50,-19,1],['pickup',36,6.4,1],['suv',-41,-44],['truck',30,-46,2],['pickup',-22,-48,1],['wreck',-80,29],['wreck',61,20]])fieldProp(k,x,z,t);
+  for(const [k,x,z,t=0] of [['wreck',12,24],['wreck',-3,34],['wreck',34,-14.6+3],['sedan',-57.4,18,1],['pickup',-60,-26,1],['truck',10,-9,0],['truck',-16.8,-35.9,2],['forklift',-24,-1.2],['van',50.4,-19,1],['pickup',36,6.4,1],['suv',-41,-44],['truck',30,-46,2],['pickup',-22,-48,1],['wreck',-80,29],['wreck',61,20]])fieldProp(k,x,z,t);
   gantry(37,0x3f7f8a,1);gantry(74,0xc8752c);
   cabin(-76,-52,10,7,0x976454,'BONDED WAREHOUSE',0x455561,1,'metal');cabin(-17,-58,14,8,0x7f9196,'TRANSIT SHED 2',0x4c5a5e,1,'metal');
   cabin(12,-46,6,4.4,0x998971,'CUSTOMS');cabin(-14,-43.6,5,3.8,0xb8a988,'PILOTS',0x3f5a5f);supplies.push(fieldCache(13,-42.4,'Customs locker'));
@@ -586,9 +586,10 @@ function harborMission(){
    [1,-14,'tank'],[2,-75,'gunner']]);
   total=units.filter(u=>u.enemy).length
  },
+ life(dt){for(const c of crews)c.tick(dt);waves.forEach(f=>f());burnStar();vatTick()},
+ epilogue(){if(launch)sail()},
  tick(dt){
-  for(const c of crews)c.tick(dt);
-  waves.forEach(f=>f());burnStar();vatTick();
+  this.life(dt);
   if(!cleared&&!arrival&&!units.some(u=>u.enemy&&alive(u))){cleared=true;say('Port Isabel is clear. Not one of them left between here and the water.')}
   aid();supplies.forEach(f=>f());
   if(!rescued&&team().some(u=>!u.tank&&D(u.p,V(30,38))<1.4)){

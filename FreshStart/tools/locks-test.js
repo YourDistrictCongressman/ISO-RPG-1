@@ -12,7 +12,10 @@ function check(){
   if(scout.flat!==1||unitRange(scout)!==19.5||baseSpread(scout)>=handling.crouchSpread||target.hp===2000)throw Error('Prone '+[scout.flat,scout.ammo,target.hp,scout.p.z]);
   order(V(0,26),null,false);
   for(let i=0;i<26;i++)update(1/30);
-  if(scout.flat||unitRange(scout)!==15)throw Error('Still prone after moving');
+  if(scout.flat!==1||scout.p.z>=28.9||scout.p.z<27)throw Error('No prone crawl '+[scout.flat,scout.p.z]);
+  toggleProne();
+  for(let i=0;i<40;i++)update(1/30);
+  if(scout.flat||unitRange(scout)!==15)throw Error('Still prone after Z');
   return
  }
  if(process.argv.includes('--dmr')){

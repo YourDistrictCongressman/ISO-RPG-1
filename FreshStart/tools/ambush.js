@@ -9,7 +9,7 @@ function check(){
    const start=groundV(x,ridge.foot+1),end=groundV(x,ridge.crest-1);
    for(const radius of [.29,1.18]){
     const path=ridgeRoute(start,end,radius);
-    if(radius>1&&Math.abs(x)>40){
+    if(radius>1&&(x===-61||x===-28)){
      assert(!path.length||path.some(p=>Math.abs(p.x-x)>13),'tank must detour');continue
     }
     assert(path.length&&D(path.at(-1),end)<1&&path.every(p=>Math.abs(p.x-x)<13),'pass '+[x,radius,JSON.stringify(path)])
@@ -320,10 +320,10 @@ function check(){
   console.log('Recovery totals, cooldown and drop passed, kids =',kids);return
  }
  for(const x of ridge.ramps){
-  const routeUp=route(V(x,ridge.foot),groundV(x,ridge.crest),Math.abs(x)>40?.29:1.18);
+  const routeUp=route(V(x,ridge.foot),groundV(x,ridge.crest),x<-20?.29:1.18);
   assert(routeUp.length&&routeUp.at(-1).y===ridge.rise,'top of ramp');
-  assert(routeUp.every(v=>Math.abs(v.x-x)<9),'local approach');
-  assert(Math.abs(heightAt(passX(x,-44),-44)-ridge.rise/2)<.2,'ramp')
+  assert(routeUp.every(v=>Math.abs(v.x-x)<11),'local approach');
+  assert(Math.abs(heightAt(passX(x,-45),-45)-ridge.rise/2)<1,'ramp '+[x,heightAt(passX(x,-45),-45)])
  }
  assert(!clear(V(10,-22),groundV(10,-54)),'cliff blocked');
  const toggles=process.argv.includes('--toggle');

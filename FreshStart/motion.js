@@ -20,7 +20,7 @@ function mendPose(u){
  u.rest.clear?.();u.bones.pelvis.position.set(u.bones.pelvis.position.x||0,u.hipY,u.bones.pelvis.position.z||0)
 }
 // Faster troops reach farther instead of only stepping quicker.
-function strideLength(u,speed){return u.stride=!Number.isFinite(speed)?u.stride||1.88:Math.max(.85,(1.1+.4*speed)*(.97+.06*Math.abs(Math.sin((u.seed||0)*7.3))))}
+function strideLength(u,speed){if(u.flat>.5)return u.stride=1.1;return u.stride=!Number.isFinite(speed)?u.stride||1.88:Math.max(.85,(1.1+.4*speed)*(.97+.06*Math.abs(Math.sin((u.seed||0)*7.3))))}
 function strideAt(p){
  p=(p%1+1)%1;
  const n=strideKeys.length;let i=n-1;
@@ -148,16 +148,24 @@ function pronePose(u,remember,flat){
  const head=worldPos(b.head),look=b.head.getWorldQuaternion(new T.Quaternion());
  const hands=['L','R'].map(s=>({s,p:worldPos(b['hand.'+s]).sub(head),q:b['hand.'+s].getWorldQuaternion(new T.Quaternion())}));
  const turn=(bone,r,round=axis)=>{swivel(remember(bone),new T.Quaternion().setFromAxisAngle(round,r*flat));bone.updateMatrixWorld(true)};
+ u.crawl=clamp((u.crawl||0)+(u.moving?.08:-.08),0,1);
+ // One full cycle of the crawl. The shoulders roll toward the arm that is pulling.
+ const crawl=smooth(u.crawl)*flat,phase=u.step*Math.PI*2,swing=Math.sin(phase);
  turn(b.pelvis,1.5);turn(u.spine,-.17);turn(b.chest,-.3);turn(b.neck,-.42);
+ if(crawl){turn(b.pelvis,.11*crawl*swing,Y);turn(b.chest,-.2*crawl*swing,Y);turn(b.neck,.12*crawl*swing,Y)}
  const settle=(bone,q)=>{const from=bone.quaternion.clone();setWorld(bone,q);bone.quaternion.copy(from.slerp(bone.quaternion.clone(),flat));bone.updateMatrixWorld(true)};
  settle(remember(b.head),look);
  // Pull the stock in so both elbows can fold and rest under the shoulders.
  const now=worldPos(b.head),back=V(-.1,-.18,-.05).applyQuaternion(root);
  for(const {s,p,q} of hands){
-  reachLeft(u,remember,now.clone().add(p).add(back),flat,V(s==='L'?.35:-.75,.1,-1),s);
+  // The free hand reaches ahead and drags back while the rifle rides on the other.
+  const pull=V(s==='L'?-.05*crawl:0,s==='L'?-.05*crawl:0,crawl*(s==='L'?.17:-.1)*Math.cos(phase)+.05*crawl).applyQuaternion(root);
+  reachLeft(u,remember,now.clone().add(p).add(back).add(pull),flat,V(s==='L'?.35:-.75,.1,-1),s);
   b['hand.'+s].updateMatrixWorld(true);settle(b['hand.'+s],q)
  }
  // The left leg trails straight. The right thigh opens and its shin folds back.
- turn(b['thigh.L'],-.16,Y);turn(b['foot.L'],.75);
- turn(b['thigh.R'],.95,Y);turn(b['shin.R'],-1.25,Y);turn(b['foot.R'],.6)
+ // On the move the legs trade places, each drawing up as the other pushes straight.
+ const r=1-.5*crawl*(1-swing),l=.5*crawl*(1-swing);
+ turn(b['thigh.L'],-.16*(1-l)-.95*l,Y);turn(b['shin.L'],1.25*l,Y);turn(b['foot.L'],.75);
+ turn(b['thigh.R'],.95*r-.1*(1-r),Y);turn(b['shin.R'],-1.25*r,Y);turn(b['foot.R'],.6)
 }

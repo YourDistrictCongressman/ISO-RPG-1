@@ -1,24 +1,37 @@
 'use strict';
 // Ambush: horizontal distances in metres. North is negative Z.
-const ridge={ramps:[-62,-26,0,37,60],rise:6,foot:-33,crest:-55,alcoves:[-44,-14,17,48.5],groups:[],intro:0,story:[],pad:null,progress:0,seed:0,radio:false,
+const ridge={ramps:[-61,-28,0,37],rise:6,foot:-33,crest:-55,alcoves:[-44,-14,17,48.5],groups:[],intro:0,story:[],pad:null,progress:0,seed:0,radio:false,
  width:115.2*130/114,depth:114,scale:1.12,works:[]};
-function passX(r,z){
- const t=clamp((ridge.foot-z)/(ridge.foot-ridge.crest),0,1);
- const k=Math.PI*t;
- if(r===-62)return -62+3.6*Math.sin(2*k)+1.18*Math.sin(3*k);
- if(r===60)return 60-4.1*Math.sin(k)+1.6*Math.sin(3*k);
- if(r===-26)return -26-4.8*Math.sin(k)+1.1*Math.sin(2*k);
- if(r===37)return 37+3.9*Math.sin(2*k)-.8*Math.sin(3*k);
- return 2.2*Math.sin(k)+1.3*Math.sin(2*k)
-}
+// Four ways up, and no two alike. Each has its own line, width and banks, a worn
+// track that wanders inside it, and ledges where harder rock crosses the floor.
+// t runs from 0 at the foot to 1 on the plateau. Banks are west, then east.
+const passes={
+ // An old rockslide with a goat track picked across it.
+ '-61':{from:-35,to:-54,x:t=>-61.5+4.1*Math.sin(5.6*t+.4)*(1-.3*t),wide:t=>1.12+1.5*(1-t)**3,bank:[4.4,2.6],steps:4,step:.45,worn:.12,rough:.2,track:t=>.2*Math.sin(9*t),tread:.42},
+ // A dry waterfall. Broken ledges, on foot only.
+ '-28':{from:-38.5,to:-53,x:t=>-30.6+3.4*t+2.5*Math.sin(5.2*t),wide:t=>1.16+2.4*(1-t)**4+.9*t**5,bank:[1.5,3.1],steps:6,step:.92,worn:.05,rough:.12,track:t=>.35*Math.sin(7*t+1),tread:.4},
+ // The wash the wagons used: a cut wall on the west, a slumped bank on the east.
+ 0:{from:-33,to:-56,x:t=>.4+3.3*Math.sin(3.3*t)-1.9*Math.sin(6*t),wide:t=>3.5+3.3*(1-t)**3+2.2*t**4+.35*Math.sin(11*t),bank:[1.4,4.8],steps:3,step:.3,worn:.34,rough:.17,track:t=>-.9+1.5*Math.sin(4.4*t+.5),tread:1.25},
+ // A bench that climbs slantwise across the face under an overhanging lip.
+ 37:{from:-33.5,to:-55,x:t=>37.6+7.4*Math.cos(Math.PI*smooth(t*.92+.04)),wide:t=>2.05+1.4*(1-t)**3+1.3*t**4,bank:[3.6,1.5],steps:5,step:.35,worn:.2,rough:.14,track:t=>.3*Math.sin(8*t),tread:.95}
+};
+const passT=(r,z)=>{const p=passes[r];return clamp((p.from-z)/(p.from-p.to),0,1)};
+function passX(r,z){return passes[r].x(passT(r,z))}
 function passWidth(r,z){
  // Widen the cross section where the trail runs diagonally.
  const slope=(passX(r,z+.25)-passX(r,z-.25))*2;
- const width=r===0?6.15:r===-26?4.85:r===37?3.65:r<0?1.72:2.02;
- const trail=(width+.32*Math.sin(z*.65+r)+.19*Math.cos(z*.92-r))*Math.sqrt(1+slope*slope);
- return Math.abs(r)>40?Math.min(trail,1.04+.13*Math.abs(z+(r<0?48:44))):trail
+ return (passes[r].wide(passT(r,z))+.24*Math.sin(z*1.3+r)+.14*Math.cos(z*2.1-r))*Math.sqrt(1+slope*slope)
 }
-function nearestPass(x){return x<-44?-62:x<-14?-26:x<17?0:x<48.5?37:60}
+const passBank=(r,z,east)=>passes[r].bank[+east]*(1+.28*Math.sin(z*.9+r+3*east)+.14*Math.sin(z*2.3-r));
+function nearestPass(x){return x<-44?-61:x<-14?-28:x<17?0:37}
+// The floor of a pass: a climb broken by ledges, with the track worn down into it.
+function passFloor(r,x,z){
+ const p=passes[r],t=clamp((p.from-z)/(p.from-p.to)+.022*Math.sin(x*1.7+r)+.014*Math.sin(x*3.9-z),0,1);
+ if(t<=0||t>=1)return ridge.rise*t;
+ const n=t*p.steps,f=n-Math.floor(n),ledge=(Math.floor(n)+smooth((f-.6)/.32))/p.steps,mid=Math.sin(Math.PI*t);
+ const off=Math.abs(x-p.x(t)-p.track(t)),berm=smooth((off-p.tread)/1.1);
+ return ridge.rise*(smooth(t)*(1-p.step)+ledge*p.step)+Math.min(1,mid*2.4)*(p.worn*berm+p.rough*berm*(Math.sin(x*2.3+z*1.1)*.6+Math.sin(z*2.9-x*1.3)*.4))
+}
 function edgeZ(x){
  const edge=-46+2.1*Math.sin(x*.22)+1.24*Math.sin(x*.49)+.58*Math.cos(1.17*x);
  const d=Math.min(...ridge.alcoves.map(a=>Math.abs(x-a)));
@@ -29,18 +42,20 @@ function heightAt(x,z){
  if(creek)return creekHeight(x,z);
  if(!ambush||z>=ridge.foot)return 0;
  if(z<=ridge.crest)return ridge.rise;
- const r=nearestPass(x),t=(ridge.foot-z)/(ridge.foot-ridge.crest),d=Math.abs(x-passX(r,z));
- const path=ridge.rise*smooth(t)+Math.sin(Math.PI*t)*(.09*Math.sin(z*.74)+.04*Math.sin(x*1.6));
- const cliff=ridge.rise*smooth(.5+(edgeZ(x)-z)/3.25);
- return path+(cliff-path)*smooth((d-passWidth(r,z))/2.65)
+ const r=nearestPass(x),o=x-passX(r,z),gap=Math.abs(o)-passWidth(r,z),cliff=ridge.rise*smooth(.5+(edgeZ(x)-z)/3.25);
+ if(gap<=0)return passFloor(r,x,z);
+ const k=smooth(gap/passBank(r,z,o>0));
+ return k>=1?cliff:passFloor(r,x,z)*(1-k)+cliff*k
 }
 function insideMap(x,z,r=0){
  if(harbor)return Math.abs(x)+r<90&&z+r<90&&z-r> -86;
  if(Math.abs(x)/ridge.width+Math.abs(z)/ridge.depth>=1-r*.018)return false;
  if(z>=ridge.foot||z<=ridge.crest)return true;
- const pass=nearestPass(x),gap=Math.abs(x-passX(pass,z))-passWidth(pass,z);
+ const pass=nearestPass(x),o=x-passX(pass,z),gap=Math.abs(o)-passWidth(pass,z);
  if(gap<=-r)return true;
- return (gap>=2.65||z>=ridge.foot-1||z<=ridge.crest+1)&&Math.abs(z-edgeZ(x))>2.4+r
+ if(Math.abs(z-edgeZ(x))<=2.4+r)return false;
+ // A bank only stops anyone where the pass and the ground beside it stand apart.
+ return gap>=passBank(pass,z,o>0)+r||Math.abs(passFloor(pass,x,z)-(z<edgeZ(x)?ridge.rise:0))<.45
 }
 function groundV(x,z){return V(x,z,heightAt(x,z))}
 function mountainSight(a,b){
@@ -268,6 +283,39 @@ function pineTree(batch,x,z,h,roll,y=0){
  const v=Math.floor(roll()*3)%3,turn=roll()*6.28;roll();roll();
  batch(plantShape('pine',v),0xffffff,x,z,y,h*1.35,h*1.35,h*1.08,0,turn)
 }
+// Rock along each way up. Beds of broken slab stand out of the steep banks,
+// boulders have come to rest on the gentle ones, and the floor is littered.
+function dressPasses(batch,solid,own){
+ const beds=[0x8f5239,0xa8653f,0xbd7f52,0x9b5a3b,0xc98f5e],pick=l=>l[Math.floor(rand()*l.length)];
+ const put=(x,z,w,d,h,c,lift=0,tilt=.06,turn=rand()*3)=>batch(rock,c,x,z,heightAt(x,z)+lift,w,d,h,(rand()-.5)*tilt*2,turn,(rand()-.5)*tilt*2);
+ const boulder=(x,z,k)=>{own(solid({x,z,w:k*1.15,d:k*1.05,h:k*.72},'stone'));put(x,z,k*1.4,k*1.25,k,pick(beds),k*.16,.3);own(null)};
+ for(const r of ridge.ramps){
+  const p=passes[r],at=t=>p.from+(p.to-p.from)*t,edge=(z,east,o)=>passX(r,z)+(east?1:-1)*(passWidth(r,z)+o);
+  for(const east of [false,true]){
+   const steep=p.bank[+east]<2,n=steep?13:9;
+   for(let i=0;i<n;i++){
+    const z=at(.1+.84*(i+rand()*.7)/n),bank=passBank(r,z,east);
+    if(Math.abs(heightAt(edge(z,east,bank),z)-heightAt(edge(z,east,0),z))<.7)continue;
+    if(steep){
+     // Two to four beds, each set back from the one beneath.
+     const w=1.5+rand()*1.7,x=edge(z,east,.75),turn=Math.PI/2+(rand()-.5)*.6,layers=2+Math.floor(rand()*2.6),base=heightAt(edge(z,east,.2),z);
+     own(solid({x:edge(z,east,1.05),z,w:1.1,d:w*.8,h:1.5},'stone'));
+     for(let k=0;k<layers;k++){const xx=edge(z,east,.72+k*.42);batch(rock,beds[(k+i)%5],xx,z+(rand()-.5)*.5,base+.16+k*.5,w*(1.1-.1*k),1.5-.12*k,.62,(rand()-.5)*.08,turn,(rand()-.5)*.1)}
+     own(null)
+    }else for(let k=0;k<3;k++){const o=.7+rand()*bank*.85,s=.45+rand()*1.15;boulder(edge(z,east,o),z+(rand()-.5)*1.6,s)}
+   }
+  }
+  // Lips of rock across the floor wherever it steps up.
+  for(let k=1;k<=p.steps;k++){
+   const z=at((k-.24)/p.steps),w=passWidth(r,z),n=Math.ceil(w*1.5);
+   for(let i=0;i<n;i++){const o=(i+.5)/n*2-1,x=passX(r,z)+o*w,s=.7+rand()*.6;if(!r&&Math.abs(o*w-p.track(passT(r,z)))<p.tread+.5)continue;batch(rock,pick(beds),x,z+(rand()-.5)*.5,heightAt(x,z)-.12,s*1.5,s,.42,(rand()-.5)*.12,rand()*.7-.35,(rand()-.5)*.12)}
+  }
+  for(let i=0;i<70;i++){const z=at(-.12+1.2*rand()),o=(rand()*2-1),x=passX(r,z)+Math.sign(o)*Math.abs(o)**.6*(passWidth(r,z)+.7),s=.08+rand()**2*.34;if(Math.abs(x-passX(r,z)-p.track(passT(r,z)))>p.tread*.8||s<.13)put(x,z,s*1.3,s,s*.8,pick(beds),0,.4)}
+  for(let i=0;i<9;i++){const east=rand()<.5,z=at(rand()),x=edge(z,east,.2+rand()*2);if(insideMap(x,z)||rand()<.5){const h=.35+rand()*.5;batch(plantShape('scrub',i%2),0xffffff,x,z,heightAt(x,z)-.02,h,h,h,0,rand()*6)}}
+ }
+ // Fallen blocks narrow the wash without closing it to a tank.
+ for(const [t,o,k] of [[.2,4.2,1.5],[.27,3.4,.8],[.46,-3.1,1.2],[.72,3.3,1.3],[.78,3.9,.7],[-.06,-5.6,1.4],[-.1,5.4,.9]]){const p=passes[0],z=p.from+(p.to-p.from)*t;boulder(passX(0,z)+o,z,k)}
+}
 function buildRidge(){
  ground.visible=false;
  focus.set(0,0,91);angle=goalAngle=0;zoom=19;camera();
@@ -275,8 +323,20 @@ function buildRidge(){
  // Diamond base and raised northern triangle.
  const vertices=[],colors3=[];
  function tri(a,b,c,color){
-  const shade=new T.Color(color).convertSRGBToLinear().multiplyScalar(.92+rand()*.16);
-  for(const p of [a,b,c]){vertices.push(...p);colors3.push(...shade.toArray())}
+  // Around the passes every corner carries its own tone, so colors melt together.
+  const k=.92+rand()*.16,near=[a,b,c].every(p=>p[2]<ridge.foot+5&&p[2]>ridge.crest-9),shade=near?null:new T.Color(color).convertSRGBToLinear().multiplyScalar(k);
+  for(const p of [a,b,c]){vertices.push(...p);colors3.push(...(near?slopeTone(p[0],p[2],p[1],color).multiplyScalar(.5+.5*k):shade).toArray())}
+ }
+ const paint=c=>new T.Color(c).convertSRGBToLinear(),strata=[0x8c4c36,0x9f5c3d,0xb4734a,0x7f4532,0xa8643f].map(paint),gravel=paint(0xb18a58),grit=paint(0x9c7448),dust=paint(0xdcb67c);
+ function slopeTone(x,z,y,base){
+  const c=paint(base),r=nearestPass(x),p=passes[r],t=passT(r,z),o=x-passX(r,z),gap=Math.abs(o)-passWidth(r,z),n=terrainNoise(x,z,2.3,5),m=terrainNoise(x,z,.9,8);
+  const reach=1-smooth(Math.max(0,z-p.from-1,p.to-z-1)/6),floor=(1-smooth((gap+.5*n)/1.3))*reach;
+  c.lerp(m>.55?grit:gravel,floor*(.55+.4*n));
+  c.lerp(dust,(1-smooth((Math.abs(o-p.track(t))-p.tread*(.75+.5*n))/.75))*(1-smooth(Math.max(0,z-p.from-2,p.to-z-2)/8))*.85);
+  // Steep faces show the beds of rock, tilted a little across the cliff.
+  const e=.3,steep=Math.hypot(heightAt(x+e,z)-heightAt(x-e,z),heightAt(x,z+e)-heightAt(x,z-e))/(2*e);
+  const bed=(y*1.9+x*.045+.5*n+20)%strata.length;
+  return c.lerp(strata[Math.floor(bed)],smooth((steep-.62)/.7)*.95)
  }
  const widthAt=z=>ridge.width*(1-Math.abs(z)/ridge.depth);
  // Adjacent strips share their boundary samples, including the cliff lip.
@@ -292,26 +352,16 @@ function buildRidge(){
   while(i<last.length-1||j<next.length-1){
    const a=last[i],b=next[j],c=(i+1)/(last.length-1)<=(j+1)/(next.length-1)?last[++i]:next[++j];
    const x=(a[0]+b[0]+c[0])/3,zz=(a[2]+b[2]+c[2])/3;
-   const pass=nearestPass(x);
-   const dist=Math.abs(x-passX(pass,zz));
-   const track=dist<passWidth(pass,zz)+.36*Math.sin(x*1.86+zz);
    // Ragged edges between grass, scrub and dry flats.
     const drift=zz+15*(terrainNoise(x,zz,17,2)-.5)+7*(terrainNoise(x,zz,5,1)-.5);
     let col=zz<ridge.crest?0xa89862:drift>32?0x819447:drift>25?0x98a050:drift>8?0xb0ac59:drift>2?0xb8aa60:0xbfa967;
    if(zz<ridge.foot&&zz>ridge.crest){
-    const seam=Math.sin(zz*.87+x*.3)+.6*Math.sin(x*.8-zz*.51);
-    col=track?(dist<2.1+.55*seam?0xd6a967:seam>.45?0xc99b5c:0xb98b54):
-     a[1]>.2&&a[1]<ridge.rise-.15?(seam>0?0x965e40:0x824b35):a[1]<.2?0xbfa967:0xa89862
+    col=zz<edgeZ(x)?0xa89862:0xbfa967
    }else if(Math.abs(x-1.8*Math.sin(zz*.19))<(Math.abs(zz+44)<16?3.85:2.8))col=0xc69558;
-   else if(track&&Math.abs(zz+44)<14+.9*Math.sin(x*.9))col=0xb69860;
-   else if(zz>ridge.foot&&zz<6&&Math.abs(x)>10){
+      else if(zz>ridge.foot&&zz<6&&Math.abs(x)>10){
     const wash=zz+17+5*Math.sin(.134*x)+2*Math.cos(.26*x);
     if(Math.abs(wash)<1.5+.7*Math.sin(x))col=0xcba86a;
     else if(Math.sin(x*.27+zz*.42)+Math.cos(x*.4-zz*.18)>1.38)col=0xb9a25e
-   }
-   if(track&&zz<ridge.crest+5){
-    const blend=smooth((ridge.crest+5-zz+.69*Math.sin(x*1.8))/7);
-    col=new T.Color(col).lerp(new T.Color(0xa89862),blend).getHex()
    }
    tri(a,b,c,col)
   }
@@ -330,12 +380,8 @@ function buildRidge(){
   owner=destructible({x,z,w:size,d:size,h:size*.7},"stone");
   batch(rock,[0x8b5940,0x996342,0xb47f55,0xce9961][i%4],x,z,heightAt(x,z)-size*.14,size*1.45,size,size*1.3,rand()*.38,rand()*3,rand()*.42)
  }
- for(const r of ridge.ramps)for(let i=0;i<112;i++){
-  const z=ridge.foot-rand()*(ridge.foot-ridge.crest),s=rand()>.5?1:-1;
-  const x=passX(r,z)+s*(passWidth(r,z)+rand()*.96+.55),sz=.14+rand()*.58;
-  owner=destructible({x,z,w:sz,d:sz,h:sz*.5},"stone");
-  batch(rock,i%3?0xa5754a:0xca9764,x,z,heightAt(x,z),sz,sz*.86,sz*.77,.2,rand()*3)
- }
+ // The rest of the map keeps its layout: the trails draw from their own rolls.
+ {const saved=seed;dressPasses(batch,destructible,o=>owner=o);seed=saved;for(let i=0;i<2800;i++)rand()}
  // Dry flats and plateau have their own small clusters away from the passes.
  for(const [ox,oz] of [[-4,-2],[13,-14],[-18,-18],[4,-28],[-9,-65],[9,-75],[-10,-87],[6,-93],[-60,-8],[55,-15],[-95,-6],[91,-16],[-34,-25],[68,-24],[-78,-19],[19,-9]]){
   for(const [dx,dz,sz] of [[-2,0,1.2],[1.8,1,1.05],[3.4,.5,.67],[-.6,-1,.48]]){
@@ -1263,13 +1309,13 @@ const drills=[
   tip:'Cover is extremely important to surviving fights. Send your unit behind cover and engage the enemy. To see the difference, reset and engage in the open.'},
  {name:'Grenades',x:-34,z:-29,walls:[[0,0,6,1.86]],red:[[0,3.1]],blue:[[-1.05,-2.88],[0,-2.88],[1.05,-2.88]],mark:[0,-2.88],
   tip:'Press G and click the gold ring behind the wall. Rotate with Q or E for a clear view.'},
- {name:'Crossfire',x:-17,z:-29,walls:[[0,-2,3.4,1.07],[-2,3,3.4,.98],[1.65,.4,2.8,2.1],[3.86,-2.8,.5,.94,3.4]],red:[[-2,3.64,'gunner'],[2.4,2.4]],blue:[[0,-2.64,'gunner']],mark:[4.5,-2.8],
+ {name:'Flanking',x:-17,z:-29,walls:[[0,-2,3.4,1.07],[-2,3,3.4,.98],[1.65,.4,2.8,2.1],[3.86,-2.8,.5,.94,3.4]],red:[[-2,3.64,'gunner'],[2.4,2.4]],blue:[[0,-2.64,'gunner']],mark:[4.5,-2.8],
   tip:'Engage the enemy gunner with your machine gunner at the low wall. When he fires back, send your rifleman around the tall wall to the gold ring.'},
  {name:'Overwatch',x:0,z:-29,walls:[[-3.85,0,3.1,2.2],[3.85,0,3.1,2.2]],red:[[0,4]],blue:[[-5,-3]],
   tip:'Press O for Overwatch! You’ll hold position and react faster, ready to catch approaching enemies off guard. Crouching improves your accuracy and makes you a smaller target.'},
  {name:'Extraction',x:17,z:-29,walls:[[-3,3,4,2.3],[2,1,3]],red:[[-1,-.8,'rifle',38],[2,1.64],[-3,5,'medic']],blue:[[-2,-5],[2,-5]],mark:[-3,4.8],
   tip:'Moving the wounded rifleman starts the fight. Get him behind the tall wall to the medic. Hold the low wall with his teammate.'},
- {name:'Bounding',x:34,z:-29,walls:[[-2,3,3.4],[2,-2.5,3.4],[0,-5.2,4.4,.96]],red:[[-2,3.64,'gunner'],[2,5.55]],blue:[[-.55,-5.84,'gunner'],[.55,-5.84,'gunner']],mark:[2,-1.86],
+ {name:'Suppression',x:34,z:-29,walls:[[-2,3,3.4],[2,-2.5,3.4],[0,-5.2,4.4,.96]],red:[[-2,3.64,'gunner'],[2,5.55]],blue:[[-.55,-5.84,'gunner'],[.55,-5.84,'gunner']],mark:[2,-1.86],
   tip:'Start drill. Let the machine gunner pin both enemies, then move your rifleman to the gold ring while they’re suppressed.'},
  {name:'Armor',x:51,z:-29,walls:[],red:[[0,1,'tank'],[-.72,3.48],[.72,3.48],[0,3.96]],blue:[[-.7,-25,'gunner'],[.7,-25,'gunner']],mark:[0,-18],length:25,
   tip:'Move the tank to gold. The outside pair can fire on the move. Stop for better accuracy. The middle rifleman stays down. Move him out to fight. Right-click the tank to rejoin.'},
@@ -1300,7 +1346,8 @@ function startDrill(d){
  if(d.matched)for(const u of d.units){
   u.cd=0;u.firstShot=null
  }
- if(d===drills[5]&&activeDrill===d)select([d.units[1]]);
+ if(d===drills[5]&&activeDrill===d&&!tutorial)select([d.units[1]]);
+ if(d===drills[5]&&tutorial)d.duel=true;
  if(d===drills[3]){
   const patrol=d.units.find(u=>u.enemy);
   patrol.path=[V(d.x+5,d.z-3),V(d.x-5,d.z-3)]
@@ -1341,175 +1388,12 @@ function drillResult(d){
  return d.tip
 }
 let activeDrill=null;
-const basics={name:'Field basics',x:-52,z:-29,walls:[]};
-const course=[basics,...drills.slice(0,8)];
-let lesson=0,passed=false,reporting=true,welcomeUntil=0,practiceMark,exitMark,shotDone=false;
-function staff(){return course[Math.max(0,lesson-2)]}
-function trainingTip(){
- if(lesson===10)return drillResult(drills[7]);
- if(lesson===2&&basics.atExit)return 'Press C to '+(kids?'blow bubbles':'smoke a cigar')+' and heal. You can recover half your health in 12 seconds. Combat cuts healing short.';
- return [
-  'Left-click the wounded Commander. We will patch him up after target practice.',
-  'Right-click gold to move, the bullseye to attack, then green to exit. Hold Shift while right-clicking to queue all three.',
-  shotDone?'Good shooting! Right-click the green exit.':'Right-click the bullseye to attack. Then right-click the green exit.',
-  drills[0].inCover?'Right-click the enemy rifleman to engage.':'Right-click the low wall with your rifleman to take half cover.',
-  'Press G and click the gold ring beyond the wall.',
-  'Start the drill. Select just the rifleman and right-click the gold ring to flank the gunner. Clear the station.',
-  'Press O for Overwatch. Catch the patrol crossing the gap.',
-  'Move the wounded rifleman to the medic at the gold ring. His first move starts the firefight.',
-  drills[5].moveNow?'Move now! Send the rifleman to the gold ring.':'Start the drill. While the gunner pins the enemy, right-click the forward sandbags with the rifleman.',
-  drills[6].started?"Select the tank alone. Right-click the gold ring. The riflemen fire from behind it using it as cover, they're more accurate when stopped.":
-   'Select each rifleman and right-click the tank to take cover. In position ' + escortsReady() + ' / 3.'
- ][lesson]
-}
-function escortsReady(){
- const [tank,...team]=drills[6].units;
- return team.filter(u=>alive(u)&&u.slot?.b.tank===tank&&u.sheltered).length
-}
-const reportRadius=4;
-let nearbyStaff;
-function expectedStaff(){
- return reporting?staff():passed&&lesson<10?course[lesson-1]:null
-}
-function callOver(d){
- if(insert||welcomeUntil)return;
- const home=focus.clone(),size=zoom;
- d.guide.calling=true;
- cutaway(1.95,t=>{
-  const k=smooth(t/.48)*smooth((1.95-t)/.48);
-  focus.lerpVectors(home,d.guide.p,k);
-  zoom=size+(12-size)*k
- },()=>{d.guide.calling=false})
-}
-function reportToStaff(){
- const h=ridge.hero,p=staff().guide.p;
- select([h]);order(V(p.x+1.4,p.z+1.2),null,false);
- rangeView(h.p.clone().lerp(p,.5),Math.max(18,D(h.p,p)+7),Math.PI/2)
-}
-function beginLesson(index){
- if(activeDrill)clearDrill(activeDrill);
- activeDrill=null;
- lesson=index;passed=false;reporting=false;
- const d=staff(),h=ridge.hero;
- practiceMark.visible=index===1;exitMark.visible=index===1||index===2;
- if(index<3){
-  takeControl(h);if(h.toss)endThrow(h);
-  if(h.recovery){h.recovery.end=clock;recover(h)}
-  h.hp=h.max/2;h.readyAt=0;basics.atExit=false;
-  h.p.copy(d.guide.p).add(V(1.4,1.2));h.climb=null;h.slot=null;
-  d.target.hp=d.target.max;d.target.model.rotation.x=0;
-  shotDone=false;h.orders=[];h.focus=h.aware=null;h.path=[];
-  select(index?[h]:[]);
-  rangeView(V(basics.x-1.5,-25),Math.max(18,30*height/width),Math.PI/2)
- }else openDrill(d);
- const why=[
-  'Low walls give half cover. Tall walls give full cover. Shoot over a low wall or peek around a tall one.',
-  'You can reach an enemy behind walls by arcing a grenade over it.',
-  'Suppress the enemy with your gunner. Push your Rifleman up to flank, getting around their cover.',
-  drills[3].tip,
-  'Your forward rifleman is wounded! Call him back behind the wall so the medic can patch him up.',
-  'Suppressed enemies shoot less accurately. Move while your gunner keeps them pinned.',
-  'Select each rifleman and right-click the tank to take cover behind it. They’ll follow closely as it moves. The tank won’t fire in this drill.',
-  drills[7].tip
- ];
- instructorLine(d,why[index-3]||trainingTip(),9);
- if(index===3)instructorLine(d,'Right-click the low half of the wall to move your rifleman into cover. Then right-click the enemy to engage.',9);
- if(index===4)instructorLine(d,'Press G to equip a grenade, right click to throw.',9);
- if(index===7)instructorLine(d,'Medics will heal nearby wounded infantry automatically. You can command them to heal units manually as well.',9)
-}
-function nextLesson(){
- if(!passed)return;
- if(lesson===10){location.assign('index.html#campaign');return}
- if(activeDrill)activeDrill.started=false;
- activeDrill=null;
- lesson++;passed=false;reporting=true;
- reportToStaff()
-}
-function trainingTick(){
- const d=staff(),h=ridge.hero;
- if(h.orders?.length&&!h.path.length&&!h.climb&&!h.focus&&!h.toss){
-  const {p,target}=h.orders.shift();
-  if(!target||alive(target))order(p,target,false,h)
- }
- const previous=nearbyStaff;
- nearbyStaff=course.find(s=>D(h.p,s.guide.p)<reportRadius);
- if(nearbyStaff&&nearbyStaff!==previous){
-  const next=expectedStaff();
-  if(next&&nearbyStaff!==next)callOver(next)
- }
- if(reporting){
-  if(welcomeUntil){
-   if(clock>=welcomeUntil){welcomeUntil=0;beginLesson(0)}
-  }else if(D(h.p,d.guide.p)<reportRadius){
-   if(!lesson){
-    welcomeUntil=clock+3.5;
-    instructorLine(d,"Complete this training and you'll be ready for combat!",3.5)
-   }else beginLesson(lesson)
-  }
-  return
- }
- if(passed){
-  const next=expectedStaff();
-  if(next&&D(h.p,next.guide.p)<reportRadius)nextLesson();
-  return
- }
- if(lesson===8&&d.started){
-  const foes=d.units.filter(u=>u.enemy&&alive(u));
-  const ready=foes.length>0&&foes.every(suppressed);
-  if(ready&&!d.moveNow)instructorLine(d,'Move now! Send the rifleman to the gold ring.',2);
-  d.moveNow=ready
- }
- const lead=d.units?.[0];
- if(lesson===3&&!d.started){
-  const ready=!!lead.slot&&d.props.includes(lead.slot.b)&&lead.slot.normal.z>0&&!lead.path.length&&D(lead.p,lead.slot.p)<.25;
-  if(ready&&!d.inCover)instructorLine(d,'In cover! Now right-click the enemy rifleman to fire.',8);
-  d.inCover=ready;
-  return
- }
- if(lesson===9&&!d.started){
-  if(escortsReady()===3){
-   startDrill(d);
-   instructorLine(d,'Protecting! The tank slows to match the soldiers behind it. '+trainingTip(),9);
-   refresh()
-  }
-  return
- }
- let done;
- if(lesson===0&&h.selected||lesson===1&&D(h.p,practiceMark.position)<1.35){
-  lesson++;
-  practiceMark.visible=lesson===1;exitMark.visible=true;
-  instructorLine(d,(lesson===1?'You have command. ':'On the line. ')+trainingTip(),8);
-  sound(760,.045,.16);refresh();return
- }
- if(lesson<3){
-  if(shotDone&&!basics.atExit&&D(h.p,exitMark.position)<1.35){
-   basics.atExit=true;exitMark.visible=false;
-   if(h.hp<=h.max/2)instructorLine(d,trainingTip(),9)
-  }
-  done=basics.atExit&&h.hp>h.max/2
- }
- else if(d.units.some(u=>!u.enemy&&alive(u))){
-  const clear=d.units.every(u=>!u.enemy||!alive(u));
-  done=[d.started&&lead.slot&&lead.firstShot!=null,clear&&lead.frags<fragLimit(lead),clear,
-   d.first!=null,lead.healed,d.boundHP!=null,alive(lead)&&D(lead.p,V(d.x,d.z-18))<2&&d.units.some(u=>!u.enemy&&u.firstShot!=null),d.props[0]?.destroyed&&clear][lesson-3]
- }
- if(!done)return;
- passed=true;exitMark.visible=false;
- const praise=['Healing started! You can move while you recover. C recharges in 30 seconds.','Cover turned the tide and made the difference! Check his wounds before moving on.','Clean throw!','Flank secured.','Good ambush!','Back on his feet.','Good advance.','Armored push complete.','Wall down. You’re ready for combat!'];
- instructorLine(d,praise[lesson-2]+(lesson>=2&&lesson<10?' Report to the next sergeant.':''),5);
- sound(760,.045,.16);refresh()
-}
-function trainingGoal(){
- if(reporting)return welcomeUntil?'Welcome to squad training.':'Report to the sergeant with your Commander. Use the gold button to walk there.';
- const d=staff();
- const text=passed?lesson===10?'✓ Training complete':'✓ Complete · Report to the next sergeant.':
- lesson>=3&&!d.units.some(u=>!u.enemy&&alive(u))?'Reset drill to try again.':trainingTip();
- return (lesson+1)+' / 11   ·   '+d.name+'   ·   '+text
-}
 function trainingGround(){
  penCenter.x=-26;penCenter.z=-6;
  drills[0].walls=[[1.5,.5,3,.94],[-1.5,.5,3,1.86]];
  drills[0].red[0][0]=drills[0].blue[0][0]=1.5;
+ // One gunner across the lane, with a low wall on his flank to rush.
+ Object.assign(drills[5],{walls:[[-2,3,3.4],[2.7,-5.4,.5,.94,3],[-1.5,-5.2,3,.96]],blue:[[-1.5,-5.84,'gunner']],mark:[3.35,-5.4]});
  ground.visible=false;scene.background=new T.Color(0x322b28);
  // Keep the old range floor and its camera apron out of training.
  for(const s of [-1,1]){
@@ -1633,7 +1517,7 @@ function clearDrill(d){
   if(u.enemy)u.model.traverse(m=>{if(m.isSkinnedMesh||m.name==='Carbine')m.material.dispose()});
   units.splice(units.indexOf(u),1)
  }
- d.units=[];d.started=d.inCover=false;d.finish=null;d.first=d.contact=d.boundHP=null;d.moveNow=d.coveredBound=d.ordered=false
+ d.units=[];d.started=d.inCover=false;d.finish=null;d.first=d.contact=d.boundHP=null;d.moveNow=d.coveredBound=d.ordered=d.duel=d.lost=false
 }
 function drillCamera(d){
  if(tutorial)return rangeView(V(d.x-1,d.z+(d.length?-8:1)),Math.max(17,(d.length?48:30)*height/width),d===drills[0]?2.36:Math.PI/2);
@@ -1666,19 +1550,21 @@ function populateDrill(d){
 }
 // Keep the active station reachable even when the starting line is off screen.
 function drillLabels(click){
- if(tutorial&&reporting)return false;
  if(!tutorial&&neighborLabels(click))return true;
- for(const d of tutorial?[staff()]:drills){
+ // The drill in progress keeps its place. Its neighbors give way.
+ let mine;
+ for(const d of tutorial?[...new Set([live||course[0],...course])]:drills){
   const [sx,sy]=tutorial?at(V(d.x+5,d.z+6.5)):at(V(d.x,d.z+8.7));
-  const pinned=tutorial||d===activeDrill;
+  const pinned=tutorial?d===live:d===activeDrill;
   const x=pinned?clamp(sx-79,86,width*.5):sx-79;
   const y=pinned?clamp(sy,Math.min(208,height*.45),Math.max(height*.46,height*.72-74)):sy;
   if(!pinned&&(x<74||x>width-74||y<14||y>height-14))continue;
+  if(tutorial){if(pinned)mine={x,y};else if(mine&&Math.abs(mine.x-x)<156&&Math.abs(mine.y-y)<30)continue}
   if(click){
    if(Math.abs(click.y-y)>14||click.x<x-74||click.x>x+74)continue;
    if(tutorial){
-    if(click.x<=x+16)return false;
-    beginLesson(lesson<3?0:lesson)
+    if(click.x<=x+16&&d===live)return false;
+    beginDrill(d,click.x>x+16)
    }else openDrill(d,click.x>x+16);
    return true
   }
@@ -1720,7 +1606,7 @@ function stationButtons(button){
  return true
 }
 function drillBrief(){
- if(tutorial)return trainingGoal();
+ if(tutorial)return '';
  const d=activeDrill;
  if(!d&&D(focus,flockPen)<6)return 'Awebo pen · Right-click inside to send in a visitor. The birds are harmless.';
  if(!d&&D(focus,penCenter)<6)return 'Snake pen   ·   Q / E orbit   ·   Wheel to zoom   ·   Use 0.25× to study a coil.';
@@ -1864,31 +1750,30 @@ function briefDrill(d){
  if(tutorial){
   if(d!==expectedStaff())return;
   else if(passed)nextLesson();
-  else if(!welcomeUntil)reportToStaff();
+  else reportToStaff();
   return
  }
  openDrill(d);
  const words=kids?d.tip.replace('rifleman','teammate').replace('rifles','team'):d.tip;
  instructorLine(d,words,9)
 }
+const said=[];
 function instructorLine(d,words,seconds){
  d.guide.briefAt=clock;
  if(!tutorial)return speak(d.guide,words,seconds);
- const log=$('sergeant');
- if(log.speaker!==d.guide){
-  log.replaceChildren();
-  log.speaker=d.guide;
-  log.lines=new Map()
- }
- // Repeating a drill brings its instructions back to the bottom.
- const line=log.lines.get(words)||document.createElement('div');
- line.textContent=words;
- log.lines.set(words,line);
- log.append(line)
+ // The newest instruction and the one before it. A finished drill leaves its last word.
+ const log=$('sergeant'),text=foeText(words);
+ if(log.speaker!==d.guide||seconds==='last')said.length=0;
+ log.speaker=d.guide;
+ if(said.at(-1)===text)return;
+ said.push(text);if(said.length>2)said.shift();
+ log.replaceChildren(...said.map((line,i)=>{
+  const div=document.createElement('div');div.textContent=line;div.className=i<said.length-1?'past':'';return div
+ }))
 }
 // Make the floating drill labels and the bullseye's HP plate actionable too.
 function basicOrderAt(x,y){
- if(reporting||passed||lesson<1||lesson>2||!ridge.hero.selected)return;
+ if(live!==basics||basics.done||!basics.stage||!ridge.hero.selected)return;
  const d=basics.target;
  for(const [p,target,shown] of [[d.p,d,!shotDone],[practiceMark.position,null,practiceMark.visible],[exitMark.position,null,shotDone||ridge.hero.orders?.length]]){
   const [a,b]=pinPosition(p);
@@ -1900,7 +1785,7 @@ function basicOrderAt(x,y){
 }
 function instructorLabels(){
  if(tutorial){
-  if(lesson>=1&&lesson<=2&&!shotDone)pin(basics.target.p,ridge.hero.orders?.some(o=>o.target===basics.target)?'ATTACK QUEUED':'ATTACK');
+  if(live===basics&&basics.stage&&!basics.done&&!shotDone)pin(basics.target.p,ridge.hero.orders?.some(o=>o.target===basics.target)?'ATTACK QUEUED':'ATTACK');
   if(practiceMark?.visible)pin(practiceMark.position,'MOVE');
   if(exitMark?.visible&&(shotDone||ridge.hero.orders?.length))pin(exitMark.position,ridge.hero.orders?.some(o=>!o.target&&D(o.p,exitMark.position)<1.4)?'EXIT QUEUED':'EXIT','#8dffae');
   const guide=(expectedStaff()||staff()).guide;
@@ -2018,7 +1903,7 @@ function deployRange(template,clips){
   basics.target=rangeDummy(basics.x,-34);basics.target.root.rotation.y=1.15;targets.push(basics.target);
   practiceMark=square(basics.x,-25,0xffb129);
   exitMark=square(-49,-18,0x55ff82);
-  reportToStaff();return
+  basics.open=true;reportToStaff();return
  }
  if(options.has('portrait')){
   for(let i=0;i<5;i++)trainees.push(newTrainee(i,template,clips));
@@ -2043,7 +1928,10 @@ function rangeTick(dt){
   const guard=activeDrill.units.at(-1);
   if(alive(guard)){
    guard.cd=1.6;
-   instructorLine(activeDrill,'He has no cover now! Fire through the gap!',3)
+   if(!tutorial)instructorLine(activeDrill,'He has no cover now! Fire through the gap!',3);
+   // A wall brought down by a grenade opens the lane for the tank as well.
+   const tank=activeDrill.units.find(u=>u.tank&&!u.enemy);
+   if(tank&&alive(tank))tank.focus=guard
   }
  }
  if(tutorial)trainingTick();
@@ -2058,7 +1946,7 @@ function rangeTick(dt){
 
   if(drill.ordered&&alive(runner)&&runner.sheltered&&runner.slot?.b===drill.props[1]&&D(runner.p,V(drill.x+drill.mark[0],drill.z+drill.mark[1]))<1.2){
    drill.boundHP=runner.hp;
-   instructorLine(drill,drill.coveredBound?'Good timing! You moved under covering fire.':'Forward cover secured.',4)
+   if(!tutorial)instructorLine(drill,drill.coveredBound?'Good timing! You moved under covering fire.':'Forward cover secured.',4)
   }
  }
  for(const d of tutorial?course:drills)if(d.guide)instructorIdle(d.guide,dt);
@@ -2079,8 +1967,8 @@ function hitDummy(d,power){
  d.hp=Math.max(0,d.hp-power);
  sparks(d.p.clone().add(V(0,0,1)),4,0xffbc63);
  if(d.hp)return;
- if(tutorial&&lesson===2&&!shotDone&&d===basics.target){
-  shotDone=true;instructorLine(basics,trainingTip(),5);refresh()
+ if(tutorial&&live===basics&&basics.stage===2&&!shotDone&&d===basics.target){
+  shotDone=true;instructorLine(basics,trainingTip());refresh()
  }
  stopLane(d,2)
 }
@@ -2101,10 +1989,9 @@ function resetPen(){
 }
 function practiceButtons(button){
  if(tutorial){
-  if(reporting){button('Report to sergeant',reportToStaff,true);return}
+  if(course.every(d=>d.passed))button('Finish training',()=>location.assign('index.html#campaign'),true);
+  else if(expectedStaff())button(passed?'Next sergeant':'Report to sergeant',()=>passed?nextLesson():reportToStaff(),true);
   button('Commander',()=>{select([ridge.hero]);rangeView(ridge.hero.p,17,Math.PI/2)});
-  if(passed)button(lesson===10?'Finish training':'Next sergeant',nextLesson,true);
-  else if([5,8].includes(lesson)&&!activeDrill.started)button('Start drill',()=>startDrill(activeDrill),true);
   return
  }
  button('Dummies',()=>showBank(0),!activeDrill&&!rangeBank);button('SSF',()=>showBank(1),!activeDrill&&rangeBank===1);

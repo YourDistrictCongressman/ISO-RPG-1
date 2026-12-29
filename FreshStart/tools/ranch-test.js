@@ -45,8 +45,10 @@ function check(){
   guard.watch=true;guard.p.copy(V(25,28));ally.p.copy(V(27,29));far.p.copy(V(39,28));mg.p.copy(V(22,28));
   ridge.hero.p.copy(V(25,40));
   damage(guard,15,ridge.hero.p,false,false,guard.p.clone().addScaledVector(Y,1.3));
-  assert(guard.line?.text==='Under fire!'&&ally.investigate&&!far.investigate&&!mg.investigate&&mg.watch,'local alert and fixed gun');
-  tick(45);assert(guard.p.z>28&&ally.p.z>29&&guard.aware===ridge.hero&&ally.aware===ridge.hero,'close to firing range '+[guard.p.z,ally.p.z,guard.hp,ally.hp]);
+  tick(36);const stirred=u=>u.react||u.slot||u.hunker>clock||u.aware||u.investigate||u.path.length||u.prone||u.fleeing;
+  assert(stirred(guard)&&stirred(ally)&&!far.investigate&&!mg.investigate,'local alert and fixed gun');
+  let engaged=0;for(let i=0;i<20&&!engaged;i++){tick(30);engaged=[guard,ally].some(u=>u.aware===ridge.hero||D(u.p,V(25,28))>2)}
+  assert(engaged,'nobody stands still under fire');
   return
  }
  if(process.argv.includes('--retreat')){
@@ -142,6 +144,13 @@ function check(){
  assert(clear(V(-26,-7),V(-26,-12),.31)&&!clear(V(-31.4,-12),V(-26,-12),.31),'open aisle and solid walls');
  const start=units.find(v=>v.patrol),p=start.p.clone();
  tick(60);assert(D(start.p,p)>.5,'enemy patrol advances');
+ // The Scout crawls up behind the bales and stops the radio call.
+ const dmr=team().find(u=>u.role==='scout'),radioman=units.find(u=>u.enemy&&D(u.p,V(4.8,-13.8))<1.5);
+ march(1.9,6,8);select([dmr]);order(V(2.4,1.9),null,false);tick(100);dmr.watch=dmr.prone=true;dmr.focus=radioman;
+ for(let i=0;i<20&&alive(radioman);i++){if(!dmr.focus)dmr.focus=radioman;tick(30);}
+ assert(!alive(radioman),'radio man in reach');tick(2);
+ assert(operation.objectives().optional.at(-1)[1],'call stopped '+clock);
+ dmr.watch=dmr.prone=false;
  if(east){march(6,10,5);march(20,6,7)}else march(-4,6,10);
  for(const sign of (east?[1,-1]:[-1,1])){
   const site=points().find(([x])=>Math.sign(x)===sign);

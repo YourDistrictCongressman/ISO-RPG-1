@@ -3,19 +3,21 @@
 function railMission(){
  const brass=0xd8992d,steel=0x323b3e,rust=0x97472e,cream=0xf2dcac,glass=0x234651;
  const jobs=[
-  {x:15.8,z:-16.1,name:'SWITCH',time:0,seconds:2.9},
-  {x:-21,z:3,name:'MANIFEST',time:0,seconds:2},
-  {x:5,z:-15.7,name:'BOARD 404',time:0,seconds:.2}
+  {x:15.8,z:-22.1,name:'SWITCH',time:0,seconds:2.9},
+  {x:-26.6,z:1.6,name:'MANIFEST',time:0,seconds:2.6},
+  {x:5,z:-21.7,name:'BOARD 404',time:0,seconds:.2}
  ];
  // The highway bends into the yard. A dirt service road crosses it.
  const routes=[
-  routeLine([[-30,118],[-26,84],[-15,60],[-12,42],[-7,28],[-1,16],[0,5],[0,-8.5]],7,'asphalt'),
-  routeLine([[-118,20],[-80,10],[-56,14],[-34,9],[-19,8],[-6,5],[8,5.5],[20,9],[34,6],[52,-1],[80,5],[118,-4]],4.8,'dirt'),
-  routeLine([[21,9],[25,2],[24,-6],[18,-10]],3.6,'dirt'),
-  {...routeLine([[-120,-20],[120,-20]],3,'rail'),inside:false},
-  {...routeLine([[-120,-26],[-20,-26],[24,-26],[60,-31],[120,-52]],3,'rail'),inside:false},
-  {...routeLine([[-120,-6],[-76,2],[-52,14],[-36,20],[-29,20.35],[-18.5,20.35]],3,'rail'),inside:false}
+  routeLine([[-30,118],[-26,84],[-18,60],[-12,46],[-9,36],[-2,20],[0,7],[0,-12.5]],7,'asphalt'),
+  routeLine([[-118,20],[-80,10],[-56,14],[-42,11],[-24,9],[-8,6.5],[10,7],[25,11],[42,7.5],[56,0],[82,5],[118,-4]],4.8,'dirt'),
+  routeLine([[26,11],[31.5,4],[31,-5],[27,-11.5]],3.6,'dirt'),
+  {...routeLine([[-120,-26],[120,-26]],3,'rail'),inside:false},
+  {...routeLine([[-120,-32],[-20,-32],[24,-32],[60,-37],[120,-58]],3,'rail'),inside:false},
+  {...routeLine([[-120,-6],[-84,2],[-64,17],[-50,23],[-42,23.5],[-28.6,23.5]],3,'rail'),inside:false}
  ];
+ // The dispatch desk stands in the open west of the yard road.
+ const desk={x:-29.4,z:1.6};
  let train,light,arm,points,ledger,stash,startPoint,viewStart,door;
  let departure=0,raidAt=0,raidSide=0,platformRaid=0;
  const exhaust=[],axles=[],gap=[10.4,15.9],railTone=0x817e74;
@@ -34,26 +36,103 @@ function railMission(){
   }
   batchParts(group)
  }
- function shed(x,z,name,color){
-  const g=site(x,z,7,4,3.7);
-  const put=(a,b,y,w,d,h,c)=>prop(a,b,y,w,d,h,c,box,g);
-  put(0,0,1.76,7,4,3.52,color);
-  put(0,0,.3,7.1,4.1,.6,0x726b61);
-  for(let i=0;i<4;i++)put(0,0,3.59+i*.15,7,4-i*.97,.16,color);
-  for(const side of [-1,1]){
-   put(side*3.5,0,1.8,.14,4.1,3.6,cream);
-   put(0,side*1.09,3.88,7.62,2.36,.16,steel).rotation.x=side*.3;
-   for(let j=-7;j<=7;j++)put(j*.5,side*1.09,3.97,.038,2.35,.04,0x666e6b).rotation.x=side*.3;
-   put(side*2.39,2.04,1.87,1.39,.15,1.33,cream);
-   for(const a of [-1,1])for(const b of [-1,1])put(side*2.39+.32*a,2.13,1.87+.29*b,.58,.04,.52,glass)
-  }
-  put(0,2.06,1.35,2.83,.15,2.7,iron);
-  for(let i=0;i<11;i++)put(0,2.16,.35+i*.211,2.56,.09,.189,i%2?0x8f8874:0x9f987d);
-  signBoard(g,name,0,2.12,3.05,3.35,'#263633');
-  batchParts(g)
+ const plaque=(g,name,x,z,y,w,color='#263633',turn=0)=>{const b=signBoard(g,name,x,z,y,w,color);b.rotation.y=turn;return b};
+ // Dispatch: a clapboard office with a glazed control room upstairs.
+ function dispatchOffice(x,z){
+  const w=9.4,d=5.2,g=site(x,z,w,d,5.8),s=sculpt(61),wall=0x4b6f69,lite=0x5a8078,roof=0x3a4546;
+  s.box(0,.18,0,w+.1,.36,d+.1,0x746d62);s.box(0,1.6,0,w-.06,3,d-.06,wall);
+  for(let y=.5;y<3.05;y+=.24)for(const f of [-1,1]){s.box(0,y,f*(d/2-.01),w,.2,.05,y*7%2<1?wall:lite,f*.08);s.box(f*(w/2-.01),y,0,.05,.2,d,y*7%2<1?wall:lite,0,0,-f*.08)}
+  for(const a of [-1,1])for(const b of [-1,1])s.box(a*(w/2-.05),1.6,b*(d/2-.05),.24,3,.24,cream);
+  // Lower roof, pitched to the back, then the control room at the east end.
+  s.box(-1.6,3.2,0,w-2.6,.16,d+.7,roof,.07);for(let i=0;i<14;i++)s.box(-4.6+i*.46,3.31,0,.05,.06,d+.7,0x556263,.07);
+  const cx=2.7,cw=4,cd=4.4;s.box(cx,3.5,0,cw,.9,cd,wall);s.box(cx,3.98,0,cw+.1,.1,cd+.1,cream);s.box(cx,4.5,0,cw-.3,1,cd-.3,glass);
+  for(const f of [-1,1]){for(let i=0;i<=4;i++)s.box(cx-cw/2+.1+i*(cw-.2)/4,4.5,f*(cd/2-.1),.12,1.06,.12,cream);for(let i=1;i<=3;i++)s.box(cx+f*(cw/2-.1),4.5,-cd/2+.1+i*(cd-.2)/4,.12,1.06,.12,cream);
+   for(let i=0;i<4;i++)s.box(cx-cw/2+.5+i*.97,4.58,f*(cd/2-.12),.1,.8,.02,0x7ea0a4,0,0,.35)}
+  s.box(cx,5.12,0,cw+.9,.16,cd+.9,roof);for(const [e,h,o] of [[.4,5.3,.9],[1,5.46,1.7],[1.7,5.6,2.6]])s.box(cx,h,0,cw+.9-o,.18,cd+.9-o,e>1?0x445152:roof);
+  s.bar([cx+1.2,5.4,-1],[cx+1.2,7.7,-1],.06,0x777d78);for(const y of [6.5,7,7.4])s.bar([cx+.8,y,-1],[cx+1.6,y,-1],.03,0x777d78);
+  // Front door under a porch, tall sash windows, an outside stair at the side.
+  s.box(-.4,1.35,d/2+.03,1.1,2.1,.08,0x7c4b2f);s.box(-.4,1.8,d/2+.08,.6,.7,.03,glass);s.box(-.4,.12,d/2+.7,3,.24,1.3,0x8a7a5e);
+  s.box(-.4,2.72,d/2+.75,3.4,.1,1.6,roof,.14);for(const q of [-1,1])s.bar([-.4+q*1.4,.2,d/2+1.3],[-.4+q*1.4,2.6,d/2+1.3],.1,cream);
+  for(const q of [-3.7,-2.4,2,3.6])windowUnit(s,q,1.65,d/2,.86,1.2,0,{bars:2});for(const q of [-3,0,3])windowUnit(s,q,1.65,-d/2,.86,1.1,Math.PI,{bars:2});
+  for(const q of [-1.2,1.2])windowUnit(s,-w/2,1.65,q,.8,1.1,-Math.PI/2,{});
+  for(let i=0;i<10;i++)s.box(w/2+.5,.3+i*.31,2.3-i*.4,.86,.06,.34,0x6e5b43);for(const q of [.1,.9]){s.bar([w/2+q,.1,2.5],[w/2+q,3.3,-1.5],.1,0x59493a);s.bar([w/2+q,1.1,2.5],[w/2+q,4.2,-1.5],.05,0x59493a)}s.box(w/2+.5,3.28,-1.9,.95,.08,.9,0x6e5b43);
+  s.box(-3.6,3.75,-.8,.6,1,.6,0x8c4a38);s.box(-3.6,4.28,-.8,.74,.12,.74,0x74402f);
+  s.mesh(g);blocks.push({x:x+w/2+.55,z:z+.2,w:1.1,d:4.8,h:3.3});
+  plaque(g,'DISPATCH',-3.45,d/2+.16,2.72,2.3);const b=plaque(g,'YARD CONTROL',cx,cd/2+.1,3.52,3,'#8d3527');return b
  }
- function railcar(x,engine){
-  const car=new T.Group();if(train)train.add(car);car.position.x=x;
+ // Freight house: a long timber shed raised on piers, with a dock on both sides.
+ function freightHouse(x,z){
+  const w=15,d=5,g=site(x,z,w,d,4.7),s=sculpt(62),board=0xa85c38,lite=0xb96c45,roof=0x4b5150;
+  s.box(0,.45,0,w-.3,.9,d-.3,0x4a453d);for(let i=0;i<9;i++)for(const f of [-1,1])s.box(-w/2+.4+i*1.78,.45,f*(d/2-.12),.4,.9,.3,0x8b8475);
+  s.box(0,2.1,0,w-.2,2.5,d-.5,board);for(let i=0;i<50;i++)for(const f of [-1,1])s.box(-w/2+.2+i*(w-.4)/49,2.1,f*(d/2-.24),.2,2.5,.05,i%3?board:lite);
+  for(let i=0;i<14;i++)for(const f of [-1,1])s.box(f*(w/2-.09),2.1,-2.1+i*.32,.05,2.5,.22,i%2?board:lite);
+  // Deck boards and bumper timbers.
+  for(const f of [-1,1]){s.box(0,.94,f*(d/2+.05),w,.12,.8,0x8b6f4b);s.box(0,.72,f*(d/2+.42),w,.3,.1,0x5d4a34);for(let i=0;i<7;i++)s.box(-w/2+1.2+i*2.1,.72,f*(d/2+.5),.2,.34,.1,0x24272a)}
+  // Sliding doors on an exposed rail, one of them half open on dark stacks.
+  for(const [q,open] of [[-5,0],[-.4,1],[4.8,0]]){
+   s.box(q,2.05,d/2-.2,2.5,2.1,.08,0x201d1a);if(open)for(let i=0;i<5;i++)s.box(q-.8+i%3*.7,1.3+Math.floor(i/3)*.55,d/2-.16,.62,.5,.08,i%2?0xa77b45:0x8b6438);
+   const p=q+open*1.7;s.box(p,2.05,d/2-.08,2.5,2.15,.09,0x5d6d62);for(const k of [-.5,.5])s.bar([p-1.15,1.05,d/2-.02],[p+1.15,3.05,d/2-.02],.05,k>0?0x7b8c80:0x7b8c80);s.box(p,2.05,d/2-.02,2.5,.12,.04,0x7b8c80);s.box(p-1,2.05,d/2+.02,.08,.4,.06,0x1f2222);
+   s.box(q+open*.85,3.2,d/2-.02,5.2-(open?0:2),.09,.1,0x2a2e2f)
+  }
+  for(const q of [-5,0,5]){s.box(q,2.05,-d/2+.2,2.3,2.1,.08,0x5d6d62);s.box(q,2.05,-d/2+.13,2.3,.12,.04,0x7b8c80)}
+  // Broad roof with brackets, a clerestory and corrugated ribs.
+  for(const f of [-1,1]){s.box(0,3.62,f*1.86,w+.9,.12,3.9,roof,f*.2);for(let i=0;i<=30;i++)s.box(-w/2-.3+i*(w+.6)/30,3.7,f*1.86,.06,.05,3.9,0x646c6a,f*.2);for(let i=0;i<8;i++)s.bar([-w/2+.6+i*1.97,2.5,f*(d/2-.2)],[-w/2+.6+i*1.97,3.32,f*(d/2+.75)],.09,cream);s.box(0,3.24,f*3.78,w+.9,.14,.08,cream)}
+  s.box(0,4.2,0,w*.62,.7,1.5,cream);for(let i=0;i<9;i++)for(const f of [-1,1])s.box(-4.1+i*1.02,4.25,f*.76,.78,.42,.04,glass);s.box(0,4.62,0,w*.66,.12,2.1,roof);
+  for(const q of [-1,1])for(let i=0;i<3;i++)s.box(q*(w/2-1.5)+q*1.8,.18+i*.28,d/2+1.1-i*.32,1.3,.12,.36,0x8b6f4b);
+  s.mesh(g);plaque(g,'FREIGHT',-2.6,d/2+.95,3.5,3.6,'#7a2f22');plaque(g,'DOCK 2',6.2,d/2-.02,2.4,1.1);return g
+ }
+ // Welding shop: a steel shed under a curved roof, its big doors open on the work.
+ function weldingShop(x,z){
+  const w=9.6,d=6.6,g=site(x,z,w,d,5.2),s=sculpt(63),tin=0x8f8a70,lite=0xa19b7d,rustic=0x8a5a3a;
+  s.box(0,.15,0,w+.2,.3,d+.2,0x79736a);s.box(0,1.75,0,w-.1,3.1,d-.1,tin);
+  for(let i=0;i<=32;i++)for(const f of [-1,1])s.box(-w/2+.1+i*(w-.2)/32,1.75,f*(d/2-.03),.13,3.1,.06,i%9===4?rustic:i%2?tin:lite);
+  for(let i=0;i<=22;i++)for(const f of [-1,1])s.box(f*(w/2-.03),1.75,-d/2+.1+i*(d-.2)/22,.06,3.1,.13,i%8===5?rustic:i%2?tin:lite);
+  // Barrel roof with a ridge vent.
+  const arc=i=>{const a=(i/10-.5)*2.1;return [Math.sin(a)*(d/2+.35)/Math.sin(1.05),3.2+(Math.cos(a)-Math.cos(1.05))*(d/2+.35)/Math.sin(1.05)]};
+  for(let i=0;i<10;i++){const [a,b]=arc(i),[c,e]=arc(i+1),l=Math.hypot(c-a,e-b);s.box(0,(b+e)/2,(a+c)/2,w+.5,.09,l+.04,i%4===1?0x7b5a44:0x6d7672,Math.atan2(b-e,c-a));for(const f of [-1,1])s.box(f*(w/2-.05),1.45+Math.min(b,e)/2,(a+c)/2,.08,Math.min(b,e)-2.9,Math.abs(c-a),tin)}
+  for(let j=0;j<4;j++){s.box(-3.2+j*2.1,5.05,0,.9,.4,.8,0x59615e);s.box(-3.2+j*2.1,5.3,0,1.1,.08,1,0x454d4a)}
+  // The open bay: dark interior, a bench, a half-built frame and the arc's blue glow.
+  s.box(-1.2,1.55,d/2-.02,4.4,2.7,.08,0x17191a);s.box(-1.2,2.98,d/2+.03,4.8,.2,.14,rustic);for(const q of [-1,1]){s.box(-1.2+q*3.2,1.5,d/2+.06,1.7,2.7,.08,0x6b4a35);for(const y of [.5,1.5,2.5])s.box(-1.2+q*3.2,y,d/2+.12,1.7,.1,.04,0x4d3728)}
+  s.box(-2.2,.75,d/2+.1,1.3,.1,.3,0x4c4f4c);for(const q of [-.55,.55])s.box(-2.2+q,.45,d/2+.1,.1,.6,.24,0x3c3f3c);for(const y of [.5,1.1,1.7])s.bar([-.9,y,d/2+.06],[.7,y,d/2+.06],.07,rustic);for(const q of [-.9,-.1,.7])s.bar([q,.3,d/2+.06],[q,1.8,d/2+.06],.07,rustic);
+  windowUnit(s,3.5,2.3,d/2+.02,1.1,.8,0,{frame:0x5b6260,bars:2});for(const q of [-3,0,3])windowUnit(s,q,2.3,-d/2,1.5,.8,Math.PI,{frame:0x5b6260,bars:3});
+  // Bottles on a rack, scrap plate, a flue and a hand-lettered warning.
+  for(let i=0;i<5;i++){const bx=w/2+.35,bz=-1.6+i*.36,c=[0x2e6d52,0xb0392b,0x2e6d52,0xd7a43a,0xb0392b][i];s.rod(bx,.75,bz,.26,1.3,c);s.geo(sceneryBall,bx,1.4,bz,.26,.2,.26,c);s.rod(bx,1.55,bz,.08,.16,0x9c9a8c)}s.bar([w/2+.5,1,-1.9],[w/2+.5,1,.2],.05,0x34383a);
+  for(let i=0;i<5;i++)s.box(w/2+.3+i*.1,.75,1.7+i*.05,.05,1.2+.1*(i%3),1.4,i%2?0x7e5138:0x59605e,0,0,-.18);
+  s.bar([3.6,3.4,-1.4],[3.6,6,-1.4],.28,0x54524c);s.rod(3.6,6.1,-1.4,.44,.12,0x3f3e3a);
+  s.mesh(g);blocks.push({x:x+w/2+.4,z:z,w:.7,d:4.4,h:1.5});plaque(g,'WELDING',-1.2,d/2+.62,3.02,3.4,'#4f4128');return g
+ }
+ // Stores: brick, two storeys, flat roof, loading hoist and a painted wall.
+ function storesWarehouse(x,z){
+  const w=10.4,d=6.4,g=site(x,z,w,d,6),s=sculpt(64),brick=0x8f4c38,lite=0xa35b45,cap=0xc9bca0;
+  s.box(0,.25,0,w+.12,.5,d+.12,0x837b6d);s.box(0,2.9,0,w-.06,5.3,d-.06,brick);
+  for(let y=.62;y<5.4;y+=.26)for(const f of [-1,1]){s.box(0,y,f*(d/2-.02),w,.035,.05,0x74402f);s.box(f*(w/2-.02),y,0,.05,.035,d,0x74402f)}
+  for(let i=0;i<70;i++){const f=s.roll()<.5?1:-1,y=.72+Math.floor(s.roll()*18)*.26;if(s.roll()<.6)s.box((s.roll()-.5)*w*.94,y,f*(d/2-.02),.42,.2,.05,s.roll()<.5?lite:0x7d3f2f);else s.box(f*(w/2-.02),y,(s.roll()-.5)*d*.9,.05,.2,.42,lite)}
+  for(const a of [-1,-.34,.34,1])for(const f of [-1,1])s.box(a*(w/2-.18),2.9,f*d/2,.42,5.3,.16,lite);
+  s.box(0,5.55,0,w-.3,.1,d-.3,0x5e5a52);for(const f of [-1,1]){s.box(0,5.72,f*(d/2-.1),w+.2,.42,.3,brick);s.box(0,5.96,f*(d/2-.1),w+.34,.1,.44,cap);s.box(f*(w/2-.1),5.72,0,.3,.42,d,brick);s.box(f*(w/2-.1),5.96,0,.44,.1,d+.2,cap)}
+  // Loading door, crew door, steel sash above, iron stars where the tie rods end.
+  s.box(-2.9,1.55,d/2+.04,2.6,2.5,.08,0x3f5a4c);for(let i=0;i<9;i++)s.box(-2.9,.45+i*.27,d/2+.09,2.5,.22,.04,i%2?0x4f6b5b:0x466152);s.box(-2.9,2.95,d/2+.08,3,.24,.14,cap);
+  s.box(2.5,1.4,d/2+.04,1,2.1,.08,0x7a5638);s.box(2.5,2.6,d/2+.08,1.3,.18,.14,cap);s.box(2.5,.18,d/2+.35,1.5,.3,.6,0x8b8475);
+  for(const f of [0,Math.PI])for(const q of f?[-3.4,0,3.4]:[-.2,2.6,4])windowUnit(s,q,f?1.7:3.95,f?-d/2:d/2,1.1,1.25,f,{frame:0x39413e,bars:3});for(const q of [-3.4,0,3.4])windowUnit(s,q,4.1,-d/2,1.1,1.1,Math.PI,{frame:0x39413e,bars:3});
+  for(const f of [-1,1])for(const q of [-1.6,1.6])windowUnit(s,f*w/2,3.9,q,1,1.2,f*Math.PI/2,{frame:0x39413e,bars:3});
+  for(const q of [-4.2,-1.5,1.2,4.2])s.rod(q,3.1,d/2+.08,.26,.05,0x26292a,Math.PI/2);
+  s.box(-2.9,4.2,d/2+.04,1.5,1.7,.08,0x57432f);s.box(-2.9,5.6,d/2+.7,.24,.26,1.7,0x3b3f3d);s.bar([-2.9,5.5,d/2+1.3],[-2.9,3.4,d/2+1.3],.035,0x24262a);s.box(-2.9,3.3,d/2+1.3,.2,.24,.14,0xb5352a);
+  rooftopUnit(s,2.6,5.6,-.8,1.1);roofVent(s,-1,5.6,-1.4,1);s.box(-3.6,5.95,-1.4,1.2,.8,1.4,0x7a766b);s.box(-3.6,6.4,-1.4,1.36,.1,1.56,0x59564e);
+  s.bar([w/2+.06,.1,-2.6],[w/2+.06,5.7,-2.6],.1,0x4a4f4c);
+  s.mesh(g);plaque(g,'STORES',2.7,d/2+.14,3.02,2.7,'#263633');const side=plaque(g,'GULF & RED LINE',w/2+.09,0,5.1,4.6,'#7a2f22',Math.PI/2);return side
+ }
+ function bunkhouse(x,z){
+  const g=site(x,z,7.6,4.6,4),s=sculpt(65);buildingShell(s,7.6,4.6,0xc3b58f,0x6b4437,'house',5);s.mesh(g);
+  const p=sculpt(66);p.box(0,.1,3.1,5,.2,1.5,0x8b6f4b);p.box(0,2.45,3.1,5.4,.1,1.8,0x6b4437,.12);for(const q of [-2.4,0,2.4])p.bar([q,.2,3.7],[q,2.35,3.7],.1,0xd8cba8);p.box(-1.7,.55,2.9,1.2,.1,.4,0x7a5a3c);for(const q of [-.5,.5])p.box(-1.7+q,.36,2.9,.08,.34,.36,0x7a5a3c);p.mesh(g);
+  return plaque(g,'CREW BUNKS',0,3.96,2.62,2)
+ }
+ // An outdoor clerk's desk: drawers, an inkwell, a lamp and loose waybills.
+ function deskTable(){
+  const g=site(desk.x,desk.z),s=sculpt(67),oak=0x6d4b30;
+  s.box(0,.98,0,1.4,.08,.88,0x83603d);for(const q of [-.44,.44])s.box(q,.5,0,.42,.88,.76,oak);for(const q of [-.44,.44])for(let i=0;i<3;i++){s.box(q,.24+i*.27,.39,.36,.23,.03,0x7d5838);s.box(q,.24+i*.27,.415,.1,.03,.02,0xc8a35a);s.box(q+(q>0?.215:-.215),.24+i*.27,0,.01,.23,.7,0x7d5838)}
+  s.box(-.42,1.03,.12,.3,.03,.4,0xd9cfae,0,.2);s.box(-.4,1.05,.1,.28,.02,.38,ivory,0,-.12);s.rod(-.1,1.07,-.28,.09,.1,0x1d2a33);s.bar([-.55,1.02,-.28],[-.55,1.4,-.28],.03,0x2b2e2f);s.geo(sceneryBall,-.47,1.42,-.22,.24,.14,.18,0x3d6b52);s.mesh(g)
+ }
+ function railcar(x,engine,parked=false){
+  const car=new T.Group(),rolling=axles.length;if(train&&!parked)train.add(car);car.position.x=x;
   const put=(a,b,y,w,d,h,c,geo)=>prop(a,b,y,w,d,h,c,geo,car);
   if(!engine){
   put(0,0,.94,8,2.55,.38,steel);put(0,0,.76,8.58,.48,.29,iron);
@@ -167,12 +246,14 @@ function railMission(){
    for(let i=-7;i<=7;i++)put(i*.53,0,3.97,.08,2.57,.059,0x785645);
    signBoard(car,'RED LINE',-2.56,1.32,2.98,1.97,'#8d3527').scale.y=1.52
   }
+  // Only the train's own wheels turn with it.
+  if(parked)axles.length=rolling;
   batchParts(car);return car
  }
  // A retired boxcar on a short, disconnected siding.
  let hopper,woke,saluted,spark,smelled;
  function siding(){
-  const car=site(-24,20.35,7.5,2.52,3.65);
+  const car=site(-34,23.5,7.5,2.52,3.65);
   const put=(x,z,y,w,d,h,c,geo)=>prop(x,z,y,w,d,h,c,geo,car);
   for(let i=-7;i<=7;i++)put(i*.72,0,.05,.2,3,.1,iron);
   put(0,0,.86,7.5,2.55,.22,steel);
@@ -197,10 +278,10 @@ function railMission(){
   put(.91,.45,1.68,.06,.06,1.49,0x916234,pole).rotation.z=-.49;
   put(1.08,.43,1.56,.16,.16,.13,cream,rock);
   paintedMetal(car,new Map([[colors[rust],8]]));batchParts(car);
-  const man=ranchHand(-24,21.64,0x71808a,0xb3aba1,'hopper');
+  const man=ranchHand(-34,24.79,0x71808a,0xb3aba1,'hopper');
   man.root.name='Freight hopper';man.root.position.y=.97;
   hopper=operation.speaker={...man,p:man.root.position,model:man.body,hp:1};
-  hopper.root.visible=false;spark=glint(-24,2.3,21.9,4)
+  hopper.root.visible=false;spark=glint(-34,2.3,25.05,4)
  }
  // The hopper sits just inside the open door. A grazing view down the
  // outside of the car must not reveal him through the sliding panels.
@@ -245,7 +326,7 @@ function railMission(){
  }
  function industry(){
   // Boiler feed tower and insulated power lines continue beyond the fence.
-  const tower=site(19,-30.5,4,4,8);
+  const tower=site(16.5,-37.5,4,4,8);
   for(const x of [-1.3,1.3])for(const z of [-1.3,1.3]){
    prop(x,z,2.36,.27,.27,4.72,iron,box,tower);
    prop(x,0,2.4,.12,.17,4.76,rust,box,tower).rotation.x=x*.444;
@@ -262,23 +343,23 @@ function railMission(){
   const yard=site(0,0);
   for(let i=-3;i<=3;i++){
    const x=13*i-3;
-   prop(x,-23.1,2.98,.2,.2,5.96,iron,pole,yard);
-   prop(x,-23,5.53,.19,2.84,.17,iron,box,yard);
+   prop(x,-29.1,2.98,.2,.2,5.96,iron,pole,yard);
+   prop(x,-29,5.53,.19,2.84,.17,iron,box,yard);
    for(const s of [-1,1]){
-    prop(x,-23+s,5.74,.16,.16,.32,cream,pole,yard);
+    prop(x,-29+s,5.74,.16,.16,.32,cream,pole,yard);
     if(i<3)for(let j=0;j<6;j++){
      const y=k=>5.86-.73*Math.sin(k*Math.PI/6),a=y(j),b=y(j+1);
-     prop(x+(j+.5)*13/6,-23+s,(a+b)/2,Math.hypot(13/6,b-a),.033,.033,steel,box,yard).rotation.z=Math.atan2(b-a,13/6)
+     prop(x+(j+.5)*13/6,-29+s,(a+b)/2,Math.hypot(13/6,b-a),.033,.033,steel,box,yard).rotation.z=Math.atan2(b-a,13/6)
     }
    }
   }
   // Keep scattered ballast, weeds and lumber out of the fighting lanes.
-  for(let i=0;i<170;i++){
-   const x=(i%2?1:-1)*(28+5*Math.abs(Math.sin(23.3*i))),z=31*Math.sin(i*43.5);
+  for(let i=0;i<230;i++){
+   const x=(i%2?1:-1)*(35+7*Math.abs(Math.sin(23.3*i))),z=39*Math.sin(i*43.5);
    for(let k=0;k<3;k++)prop(x+.14*k,z,.12,.1,.1,.32+.14*Math.cos(i+k),k?0xa7a14e:0x7d7d3f,leaf,yard).rotation.z=(1-k)*.6;
    prop(x,z+.47,.07,.31,.26,.21,0x8e6943,rock,yard)
   }
-  for(const [x,z] of [[-7,20.2],[15,-5],[10,-9],[-14,-9],[7,15.6],[28,-3]])for(let j=0;j<5;j++){
+  for(const [x,z] of [[-12.6,25],[19,-4],[11.5,-15.4],[-16,-15],[7.4,29.6],[38,-4],[-10,14.6],[25.4,30]])for(let j=0;j<5;j++){
    prop(x,z,.044+.074*j,1.94,.57,.071,j%2?0x96673d:0x70472e,box,yard).rotation.y=.074*Math.sin(j*46)
   }
   batchParts(yard,true)
@@ -286,96 +367,93 @@ function railMission(){
  // Coal heaps, a loader, fuel tanks and a crane over the main line.
  function coalYard(){
   const s=sculpt(31),g=site(0,0),coal=0x2b2a29;
-  for(const [x,z,r,h] of [[-27,-30.6,3.4,2.1],[-21.5,-31.2,3,1.8],[-15.6,-30.6,2.6,1.4]]){
+  for(const [x,z,r,h] of [[-27,-37,3.4,2.4],[-21.5,-37.6,3,2],[-15.6,-37,2.6,1.6]]){
    s.turned(x,z,[[0,r],[h*.3,r*.78],[h*.66,r*.42],[h*.94,r*.14],[h,.001]],coal,15);
    for(let i=0;i<46;i++){const a=s.roll()*6.28,q=r*(.35+.75*s.roll()),y=Math.max(.06,h*(1-q/r));s.geo(rock,x+q*Math.sin(a),y,z+q*Math.cos(a),.18+.24*s.roll(),.16+.16*s.roll(),.2+.2*s.roll(),i%3?0x343230:0x3f3c39,a,a)}
   }
-  for(const x of [-30.9,-24.3,-18.5,-12.6]){s.box(x,.75,-31,.24,1.5,5.2,0x8c8676);s.box(x,1.52,-31,.32,.08,5.3,0xa49d8c)}
-  storageTank(s,1.5,-31,2.4,4.4,0xb9ad92,{band:0x9b3b27,stair:0});storageTank(s,7.6,-31.4,2.1,3.8,0xaca38c,{band:0x9b3b27,stair:.4});
-  pipeRun(s,[[1.5,.55,-28.3],[7.6,.55,-28.3],[12.5,.55,-28.3],[12.5,2.9,-28.3],[12.5,2.9,-24.6]],.13,0x9a5a3a);
+  for(const x of [-30.9,-24.3,-18.5,-12.6]){s.box(x,.75,-37.4,.24,1.5,5.2,0x8c8676);s.box(x,1.52,-37.4,.32,.08,5.3,0xa49d8c)}
+  storageTank(s,1.5,-37.6,2.4,4.4,0xb9ad92,{band:0x9b3b27,stair:0});storageTank(s,7.6,-38,2.1,3.8,0xaca38c,{band:0x9b3b27,stair:.4});
+  pipeRun(s,[[1.5,.55,-34.7],[7.6,.55,-34.7],[12.5,.55,-34.7],[12.5,2.9,-34.7],[12.5,2.9,-30.6]],.13,0x9a5a3a);
   // Travelling gantry with a chain hoist.
   const steel=0xb8862f,x=-13;
-  for(const z of [-17.55,-23.4]){for(const q of [-1,1])s.bar([x+q*1.3,0,z],[x+q*.45,6.1,z],.24,steel);for(const y of [1.6,3.4])s.box(x,y,z,2.4-y*.26,.13,.13,steel);for(const q of [-1.3,1.3])s.box(x+q,.18,z,.7,.36,.5,0x35352f)}
-  for(const q of [-.45,.45]){s.box(x+q,6.2,-20.5,.2,.44,7.3,steel);for(let i=0;i<9;i++)s.bar([x-.45,6.2,-23.6+i*.76],[x+.45,6.2,-23.2+i*.76],.07,0x8c6726)}
-  s.box(x,6.55,-19.2,1.2,.5,1,0x4a5552);s.bar([x,6.3,-19.2],[x,4.9,-19.2],.05,0x2c2c29);s.box(x,4.8,-19.2,.3,.34,.2,0xb5352a);
+  for(const z of [-23.55,-29.4]){for(const q of [-1,1])s.bar([x+q*1.3,0,z],[x+q*.45,6.1,z],.24,steel);for(const y of [1.6,3.4])s.box(x,y,z,2.4-y*.26,.13,.13,steel);for(const q of [-1.3,1.3])s.box(x+q,.18,z,.7,.36,.5,0x35352f)}
+  for(const q of [-.45,.45]){s.box(x+q,6.2,-26.5,.2,.44,7.3,steel);for(let i=0;i<9;i++)s.bar([x-.45,6.2,-29.6+i*.76],[x+.45,6.2,-29.2+i*.76],.07,0x8c6726)}
+  s.box(x,6.55,-25.2,1.2,.5,1,0x4a5552);s.bar([x,6.3,-25.2],[x,4.9,-25.2],.05,0x2c2c29);s.box(x,4.8,-25.2,.3,.34,.2,0xb5352a);
   // Buffer stop, relay cabinets and stacked spare sleepers.
-  for(const z of [19.6,21.1])s.bar([-18.2,0,z],[-18.2,1.1,z],.2,0x5a4c3c);s.box(-18.35,1,20.35,.28,.34,2.3,0x9b3323);
-  for(const [a,b] of [[-26.6,-7],[27.4,-10]]){s.box(a,.75,b,1.1,1.5,.7,0x7f897f);s.box(a,1.54,b,1.2,.09,.8,0x5f685f);s.box(a,.8,b+.37,.02,1.3,.03,0x4c534d);for(let i=0;i<4;i++)s.box(a-.28,1.2+i*.06,b+.36,.36,.025,.03,0x4c534d)}
-  blocks.push({x:-26.6,z:-7,w:1.2,d:.8,h:1.6},{x:27.4,z:-10,w:1.2,d:.8,h:1.6});
-  blocks.push({x:-21.7,z:-31,w:19,d:6,h:2},{x:4.4,z:-31,w:12,d:6,h:4});
-  for(const q of [-1.3,1.3])blocks.push({x:x+q,z:-17.55,w:.6,d:.45,h:3});
+  for(const z of [22.75,24.25])s.bar([-28.2,0,z],[-28.2,1.1,z],.2,0x5a4c3c);s.box(-28.35,1,23.5,.28,.34,2.3,0x9b3323);
+  for(const [a,b] of [[-34.5,-12],[38.6,-15]]){s.box(a,.75,b,1.1,1.5,.7,0x7f897f);s.box(a,1.54,b,1.2,.09,.8,0x5f685f);s.box(a,.8,b+.37,.02,1.3,.03,0x4c534d);for(let i=0;i<4;i++)s.box(a-.28,1.2+i*.06,b+.36,.36,.025,.03,0x4c534d)}
+  blocks.push({x:-34.5,z:-12,w:1.2,d:.8,h:1.6},{x:38.6,z:-15,w:1.2,d:.8,h:1.6});
+  blocks.push({x:-21.7,z:-37.4,w:19,d:6,h:2},{x:4.4,z:-37.6,w:12,d:6,h:4});
+  for(const q of [-1.3,1.3])blocks.push({x:x+q,z:-23.55,w:.6,d:.45,h:3});
   s.mesh(g);
-  // Two stock cars wait on the back road.
-  for(const at of [-3,24]){const old=railcar(at,false);if(old.parent)old.parent.remove(old);scene.add(old);old.position.set(at,0,-26)}
+  // Three stock cars wait on the back road.
+  for(const at of [-3,24,-33]){const old=railcar(at,false,true);scene.add(old);old.position.set(at,0,-32)}
  }
  function build(){
   industry();
   // Cinder ballast, a loading apron and the scars of old sidings.
   onGround(()=>{
    const patch=(points,c)=>{dc.fillStyle=c;dc.beginPath();for(const [x,z] of points)dc.lineTo(x,z);dc.fill()};
-   patch([[-36,-34],[36,-34],[36,-22],[-36,-22]],'#6a6354aa');
-   dc.fillStyle='#4d4b42';dc.fillRect(-36,-22.4,72,4.7);dc.fillStyle='#565045';dc.fillRect(-36,-28,72,4.1);
-   patch([[-19,-17.7],[20,-17.7],[26,-14],[26,-7.5],[8,-6.6],[-9,-7.4],[-19,-10]],'#706d61');
-   for(let i=0;i<260;i++){
-    const x=34*Math.sin(11*i),z=-14+8*Math.cos(3*i);
+   patch([[-46,-44],[46,-44],[46,-28],[-46,-28]],'#6a6354aa');
+   dc.fillStyle='#4d4b42';dc.fillRect(-46,-28.4,92,4.7);dc.fillStyle='#565045';dc.fillRect(-46,-34,92,4.1);
+   patch([[-21,-23.7],[39,-23.7],[39.4,-13.4],[33,-10.6],[9,-11],[-10,-11.6],[-21,-15]],'#706d61');
+   for(let i=0;i<330;i++){
+    const x=43*Math.sin(11*i),z=-20+8*Math.cos(3*i);
     dc.fillStyle=i%2?'#79472222':'#b89b7226';dc.fillRect(x,z,.41+i%3,.26)
    }
    for(let i=0;i<22000;i++){
     dc.fillStyle=i%2?'#fff2bd26':'#1711122c';
-    const z=i%4?rand()*30-22:i%8?rand()*4.6-22.3:rand()*12-34;
-    dc.fillRect(rand()*72-36,z,.05+rand()*.18,.09)
+    const z=i%4?rand()*34-28:i%8?rand()*4.6-28.3:rand()*15-43;
+    dc.fillRect(rand()*92-46,z,.05+rand()*.18,.09)
    }
    dc.fillStyle='#e1c680';
-   for(let i=-3;i<=5;i++)dc.fillRect(i*2.88+1,-10.4,.094,2.6);
-   dc.fillRect(-15,-17.55,34,.15);
-   dc.translate(1.5,-17.45);dc.transform(1,0,.65,1,0,0);
+   for(let i=-3;i<=5;i++)dc.fillRect(i*2.88+1,-15.6,.094,2.6);
+   dc.fillRect(-15,-23.55,34,.15);
+   dc.translate(1.5,-23.45);dc.transform(1,0,.65,1,0,0);
    for(let j=-17;j<18;j++)dc.fillRect(j*.9,0,.37,.57)
   });
   const track=new T.Group();scene.add(track);
-  for(let i=-46;i<=46;i++)prop(i*.75,-20,.053,.22,3.08,.106,iron,box,track);
+  for(let i=-59;i<=59;i++)prop(i*.75,-26,.053,.22,3.08,.106,iron,box,track);
   // The main line is broken ahead of the engine by the switch.
-  for(const side of [-1,1])for(const [a,b] of [[-35,gap[0]],[gap[1],35]])prop((a+b)/2,-20+side*.85,.128,b-a,.104,.11,railTone,box,track);
-  batchParts(track);points=stubSwitch();blocks.push({x:0,z:-21.2,w:70,d:6.2,h:3.7});
+  for(const side of [-1,1])for(const [a,b] of [[-44.2,gap[0]],[gap[1],44.2]])prop((a+b)/2,-26+side*.85,.128,b-a,.104,.11,railTone,box,track);
+  batchParts(track);points=stubSwitch();blocks.push({x:0,z:-27.2,w:88,d:6.2,h:.3,rails:true});
   const spurs=sculpt(6);
-  for(const line of routes.slice(-2))layRoute(spurs,{...line,list:line.list.filter(p=>Math.abs(p.x)<36)},()=>0);
+  for(const line of routes.slice(-2))layRoute(spurs,{...line,list:line.list.filter(p=>Math.abs(p.x)<45)},()=>0);
   spurs.mesh();
-  train=new T.Group();scene.add(train);train.position.set(3.66,0,-20);
+  train=new T.Group();scene.add(train);train.position.set(3.66,0,-26);
   railcar(0,true);railcar(-10.93,false);railcar(-19.23,false);train.name="Freight 404";
   for(let i=0;i<12;i++){
    const puff=prop(0,0,0,1,1,1,steel,rock);
    puff.material=new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:0x4d4945});
    puff.castShadow=false;exhaust.push(puff)
   }
-  shed(-22,-3.6,'DISPATCH',0x496b66);
-  shed(20.5,-13,'FREIGHT',0xac603c);
-  shed(-7,15.5,'WELDING',0x876946);
-  shed(13,19.5,'STORES',0x5d6a55);
+  dispatchOffice(-28.5,-5.4);freightHouse(30,-17);weldingShop(-20,20.4);storesWarehouse(16.5,23);bunkhouse(33.5,22.5);
   coalYard();
   // The signal beyond the switch drops its arm as the rails come across.
-  const mast=site(18.3,-17.35),lattice=sculpt(23);
+  const mast=site(18.3,-23.35),lattice=sculpt(23);
   lattice.box(0,.09,0,.62,.18,.62,0x8f897b);lattice.bar([0,.1,0],[0,4.2,0],.15,0xd9d2c0);lattice.box(0,.75,0,.2,1.1,.2,0x3a3f40);
   for(const q of [-1,1])lattice.bar([q*.15,.2,.16],[q*.15,3.5,.16],.03,0x3a3f40);
   for(let i=0;i<10;i++)lattice.box(0,.4+i*.32,.16,.3,.025,.025,0x3a3f40);
   lattice.geo(sceneryBall,0,4.3,0,.12,.14,.12,0xa8323a);lattice.box(.02,3.55,.16,.34,.3,.1,0x2b2e2f);lattice.mesh(mast);
-  arm=new T.Group();arm.position.set(18.3,3.85,-17.2);scene.add(arm);
+  arm=new T.Group();arm.position.set(18.3,3.85,-23.2);scene.add(arm);
   const blade=sculpt(24);blade.box(.72,0,0,1.24,.24,.045,0xc63a2c);blade.box(1.08,0,.0,.14,.244,.05,0xf4ead2);blade.box(1.38,0,0,.1,.3,.045,0xc63a2c);blade.box(-.08,0,0,.3,.32,.06,0x2b2e2f);blade.mesh(arm);
-  light=prop(18.3,-17.08,3.55,.19,.12,.19,red,ball);
+  light=prop(18.3,-23.08,3.55,.19,.12,.19,red,ball);
   light.material=new T.MeshBasicMaterial({color:0xff310b});
-  prop(-23.8,3,.52,1.35,.85,1.04,iron);
-  ledger=site(-23.41,3);ledger.position.y=1.07;ledger.rotation.y=.17;
+  deskTable();
+  ledger=site(desk.x+.39,desk.z);ledger.scale.setScalar(.72);ledger.position.y=1.07;ledger.rotation.y=.17;
   prop(0,0,0,.36,.46,.04,cream,box,ledger);
   signBoard(ledger,'MANIFEST',0,-.161,.022,.31).rotation.x=-Math.PI/2;
   for(let i=0;i<7;i++)prop(-.022,-.091+i*.039,.022,i%3?.24:.18,.01,.003,steel,box,ledger);
   prop(.112,.155,.024,.058,.05,.004,red,box,ledger);
-  blocks.push({x:-23.8,z:3,w:1.35,d:.85,h:1.04},{x:18.3,z:-17.35,w:.5,d:.5,h:4.2},{x:15.8,z:-17.4,w:2.5,d:.8,h:.4});
-  for(const [x,z,turn] of [[-4,11,0],[-17,6.5,0],[13,2.6,0],[-5,-3,0],[4.5,-2,0],[0,-10,0],[10,-12,0],[-13,-12,0],[-14,0,1],[17.4,-3,1],[27,-1,0],[3,22,0]])fieldProp('sand',x,z,turn);
-  for(const [x,z,k] of [[-9,4,1],[8,8,1],[7,-7,1],[-9,-6,1],[26,13,0],[-26,11,0],[14.6,-9,0]])fieldProp('crate',x,z,k);
-  fieldProp('pickup',7,13,1);fieldProp('wreck',2.6,1.4);fieldProp('sedan',-14,-7.4,1);fieldProp('van',17,14.6);
-  for(const [x,z] of [[-11,8.4],[11,-1.2],[-4,-8.6],[22.6,-16.6],[27,4]]){fieldProp('fuel',x,z);fieldProp('drum',x+.83,z)}
-  for(const [x,z] of [[-30,5],[-31,13],[-28,28],[-20,29],[-16,25],[-26,31],[30,13],[27,21],[31,26],[22,29],[-31,-2],[-29,-9],[31,-5],[30,-14],[5,31],[15,28],[-17,13]])fieldProp('tree',x,z);
-  for(const [x,z] of [[-28,1],[29,9],[20,24],[-13,30],[8,27],[-31,-14],[-19,17]])fieldProp('rock',x,z);
-  outcrop(31,20,4,7,2.4,0x8d7558);outcrop(-31.5,25,3,5,2.2,0x8d7558);outcrop(24,32,7,3,2.3,0x8d7558);
-  siding();stash=medicalSupplies(-28,-12.6)
+  blocks.push({x:desk.x,z:desk.z,w:1.35,d:.85,h:1.04},{x:18.3,z:-23.35,w:.5,d:.5,h:4.2},{x:15.8,z:-23.4,w:2.5,d:.8,h:.4});
+  for(const [x,z,turn] of [[-6,13,0],[-21,5.2,0],[15,3.4,0],[-6,-3.6,0],[6,-2.4,0],[0,-15.4,0],[12,-17.6,0],[-14,-18,0],[-17.4,-.4,1],[20.6,-4.4,1],[37,-7,0],[5.6,27.6,0],[-13.4,30.4,0],[22.6,-9.6,0],[-32,14,0],[9.6,14.6,1]])fieldProp('sand',x,z,turn);
+  for(const [x,z,k] of [[-10.4,3.2,1],[8.4,10.6,1],[8,-9,1],[-10.6,-9,1],[36,14.4,0],[-34,6,0],[17,-14,0],[-1,30.4,0],[24,28.4,0],[-13.6,15,0]])fieldProp('crate',x,z,k);
+  fieldProp('pickup',7.6,19.4,1);fieldProp('wreck',2.7,2.2);fieldProp('sedan',-18.4,-10,1);fieldProp('van',17.6,16);
+  for(const [x,z] of [[-13.4,11],[13,-1.6],[-4.6,-13],[20.6,-20.6],[36.4,4.4],[-24.4,14.2]]){fieldProp('fuel',x,z);fieldProp('drum',x+.83,z)}
+  for(const [x,z] of [[-39,4.6],[-38.6,16.4],[-36,35],[-26,36.4],[-20.6,31],[-31,39],[40,14.4],[27.4,16.4],[39.4,32],[27.6,36.6],[-39.4,-3.6],[-36,-16],[39.6,-4],[3.4,39],[14,35.4],[-14.6,38],[-40,28.4],[34,39],[-24.4,29.4],[7,34]])fieldProp('tree',x,z);
+  for(const [x,z] of [[-36.4,.4],[38.6,12.8],[25,32],[-17,34.6],[9.6,31.6],[-39,-19],[-36,28.6],[-22,-16.4]])fieldProp('rock',x,z);
+  outcrop(40,24,4,7,2.4,0x8d7558);outcrop(-41,33,3,5,2.2,0x8d7558);outcrop(20,40,7,3,2.3,0x8d7558);outcrop(-40.4,-10,3,4.4,2.3,0x8d7558);
+  siding();stash=medicalSupplies(-31.5,-16.6)
  }
 
  // A stub switch. The running rails end short of the main line and slide between
@@ -384,9 +462,9 @@ function railMission(){
   const [from,to]=gap,shift=1.72,n=7,step=(to-from)/n,still=sculpt(17),moving=[],g=new T.Group();scene.add(g);
   const dark=0x2c2f2f,red=0xa8323a,tip=0x34475f;
   // Greased plates under the sliding rails, longest where they travel furthest.
-  for(let i=2;i<=n;i++){const x=from+i*step-.12,k=(i/n)**2*shift;for(const q of [-1,1])still.box(x,.112,-20+q*.85-k/2,.34,.012,.34+k,0x4d4a43)}
+  for(let i=2;i<=n;i++){const x=from+i*step-.12,k=(i/n)**2*shift;for(const q of [-1,1])still.box(x,.112,-26+q*.85-k/2,.34,.012,.34+k,0x4d4a43)}
   // The spur: two short rails curving off to a buffer stop.
-  const spur=(x,o)=>-20-shift-1.32*smooth((x-to)/5.4)+o;
+  const spur=(x,o)=>-26-shift-1.32*smooth((x-to)/5.4)+o;
   for(let i=0;i<9;i++){
    const a=to+i*.64,b=a+.64;
    for(const q of [-1,1])still.bar([a,.124,spur(a,q*.85)],[b,.124,spur(b,q*.85)],.104,0x77736a);
@@ -396,14 +474,14 @@ function railMission(){
   for(const q of [-1,1]){still.bar([end-.5,.1,mid+q*.7],[end,1.05,mid+q*.7],.18,dark);still.box(end,.56,mid+q*.7,.2,1.1,.2,dark)}
   still.box(end-.04,.98,mid,.26,.36,2.3,0x9b3323);for(const q of [-.75,0,.75])still.box(end-.175,.98,mid+q,.012,.36,.3,0xf1e2bd);
   // Joint chairs hold the rail ends on both sides of the break.
-  for(const q of [-1,1]){still.box(to+.13,.1,-20+q*.85,.3,.08,.34,dark);still.box(from-.1,.1,-20+q*.85,.36,.08,.3,dark)}
+  for(const q of [-1,1]){still.box(to+.13,.1,-26+q*.85,.3,.08,.34,dark);still.box(from-.1,.1,-26+q*.85,.36,.08,.3,dark)}
   // Lever frame: a long plate on a concrete pad, two cheeks and end straps.
-  const px=to-.1,pz=-17.32;
+  const px=to-.1,pz=-23.32;
   still.box(px,.045,pz,2.5,.09,.86,0x8f897b);still.box(px,.105,pz,2.25,.04,.6,red);
   for(const q of [-1,1]){still.box(px,.145,pz+q*.25,2.2,.05,.07,red);still.box(px,.3,pz+q*.13,.34,.36,.05,red);still.box(px,.5,pz+q*.13,.18,.1,.05,red);for(const e of [-1,1])still.geo(sceneryRod,px+e*.85,.16,pz+q*.19,.09,.07,.09,dark);still.box(px+q*.86,.22,pz,.2,.2,.24,red)}
   still.geo(sceneryRod,px,.42,pz,.1,.42,.1,dark,Math.PI/2);
   // Grating where the rod dips under the walkway edge.
-  for(let i=0;i<9;i++)still.box(px-.32+i*.08,.1,-18.2,.025,.03,.62,dark);
+  for(let i=0;i<9;i++)still.box(px-.32+i*.08,.1,-24.2,.025,.03,.62,dark);
   still.mesh(g);
   const lever=new T.Group();lever.name='Switch lever';lever.position.set(px,.42,pz);scene.add(lever);
   const l=sculpt(18);
@@ -421,10 +499,10 @@ function railMission(){
    points.t=t;const off=1-t;
    for(const {m,i,o} of moving){
     const a=bend(i/n)*off,b=bend((i+1)/n)*off;
-    m.position.set(from+(i+.5)*step,.128,-20+o+(a+b)/2);m.rotation.y=Math.atan2(a-b,step)
+    m.position.set(from+(i+.5)*step,.128,-26+o+(a+b)/2);m.rotation.y=Math.atan2(a-b,step)
    }
-   for(const {m,k} of ties)m.position.set(from+k*(to-from),.075,-20+bend(k)*off);
-   const near=-20+bend(.93)*off+.85,far=pz-.5+.2*(t-.5);
+   for(const {m,k} of ties)m.position.set(from+k*(to-from),.075,-26+bend(k)*off);
+   const near=-26+bend(.93)*off+.85,far=pz-.5+.2*(t-.5);
    rod.position.set(px-.28,.085,(near+far)/2);rod.scale.z=far-near;
    crank.position.set(px-.14,.17,pz-.42+.2*(t-.5));crank.rotation.y=.9-1.1*t;
    // Over from one stop to the other, through the vertical.
@@ -434,12 +512,16 @@ function railMission(){
   jobs[0].grip=grip;
   return points
  }
+ // The sheet goes back on the desk if whoever took it is called away.
+ function layLedger(){
+  scene.add(ledger);ledger.position.set(desk.x+.39,1.07,desk.z);ledger.rotation.set(0,.17,0);ledger.scale.setScalar(.72);ledger.visible=true
+ }
  function deploy(){
-  for(const [role,x,z] of [['commander',-7,27.6],['gunner',-5,28.8],['medic',-7.4,30],['scout',-8.6,25.8],['rifle',-4.6,25.6],['rifle',-9.4,28.6]])fieldUnit(role,x,z);
-  for(const [x,z] of [[-23,.6],[-16.6,-1],[17.4,-9.6],[24.6,-3.8],[-11,-14],[10,-14.6],[28.4,-7]])fieldUnit('rifle',x,z,true).post=true;
-  const gun=fieldUnit('gunner',0,-11.3,true);gun.post=gun.watch=true;
-  patrolUnit(fieldUnit('rifle',-6,3,true),[[-17,5],[-8,-2],[.6,-1.2],[-6,3]]);
-  patrolUnit(fieldUnit('rifle',9,3,true),[[16,3],[24,8],[9,3]]);
+  for(const [role,x,z] of [['commander',-9.6,37],['gunner',-7.6,38.2],['medic',-10.4,39.6],['scout',-10.6,35],['rifle',-7,35],['rifle',-12.2,38]])fieldUnit(role,x,z);
+  for(const [x,z] of [[-26,-1.4],[-20.4,-1],[20,-12.6],[31,-9.6],[-13,-20],[11,-20],[37,-9]])fieldUnit('rifle',x,z,true).post=true;
+  const gun=fieldUnit('gunner',0,-16.7,true);gun.post=gun.watch=true;
+  patrolUnit(fieldUnit('rifle',-7,3.6,true),[[-21,6.6],[-10,-2.4],[.6,-1.6],[-7,3.6]]);
+  patrolUnit(fieldUnit('rifle',10,4,true),[[19,5],[29,10],[10,4]]);
   jobs.forEach((j,i)=>{j.zone=fieldZone(j.x,j.z,2);j.zone.visible=i<2});
   speak(ridge.hero,'They set the switch ahead of Train 404 for a dead-end spur. Throw it back, and get that manifest.',5)
  }
@@ -453,7 +535,7 @@ function railMission(){
    for(const v of units)v.circle.visible=false;
    return
   }
-  if(j===jobs[1])scene.remove(ledger);
+  if(j===jobs[1])ledger.parent?.remove(ledger);
   if(jobs[0].done&&jobs[1].done){
    jobs[2].zone.visible=true;
    platformRaid=clock+3;
@@ -465,19 +547,20 @@ function railMission(){
    say('Incoming! SSF patrol on the '+(raidSide<0?'west':'east')+' service road!')
   }
  }
- function boarding(dt){
+ function boarding(dt,follow=true){
   const u=ridge.hero,t=clock-departure,roll=Math.max(0,t-2.45),travel=.87*roll*roll;
   const k=smooth(t/1.65),rise=smooth((t-1.32)/.86);
   door.rotation.y=-1.66*(smooth((t-.58)/.76)-smooth((t-2.83)/.57));
   const enter=smooth((t-2)/.93),turn=smooth((t-2.63)/.81);
-  u.p.lerpVectors(startPoint,V(5,-18.35),k);
+  u.p.lerpVectors(startPoint,V(5,-24.35),k);
   u.p.y=rise*1.29;u.p.z-=rise*.47+enter*1.22;u.p.x+=travel-turn*.98;
   u.root.rotation.y=Math.PI-.59+turn*Math.PI/2;u.step=(u.step+dt*1.55)%1;
   pose(u,null,t<3.44,dt);u.carbine.visible=t<1.48;u.root.visible=true;
   if(t>=1.6&&t-dt<1.6)report('train');
   train.position.x=3.66+travel;
+  if(!follow)return;
   const pan=smooth(t/1.6),wide=smooth(roll/4.7);
-  focus.lerpVectors(viewStart.p,V(5+travel*.37,-19.42,1.51),pan);
+  focus.lerpVectors(viewStart.p,V(5+travel*.37,-25.42,1.51),pan);
   angle=goalAngle=viewStart.angle+wrap(.64-viewStart.angle)*pan-wide*.98;
   cameraRise=viewStart.tilt+(17-viewStart.tilt)*pan+9*wide;
   zoom=viewStart.zoom+(7.4-viewStart.zoom)*pan+8*wide;camera();
@@ -495,7 +578,7 @@ function railMission(){
   }
   for(let i=0;i<exhaust.length;i++){
    const m=exhaust[i],t=(time*.55+i/exhaust.length)%1;
-   m.position.set(train.position.x-1.65-t*(1.25+(departure?Math.max(0,clock-departure-2.45)*2.4:0)),4.09+2.73*t,-20+.22*Math.sin(4*t+i));
+   m.position.set(train.position.x-1.65-t*(1.25+(departure?Math.max(0,clock-departure-2.45)*2.4:0)),4.09+2.73*t,-26+.22*Math.sin(4*t+i));
    m.scale.setScalar(.23+t*.97);m.material.opacity=.41*(1-t)
   }
  }
@@ -505,7 +588,7 @@ function railMission(){
    const remaining=Math.max(0,1-t/4.55);
    train.position.x=stop-42*remaining*remaining;
    diesel(t);
-   focus.set(train.position.x+2.4-3.1*smooth(t/5),1.93,-19.8);
+   focus.set(train.position.x+2.4-3.1*smooth(t/5),1.93,-25.8);
    angle=goalAngle=1.06-.61*smooth(t/5.4);cameraRise=14+8*smooth(t/5);
    zoom=8.7+3.4*smooth(t/5);
    if(prev<.45&&t>=.45)report('train')
@@ -530,9 +613,21 @@ function railMission(){
    reachLeft(u,remember,hand.clone().addScaledVector(Y,-.13),k,undefined,'L');
    reachLeft(u,remember,hand,k,V(-.8,0,-1),'R');return
   }
-  const k=smooth(t/.38)*(1-smooth((t-1.68)/.32));
-  u.carbine.visible=t<.1;lean(.38*k);
-  reachLeft(u,remember,ledger.position.clone(),k,V(-.8,0,-1),'R')
+  // Lean in, pinch the sheet's near edge, bring it up to read, then slide it
+  // into the chest pocket. The paper rides the hand from the first touch.
+  const lift=smooth((t-.62)/.6),stow=smooth((t-1.5)/.55),done=smooth((t-2.2)/.4),k=smooth(t/.5)*(1-done);
+  u.carbine.visible=t<.12;lean(.42*smooth(t/.5)*(1-lift)+.06*k);
+  swivel(remember(u.bones.neck),new T.Quaternion().setFromAxisAngle(axis,.32*k*(1-.4*stow)));
+  const side=V(1,0).applyQuaternion(u.root.quaternion),ahead=V(0,1).applyQuaternion(u.root.quaternion),spot=(s,a,h)=>u.p.clone().addScaledVector(side,s).addScaledVector(ahead,a).setY(u.p.y+h);
+  const edge=V(desk.x+.39,desk.z,1.1).addScaledVector(ahead,-.13),read=spot(-.1,.4,1.32),pocket=spot(-.13,.2,1.24);
+  reachLeft(u,remember,edge.lerp(read,lift).lerp(pocket,stow),k,V(-.8,0,-1),'R');
+  const hand=remember(u.bones['hand.R']),roll=new T.Quaternion().setFromAxisAngle(axis,-.5*lift-.45*stow).multiply(new T.Quaternion().setFromAxisAngle(ahead,.35*lift));
+  swivel(hand,roll);hand.updateMatrixWorld(true);
+  if(t<.56||ledger.parent!==scene&&ledger.parent!==hand)return;
+  if(ledger.parent===scene){hand.attach(ledger);ledger.fit=ledger.scale.x;ledger.from=ledger.position.clone();return}
+  // Settle between thumb and fingers, then sink out of sight behind the flap.
+  ledger.position.copy(ledger.from).multiplyScalar(1-.35*lift);
+  ledger.visible=t<2.12;if(stow>.35)ledger.scale.setScalar(ledger.fit*(1-.55*smooth((stow-.35)/.65)))
  }
  function tick(dt){
   if(departure)boarding(dt);
@@ -540,14 +635,14 @@ function railMission(){
   if(departure)return;
   if(platformRaid&&clock>=platformRaid){
    platformRaid=0;
-   raidFrom(raidSide<0?-32:32,-15.8,[[3,-15.3],[7,-15.5]])
+   raidFrom(raidSide<0?-41:41.4,raidSide<0?-21.4:-12.4,[[3,-21.2],[7,-21.4]])
   }
   if(raidAt&&clock>=raidAt){
    raidAt=0;
    for(let i=0;i<3;i++){
-    const z=(raidSide<0?7.6:4.8)+i*1.2;
-    const guard=fieldUnit('rifle',raidSide*32,z,true,-raidSide*Math.PI/2);
-    patrolUnit(guard,[[raidSide*27,raidSide<0?6:2],[raidSide*20,raidSide<0?3:-7],[0,-4]],false)
+    const z=(raidSide<0?9.8:6.4)+i*1.2;
+    const guard=fieldUnit('rifle',raidSide*41,z,true,-raidSide*Math.PI/2);
+    patrolUnit(guard,[[raidSide*33,raidSide<0?9:6],[raidSide*25,raidSide<0?4:-8.4],[0,-5]],false)
    }
   }
   const squad=team();
@@ -561,7 +656,7 @@ function railMission(){
    if(j.worker&&(!eligible(j.worker)||contested||j.worker.path.length)){
     if(j.worker.path.length)j.worker.skipJob=j;
     j.worker.carbine.visible=true;j.worker.stationJob=null;j.worker=null;j.time=0;
-    j.heard=0;if(j===jobs[1]){ledger.position.set(-23.41,1.07,3);ledger.scale.setScalar(1)}
+    j.heard=0;if(j===jobs[1]){layLedger()}
    }
    const u=j.worker||squad.find(v=>eligible(v)&&staysIn(v,j,2)&&(!board||v===ridge.hero));
    j.blocked=u&&contested;
@@ -569,16 +664,12 @@ function railMission(){
    if(!board){
     if(!j.worker){
      takeControl(u);u.slot=u.focus=null;u.path=[];u.watch=false;
-     j.worker=u;u.stationJob=j;j.dock=j===jobs[0]?V(points.x,points.z+.72):V(-22.74,j.z);j.yaw=j===jobs[0]?Math.PI-.42:undefined
+     j.worker=u;u.stationJob=j;j.dock=j===jobs[0]?V(points.x,points.z+.72):V(desk.x+1.06,j.z);j.yaw=j===jobs[0]?Math.PI-.42:undefined
     }
     if(D(u.p,j.dock)>.04)continue;
     if(j===jobs[0]){
      if(Math.abs(wrap(u.root.rotation.y-j.yaw))>.12&&!j.time)continue;
      for(const [at,kind,gain] of [[.55,'latch',1],[1.05,'span',.8],[2.2,'gate',1.2]])if(j.time>=at&&!(j.heard>=at)){j.heard=at;report(kind==='latch'?'lock':kind,V(points.x,points.z),kind==='latch'?'gunner':'',gain)}
-    }else{
-     const pull=smooth((j.time-.48)/.85);
-     ledger.position.set(-23.41+.46*pull,1.07+.33*Math.sin(pull*2.5),3);
-     ledger.scale.setScalar(1-smooth((j.time-1.37)/.34))
     }
    }
    j.time+=dt;
@@ -595,8 +686,8 @@ function railMission(){
  }
  function markers(){
   const points=jobs.filter(j=>j.zone.visible).map(j=>[j.x,j.z,j.blocked?'CONTESTED':j.name+'']);
-  if(raidAt)points.push([raidSide*32,6,'INCOMING  !','#ff4832',true]);
-  if(platformRaid)points.push([raidSide*32,-16,'INCOMING  !','#ff4832',true]);
+  if(raidAt)points.push([raidSide*41,8,'INCOMING  !','#ff4832',true]);
+  if(platformRaid)points.push([raidSide*41,raidSide<0?-21:-12,'INCOMING  !','#ff4832',true]);
   return points
  }
  function objectives(){
@@ -604,6 +695,6 @@ function railMission(){
    jobs[0].done&&jobs[1].done&&['Board Train 404 with the Commander',jobs[2].done]],
    optional:[['Collect medical supplies by the west fence',stash.collected]]}
  }
- return {syncSight,eggFound:()=>woke!==undefined,work:workAtStation,workPose,objectives,railcar,title:'Dead Freight',brief:'The SSF loaded our stolen supplies onto Train 404. Take them back. Take both yard controls and escort the Commander to the cab.',ground:0x8c7d5d,edge:0x6f6250,region:'badlands',stone:0x8d7558,tree:['mesquite','oak'],routes,country:{limitZ:34.4},paved:(x,z)=>z<-7&&Math.abs(x)<26||z<-18,clearEdge:(x,z)=>Math.abs(z+20)<5,build,deploy,intro,tick,goal,markers}
+ return {epilogue:dt=>{if(!departure)return;if(train.position.x<150)boarding(dt,false);else train.visible=ridge.hero.root.visible=false;diesel(clock)},syncSight,eggFound:()=>woke!==undefined,work:workAtStation,workPose,objectives,railcar,title:'Dead Freight',brief:'The SSF loaded our stolen supplies onto Train 404. Take them back. Take both yard controls and escort the Commander to the cab.',ground:0x8c7d5d,edge:0x6f6250,region:'badlands',stone:0x8d7558,tree:['mesquite','oak'],routes,paved:(x,z)=>z<-11&&x>-21&&x<39||z<-24,clearEdge:(x,z)=>Math.abs(z+26)<5,build,deploy,intro,tick,goal,markers}
 }
 

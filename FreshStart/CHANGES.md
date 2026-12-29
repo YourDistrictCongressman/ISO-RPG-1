@@ -12,6 +12,8 @@ Entry format:
 
 ## In progress
 
+None.
+
 ## Questions
 
 Write who is asking, who it is for, and the date. Put the answer underneath.
@@ -21,6 +23,12 @@ None.
 ## Done
 
 Newest first.
+
+### 2026-12-28 16:25 -08:00 | Claude | 0.88.0: Matt's playthrough notes, tutorial and maps 1 to 5
+- Files: README.md, ambush.js, animals.js, base.js, campaign.js, creek.js, game.js, gun.js, harbor.js, locks.js, menu.js, missions.js, motion.js, radar.js, rail.js, ranch.js, reactions.js, scenery.js, settings.js, tools/ambush.js, tools/check.js, tools/combat.js, tools/locks-test.js, tools/mission-shell.html, tools/rail-test.js, tools/ranch-test.js, tools/range.js, tools/reaction-test.js, tools/road-scan.js, tools/sim.cjs, tools/tactics.js, training.js, mission.html, splash.html
+- What and why: enemies always react to being shot at (reactions.js), a difficulty slider, double-click select, slower Scout fire and a prone crawl, and a rewritten tutorial (training.js). New Dry Creekbed opening, natural Ambush trails, Last Bus steps and Scout targets, a larger Dead Freight yard with new buildings, and Fort Switchback drops, trucks and Sasquatch. Worlds keep running after a mission ends. Props moved off roads.
+- Tested: full build with route scans (0 failed on ten maps), menu check, mission walkthroughs, tutorial, reactions, difficulty, range, combat and tactics. Failing before this work and still failing: range --specialists --climb --pen --balance --flash --sustained, ambush --objectives --exit --pickup --impact, combat (plain), combat --noise, corners, field, tactics (plain).
+- Good to know: the scripted Dry Creekbed walkthrough (check 43) and ranch --hard lose the squad. Twin Falls is harder: its scripted crossing wins about 6 in 10 with different rolls, down from 17 of 18, and seed 43 loses. Dead Freight seed 43 also loses, though 5 of 6 other rolls win. It gets rebalanced with the next batch, which moves that map's road. tools/road-scan.js lists solids on roads. Bench tests in combat.js and tactics.js move the first soldier to the old start.
 
 ### 2026-12-28 13:39 -08:00 | Codex | Rifleman skull fit
 - Files: tools/rifleman.py effects.js game.js models/Rifleman.blend models/field.png models/rifleman.glb models/embedded.js, mission.html, splash.html, review/skull*

@@ -1,5 +1,8 @@
 function check(){
  const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
+ // These lanes were laid out for the old start: put the first soldier back there and lift out the parked Humvee
+ const parked=blocks.find(b=>b.x===-7.6&&b.z===14.7);
+ if(parked){blocks.splice(blocks.indexOf(parked),1);for(const list of cells.values())if(list.includes(parked))list.splice(list.indexOf(parked),1);units[0].p.copy(V(-15,17));[[-10,4],[-8.5,3.6],[-7,4]].forEach(([x,z],i)=>units[i+1].p.copy(V(x,z)));for(const v of units)if(v.role==='medic'&&!v.enemy)v.p.copy(V(-11.4,3.5))}
  const u=units[0],e=units[4],w=units[5];
  const tick=n=>{while(n--)update(1/30)};
  if(process.argv.includes('--frag-retreat')){
@@ -59,7 +62,7 @@ function check(){
   console.log('Wreck approach and attack passed');return
  }
  if(process.argv.includes('--approach')){
-  const g=V(0,17);
+  phase=1;const g=V(0,17);
   select([u]);toggleThrow();order(g,null,false);tick(30);
   assert(u.moving&&u.toss.approach,'walking to throw');
   order(V(-14,19),null,false);tick(40);assert(!u.toss&&u.frags===2,'interrupt');

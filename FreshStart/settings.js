@@ -58,7 +58,7 @@ function changeMode(enabled){
  if(!practice&&!operation)$('brief').querySelector('small').textContent=(kids?'SPLASH TEAM':ambush?'TEXANS CAMPAIGN':'ORANGE ALARM')+(ambush?' / 02':battle?' / SKIRMISH':' / 01')
 }
 function currentPrefs(){
- return {kids,volume:Math.round(100*volume),shadows:renderer.shadowMap.enabled,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode}
+ return {kids,volume:Math.round(100*volume),shadows:renderer.shadowMap.enabled,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,difficulty}
 }
 function savePrefs(){
  const prefs=currentPrefs();
@@ -71,6 +71,7 @@ function gameSettings(){
  const dlg=$('dialog');
  dlg.innerHTML=`<small>ORANGE ALARM / PAUSED</small><h2>Settings</h2>
  <label>Kid's Mode<input id="setKids" type="checkbox"></label>
+ <label>Difficulty <output id="setLevelRead"></output><input id="setLevel" type="range" min="0" max="2" step="1"></label>
  <label>Sound volume<input id="setVolume" type="range" min="0" max="100"></label>
  <label>Shadows<input id="setShadows" type="checkbox"></label>
  <label>Show all units above mini-map<input id="setRoster" type="checkbox"></label>
@@ -84,6 +85,8 @@ function gameSettings(){
  <button id="hideCheats">Turn off and hide</button></div>`:''}
  <button class="active" id="continueGame">Resume</button><button id="backPause">Back</button>`;
  $('setKids').checked=kids;$('setKids').onchange=e=>{changeMode(e.target.checked);savePrefs()};
+ $('setLevel').value=difficulty;$('setLevelRead').value=levels[difficulty][0];
+ $('setLevel').oninput=e=>{difficulty=+e.target.value;$('setLevelRead').value=levels[difficulty][0];for(const u of units)if(!u.enemy&&!u.dummy&&u.hp>0)toughen(u);refresh();savePrefs()};
  $('setVolume').value=volume*100;$('setVolume').oninput=e=>{volume=e.target.value/100;savePrefs()};
  $('setRoster').checked=showAllUnits;$('setRoster').onchange=e=>{showAllUnits=e.target.checked;refresh();savePrefs()};
  if(cheats){

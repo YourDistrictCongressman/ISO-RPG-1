@@ -50,11 +50,14 @@ function check(){
  if(tutorial){
   assert(!flockPen.birds.length,'no flock in training');
   assert(course.slice(1).every(d=>d.units.length===d.red.length+d.blue.length),'staffed pens');
-  for(let i=0;reporting&&i<550;i++)tick(1);
-  const h=ridge.hero;
+  assert(course.findIndex(d=>d.name==='Flanking')===course.findIndex(d=>d.name==='Suppression')-1&&!drills.some(d=>/Crossfire|Bounding/.test(d.name)),'Flanking comes right before Suppression');
+  const log=()=>missionObjectives().main,h=ridge.hero;
+  assert(log().length===course.length&&log().every(r=>!r[1]),'every drill is an objective');
+  for(let i=0;!live&&i<550;i++)tick(1);
+  assert(live===basics&&!reporting,'first sergeant');
   for(const queue of [false,true]){
-   if(queue)beginLesson(0);
-   select([h]);tick(1);assert(lesson===1,'selected');
+   if(queue)beginDrill(basics);
+   select([h]);tick(1);assert(basics.stage===1,'selected');
    order(practiceMark.position,null,queue);
    if(!queue)tick(80);
    const dummy=basics.target;assert(dummy.p.z<practiceMark.position.z&&rails.some(r=>r.x===basics.x&&r.z===basics.z-8),'right fenced pen');
@@ -64,36 +67,37 @@ function check(){
    if(!queue)tick(150);
    order(exitMark.position,null,queue);
    for(let i=0;!basics.atExit&&i<450;i++)tick(1);
-   assert(!passed&&h.hp===h.max/2&&trainingTip().includes('Press C'),'heal prompt');
+   assert(!basics.done&&h.hp===h.max/2&&trainingTip().includes('Press C'),'heal prompt');
    useCigar();tick(10);
    assert(h.recovery&&h.hp>h.max/2,'healing in progress');
-   assert(passed&&shotDone&&lesson===2,'move attack exit '+queue)
+   assert(basics.done&&basics.passed&&passed&&shotDone&&lesson===0,'move attack exit '+queue)
   }
   const home=focus.clone(),size=zoom;
   assert(expectedStaff()===course[1],'next instructor');
   tick(300);briefDrill(course[0]);assert(!insert,'waiting and wrong click stay quiet');
-  h.p.copy(course[0].guide.p);tick(1);
+  h.p.copy(V(h.p.x,-6));tick(1);h.p.copy(course[0].guide.p);tick(1);
   assert(insert,'entered wrong zone');tick(26);
   assert(D(focus,course[1].guide.p)<.01,'camera on instructor');tick(40);
   assert(!insert&&focus.distanceTo(home)<.001&&zoom===size&&passed,'camera restored');
   tick(300);assert(!insert,'no repeat while staying inside');
-  for(let n=3;n<11;n++){
-   nextLesson(); for(let i=0;reporting&&i<550;i++)tick(1);assert(!reporting&&lesson===n,'arrival '+n);
+  for(let n=1;n<course.length;n++){
+   nextLesson();for(let i=0;reporting&&i<550;i++)tick(1);assert(!reporting&&lesson===n&&live===course[n],'arrival '+n);
    const d=activeDrill,original=d.units[0];original.hp=0;
    const [sx,sy]=at(V(d.x+5,d.z+6.5));
    assert(drillLabels({x:clamp(sx-79,86,width*.5)+45,y:clamp(sy,Math.min(208,height*.45),Math.max(height*.46,height*.72-74))}),'world reset');
-   const [u,e,t]=d.units;
-   assert(u!==original&&alive(u)&&!d.started,'retry '+n);
-   assert(!passed,'locked '+n);
-   if(n===3){
+   const [u,e,t]=d.units,name=d.name;
+   assert(u!==original&&alive(u)&&!d.started,'retry '+name);
+   assert(!passed,'locked '+name);
+   if(name==='Cover'){
     assert(d.props.length===2&&d.props[0].h<1.25&&d.props[1].h>1.35,'split cover');
     order(e.p,e,false);assert(!d.started,'must take cover first');
     const wall=d.props[0];order(V(wall.x,wall.z+.25),null,false);tick(100);
     assert(d.inCover&&!d.started,'in cover before engagement');order(e.p,e,false)
    }
-   if(n===4){toggleThrow();tick(32);order(V(d.x,d.z-2.88),null,false)}
-   if(n===5){
-    startDrill(d);select([e]);order(V(d.x+d.mark[0],d.z+d.mark[1]),null,false);
+   if(name==='Grenades'){toggleThrow();tick(32);order(V(d.x,d.z-2.88),null,false)}
+   if(name==='Flanking'){
+    select([e]);order(V(d.x+d.mark[0],d.z+d.mark[1]),null,false);
+    assert(d.started,'starts with the flanking order');
     assert(e.slot?.b===d.props[3]&&protection(e.slot,t.p)&&!protection(t.slot,e.slot.p),'protected flank past enemy cover');
     for(let i=0;i<120&&!e.sheltered;i++)tick(1);
     assert(e.sheltered&&clear(sight(e),sight(t),0,true),'rifleman reaches flank with firing lane');
@@ -101,16 +105,24 @@ function check(){
     for(let i=0;i<60&&e.ammo===ammo;i++)tick(1);
     assert(e.sheltered&&e.ammo<ammo,'fires from flank cover')
    }
-   if(n===6)overwatch();
-   if(n===7){select([u]);order(V(d.x-2.2,d.z+4.6),null,false);assert(d.started,'auto-start on wounded move')}
-   if(n===8){startDrill(d);for(let i=0;i<55&&!d.moveNow;i++)tick(1);assert(trainingTip().includes('Move now!'),'bounding cue');order(V(d.x+2,d.z-1.86),null,false)}
-   if(n===10){
+   if(name==='Overwatch')overwatch();
+   if(name==='Extraction'){select([u]);order(V(d.x-2.2,d.z+4.6),null,false);assert(d.started,'auto-start on wounded move')}
+   if(name==='Suppression'){
+    select([e]);order(V(d.x+d.mark[0],d.z+d.mark[1]),null,false);assert(!d.started&&!e.path.length,'machine gunner first');
+    select([u]);order(t.p,t,false);assert(d.started&&d.duel,'machine gunner opens the drill');
+    tick(600);assert(u.hp===u.max&&t.hp===t.max&&suppressed(t)&&suppressed(u)&&d.moveNow&&trainingTip().startsWith('Select your rifleman'),'twenty seconds of misses '+[u.hp,t.hp,suppressed(t),suppressed(u)]);
+    select([e]);order(V(d.x+d.mark[0],d.z+d.mark[1]),null,false);tick(1);assert(!d.duel&&e.path.length,'real fire once he moves');
+    for(let i=0;i<200&&d.boundHP==null;i++){tick(1);assert(!e.fleeing&&e.hp>=65&&alive(t),'the push holds '+[e.hp,t.hp])}
+    assert(d.boundHP>=65&&!protection(t.slot||{p:t.p,b:d.props[2],normal:V(0,-1)},e.p),'on his flank')
+   }
+   if(name==='Breach'){
     assert(!clear(sight(u),sight(t),0,true),'guard behind wall');
     select([u]);toggleThrow();tick(32);order(V(d.x,d.z+1),null,false);
     for(let i=0;i<100&&!d.started;i++)tick(1);
-    assert(d.props[0].destroyed&&alive(t)&&!passed&&clear(sight(u),sight(t),0,true),'guard exposed after breach')
+    assert(d.props[0].destroyed&&alive(t)&&!passed&&clear(sight(u),sight(t),0,true),'guard exposed after breach');
+    assert(e.focus===t,'the tank turns on him too');u.holdFire=true
    }
-   if(n===9){
+   if(name==='Armor'){
     assert(!escortsReady(),'unassigned');
     select([u]);order(V(d.x,d.z-18),null,false);assert(!u.path.length,'wait for escort');
     for(const v of d.units.slice(1,4)){select([v]);order(u.p,null,false)}
@@ -119,11 +131,18 @@ function check(){
     select([u]);order(V(d.x,d.z-18),null,false)
    }
    for(let i=0;!passed&&i<450;i++)tick(1);
-   console.log(n,passed,d.units.map(v=>v.hp));
-   if(n===9)assert(d.units.slice(4).every(v=>v.firstShot!=null)&&u.hp<u.max&&!u.guns.some(g=>g.userData.ventUntil>0),'live MGs and silent tank');
-   if(n===8)assert(d.units.slice(2).every(alive),'both defenders survive crossing');
-   assert(passed,'lesson '+n)
+   console.log(name,passed,d.units.map(v=>v.hp));
+   if(name==='Armor')assert(d.units.slice(4).every(v=>v.firstShot!=null)&&u.hp<u.max&&!u.guns.some(g=>g.userData.ventUntil>0),'live MGs and silent tank');
+   assert(passed&&d.passed&&log().filter(r=>r[1]).length===n+1,'lesson '+name)
   }
+  // Any drill can be played again without losing the finished course.
+  for(const d of course){
+   beginDrill(d);assert(!d.done&&log().every(r=>r[1]),'replay keeps progress '+d.name);
+   if(d!==basics)assert(d.units.every(alive)&&selectableUnits().length===d.red.length,'fresh team '+d.name)
+  }
+  beginDrill(drills[1]);select([drills[1].units[0]]);toggleThrow();tick(32);order(V(drills[1].x,drills[1].z-2.88),null,false);tick(200);
+  assert(drills[1].done&&chosen().length,'replayed and still in hand');
+  select([drills[4].units[1]]);assert(activeDrill===drills[4]&&chosen().length===1,'take back an earlier team');
   return
  }
  assert(team().filter(u=>!u.station).length===13&&targets.length===26,'roster');
