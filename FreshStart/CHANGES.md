@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 00:45 -08:00 | Claude | 0.94.1: maps load on Matt's phone
+- Files: graphics-guard.js (new), game.js, menu.js, README.md, tools/mission-shell.html, mission.html, splash.html
+- What and why: on Matt's OnePlus, Dry Creekbed was blank and the next map stopped with "layout is not defined". The browser had dropped the 3D view, then refused it to the next map. Every map except the Test Range drew the whole map in one go for the mini-map, which sent all textures, shapes and shaders at once. Phones now do that in small steps. If the view drops anyway, the game pauses, rebuilds it and carries on. A mission hands its graphics back when it closes. The first error is now the one shown.
+- Tested: full build with route scans (0 failed on ten maps), menu and quality checks, dry --queue. In Chrome's phone simulation, the web build ran all ten maps and the tutorial upright and sideways, one after another, with no page errors. The view was dropped on purpose on every map and while loading, and came back. The mini-map matches the old one. Not yet confirmed on the phone: the cause is inferred, not observed there.
+- Good to know: desktop still prepares maps in one go. drawInSteps in graphics-guard.js can prepare anything else that is heavy. The web build's make.cjs must accept three location.reload( calls.
+
 ### 2026-12-28 20:50 -08:00 | Claude | 0.94.0: finger controls and a phone layout
 - Files: touch.js (new), art/menu-phone.jpg (new), index.html, menu.js, ambush.js, queue.js, training.js, tools/mission-shell.html, README.md, mission.html, splash.html
 - What and why: Matt asked for controls on iOS and Android with nothing extra on a laptop or desktop. touch.js turns fingers into the same orders the mouse gives. The phone layout and wording load only when onPhone is true. The first cover drill's arrow now points at the low wall, not at the gap between the walls, where clicking did not count as cover.

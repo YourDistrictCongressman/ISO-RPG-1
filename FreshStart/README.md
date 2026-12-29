@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.94.0
+# Orange Alarm / Texans campaign v0.94.1
 
 ## Campaign route checks
 
@@ -25,6 +25,8 @@ Select, move, rotate or delete individual drums, including the ones beside the D
 Finger controls are in `touch.js`, loaded after `game.js`. It turns touches into the same orders the mouse gives and never looks at mouse or keyboard events. Tap to select, move, attack or open. Hold a finger down to aim first, with cover shields, then slide and let go. On a friendly, holding heals, repairs or forms up behind a tank. One finger drags the camera, two zoom, pan and turn it in 45° steps. After G/Frag, hold, slide and let go to throw.
 
 The phone layout, larger buttons, Box select, Force fire and Deselect, and the reworded instructions only exist when `onPhone` in `quality.js` is true: the browser says a finger is the main pointer. A touchscreen laptop gets the gestures and no visible change. The mission text is reworded as it is drawn by the `wording` list in `touch.js`, so write new instructions for the mouse as usual and check that list still fits. The menu shows the still art/menu-phone.jpg instead of the live scene, and leaves out Level Editor and Quit. Box select, or tapping a squad's number in Ambush, replaces control groups. There is no Shift waypoint on a phone. Queue orders does that job.
+
+On a phone a map is prepared in small steps behind the loading screen, because sending everything at once can make the browser drop the 3D view. If the view drops anyway, the game pauses, gets it back and carries on (`graphics-guard.js`).
 
 ## Playing the campaign
 

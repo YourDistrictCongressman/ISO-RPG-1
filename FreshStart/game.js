@@ -1344,7 +1344,7 @@ function illuminate(p,color,intensity,radius,duration){
  f.light.position.copy(p);f.light.color.setHex(color);f.light.intensity=intensity;
  f.light.distance=radius;f.until=clock+duration
 }
-function primeEffects(){
+function primeEffects(steps){
  const preview=new T.Group(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,5);
  preview.add(shellModel());scene.add(preview);preview.position.y=1000;camera.position.set(0,1000,2);
  for(const [geometry,material] of [[tracer,glow],[ball,waterMat],[shock,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false})]]){
@@ -1381,10 +1381,14 @@ function primeEffects(){
   });
   fogObject(casualty);preview.add(casualty)
  }
- renderer.render(scene,camera);scene.remove(preview);
- // Keep the double-sided blast program cached for later volleys.
- primeEffects.blast=preview.children[3].material;
- preview.clear()
+ const done=()=>{
+  scene.remove(preview);
+  // Keep the double-sided blast program cached for later volleys.
+  primeEffects.blast=preview.children[3].material;
+  preview.clear()
+ };
+ if(steps)return drawInSteps([preview],camera,null,'effects').then(done);
+ renderer.render(scene,camera);done()
 }
 // A batch owns both airborne and settled shells. Only airborne indices tick.
 const brassBatches=new Map();
@@ -4163,20 +4167,22 @@ function pinPosition(p){
  const [x,y]=at(p,tutorial&&p===exitMark?.position?1.65:3.6);
  return [clamp(x,100,width-100),clamp(y,121,height-134)]
 }
+// Whether the browser has dropped the 3D view (graphics-guard.js).
+let viewGone=()=>false;
 // One look straight down at the finished map, taken before play starts.
+// Phones draw it in steps (graphics-guard.js), because all at once can cost them the view.
 let chart;
-function drawChart(){
+function drawChart(steps){
  if(practice||typeof Image==='undefined')return;
  const span=150/mapScale(),n=600,eye=new T.OrthographicCamera(-span,span,span,-span,.1,400),mid=creek?creekMid:0;
  eye.position.set(0,180,mid);eye.up.set(0,0,-1);eye.lookAt(0,0,mid);eye.updateMatrixWorld();
  const target=new T.WebGLRenderTarget(n,n),hidden=[],fog=clearFog,shadows=renderer.shadowMap.enabled;target.texture.encoding=T.sRGBEncoding;
  const hide=m=>{if(m?.visible){m.visible=false;hidden.push(m)}};
- try{
-  clearFog=true;visibility();
-  for(const u of units){hide(u.root);hide(u.circle)}
-  for(const m of scene.children)if(m.userData.fieldZone)hide(m);
-  sun.target.position.set(0,0,mid);sun.target.updateMatrixWorld();
-  renderer.shadowMap.needsUpdate=true;renderer.setRenderTarget(target);renderer.render(scene,eye);
+ const restore=()=>{
+  renderer.setRenderTarget(null);target.dispose();for(const m of hidden)m.visible=true;
+  clearFog=fog;renderer.shadowMap.enabled=shadows;renderer.shadowMap.needsUpdate=true;visibility()
+ };
+ const read=()=>{
   const data=new Uint8Array(n*n*4);renderer.readRenderTargetPixels(target,0,0,n,n,data);
   const c=document.createElement('canvas');c.width=c.height=n;
   const g=c.getContext('2d'),image=g.createImageData(n,n);
@@ -4186,9 +4192,17 @@ function drawChart(){
    for(let k=0;k<3;k++)image.data[j+k]=(data[i+k]*.8+grey*.2)*.78;image.data[j+3]=255
   }
   g.putImageData(image,0,0);chart=c
+ };
+ try{
+  clearFog=true;visibility();
+  for(const u of units){hide(u.root);hide(u.circle)}
+  for(const m of scene.children)if(m.userData.fieldZone)hide(m);
+  sun.target.position.set(0,0,mid);sun.target.updateMatrixWorld();
+  renderer.shadowMap.needsUpdate=true;
+  if(steps)return drawInSteps([scene],eye,target,'map').then(read).catch(e=>console.warn('Map chart unavailable',e)).then(restore);
+  renderer.setRenderTarget(target);renderer.render(scene,eye);read()
  }catch(e){console.warn('Map chart unavailable',e)}
- renderer.setRenderTarget(null);target.dispose();for(const m of hidden)m.visible=true;
- clearFog=fog;renderer.shadowMap.enabled=shadows;renderer.shadowMap.needsUpdate=true;visibility()
+ restore()
 }
 function chip(x,y,w,h,fill,r=4){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
 // Role letters sit on the health bar. Crowded tags step up out of the way.
@@ -4387,7 +4401,7 @@ function fpsMeter(el,enabled,start){
 function loadGLB(data){
  return new Promise((resolve,reject)=>new T.GLTFLoader().parse((Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0))).buffer,'',resolve,reject))
 }
-Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE),loadCivilianFaces()]).then(([g,frag,rifle])=>{
+Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE),loadCivilianFaces()]).then(async([g,frag,rifle])=>{
  rifleModel=rifle.scene;
  fragModel=frag?.scene;soldierAsset=g;
 
@@ -4416,7 +4430,7 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
  }
  let countFrame,due=0;resetMeter=()=>{countFrame=fpsMeter($('fps'),showFPS,performance.now())};resetMeter();
  function loop(now){
-  if(now<=last){requestAnimationFrame(loop);return}
+  if(now<=last||viewGone()){requestAnimationFrame(loop);return}
   if(graphics.frameCap){
    if(now<due-1.5){requestAnimationFrame(loop);return}
    due=Math.max(due+1000/graphics.frameCap,now)
@@ -4424,7 +4438,7 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
   countFrame(now);
   frame(clamp((now-last)/1000,0,.05));last=now;requestAnimationFrame(loop)}
  if(practice&&!kids&&options.get('portrait')==='1'){convoyMap();return}
- primeEffects();drawChart();
+ if(onPhone)await prepareGraphics(true);else{primeEffects();drawChart()}
  const start=()=>{last=performance.now()-16; loop(last+16)};
  if(operation||!layout&&(creek||ambush)){
   const title=operation?.title||(ambush?'Ambush':'Dry Creekbed');
