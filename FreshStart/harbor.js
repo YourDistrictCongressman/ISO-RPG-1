@@ -627,7 +627,7 @@ function harborMission(){
   star.m.position.copy(p);star.m.scale.setScalar(.42+.12*Math.sin(clock*31));
   if(clock>star.trail){star.trail=clock+.09;illuminate(p,0xff4b2e,4.5,30,.2);if(!kids)billow(p,V(.4,0,.3),'soot',.8,1.7,.42)}
  }
- return {battery,cutter,container,title:'Last Tide',work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),impact:()=>warning.visible,brief:'Port Isabel, Texas. The SSF has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
+ return {battery,cutter,container,wet:(x,z)=>z<coast(x)+1.6||Math.abs(x-slip.x)<slip.w/2+1&&Math.abs(z-slip.z)<slip.d/2+1,title:'Last Tide',work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),impact:()=>warning.visible,brief:'Port Isabel, Texas. The SSF has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
  country:{limitX:90.4,limitZ:88.4,where:(x,z)=>z>coast(x)+4},coast,
  build(){
   paintPort();seaAndShore();

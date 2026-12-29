@@ -1,4 +1,40 @@
 function check(){
+ if(process.argv.includes('--vehicles')){
+  // Every vehicle, hit in every order: it ends as itself, a burnt hull or pieces, never two at once.
+  for(const u of units)if(u.enemy)damage(u,9999);
+  const crew=team().find(u=>u.tank),cars=scenery.filter(b=>b.kind==='wreck'&&!b.destroyed);
+  for(const u of units)u.p.set(-90,heightAt(-90,60),60);
+  const inScene=m=>{for(;m;m=m.parent)if(m===scene)return true;return false};
+  const hits={
+   far(b){const o=b.w>b.d;detonate(V(b.x+(o?0:b.w/2+2.4),b.z+(o?b.d/2+2.4:0),.1))},
+   near(b){detonate(V(b.x+(b.w>b.d?0:b.w/2+.4),b.z+(b.w>b.d?b.d/2+.4:0),.1))},
+   rocket(b){const p=V(b.x+(b.w>b.d?0:b.w/2),b.z+(b.w>b.d?b.d/2:0),.8);blastCover(p,true);detonate(p,null,true)},
+   shell(b){for(let i=0;i<2;i++)detonate(V(b.x,b.z,.8),crew,false,undefined,V(b.x+9,b.z),{hits:new Map()})}
+  };
+  // The hull and the pieces lie along the vehicle, whichever way it was modelled and parked.
+  const lies=m=>{m.updateMatrixWorld(true);const s=new T.Box3().setFromObject(m).getSize(new T.Vector3());return s.x-s.z};
+  for(const b of cars){
+   const way=b.w-b.d;if(Math.abs(way)<1)continue;
+   const kept=b.meshes[0];if(lies(kept)*way<0)throw Error('model across its own block at '+[b.x,b.z]);
+   hits.rocket(b);const hull=carOf(b)?.wreck?null:b.meshes[0];if(b.burnt&&lies(hull||b.meshes[0])*way<0)throw Error('burnt hull turned at '+[b.x,b.z]);
+   if(!b.destroyed)hits.rocket(b);
+   if(lies(b.rubble)*way<0)throw Error('pieces turned at '+[b.x,b.z]);
+   setBroken(b,false);b.rubble.visible=false;scene.remove(b.rubble);b.rubble=null
+  }
+  let n=0;
+  for(const b of cars)for(const wait of [0,1,45])for(const [list,want] of [['far','itself'],['near','pieces'],['rocket','hull'],['shell','pieces'],['far rocket','hull'],['rocket far','hull'],['rocket rocket','pieces'],['near far','pieces'],['far near','pieces'],['far shell','pieces'],['shell far','pieces'],['near rocket','pieces'],['rocket near','pieces']]){
+   setBroken(b,false);const own=b.meshes.slice(),was=!!carOf(b)?.wreck;b.rubble=null;
+   effects.length=0;const steps=list.split(' ');
+   for(const [i,k] of steps.entries()){hits[k](b);if(i<steps.length-1)for(let j=0;j<wait;j++)update(1/30)}
+   update(1/30);
+   const seen=[own.some(m=>inScene(m)&&m.visible)&&'itself',b.burnt&&inScene(b.meshes[0])&&b.meshes[0].visible&&'hull',b.rubble&&b.rubble.visible&&inScene(b.rubble)&&'pieces'].filter(Boolean).join('+');
+   if(list==='rocket'&&!was&&effects.some(e=>e.debris))throw Error('pieces thrown beside a burnt hull');
+   const right=was&&want==='hull'?'pieces':want;
+   if(seen!==right)throw Error('vehicle at '+[b.x,b.z]+' after '+list+' '+wait+' ticks apart: '+seen+', not '+right);
+   if(b.rubble)scene.remove(b.rubble);n++
+  }
+  console.log(cars.length+' vehicles, '+n+' blast orders, one result each');return
+ }
  if(process.argv.includes('--repair')){
   const need=(ok,why)=>{if(!ok)throw Error(why)},run=(n,until)=>{for(let i=0;i<n*30&&!until?.();i++)update(1/30)};
   for(const u of units)if(u.enemy)damage(u,9999);

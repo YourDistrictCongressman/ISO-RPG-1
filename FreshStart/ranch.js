@@ -412,7 +412,13 @@ function ranchMission(){
    return Math.hypot(x-a,y-b)<Math.max(17,1.55*height/zoom)
   })
  }
+ // He stands at the latch post, on whichever side he can reach.
+ const latch=handyman([V(-10,10.4),V(-11.7,10.4)],p=>p.x>-10.85?-Math.PI/2:Math.PI/2,.35,swingGate);
  function toggleGate(){
+  if(gate.slide!==(gate.open?1:0))return;
+  if(!latch.send())say('Nobody can reach the gate.')
+ }
+ function swingGate(){
   if(gate.slide!==(gate.open?1:0))return;
   if(gate.open&&units.some(u=>alive(u)&&Math.abs(u.p.x+11)<(u.tank?1.4:.65)&&Math.abs(u.p.z-12)<2.5))return say('Move clear of the gate first.');
   gate.open=!gate.open;
@@ -560,7 +566,7 @@ function ranchMission(){
   fence(-44,24,.13,40);fence(-11,7,.13,6);fence(-11,29,.13,30);
   for(const z of [4,44])fence(-27.5,z,33,.13);
   const panel=site(-10.85,12);
-  gate={open:false,slide:0,panel,block:{x:-10.85,z:12,w:.18,d:4,h:1.42}};
+  gate={open:false,slide:0,panel,block:{x:-10.85,z:12,w:.18,d:4,h:1.42,wire:true}};
   blocks.push(gate.block);
   for(const z of [-2,2]){
    put(-11,12+z,.83,.25,.25,1.66,pine);
@@ -976,6 +982,7 @@ function ranchMission(){
   bus.rotation.x=.012*Math.sin(driving*9)*Math.min(1,driving)-Math.atan2(ahead-y,3)*ease
  }
  function tick(dt){
+  latch.step(dt);
   gate.slide=clamp(gate.slide+(gate.open?1:-1)*dt*1.35,0,1);
   gate.panel.position.z=12+4.2*smooth(gate.slide);
   if(gate.open&&gate.slide===1&&!gate.block.destroyed){gate.block.destroyed=true;sceneryVersion++}

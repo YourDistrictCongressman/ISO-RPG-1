@@ -147,7 +147,7 @@ function locksMission(){
   {clip:'falls',level:bedLevels.falls,reach:13,near:p=>Math.hypot(p.x+45.6,p.z+7)},
   {clip:'river',level:bedLevels.river,reach:9,near:p=>Math.max(0,Math.abs(p.z-(p.x>-45?bend(p.x):-7))-4)}
  ],brief:'Get our Behemoth across the canal and out by the north road. The lift bridge is stuck open because its counterweight pits are flooded. The west pump drains the west pair and the east pump drains the east pair. Run both and the span will come down. Expect SSF armor from the east.',ground:0x8a974a,
- region:'bluffs',routes,shelf:water.shelf,eggFound:()=>!!water.fishing?.found(),work:workAtStation,workPose:(u,r)=>u.stationJob.pose(u,r),tree:['oak','oak','pine'],stone:0xa8875f,country:{limitZ:42.4},
+ region:'bluffs',routes,shelf:water.shelf,wet:water.wet,eggFound:()=>!!water.fishing?.found(),work:workAtStation,workPose:(u,r)=>u.stationJob.pose(u,r),tree:['oak','oak','pine'],stone:0xa8875f,country:{limitZ:42.4},
  height:(x,z)=>Math.abs(x)<3.72?ramp(z):0,rise:deck,
  paved:(x,z)=>Math.abs(x-15.4)<6&&z>-31.8&&z<-22||(x+23.4)**2+2*(z-12.4)**2<20||Math.abs(z-bend(x))<6||x>-20&&x<-9&&z<-25&&z>-32||Math.abs(x)<8&&Math.abs(z)<9,
  build(){

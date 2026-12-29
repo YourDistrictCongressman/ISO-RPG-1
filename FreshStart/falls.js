@@ -465,6 +465,6 @@ function twinFallsWater(bend,exits){
    rings.forEach((m,i)=>{const speed=fight?1.7:.4,w=(clock*speed+i/3)%1;m.position.set(hook.x,.058,t>=beat.lift&&t<beat.rest?cast.z-1.05:hook.z);m.scale.setScalar(.2+(fight?1.4:.8)*w);m.material.opacity=(fight?.8:.4)*(1-w)*(reeled&&(t>beat.grab||t<beat.strike)?0:1)})
   }}
  }
- return {routes,shelf,build,pond,get fishing(){return fishing},
+ return {routes,shelf,build,pond,wet:(x,z)=>Math.abs(z-bend(x))<5.4||pondD(x,z)<1.2,get fishing(){return fishing},
   tick(dt){for(const f of ticks)f(dt);fishing.tick(dt)}}
 }

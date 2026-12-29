@@ -129,12 +129,12 @@ function openBarracks(x,z){
   for(let y=.5;y<h-.1;y+=.24)for(const f of [-1,1])s.box(a+(l>k?0:f*l/2),y,b+(l>k?f*k/2:0),l>k?l:.03,.03,l>k?.03:k,lite)
  };
  s.box(0,.02,0,w,.06,d,0x8f7350);for(let i=-9;i<=9;i++)s.box(0,.052,i*.4,w-.2,.01,.025,0x6f5638);
- // Doorways are a man wide: one in front and one at the east end.
- wall(0,-d/2,w,.18);wall(-w/2,0,.18,d);wall(w/2,-1.7,.18,4.2);wall(w/2,2.95,.18,1.7);wall(-3.95,d/2,6.1,.18);wall(3.95,d/2,6.1,.18);
- for(const q of [-.9,.9])s.box(q,1.15,d/2,.12,2.3,.3,trim);s.box(0,2.52,d/2,1.8,.42,.18,c);s.box(0,2.34,d/2,1.92,.12,.3,trim);
- for(const q of [.4,2.1])s.box(w/2,1.15,q+(q<1?.06:-.06),.3,2.3,.12,trim);s.box(w/2,2.52,1.25,.18,.42,1.7,c);s.box(w/2,2.34,1.25,.3,.12,1.8,trim);
- s.box(-1.86,1.13,d/2+.15,1.72,2.2,.08,0x33525c);s.box(-1.86,1.62,d/2+.2,.8,.46,.02,0x587687);s.geo(sceneryBall,-2.56,1.05,d/2+.24,.08,.08,.08,0xe4ab49);
- s.box(0,.05,d/2+.5,2.3,.1,.9,0x9b9384);s.box(w/2+.5,.05,1.25,.9,.1,2,0x9b9384);
+ // Doorways are a man wide, a touch over the doors on the other buildings: one in front, one at the east end.
+ wall(0,-d/2,w,.18);wall(-w/2,0,.18,d);wall(w/2,-1.585,.18,4.43);wall(w/2,2.835,.18,1.93);wall(-3.81,d/2,6.38,.18);wall(3.81,d/2,6.38,.18);
+ for(const q of [-.62,.62])s.box(q,1.07,d/2,.1,2.14,.3,trim);s.box(0,2.43,d/2,1.24,.58,.18,c);s.box(0,2.16,d/2,1.34,.1,.3,trim);
+ for(const q of [.63,1.87])s.box(w/2,1.07,q,.3,2.14,.1,trim);s.box(w/2,2.43,1.25,.18,.58,1.24,c);s.box(w/2,2.16,1.25,.3,.1,1.34,trim);
+ s.box(-1.25,1.06,d/2+.15,1.12,2.06,.08,0x33525c);s.box(-1.25,1.55,d/2+.2,.56,.46,.02,0x587687);s.geo(sceneryBall,-1.7,1.02,d/2+.24,.08,.08,.08,0xe4ab49);
+ s.box(0,.05,d/2+.5,1.7,.1,.9,0x9b9384);s.box(w/2+.5,.05,1.25,.9,.1,1.6,0x9b9384);
  for(const q of [-5,4.2])windowUnit(s,q,1.6,d/2+.09,1.7,.86,0,{frame:trim});for(const q of [-5.2,-1.8,1.8,5.2])windowUnit(s,q,1.7,-d/2-.09,1.2,.7,Math.PI,{frame:trim});windowUnit(s,-w/2-.09,1.6,.4,1.4,.86,-Math.PI/2,{frame:trim});
  // Double bunks stand head to the north wall with a foot locker each.
  for(const [i,a] of [-6.1,-4.4,-2.7,-1].entries()){
@@ -163,7 +163,7 @@ function openBarracks(x,z){
  return {sync(allies,dt){
   open=view(allies);
   for(const m of skins){m.material.opacity+=((open?.07:1)-m.material.opacity)*Math.min(1,dt*12);m.material.depthWrite=!open;m.castShadow=!open}
-  game.tick()
+  game.tick(dt)
  }}
 }
 function radarMission(){

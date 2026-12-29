@@ -323,9 +323,7 @@ function check(){
   const routeUp=route(V(x,ridge.foot),groundV(x,ridge.crest),x<-20?.29:1.18);
   assert(routeUp.length&&routeUp.at(-1).y===ridge.rise,'top of ramp');
   assert(routeUp.every(v=>Math.abs(v.x-x)<11),'local approach');
-  // Half way up every pass a man stands about half way up the cliff.
-  const p=passes[x],{pts,at}=p.line?trail(x):{},half=p.line?pts[pts.findIndex((q,i)=>at(i)>=.5)]:V(passX(x,-45),-45);
-  assert(Math.abs(heightAt(half.x,half.z)-ridge.rise/2)<1.1,'ramp '+[x,heightAt(half.x,half.z)])
+  assert(Math.abs(heightAt(passX(x,-45),-45)-ridge.rise/2)<1,'ramp '+[x,heightAt(passX(x,-45),-45)])
  }
  assert(!clear(V(10,-22),groundV(10,-54)),'cliff blocked');
  const toggles=process.argv.includes('--toggle');

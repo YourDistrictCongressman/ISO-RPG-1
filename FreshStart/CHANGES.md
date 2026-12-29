@@ -24,6 +24,31 @@ None.
 
 Newest first.
 
+### 2026-12-29 15:50 -08:00 | Claude | 0.97.2: open Ambush forest, a soldier works the ranch gate
+- Files: README.md, CHANGES.md, ambush.js, arcade.js, debris.js, game.js, interaction.js, menu.js, ranch.js, scenery.js, tools/harbor-test.js, tools/ranch-test.js, mission.html
+- What and why:
+  - Ambush forest: 264 trees in place of 605, with 3 m between trunks beside the road and 4.3 m elsewhere. The largest are old growth, 13 to 20 m (43 to 66 ft), a new `giant` shape in scenery.js with a bare lower trunk and a narrow crown. None stands where its crown would hang in front of a squad's camp. The forest has its own random numbers, so other planting can change without moving it.
+  - Copper Ranch: right-clicking the pen gate sends the nearest soldier to the latch, and the gate moves once they are there. Another order calls it off.
+  - Vehicles: trucks, buses and forklifts are modelled along the other axis from cars, so their pieces, scorch and fire lay across them. `quarterTurn(b)` lines all of it up with the vehicle.
+  - `handyman(spots, yaw, hold, act)` in interaction.js does this for anything a soldier should work. The arcade cabinet uses it too.
+- Tested: full build with route scans, the Ambush and Copper Ranch scripts, the arcade with real clicks, and Ambush, Copper Ranch and Dead Air in Chrome with no page errors.
+
+### 2026-12-29 15:22 -08:00 | Claude | 0.97.1: Matt's notes on 0.97.0
+- Files: README.md, CHANGES.md, airfield.js, ambush.js, arcade.js, behemoth.js, campaign.js, effects.js, falls.js, game.js, harbor.js, interaction.js, locks.js, menu.js, radar.js, ranch.js, settings.js, tools/ambush.js, tools/harbor-test.js, mission.html
+- What and why:
+  - Ambush: the four ways up the cliff are back as they were in 0.95.1. The switchback road and goat track from 0.96.0 are gone, with the code only they used. Everything else added since stays.
+  - Tab and Shift + Tab: a unit inside the middle half of the screen leaves the camera alone. Otherwise the view slides just far enough to bring them into it (`bringNear` and `centerZone` in game.js).
+  - The settings toggle reads Left-click orders (Classic RTS).
+  - Sniper: `scoutLane` treated chain-link as solid, so a Scout with a sight line through wire stood there. It now lets shots through like every other check. Any soldier or tank ordered to shoot who cannot fire for 0.9 s walks to the nearest clear spot, or says there is none.
+  - Chain-link: a grenade, AT rocket or tank shell throws out one section (`blastFence`, `blowPanel` in airfield.js). Ctrl + click aims AT and tanks at a fence.
+  - Scorch marks and painted craters under grenades, rockets and shells (`markBlast` in effects.js). One instanced mesh, 70 marks, 28 on phones, oldest replaced. None in kids mode or on water.
+  - Dead Air arcade: "Click to play" needs a soldier in sight of the cabinet. A click sends the nearest one to it and the game opens once they are there. Another order calls it off. The Test Range cabinet still opens at once.
+  - Dead Air barracks: both doorways are 1.24 m, a touch over the doors next door.
+  - Player tanks go around a whole run of sandbags while a squadmate has cover there, or stop short. `girth(u)` gives a player hull 1.17 and an enemy hull 1.18, and that marks whose search it is.
+  - Vehicles: the first AT rocket leaves only the burning hull, with no doors, wheels or panels thrown beside it. The second leaves only the pieces. A blast that finishes a vehicle outright skips the burnt stage. The damage needed is unchanged.
+- Tested: full build with route scans (0 failed on ten maps), menu checks, the scripted tests for every map, `harbor 43 --vehicles` (34 vehicles in 39 blast orders each), sandbag detours on Dead Air and Fort Switchback, Tab and arcade with real input, and all ten maps, the range, kids mode and a phone-sized screen in Chrome with no page errors.
+- Good to know: Matt's rule from now on is that soldiers touch the world, not the player. The hangar door buttons are the exception. The Copper Ranch gate still breaks it.
+
 ### 2026-12-29 12:47 -08:00 | Claude | 0.97.0: Matt's 12/29 playtest
 - Files: README.md, CHANGES.md, airfield.js, ambush.js, animals.js, arcade.js, base.js, behemoth.js, editor.js, game.js, harbor.js, index.html, interaction.js, locks.js, menu.js, missions.js, people.js, port.js, radar.js, ranch.js, scenery.js, settings.js, touch.js, tools/ambush.js, tools/harbor-test.js, tools/radar-test.js, tools/range.js, mission.html
 - What and why: Matt's notes from the 0.96 playthrough, one map at a time.

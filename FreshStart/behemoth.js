@@ -234,7 +234,7 @@ function crushAhead(u,dt){
  if((u.pace||0)<.12&&!turning||!alive(u))return;
  const seen=new Set();
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const b of cells.get((Math.floor(u.p.x/5)+i)*100+Math.floor(u.p.z/5)+j)||[]){
-  if(b.destroyed||seen.has(b)||!crushable(b))continue;seen.add(b);
+  if(b.destroyed||seen.has(b)||!crushable(b)||!u.enemy&&kept(b))continue;seen.add(b);
   if(Math.abs(b.x-u.p.x)>b.w/2+2.4||Math.abs(b.z-u.p.z)>b.d/2+2.4)continue;
   // Walk the length of the obstacle and find how deep the hull has gone into it.
   const long=b.w>b.d,n=Math.ceil(Math.max(b.w,b.d)/.2);let depth=0;

@@ -61,8 +61,14 @@ function check(){
  }
  if(process.argv.includes('--gate')){
   const clearGate=()=>clear(V(-9,12),V(-13,12));
-  assert(!clearGate(),'closed gate');operation.toggleGate();tick(30);
-  assert(clearGate(),'open gate');operation.toggleGate();tick(30);assert(!clearGate(),'closed again');
+  for(const u of units)if(u.enemy)damage(u,9999);
+  // The nearest soldier has to walk over and work the latch.
+  const hand=team().find(u=>!u.tank);hand.p.copy(V(-4,14));hand.path=[];
+  assert(!clearGate(),'closed gate');operation.toggleGate();tick(15);assert(!clearGate()&&hand.path.length,'gate waits for a soldier');
+  tick(240);assert(clearGate(),'open gate');assert(D(hand.p,V(-10.85,10.4))<1.3,'soldier at the latch');
+  operation.toggleGate();tick(90);assert(!clearGate(),'closed again');
+  // Another order on the way calls it off.
+  hand.p.copy(V(-4,14));operation.toggleGate();tick(10);select([hand]);order(V(2,16));tick(200);assert(!clearGate(),'gate opened by nobody');
   const cow=operation.civilians.find(w=>w.livestock);
   detonate(cow.p.clone());tick(30);assert(!cow.hp&&!ended&&cow.torn&&!cow.root.visible&&effects.some(e=>e.region==='head'),'livestock casualty');return
  }

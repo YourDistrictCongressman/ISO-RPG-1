@@ -6,15 +6,14 @@ const ridge={ramps:[-61,-28,0,37],rise:6,foot:-33,crest:-55,alcoves:[-44,-14,17,
 // track that wanders inside it, and ledges where harder rock crosses the floor.
 // t runs from 0 at the foot to 1 on the plateau. Banks are west, then east.
 const passes={
- // A goat track up an old rockslide: one long leg west, one sharp turn, then up and
- // over. On foot only.
- '-61':{from:-32.5,to:-55,line:[[-55,-31.5],[-56,-35.5],[-60.5,-38.6],[-66,-41.2],[-67.6,-43.4],[-65,-45.6],[-60,-47.6],[-57.4,-50.4],[-58,-53.6],[-59.5,-57]],hill:[-61.5,8,4],wide:s=>1.1+1.1*(1-s)**8+.7*s**10,bank:1.5,steps:7,step:.4,tread:.4},
- // A dry waterfall, close to straight. Tall broken ledges, on foot only.
- '-28':{from:-38.5,to:-53,x:t=>-30.2+2.6*t+.8*Math.sin(5.2*t),wide:t=>1.16+2.9*(1-t)**4+.9*t**5,bank:[1.5,2.4],steps:5,step:.97,worn:.05,rough:.12,track:t=>.35*Math.sin(7*t+1),tread:.4},
+ // An old rockslide with a goat track picked across it.
+ '-61':{from:-35,to:-54,x:t=>-61.5+4.1*Math.sin(5.6*t+.4)*(1-.3*t),wide:t=>1.12+1.5*(1-t)**3,bank:[4.4,2.6],steps:4,step:.45,worn:.12,rough:.2,track:t=>.2*Math.sin(9*t),tread:.42},
+ // A dry waterfall. Broken ledges, on foot only.
+ '-28':{from:-38.5,to:-53,x:t=>-30.6+3.4*t+2.5*Math.sin(5.2*t),wide:t=>1.16+2.4*(1-t)**4+.9*t**5,bank:[1.5,3.1],steps:6,step:.92,worn:.05,rough:.12,track:t=>.35*Math.sin(7*t+1),tread:.4},
  // The wash the wagons used: a cut wall on the west, a slumped bank on the east.
  0:{from:-33,to:-56,x:t=>.4+3.3*Math.sin(3.3*t)-1.9*Math.sin(6*t),wide:t=>3.5+3.3*(1-t)**3+2.2*t**4+.35*Math.sin(11*t),bank:[1.4,4.8],steps:3,step:.3,worn:.34,rough:.17,track:t=>-.9+1.5*Math.sin(4.4*t+.5),tread:1.25},
- // The mine road: three long legs and two hairpins, wide enough for a tank.
- 37:{from:-32.5,to:-55.5,line:[[41.5,-30.5],[41,-34],[37.5,-36.2],[31.5,-37.6],[28.2,-39.6],[29,-42.3],[33.5,-43.5],[38.5,-44.6],[41.6,-46.8],[40.2,-49.5],[35.5,-50.4],[30.5,-51.4],[28.6,-54],[29.5,-58]],hill:[34.8,8.6,3.2],wide:s=>2.15+1.2*(1-s)**8+.6*s**10,bank:1.35,steps:4,step:.12,tread:1.35}
+ // A bench that climbs slantwise across the face under an overhanging lip.
+ 37:{from:-33.5,to:-55,x:t=>37.6+7.4*Math.cos(Math.PI*smooth(t*.92+.04)),wide:t=>2.05+1.4*(1-t)**3+1.3*t**4,bank:[3.6,1.5],steps:5,step:.35,worn:.2,rough:.14,track:t=>.3*Math.sin(8*t),tread:.95}
 };
 const passT=(r,z)=>{const p=passes[r];return clamp((p.from-z)/(p.from-p.to),0,1)};
 function passX(r,z){return passes[r].x(passT(r,z))}
@@ -24,45 +23,6 @@ function passWidth(r,z){
  return (passes[r].wide(passT(r,z))+.24*Math.sin(z*1.3+r)+.14*Math.cos(z*2.1-r))*Math.sqrt(1+slope*slope)
 }
 const passBank=(r,z,east)=>passes[r].bank[+east]*(1+.28*Math.sin(z*.9+r+3*east)+.14*Math.sin(z*2.3-r));
-// A pass that doubles back on itself is a line on the ground instead of one crossing
-// for every row. Its shape is worked out once on a fine grid.
-const trails={},trailCell=.25;
-function trail(r){
- if(trails[r])return trails[r];
- const p=passes[r],pts=new T.CatmullRomCurve3(p.line.map(([x,z])=>V(x,z)),false,'centripetal').getSpacedPoints(190);
- // s runs from 0 where the climb starts to 1 where it meets the plateau.
- const from=pts.findIndex(q=>q.z<p.from),to=pts.findIndex(q=>q.z<p.to),at=i=>clamp((i-from)/(to-from),0,1);
- const x0=p.hill[0]-16,z0=ridge.crest-4,nx=128,nz=112,gap=new Float32Array((nx+1)*(nz+1)),step=new Float32Array(gap.length),mid=new Float32Array(gap.length);
- for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
-  const x=x0+i*trailCell,z=z0+j*trailCell;let g=99,d=99,sum=0,all=0;
-  for(let k=0;k<pts.length;k++){
-   const q=pts[k],e=Math.hypot(q.x-x,q.z-z),s=at(k),w=(e*e+.05)**-4;
-   g=Math.min(g,e-p.wide(s));d=Math.min(d,e);sum+=w*s;all+=w
-  }
-  const n=j*(nx+1)+i;gap[n]=g;mid[n]=d;step[n]=sum/all
- }
- return trails[r]={pts,at,read(x,z){
-  const u=(x-x0)/trailCell,v=(z-z0)/trailCell;
-  if(u<0||v<0||u>=nx||v>=nz)return {gap:99,mid:99,s:z<p.from?1:0};
-  const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,n=j*(nx+1)+i,mix=f=>(f[n]*(1-a)+f[n+1]*a)*(1-b)+(f[n+nx+1]*(1-a)+f[n+nx+2]*a)*b;
-  return {gap:mix(gap),mid:mix(mid),s:mix(step)}
- }}
-}
-// The hillside such a pass is cut into, in place of the cliff.
-function trailHill(r,x,z){
- const p=passes[r],[mid,half,blend]=p.hill,k=smooth((Math.abs(x-mid)-half)/blend),cliff=ridge.rise*smooth(.5+(edgeZ(x)-z)/3.25);
- return cliff*k+(1-k)*ridge.rise*smooth((p.from-z)/(p.from-p.to)+.02*Math.sin(x*1.3)+.015*Math.sin(x*3.1+z))
-}
-function trailFloor(r,x,z,q=trail(r).read(x,z)){
- const p=passes[r],n=q.s*p.steps,f=n-Math.floor(n),up=(Math.floor(n)+smooth((f-.55)/.4))/p.steps,edge=smooth((q.mid-p.tread)/.8);
- return ridge.rise*(q.s*(1-p.step)+up*p.step)+edge*Math.sin(Math.PI*q.s)*(.07+.07*Math.sin(x*2.3+z*1.7))
-}
-function trailHeight(r,x,z){
- const q=trail(r).read(x,z),k=smooth(q.gap/passes[r].bank);
- return k>=1?trailHill(r,x,z):trailFloor(r,x,z,q)*(1-k)+trailHill(r,x,z)*k
-}
-// How far a point stands outside the floor of a pass.
-function passGap(r,x,z){return passes[r].line?trail(r).read(x,z).gap:Math.abs(x-passX(r,z))-passWidth(r,z)}
 function nearestPass(x){return x<-44?-61:x<-14?-28:x<17?0:37}
 // The floor of a pass: a climb broken by ledges, with the track worn down into it.
 function passFloor(r,x,z){
@@ -82,8 +42,7 @@ function heightAt(x,z){
  if(creek)return creekHeight(x,z);
  if(!ambush||z>=ridge.foot)return 0;
  if(z<=ridge.crest)return ridge.rise;
- const r=nearestPass(x);if(passes[r].line)return trailHeight(r,x,z);
- const o=x-passX(r,z),gap=Math.abs(o)-passWidth(r,z),cliff=ridge.rise*smooth(.5+(edgeZ(x)-z)/3.25);
+ const r=nearestPass(x),o=x-passX(r,z),gap=Math.abs(o)-passWidth(r,z),cliff=ridge.rise*smooth(.5+(edgeZ(x)-z)/3.25);
  if(gap<=0)return passFloor(r,x,z);
  const k=smooth(gap/passBank(r,z,o>0));
  return k>=1?cliff:passFloor(r,x,z)*(1-k)+cliff*k
@@ -92,16 +51,7 @@ function insideMap(x,z,r=0){
  if(harbor)return Math.abs(x)+r<90&&z+r<90&&z-r> -86;
  if(Math.abs(x)/ridge.width+Math.abs(z)/ridge.depth>=1-r*.018)return false;
  if(z>=ridge.foot||z<=ridge.crest)return true;
- const pass=nearestPass(x);
- if(passes[pass].line){
-  const q=trail(pass).read(x,z),h=trailHill(pass,x,z),[mid,half,blend]=passes[pass].hill;
-  if(q.gap<=-r)return true;
-  if(Math.abs(x-mid)>half&&Math.abs(z-edgeZ(x))<=2.4+r)return false;
-  // The hillside between the legs is too steep and loose to stand on.
-  if(h>.45&&h<ridge.rise-.45&&Math.abs(x-mid)<half+blend+r)return false;
-  return q.gap>=passes[pass].bank+r||Math.abs(trailFloor(pass,x,z,q)-h)<.45
- }
- const o=x-passX(pass,z),gap=Math.abs(o)-passWidth(pass,z);
+ const pass=nearestPass(x),o=x-passX(pass,z),gap=Math.abs(o)-passWidth(pass,z);
  if(gap<=-r)return true;
  if(Math.abs(z-edgeZ(x))<=2.4+r)return false;
  // A bank only stops anyone where the pass and the ground beside it stand apart.
@@ -332,6 +282,10 @@ function pineTree(batch,x,z,h,roll,y=0){
  const v=Math.floor(roll()*3)%3,turn=roll()*6.28;roll();roll();
  batch(plantShape('pine',v),0xffffff,x,z,y,h*1.35,h*1.35,h*1.08,0,turn)
 }
+function giantTree(batch,x,z,h,roll,y=0){
+ const v=Math.floor(roll()*3)%3,turn=roll()*6.28;
+ batch(plantShape('giant',v),0xffffff,x,z,y,h,h,h,0,turn)
+}
 // Rock along each way up. Beds of broken slab stand out of the steep banks,
 // boulders have come to rest on the gentle ones, and the floor is littered.
 function dressPasses(batch,solid,own){
@@ -339,7 +293,6 @@ function dressPasses(batch,solid,own){
  const put=(x,z,w,d,h,c,lift=0,tilt=.06,turn=rand()*3)=>batch(rock,c,x,z,heightAt(x,z)+lift,w,d,h,(rand()-.5)*tilt*2,turn,(rand()-.5)*tilt*2);
  const boulder=(x,z,k)=>{own(solid({x,z,w:k*1.15,d:k*1.05,h:k*.72},'stone'));put(x,z,k*1.4,k*1.25,k,pick(beds),k*.16,.3);own(null)};
  for(const r of ridge.ramps){
-  if(passes[r].line){dressTrail(r,put,batch,solid,own);continue}
   const p=passes[r],at=t=>p.from+(p.to-p.from)*t,edge=(z,east,o)=>passX(r,z)+(east?1:-1)*(passWidth(r,z)+o);
   for(const east of [false,true]){
    const steep=p.bank[+east]<2,n=steep?13:9;
@@ -366,34 +319,6 @@ function dressPasses(batch,solid,own){
  // Fallen blocks narrow the wash without closing it to a tank.
  for(const [t,o,k] of [[.2,4.2,1.5],[.27,3.4,.8],[.46,-3.1,1.2],[.72,3.3,1.3],[.78,3.9,.7],[-.06,-5.6,1.4],[-.1,5.4,.9]]){const p=passes[0],z=p.from+(p.to-p.from)*t;boulder(passX(0,z)+o,z,k)}
 }
-// Broken rock above the legs, a kerb of loose stone below them, and on the mine road
-// logs that hold up the outer edge.
-function dressTrail(r,put,batch,solid,own){
- const p=passes[r],{pts,at,read}=trail(r),beds=[0x8f5239,0xa8653f,0xbd7f52,0x9b5a3b,0xc98f5e],wide=p.tread>1;
- for(let i=3;i<pts.length-3;i++){
-  const q=pts[i],s=at(i);if(s<=.03||s>=.97)continue;
-  const dx=pts[i+1].x-pts[i-1].x,dz=pts[i+1].z-pts[i-1].z,l=Math.hypot(dx,dz),turn=Math.atan2(-dz,dx);
-  for(const side of [-1,1]){
-   const nx=-dz/l*side,nz=dx/l*side,w=p.wide(s),out=o=>V(q.x+nx*(w+o),q.z+nz*(w+o)),far=out(1.5),floor=heightAt(q.x,q.z),drop=heightAt(far.x,far.z)-floor;
-   if(read(far.x,far.z).gap<.75)continue;
-   if(drop>.5&&i%(wide?4:3)===0){
-    const a=out(.95+rand()*.2),n=drop>1.4?3:2,len=1.7+rand()*1.1;
-    if(read(a.x,a.z).gap>.7){own(solid({x:a.x,z:a.z,w:1,d:1,h:1.2},'stone'));for(let k=0;k<n;k++){const b=out(.62+k*.44);batch(rock,beds[(i+k)%5],b.x,b.z,floor+.12+k*.5,1.35,len*(1-.13*k),.66,(rand()-.5)*.14,turn+Math.PI/2+(rand()-.5)*.4,(rand()-.5)*.14)}own(null)}
-   }else if(drop<-.3){
-    if(wide&&i%6===0){const a=out(.16);for(let k=0;k<2;k++)batch(box,k?0x7d5a3a:0x6a4a30,a.x,a.z,floor-.02-k*.24,2.2+rand()*.3,.22,.22,0,turn,(rand()-.5)*.03);for(const e of [-.8,.8])batch(box,0x5b3f29,a.x+dx/l*e+nx*.16,a.z+dz/l*e+nz*.16,floor-.12,.15,.15,.75)}
-    else if(!wide&&rand()<.75||rand()<.22){const a=out(.12+rand()*.35),k=.2+rand()*.32;put(a.x,a.z,k*1.4,k,k*.9,beds[i%5],0,.35)}
-   }
-   if(rand()<.16){const a=out(.5+rand()*1.3),h=.35+rand()*.5;batch(plantShape('scrub',i%2),0xffffff,a.x,a.z,heightAt(a.x,a.z)-.02,h,h,h,0,rand()*6)}
-  }
-  for(let k=0;k<2;k++){const o=(rand()*2-1)*p.wide(s),t=.07+rand()**2*(wide?.16:.28);if(Math.abs(o)>p.tread*.8)put(q.x-dz/l*o,q.z+dx/l*o,t*1.3,t,t*.8,beds[i%5],0,.4)}
- }
- // Slide rock lies over the slopes between the legs.
- const [mid,half]=p.hill;
- for(let i=0;i<(wide?70:150);i++){
-  const x=mid+(rand()*2-1)*(half+1),z=p.from-2+(p.to-p.from+3)*rand(),gap=read(x,z).gap;if(gap<.7)continue;
-  const k=.3+rand()**2*(wide?.8:1.3);if(gap<k)continue;put(x,z,k*1.4,k*1.2,k,beds[i%5],k*.12,.35)
- }
-}
 function buildRidge(){
  ground.visible=false;
  focus.set(0,0,91);angle=goalAngle=0;zoom=19;camera();
@@ -405,13 +330,12 @@ function buildRidge(){
   const k=.92+rand()*.16,near=[a,b,c].every(p=>p[2]<ridge.foot+5&&p[2]>ridge.crest-9),shade=near?null:new T.Color(color).convertSRGBToLinear().multiplyScalar(k);
   for(const p of [a,b,c]){vertices.push(...p);colors3.push(...(near?slopeTone(p[0],p[2],p[1],color).multiplyScalar(.5+.5*k):shade).toArray())}
  }
- const paint=c=>new T.Color(c).convertSRGBToLinear(),strata=[0x8c4c36,0x9f5c3d,0xb4734a,0x7f4532,0xa8643f].map(paint),gravel=paint(0xb18a58),grit=paint(0x9c7448),dust=paint(0xdcb67c),scree=paint(0xb5794f);
+ const paint=c=>new T.Color(c).convertSRGBToLinear(),strata=[0x8c4c36,0x9f5c3d,0xb4734a,0x7f4532,0xa8643f].map(paint),gravel=paint(0xb18a58),grit=paint(0x9c7448),dust=paint(0xdcb67c);
  function slopeTone(x,z,y,base){
-  const c=paint(base),r=nearestPass(x),p=passes[r],t=passT(r,z),line=p.line&&trail(r).read(x,z),o=line?0:x-passX(r,z),gap=line?line.gap:Math.abs(o)-passWidth(r,z),n=terrainNoise(x,z,2.3,5),m=terrainNoise(x,z,.9,8);
+  const c=paint(base),r=nearestPass(x),p=passes[r],t=passT(r,z),o=x-passX(r,z),gap=Math.abs(o)-passWidth(r,z),n=terrainNoise(x,z,2.3,5),m=terrainNoise(x,z,.9,8);
   const reach=1-smooth(Math.max(0,z-p.from-1,p.to-z-1)/6),floor=(1-smooth((gap+.5*n)/1.3))*reach;
-  if(line&&Math.abs(x-p.hill[0])<p.hill[1]+p.hill[2])c.lerp(m>.5?scree:grit,smooth(Math.min(y,ridge.rise-y)/.9)*(1-smooth((Math.abs(x-p.hill[0])-p.hill[1])/p.hill[2]))*(.55+.35*n));
   c.lerp(m>.55?grit:gravel,floor*(.55+.4*n));
-  c.lerp(dust,(1-smooth(((line?line.mid:Math.abs(o-p.track(t)))-p.tread*(.75+.5*n))/.75))*(1-smooth(Math.max(0,z-p.from-2,p.to-z-2)/8))*.85);
+  c.lerp(dust,(1-smooth((Math.abs(o-p.track(t))-p.tread*(.75+.5*n))/.75))*(1-smooth(Math.max(0,z-p.from-2,p.to-z-2)/8))*.85);
   // Steep faces show the beds of rock, tilted a little across the cliff.
   const e=.3,steep=Math.hypot(heightAt(x+e,z)-heightAt(x-e,z),heightAt(x,z+e)-heightAt(x,z-e))/(2*e);
   const bed=(y*1.9+x*.045+.5*n+20)%strata.length;
@@ -454,7 +378,7 @@ function buildRidge(){
  }
  for(let i=0;i<860;i++){
   const x=rand()*160-80,z=edgeZ(x)+rand()*5.5-2.5;
-  if(Math.abs(x)>widthAt(z)||ridge.alcoves.some(a=>Math.abs(a-x)<2.25)||ridge.ramps.some(r=>passGap(r,x,z)<1.6||passes[r].line&&Math.abs(x-passes[r].hill[0])<passes[r].hill[1]+.6))continue;
+  if(Math.abs(x)>widthAt(z)||ridge.alcoves.some(a=>Math.abs(a-x)<2.25)||ridge.ramps.some(r=>Math.abs(x-passX(r,z))<passWidth(r,z)+1.6))continue;
   const size=.55+rand()*1.9;
   owner=destructible({x,z,w:size,d:size,h:size*.7},"stone");
   batch(rock,[0x8b5940,0x996342,0xb47f55,0xce9961][i%4],x,z,heightAt(x,z)-size*.14,size*1.45,size,size*1.3,rand()*.38,rand()*3,rand()*.42)
@@ -502,14 +426,24 @@ function buildRidge(){
   return Math.abs(x-center)<3.2+.35*Math.cos(z*.62)
  }
  const trailStart=ridge.groups.find(g=>g.p.x< -50).p;
- for(let i=0;i<3700;i++){
-  const x=rand()*194-97,z=rand()*107+3;
-  if(rand()>smooth(clamp((z-3)/40,0,1))||D({x,z},V(-86,21))<8||x<trailStart.x&&Math.abs(z-20-(x+86)*(trailStart.z-20)/(trailStart.x+86))<3.2)continue;
-  if(!insideMap(x,z,1)||Math.abs(x)<4.8||firebreak(x,z)||D({x,z},V(0,91))<10.8||ridge.groups.some(g=>D(g.p,{x,z})<6.1)||blocks.some(b=>D({x,z},b)<2.25))continue;
-  const h=4.1+rand()*2.95;
-  owner=destructible({x,z,w:.86,d:.86,h:h*.65,tree:true},"tree");blocks.push(owner);
-  pineTree(batch,x,z,h,rand)
- }
+ // Open old forest: a few very large trees with room around them, then younger pines
+ // between. Trunks stay closer together beside the road, where the squad needs cover.
+ let grown=20461;const grow=()=>((grown=grown*16807%2147483647)/2147483647),woods=[];
+ const plant=(giant,tries,most)=>{
+  for(let i=0,n=0;i<tries&&n<most;i++){
+   const x=grow()*194-97,z=grow()*107+3,road=Math.abs(x)<13;
+   if(grow()>smooth(clamp((z-3)/40,0,1))||D({x,z},V(-86,21))<8||x<trailStart.x&&Math.abs(z-20-(x+86)*(trailStart.z-20)/(trailStart.x+86))<3.2)continue;
+   const room=giant?1:0;
+   if(!insideMap(x,z,1+room)||Math.abs(x)<4.8+room||firebreak(x+room,z)||firebreak(x-room,z)||D({x,z},V(0,91))<10.8+room||ridge.groups.some(g=>D(g.p,{x,z})<6.1+room)||blocks.some(b=>D({x,z},b)<2.25+room))continue;
+   // Keep the big crowns from hanging in front of a squad.
+   if(giant&&ridge.groups.some(g=>Math.abs(g.p.x-x)<5&&z>g.p.z&&z-g.p.z<17))continue;
+   if(woods.some(t=>D(t,{x,z})<(giant?t.giant?9.5:4:t.giant?4.2:road?3:4.3)))continue;
+   const h=giant?13+7*grow():grow()<.2?7+2*grow():4.4+2.4*grow(),w=giant?1.24:.86;
+   owner=destructible({x,z,w,d:w,h:h*.65,tree:true},"tree");blocks.push(owner);woods.push({x,z,giant});n++;
+   (giant?giantTree:pineTree)(batch,x,z,h,grow)
+  }
+ };
+ plant(true,1200,54);plant(false,3700,210);
  owner=null;
  for(let i=0;i<112;i++){
   const x=105*Math.sin(i*23.83),z=-14+18*Math.sin(i*6.93);
@@ -1404,7 +1338,7 @@ function ridgeMap(){
   const z=side===1?17:-46,x=ridge.width*(1-Math.abs(z)/ridge.depth);
   mini.beginPath();mini.moveTo(pos(-x),pos(z));mini.lineTo(pos(x),pos(z));mini.lineTo(150,pos(side*ridge.depth));mini.fill()
  }
- mini.fillStyle='#e8bc72';for(const r of ridge.ramps)if(passes[r].line)for(const q of trail(r).pts)mini.fillRect(pos(q.x)-2,pos(q.z)-1.5,4,3);else for(let z=ridge.crest;z<=ridge.foot;z++){const w=passWidth(r,z)*ridge.scale;mini.fillRect(pos(passX(r,z))-w,pos(z),2*w,2)}
+ mini.fillStyle='#e8bc72';for(const r of ridge.ramps)for(let z=ridge.crest;z<=ridge.foot;z++){const w=passWidth(r,z)*ridge.scale;mini.fillRect(pos(passX(r,z))-w,pos(z),2*w,2)}
  mini.fillStyle='#ffe678';mini.font='bold 18px Segoe UI';mini.fillText('H',143,pos(ridge.pad.z+3));
 }
 function ridgePins(){

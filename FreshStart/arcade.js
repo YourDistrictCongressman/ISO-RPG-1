@@ -203,12 +203,15 @@ function creekCabinet(x,z,shown=()=>true){
  const glass=document.createElement('canvas'),demo=tinyCreek(glass,true),screen=pane(glass,.62,.52,1.37,.082,-.2);
  let next=0;
  const close=()=>shown()&&focus.x>x-14&&focus.x<x+14&&Math.abs(focus.z-z)<14&&zoom<40;
+ // On a mission a soldier plays, not the commander behind the screen. Somebody has to see
+ // the cabinet, and a click sends the nearest man over to it before the game comes up.
+ const stand=V(x,z+.88),player=handyman([stand],()=>Math.PI,.7,()=>playArcade()),seen=()=>practice||player.seen();
  return arcade={root,
   show(){activeDrill=null;select([]);rangeView(V(x,z,1.1),Math.max(4.4,5*height/width),0,26)},
-  tick(){if(clock<next||!close())return;const dt=Math.min(.1,clock-next+.05);next=clock+.05;demo.step(dt);demo.draw();screen.needsUpdate=true},
-  click(px,py){if(!close())return false;const [a,b]=at(V(x,z),1.1);if(Math.hypot(px-a,(py-b)*.6)>Math.max(20,.6*height/zoom))return false;playArcade();return true},
+  tick(dt=0){player.step(dt);if(clock<next||!close())return;const step=Math.min(.1,clock-next+.05);next=clock+.05;demo.step(step);demo.draw();screen.needsUpdate=true},
+  click(px,py){if(!close()||!seen())return false;const [a,b]=at(V(x,z),1.1);if(Math.hypot(px-a,(py-b)*.6)>Math.max(20,.6*height/zoom))return false;if(practice)playArcade();else player.send();return true},
   label(){
-   if(!close())return;const [a,b]=at(V(x,z),2.2),t='Click to play';ctx.save();ctx.font='bold 13px Segoe UI';ctx.textAlign='center';const w=ctx.measureText(t).width+18;
+   if(!close()||player.busy()||!seen())return;const [a,b]=at(V(x,z),2.2),t='Click to play';ctx.save();ctx.font='bold 13px Segoe UI';ctx.textAlign='center';const w=ctx.measureText(t).width+18;
    ctx.fillStyle='#1b211df0';ctx.fillRect(a-w/2,b-24,w,24);ctx.fillStyle='#ffb457';ctx.fillText(t,a,b-7);ctx.restore()
   }}
 }

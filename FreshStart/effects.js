@@ -654,7 +654,51 @@ function cannonBlast(start,axis,station){
   billow(base,axis.clone().multiplyScalar(4).addScaledVector(lateral,sign*8),'dust',3.85,1.14,.74,station,.04)
  }
 }
+// Burnt ground and a shallow painted crater under each blast. Every mark on the map is one
+// instance of one flat square with one small picture, and the oldest gives way to the newest.
+let blastMarks=null;
+function craterPicture(){
+ const n=onPhone?128:256,c=document.createElement('canvas');c.width=c.height=n;
+ const g=c.getContext('2d'),roll=sceneryRandom(23);g.scale(n/256,n/256);g.translate(128,128);
+ const blot=(x,y,r,color,a)=>{const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,`rgba(${color},${a})`);f.addColorStop(.55,`rgba(${color},${a*.6})`);f.addColorStop(1,`rgba(${color},0)`);g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r)};
+ blot(0,0,104,'22,16,12',.74);
+ for(let i=0;i<26;i++){const a=roll()*6.283,r=38+roll()*42;blot(r*Math.cos(a),r*Math.sin(a),16+roll()*22,'20,14,10',.34)}
+ // Soot thrown out in streaks, with a few clods at the ends.
+ for(let i=0;i<34;i++){
+  const a=i/34*6.283+roll()*.16,from=36+roll()*14,to=74+roll()**2*48,w=.025+roll()*.045;
+  const f=g.createRadialGradient(0,0,from,0,0,to);f.addColorStop(0,'rgba(20,14,10,.5)');f.addColorStop(1,'rgba(20,14,10,0)');g.fillStyle=f;
+  g.beginPath();g.moveTo(from*Math.cos(a-w),from*Math.sin(a-w));g.lineTo(to*Math.cos(a),to*Math.sin(a));g.lineTo(from*Math.cos(a+w),from*Math.sin(a+w));g.fill();
+  if(i%2){g.fillStyle=i%4===1?'rgba(38,26,18,.75)':'rgba(104,74,48,.6)';const q=to*(.7+roll()*.3);g.beginPath();g.ellipse(q*Math.cos(a),q*Math.sin(a),1.4+roll()*2.4,1+roll()*1.6,a,0,7);g.fill()}
+ }
+ // The bowl: turned earth round an uneven rim, dark on the side that faces the sun and
+ // lit on the far side, so a flat picture reads as a hollow.
+ const rim=(k,shift=0)=>{g.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.283,r=k*(1+.07*Math.sin(a*3+1)+.05*Math.sin(a*7));g.lineTo(shift+r*Math.cos(a),shift*-1+r*Math.sin(a))}g.closePath()};
+ rim(43);g.fillStyle='rgba(92,66,44,.8)';g.fill();
+ rim(43);g.save();g.clip();blot(-34,34,52,'150,112,76',.55);blot(30,-30,34,'30,21,15',.4);g.restore();
+ rim(33);g.save();g.clip();g.fillStyle='rgb(40,28,20)';g.fillRect(-60,-60,120,120);blot(24,-24,46,'112,80,54',.85);blot(-19,19,40,'10,7,6',.9);g.restore();
+ for(let i=0;i<22;i++){const a=roll()*6.283,r=34+roll()*12;g.fillStyle=i%3?'rgba(70,49,33,.9)':'rgba(148,112,78,.85)';g.beginPath();g.ellipse(r*Math.cos(a),r*Math.sin(a),1.6+roll()*3,1.2+roll()*2,a,0,7);g.fill()}
+ return c
+}
+function readyBlastMarks(){
+ if(blastMarks||kids)return;
+ const map=new T.CanvasTexture(craterPicture());map.encoding=T.sRGBEncoding;
+ const flat=new T.PlaneGeometry(1,1);flat.rotateX(-Math.PI/2);
+ const m=blastMarks=new T.InstancedMesh(flat,new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),onPhone?28:70);
+ m.name='Blast marks';m.userData.used=0;m.count=1;m.setMatrixAt(0,new T.Matrix4().makeScale(0,0,0));m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=-1;scene.add(m)
+}
+function markBlast(p,shell){
+ readyBlastMarks();if(!blastMarks)return;
+ const x=p.x,z=p.z,y=heightAt(x,z),r=(shell?1.75:1.25)*(.92+Math.random()*.16),b=hit(x,z,0);
+ // Nothing on the water, up a tower, inside a building or on a cliff face.
+ if(p.y-y>1.7||b&&!b.wire&&!b.destroyed&&b.h>1.7||operation?.wet?.(x,z))return;
+ const e=.7*r,dx=(heightAt(x+e,z)-heightAt(x-e,z))/(2*e),dz=(heightAt(x,z+e)-heightAt(x,z-e))/(2*e);if(Math.hypot(dx,dz)>.75)return;
+ const m=blastMarks,i=m.userData.used++%m.instanceMatrix.count;
+ const turn=new T.Quaternion().setFromUnitVectors(Y,new T.Vector3(-dx,1,-dz).normalize()).multiply(new T.Quaternion().setFromAxisAngle(Y,(Math.random()-.5)*.8));
+ m.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(x,y+.024+.0006*(i%20),z),turn,new T.Vector3(2.9*r*(.92+Math.random()*.16),1,2.9*r*(.92+Math.random()*.16))));
+ m.count=Math.min(m.instanceMatrix.count,m.userData.used);m.instanceMatrix.needsUpdate=true
+}
 function explosion(p,shell,station){
+ markBlast(p,shell);
  const strength=shell?1.24:1,base=groundV(p.x,p.z);
  base.y+=.1;
  const core=base.clone();core.y+=Math.max(.24,(p.y-base.y)*.68);

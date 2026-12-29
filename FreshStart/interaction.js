@@ -187,10 +187,13 @@ function carPart(kind,paint){
  return {m:g,contact}
 }
 const carOf=b=>{let c=null;b.meshes[0]?.traverse(m=>c??=m.userData.car);return c};
+// Cars are modelled nose toward +X. Trucks, buses and forklifts are modelled nose toward -Z,
+// so what is built for a car has to turn a quarter to lie along them.
+const quarterTurn=b=>Math.abs(Math.cos(b.meshes[0].rotation.y))>.7===b.d>b.w?Math.PI/2:0;
 function partsFrom(b,kinds,paint,power=1){
  const root=b.meshes[0],long=Math.max(b.w,b.d)/2;
  for(const [kind,x,z,y] of kinds){
-  const {m,contact}=carPart(kind,paint),out=new T.Vector3(x*long*.5,0,z).applyQuaternion(root.quaternion);
+  const {m,contact}=carPart(kind,paint),out=new T.Vector3(x*long*.5,0,z).applyAxisAngle(Y,quarterTurn(b)).applyQuaternion(root.quaternion);
   m.position.copy(groundV(b.x,b.z)).add(out);m.position.y+=y;m.rotation.set(z?1.5*z:0,root.rotation.y,0);
   const v=out.clone().setY(0).normalize().multiplyScalar((2.4+2.6*Math.random())*power);v.y=(3.2+3.4*Math.random())*power;throwPart(m,b,contact,v)
  }
@@ -200,10 +203,10 @@ function partsFrom(b,kinds,paint,power=1){
   effects.push({m,v:V((2+3*Math.random())*Math.sin(a),(2+3*Math.random())*Math.cos(a),2+4*Math.random()),spin:V(9,7,8),ttl:.6+Math.random()*.6})
  }
 }
-function scorch(b,parent){
+function scorch(b,parent,turn=0){
  const stain=new T.Mesh(new T.CircleGeometry(1,44),new T.MeshStandardMaterial({color:0x14100d,transparent:true,opacity:kids?0:.5,depthWrite:false,roughness:1})),edge=stain.geometry.attributes.position;
  for(let i=1;i<edge.count;i++){const a=(i-1)/(edge.count-2)*6.283,k=1+.13*Math.sin(a*5+b.x)+.09*Math.sin(a*11);edge.setX(i,edge.getX(i)*k);edge.setY(i,edge.getY(i)*k)}
- stain.rotation.x=-Math.PI/2;stain.position.y=.016;stain.scale.set(Math.max(b.w,b.d)*.68,Math.min(b.w,b.d)*.85,1);parent.add(stain)
+ stain.rotation.set(-Math.PI/2,0,turn);stain.position.y=.016;stain.scale.set(Math.max(b.w,b.d)*.68,Math.min(b.w,b.d)*.85,1);parent.add(stain)
 }
 function burnVehicle(b){
  const root=b.meshes[0],car=carOf(b),g=new T.Group(),hull=new T.Group(),light=!!car;
@@ -215,7 +218,7 @@ function burnVehicle(b){
  }else{
   const copy=root.clone();copy.position.set(0,0,0);copy.quaternion.identity();if(!kids)copy.traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(char):char(m.material)});hull.add(copy)
  }
- scorch(b,g);root.visible=false;scene.add(g);
+ scorch(b,g,quarterTurn(b));root.visible=false;scene.add(g);
  // Taken out of the scene, not only hidden, so nothing can show it over the hull again.
  for(const m of b.meshes){m.userData.home=m.parent;m.parent?.remove(m)}
  b.burnt={meshes:b.meshes,h:b.h};b.meshes=[g];b.h=light?Math.min(b.h,1.3):b.h*.92;b.integrity=b.durability*.85;sceneryVersion++;
@@ -225,8 +228,8 @@ function burnVehicle(b){
   const t=done?1.15:1.15-e.ttl,up=t<.62?4*.62*.62/.3844*(t/.62)*(1-t/.62):t<.86?.16*Math.sin((t-.62)/.24*Math.PI):0,k=clamp(t/.62,0,1);
   hull.position.y=drop*k+.62*up*power;hull.rotation.z=.2*power*Math.sin(Math.PI*k)+lean*.5*k;hull.rotation.x=lean*k-.24*power*Math.sin(Math.PI*k)
  }});
- const paint=car?.paint??0x6b6a55;
- partsFrom(b,light?[['door',.2,1,.8],['door',.2,-1,.8],...(car.form==='pickup'?[]:[['door',-.5,1,.8]]),['hood',1.4,.1,1.1],['trunk',-1.6,-.1,1.1],['wheel',1.2,1,.5],['wheel',-1.2,-1,.5],['bumper',1.9,0,.5]]:[['door',.9,1,1.4],['door',.9,-1,1.4],['hood',1.6,.2,1.3],['wheel',.9,1,.6],['wheel',-.9,-1,.6],['bumper',1.9,0,.6],['trunk',-1.2,.4,1.6]],paint);
+ // The hull stays, so nothing but glass and trim flies. The big pieces wait for the hull to go.
+ partsFrom(b,[],car?.paint??0x6b6a55);
  const p=groundV(b.x,b.z);p.y+=.7;detonate(p,null,true);
  if(!kids){b.lit=clock;b.flameAt=b.smokeAt=clock+.25;b.fireOrigin=null;if(!burningCars.includes(b))burningCars.push(b)}
 }
@@ -234,7 +237,7 @@ function burnVehicle(b){
 function strippedFrame(b){
  const g=new T.Group(),root=b.meshes[0],car=carOf(b),paint=car?.paint??0x6b6a55,L=Math.max(b.w,b.d),W=Math.min(b.w,b.d,2.6),s=sculpt(Math.round(b.x*5+b.z*3)+40);
  const rust=()=>kids?0x6d6a60:[0x3a2a21,0x4b3325,0x2a221e,0x5a3b28][Math.floor(s.roll()*4)],skin=()=>shadeHex(paint,kids?.9:.35+.25*s.roll());
- g.position.copy(root.position);g.quaternion.copy(root.quaternion);
+ g.position.copy(root.position);g.quaternion.copy(root.quaternion);g.rotateY(quarterTurn(b));
  for(const q of [-1,1])s.bar([-L*.45,.1,q*W*.24],[L*.44,.13,q*W*.26],.12,rust());
  for(let i=0;i<5;i++)s.box(-L*.4+i*L*.2,.12,0,.12,.09,W*.55,rust(),0,.08*Math.sin(i*3));
  for(const x of [-.3,.31]){s.bar([x*L,.14,-W*.44],[x*L+.08,.12,W*.42],.1,rust());for(const q of [-1,1])if(s.roll()<.7){s.rod(x*L+.1*q,.09,q*W*.47,.66,.17,0x1a1918,.12*q);s.rod(x*L+.1*q,.11,q*W*.47,.36,.18,0x4a443c,.12*q)}}
@@ -243,16 +246,48 @@ function strippedFrame(b){
  for(const q of [-1,1]){s.box(-.35,.13,q*.36,.5,.08,.42,0x2c211b,0,.2*q);s.bar([-.6,.1,q*.55],[-.72,.27,q*.2],.03,0x6b6358)}
  for(let i=0;i<22;i++){const a=i*2.4,r=.35+.5*s.roll();s.box(r*L*.62*Math.sin(a),.03,r*W*.95*Math.cos(a),.1+.3*s.roll(),.025,.08+.2*s.roll(),i%3?rust():skin(),.3*s.roll(),a,.4*s.roll())}
  s.mesh(g);scorch(b,g);scene.add(g);
- partsFrom(b,[['door',.4,1,.6],['wheel',1,-1,.4],['trunk',-.8,.3,.7]],paint,.8);
- const p=groundV(b.x,b.z);p.y+=.4;if(!kids)for(let i=0;i<5;i++)billow(p.clone(),V(Math.sin(i*1.3)*1.4,Math.cos(i*1.3)*1.4,1.5),'soot',1.7,1.4,.8);
+ // A whole vehicle throws everything. A hull that burned first has less left to lose.
+ const whole=!b.burnt&&!car?.wreck;
+ partsFrom(b,whole?[['door',.2,1,.8],['door',.2,-1,.8],['hood',1.4,.1,1.1],['trunk',-1.6,-.1,1.1],['wheel',1.2,1,.5],['wheel',-1.2,-1,.5],['bumper',1.9,0,.5]]:[['door',.4,1,.6],['wheel',1,-1,.4],['trunk',-.8,.3,.7]],paint,whole?1:.8);
+ const p=groundV(b.x,b.z);p.y+=.7;if(whole)detonate(p,null,true);p.y-=.3;if(!kids)for(let i=0;i<5;i++)billow(p.clone(),V(Math.sin(i*1.3)*1.4,Math.cos(i*1.3)*1.4,1.5),'soot',1.7,1.4,.8);
  return g
 }
+const bringBack=m=>{(m.userData.home||scene).add(m);delete m.userData.home};
+// Soldiers work things in the world, not the player. A click sends the nearest free man to
+// one of the spots; he turns to it, takes a moment, and only then does it act. Any other
+// order, or losing him, calls it off.
+function handyman(spots,yaw,hold,act){
+ let job=null;
+ const free=u=>alive(u)&&!u.tank&&!u.fleeing&&!u.toss&&!u.climb&&!u.tower&&!u.building&&!u.stationJob&&!u.lost;
+ return {
+  busy:()=>!!job,
+  seen:()=>team().some(u=>free(u)&&spots.some(p=>canSee(u,p))),
+  send(){
+   if(job)return true;
+   const near=u=>Math.min(...spots.map(p=>D(u.p,p)));
+   for(const u of team().filter(free).sort((a,b)=>near(a)-near(b)))for(const p of spots.slice().sort((a,b)=>D(u.p,a)-D(u.p,b))){
+    const path=D(u.p,p)<.25?[]:route(u.p,p.clone(),.29);
+    if(D(path.length?path[path.length-1]:u.p,p)>.4)continue;
+    takeControl(u);u.watch=u.prone=u.post=false;u.focus=u.forced=u.slot=null;u.path=path;job={u,path,p,at:0};return true
+   }
+   return false
+  },
+  step(dt){
+   if(!job)return;
+   const {u,path,p}=job;
+   if(!free(u)||u.focus||u.forced||u.path.length&&u.path!==path)return job=null;
+   if(u.path.length)return;
+   if(D(u.p,p)>.7)return job=null;
+   face(u,yaw(p),dt);job.at+=dt;if(job.at>hold){job=null;act()}
+  }
+ }
+}
 function setBroken(b,broken,silent=false){
- if(broken&&!silent&&b.kind==='wreck'&&!b.burnt&&!b.destroyed&&!carOf(b)?.wreck&&!layout?.editing)return burnVehicle(b);
+ if(broken&&!silent&&b.kind==='wreck'&&!b.burnt&&!b.finish&&!b.destroyed&&!carOf(b)?.wreck&&!layout?.editing)return burnVehicle(b);
  if(!broken&&b.burnt){
-  scene.remove(b.meshes[0]);b.meshes=b.burnt.meshes;for(const m of b.meshes)(m.userData.home||scene).add(m);b.h=b.burnt.h;b.burnt=null;
+  scene.remove(b.meshes[0]);b.meshes=b.burnt.meshes;for(const m of b.meshes)bringBack(m);b.h=b.burnt.h;b.burnt=null;
   if(burningCars.includes(b))burningCars.splice(burningCars.indexOf(b),1)
- }else if(!broken&&b.kind==='wreck')for(const m of b.meshes)if(!m.parent)(m.userData.home||scene).add(m);
+ }else if(!broken&&b.kind==='wreck')for(const m of b.meshes)if(!m.parent)bringBack(m);
  b.destroyed=broken;b.integrity=broken?0:b.durability;
  for(const m of b.meshes)m.visible=!broken;
  for(const {m,i,matrix} of b.instances){
@@ -281,6 +316,8 @@ function distanceFromProp(p,b){
  if(b.sand)return Math.max(0,bagDistance(b,p));
  return Math.hypot(Math.max(0,Math.abs(p.x-b.x)-b.w/2),Math.max(0,Math.abs(p.z-b.z)-b.d/2))
 }
+// One result, whatever the order: a wrecked hull can still go to pieces, and pieces are final.
+function shredVehicle(b){b.finish=true;setBroken(b,true);b.finish=false}
 function blastCover(p,shell){
  lastBlast={p:p.clone(),at:clock};
  const radius=shell?weapons.shellRadius:outer;
@@ -298,10 +335,11 @@ function blastCover(p,shell){
   if(gap>=radius||Math.abs(p.y-heightAt(b.x,b.z))>b.h+radius)continue;
   b.integrity-=blastDamage(gap,shell)*(shell?1.35:1);if(b.vat)vatHurt(b,p);
   // A grenade that goes off against a car or a truck finishes it, driven or burnt out.
-  if(!shell&&b.kind==='wreck'&&gap<1.3){setBroken(b,true);if(!b.destroyed)setBroken(b,true);continue}
+  if(!shell&&b.kind==='wreck'&&gap<1.3){shredVehicle(b);continue}
   if(b.integrity<=0)setBroken(b,true);
   else sparks(groundV(b.x,b.z).addScaledVector(Y,.4),3,0xc19b71)
  }
+ blastFence(p);
  return radius
 }
 function blastScenery(p,shell){
@@ -356,11 +394,11 @@ function sceneryPick(x,y,tank,atUnit=false){
  const ground=point(x,y);
  if(!ground)return null;
  const q=V(0,0);
- for(const b of scenery){
+ for(const b of [...scenery,...wirePanels.map(p=>p.block)]){
   if(b.destroyed||!tank&&!atUnit&&!b.fuel&&!b.vat)continue;
   if(!b.pickBox){
    const h=heightAt(b.x,b.z);
-   b.pickBox=new T.Box3(V(b.x-b.w/2,b.z-b.d/2,h),V(b.x+b.w/2,b.z+b.d/2,h+b.h))
+   b.pickBox=new T.Box3(V(b.x-b.w/2,b.z-b.d/2,h),V(b.x+b.w/2,b.z+b.d/2,h+(b.wire?1.1:b.h)))
   }
   if(!ray.ray.intersectBox(b.pickBox,q))continue;
   const d=ray.ray.origin.distanceToSquared(q);
@@ -397,7 +435,7 @@ function forceOrder(list,t){
   else if(D(u.p,t.p)>=unitRange(u)){
    const dir=u.p.clone().sub(t.p);dir.y=0;
    const stop=t.p.clone().addScaledVector(dir.normalize(),unitRange(u)-1.6);
-   u.slot=null;u.path=route(u.p,stop,u.tank?1.18:.29)
+   u.slot=null;u.path=route(u.p,stop,girth(u))
   }
   count++
  }

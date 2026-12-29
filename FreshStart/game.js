@@ -321,7 +321,7 @@ function wreckPlumes(){
   // Cars that catch fire during play burn on their own clock.
   const age=clock-(car.lit||0);
   if(car.destroyed||age>=300)continue;
-  const p=car.fireOrigin??=localPoint(car.meshes[0],V(-Math.max(car.w,car.d)*.32,0,1.08));
+  const p=car.fireOrigin??=localPoint(car.meshes[0],V(-Math.max(car.w,car.d)*.32,0,1.08).applyAxisAngle(Y,quarterTurn(car)));
   if(age<60&&clock>=car.flameAt){
    car.flameAt=clock+.085;
    const q=p.clone().add(V(Math.random()-.5,Math.random()-.5));
@@ -900,7 +900,24 @@ for(const b of blocks)for(let x=Math.floor((b.x-b.w/2-2)/5);x<=Math.floor((b.x+b
 }
 // Tanks drive over sandbags and fences (crushAhead in behemoth.js), so those never block a hull.
 const crushable=b=>!!b.crush||b.kind==='sand'&&!layout?.editing,tankSized=r=>r>1.1&&r<1.2;
-function hit(x,z,r=.28){const over=tankSized(r);return cells.get(Math.floor(x/5)*100+Math.floor(z/5))?.find(b=>!b.destroyed&&!(over&&crushable(b))&&Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r)}
+// The player's tanks plan with a hull a centimetre slimmer than the enemy's. That marks a
+// search as theirs, and theirs go round any run of sandbags a squadmate is using as cover.
+const girth=u=>u.tank?u.enemy?1.18:1.17:.29,ours=r=>r===1.17||r===1.14,bagRuns=new Map(),keeping=new Set();
+let keptAt=-1;
+function bagRun(b){
+ if(bagRuns.has(b))return bagRuns.get(b);
+ const run=[b],bags=lowWalls.concat(b.row||[]).filter(o=>o.kind==='sand');
+ for(const a of run)for(const o of bags)if(!run.includes(o)&&(a.row?.includes(o)||Math.abs(a.x-o.x)<(a.w+o.w)/2+.4&&Math.abs(a.z-o.z)<(a.d+o.d)/2+.4))run.push(o);
+ for(const a of run)bagRuns.set(a,run);return run
+}
+function kept(b){
+ if(keptAt!==clock){
+  keptAt=clock;keeping.clear();
+  for(const u of units)if(!u.enemy&&!u.tank&&u.slot?.b.kind==='sand'&&alive(u))for(const o of bagRun(u.slot.b))keeping.add(o)
+ }
+ return keeping.has(b)
+}
+function hit(x,z,r=.28){const over=tankSized(r),mine=ours(r);return cells.get(Math.floor(x/5)*100+Math.floor(z/5))?.find(b=>!b.destroyed&&!(over&&crushable(b)&&!(mine&&kept(b)))&&Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r)}
 function clear(a,b,r=.28,tall=false){
  if(ambush&&tall&&!mountainSight(a,b))return false;
  const high=tall&&towers.length&&Math.max(lift(a),lift(b))>1;
@@ -909,14 +926,14 @@ function clear(a,b,r=.28,tall=false){
  if(!tall){
   const dx=b.x-a.x,dz=b.z-a.z,ax=Math.abs(dx),az=Math.abs(dz);
   const n=Math.max(1,Math.ceil(Math.max(ax,az)));
-  let last;const heavy=tankSized(r);
+  let last;const heavy=tankSized(r),mine=ours(r);
   for(let i=0;i<n;i++){
    const k=(i+.5)/n,x=a.x+dx*k,z=a.z+dz*k;
    const near=cells.get(Math.floor(x/5)*100+Math.floor(z/5));
    if(!near||near===last)continue;
    last=near;
    for(const o of near){
-    if(o.destroyed||heavy&&crushable(o))continue;
+    if(o.destroyed||heavy&&crushable(o)&&!(mine&&kept(o)))continue;
     const w=o.w/2+r,h=o.d/2+r,ox=o.x-a.x,oz=o.z-a.z;
     if(Math.abs(ox-dx/2)>=w+ax/2||Math.abs(oz-dz/2)>=h+az/2)continue;
     // Crowd separation can leave a unit just inside the planning margin.
@@ -925,7 +942,9 @@ function clear(a,b,r=.28,tall=false){
     if(Math.abs(dx*oz-dz*ox)<ax*h+az*w)return false
    }
   }
-  if(!ambush&&!harbor)return true
+  if(!ambush&&!harbor)return true;
+  // Sandbags in use were judged above, where a hull beside them may still pull away.
+  if(mine)r=1.18
  }
  let n=Math.ceil(D(a,b)*6)
  for(let i=1;i<=n;i++){let k=i/n,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;if((ambush||harbor)&&!tall&&!insideMap(x,z,r))return false;let o=hit(x,z,r);if(o&&(!tall||o.h>1.25&&!o.wire)&&!(high&&o.h+heightAt(o.x,o.z)<(a.y||0)+1.4+((b.y||0)-(a.y||0))*k))return false}return true
@@ -987,6 +1006,11 @@ function moveUnit(u,aim,dt){
   const escort=u.slot?.escort&&u.slot.b.tank;
   const before=u.p.clone();
   if(u.tank)crushAhead(u,dt);
+  // Somebody may have taken cover in the way since this drive was planned.
+  if(u.tank&&!u.enemy&&u.path.length&&!(clock<u.bagCheck)){
+   u.bagCheck=clock+.25;
+   if([...keeping].some(b=>D(b,u.p)<9)&&!clear(u.p,u.path[0],1.17)&&clear(u.p,u.path[0],1.18))u.path=route(u.p,u.path.at(-1),1.17)
+  }
   const travel=advance(u,aim,dt);
   if(escort){
    const gap=u.p.clone().sub(escort.p);gap.y=0;
@@ -1003,7 +1027,7 @@ function moveUnit(u,aim,dt){
    const away=u.p.clone().sub(a.p);away.y=0;
    if(!away.lengthSq())away.set(Math.sin(u.seed||1),0,Math.cos(u.seed||1));
    const p=u.p.clone().addScaledVector(away.normalize(),dt*Math.min(u.tank||a.tank||u.kneel<.5?1.5:.5,gap*6));
-   const r=u.tank?1.18:.28;
+   const r=u.tank?girth(u):.28;
    if(!hit(p.x,p.z,r)&&(!(ambush||harbor)||insideMap(p.x,p.z,r)))u.p.copy(p)
   }
   if(!u.tank&&!escort&&!u.climb&&!u.watch)stepClear(u,dt);
@@ -1064,10 +1088,10 @@ function advance(u,aim,dt,path=u.yielding?.path||u.path){
  while(path.length&&budget>0){
   const p=path[0],d=D(u.p,p);
   const fraction=d?Math.min(1,budget/d):1;
-  const block=hit(u.p.x+(p.x-u.p.x)*fraction,u.p.z+(p.z-u.p.z)*fraction,u.tank?1.15:.27);
-  if(block&&!hit(u.p.x,u.p.z,u.tank?1.15:.27)){
+  const block=hit(u.p.x+(p.x-u.p.x)*fraction,u.p.z+(p.z-u.p.z)*fraction,u.tank?u.enemy?1.15:1.14:.27);
+  if(block&&!hit(u.p.x,u.p.z,u.tank?u.enemy?1.15:1.14:.27)){
    const end=path.at(-1);
-   path.splice(0,path.length,...route(u.p,end,u.tank?1.18:.29));
+   path.splice(0,path.length,...route(u.p,end,girth(u)));
    break
   }
   if(d>budget){u.p.lerp(p,budget/d);moved+=budget;break}
@@ -1368,7 +1392,7 @@ function illuminate(p,color,intensity,radius,duration){
 }
 function primeEffects(steps){
  const preview=new T.Group(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,5);
- preview.add(shellModel());scene.add(preview);preview.position.y=1000;camera.position.set(0,1000,2);
+ readyBlastMarks();preview.add(shellModel());scene.add(preview);preview.position.y=1000;camera.position.set(0,1000,2);
  for(const [geometry,material] of [[tracer,glow],[ball,waterMat],[shock,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false})]]){
   preview.add(new T.Mesh(geometry,material))
  }
@@ -2556,19 +2580,19 @@ function aimPose(u,t,moving,dt){
   const shoulder=u.bones["upper_arm.R"].getWorldPosition(new T.Vector3());
   if(u.role==='scout'&&!moving){
    if(u.kneel>0&&u.kneel<1||u.prone&&u.flat<1)return;
-   if(!scoutLane(u,t,a.y-u.p.y)){if(u.prone&&!u.enemy)callOut(u,'lane','No clear shot from down here.',6);return}
+   if(!scoutLane(u,t,a.y-u.p.y)){if(u.prone&&!u.enemy)callOut(u,'lane','No clear shot from down here.',6);else balk(u,t);return}
   }
   if(operation||practice||ambush||layout){
    const end=a.clone().addScaledVector(dir,close?Math.max(0,along):a.distanceTo(t.p));
    const obstruction=armorHit(shoulder,a,u,t)||!u.forced&&armorHit(a,end,u,t);
    if(obstruction){
     if(obstruction.tank===u.slot?.b.tank)clearEscortLane(u,t,shoulder,a,end);
-    return
+    balk(u,t);return
    }
   }
   for(let i=1;i<=12;i++){
    const q=shoulder.clone().lerp(a,i/12),b=hit(q.x,q.z,0);
-   if(b&&b!==t.b&&!b.wire&&b.h+heightAt(q.x,q.z)>q.y)return
+   if(b&&b!==t.b&&!b.wire&&b.h+heightAt(q.x,q.z)>q.y){balk(u,t);return}
   }
   fire(u,t,a,dir,dt,close?Math.min(0,along-.15):0)
  }
@@ -2586,7 +2610,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
  if(!u.enemy&&t?.enemy)shotAt(t,u);
  if(u.station?.matched||tutorial&&u.station===drills[6])u.firstShot??=clock;
  if(practice&&u.station===drills[3]&&!u.enemy)u.station.first??=clock-u.station.contact;
- u.kick=kickDuration(u);
+ u.kick=kickDuration(u);u.balked=null;
  if(!kids&&u.role!=='medic'){
   u.recoil??={back:0,speed:0};
   u.recoil.speed+=u.foreEnd?3.8:machineGun(u)?2.65:2.4
@@ -2892,12 +2916,20 @@ function takeCover(u,t){
  u.slot=s;
  if(D(u.p,s.p)>.095)u.autoPath=u.path=[s.p.clone()]
 }
+// A man told to attack who has a sight line but cannot take the shot from where he
+// stands gives it a moment, then walks to the nearest place that has one.
+function balk(u,t){if(u.focus===t&&!u.enemy&&!u.prone&&!u.tower&&!u.slot?.escort)u.balked??=clock}
+function shotSpot(u,t){
+ const reach=unitRange(u)-.6,up=V(0,0,1.25),open=p=>D(p,t.p)<reach&&clear(p,t.p,0,true)&&scoutLane({p},t,1.25)&&!armorHit(p.clone().add(up),t.p.clone().add(up),u,t);
+ const spots=[];for(const r of [1.2,2.2,3.5,5,7,10])for(let i=0;i<16;i++){const a=i*Math.PI/8;spots.push(groundV(u.p.x+r*Math.sin(a),u.p.z+r*Math.cos(a)))}
+ return spots.find(p=>outOfPlay(p)<0&&!hit(p.x,p.z,.34)&&!units.some(v=>v!==u&&alive(v)&&D(v.p,p)<.7)&&open(p)&&route(u.p,p).length)
+}
 function scoutLane(u,t,h){
  const n=Math.ceil(D(u.p,t.p)*5),end=t.p.y+(t.aimHeight??1.22);
  for(let i=1;i<n;i++){
   const p=u.p.clone().lerp(t.p,i/n),b=hit(p.x,p.z,0);
   const y=u.p.y+h+(end-u.p.y-h)*i/n-heightAt(p.x,p.z);
-  if(y<0||b&&b!==t.b&&b.h>=y||y<.79&&bagsAt(p))return false
+  if(y<0||b&&b!==t.b&&!b.wire&&b.h>=y||y<.79&&bagsAt(p))return false
  }
  return true
 }
@@ -3299,7 +3331,7 @@ function worldLife(dt){
   const s=shots[i],p=s.m.position;s.ttl-=dt;
   if(s.bomb){p.copy(s.arc.position(Math.min(1,1-s.ttl/s.arc.time)));if(s.ttl<=0&&!s.fruit)detonate(p,s.shell?s.u:null,true,s.u.station)}
   else p.addScaledVector(s.v,dt);
-  if(s.ttl<=0||!s.bomb&&hit(p.x,p.z,0)?.h>p.y){scene.remove(s.m);shots.splice(i,1)}
+  const b=!s.bomb&&hit(p.x,p.z,0);if(s.ttl<=0||b&&!b.wire&&b.h>p.y){scene.remove(s.m);shots.splice(i,1)}
  }
  stepEffects(dt)
 }
@@ -3385,11 +3417,16 @@ function update(dt){
   const supported=spotter&&alive(spotter)&&D(u.p,rear.p)<1.65;
   if(t&&!u.tower&&!u.enemy&&!practice&&!u.fleeing&&!u.yielding&&!u.climb&&!u.toss&&u.role!=='butler'){
    const ready=D(u.p,t.p)<unitRange(u)&&clearArmor(u,t)&&(clear(sight(u),sight(t),0,true)||corner(u)&&fightingPosition(u.slot,t));
-   if(ready){
+   if(ready&&!(u.path.length&&u.path===u.stepping)){
     if(u.pursuing===u.path)u.path=[];
-    u.pursuing=null
-   }else if(clock>=(u.chaseAt||0)&&(!u.path.length||!u.lastAim||D(u.lastAim,t.p)>.65)){
-    const path=firingRoute(u,u.p,t,u.tank?1.18:.29);
+    u.pursuing=null;
+    if(!u.path.length&&u.balked&&clock-u.balked>.9){
+     const spot=shotSpot(u,t);u.balked=null;
+     if(spot){u.watch=false;u.slot=null;u.path=u.stepping=route(u.p,spot,.29)}
+     else callOut(u,'lane','No clear shot from here.',6)
+    }
+   }else if(!ready&&clock>=(u.chaseAt||0)&&(!u.path.length||!u.lastAim||D(u.lastAim,t.p)>.65)){
+    const path=firingRoute(u,u.p,t,girth(u));
     if(path.length){
      u.watch=u.post=false;if(u.slot?.escort)releaseEscort(u);
      u.slot=null;u.path=u.pursuing=path
@@ -3467,7 +3504,7 @@ function update(dt){
      sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
     }
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
-    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&!b.wire&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
+    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
     if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
     if(s.forced?.awebo&&aweboHit(s.forced,p)){s.forced.awebo.kill(s.u.p);s.ttl=0;break}
     let victim=units.find(o=>alive(o)&&(o.enemy!==s.u.enemy||o===s.forced)&&o.station===s.u.station&&!o.tank&&!(o.tower&&p.y<o.p.y-.05)&&(o.exposed&&p.y>o.p.y+1?D(o.exposed,p)<.225:D(o.p,p)<.34-.035*(o.kneel||0)));
@@ -3579,8 +3616,29 @@ function nextUnit(step){
  // From a whole group, the first press picks its first member.
  const u=held.length>1?held[step>0?0:held.length-1]:list[i<0?(step>0?0:list.length-1):(i+step+list.length)%list.length];
  select([u]);
- const [x,y]=at(u.p,.95),edge=70;
- if(x<edge||x>width-edge||y<edge+30||y>height-edge-70){focus.copy(u.p);viewMove=viewBack=null;if(practice)focus.y=1}
+ bringNear(u.p)
+}
+// Slide the view until a point is inside the middle half of the screen each way, and no
+// farther. A point already in there leaves the camera alone.
+const centerZone=.5;
+function bringNear(p){
+ const from=focus.clone(),goal=viewMove?viewMove.point.clone():from.clone(),before=[zoom,angle],size=viewMove?.size??wheelGoal??zoom;
+ let moved=false;
+ // Judge by where the view is heading: the end of a turn, a zoom or an earlier slide.
+ zoom=size;angle=goalAngle;
+ // Ambush ties the view's height to the ground below it, so a second look settles it.
+ for(let i=0;i<4;i++){
+  focus.copy(goal);camera();
+  const [x,y]=at(p,.95),a=width*(1-centerZone)/2,b=height*(1-centerZone)/2,sx=clamp(x,a,width-a),sy=clamp(y,b,height-b);
+  if(Math.hypot(sx-x,sy-y)<.5)break;
+  moved=true;
+  const level=new T.Plane(new T.Vector3(0,1,0),-p.y-.95),spot=(x,y)=>{ray.setFromCamera({x:x/width*2-1,y:1-y/height*2},cam);return ray.ray.intersectPlane(level,new T.Vector3())};
+  const here=spot(x,y),there=spot(sx,sy);if(!here||!there)break;
+  goal.x+=here.x-there.x;goal.z+=here.z-there.z
+ }
+ focus.copy(from);[zoom,angle]=before;camera();
+ if(!moved)return;
+ viewBack=wheelGoal=null;viewMove={start:from,point:goal,from:zoom,size,tilt:viewMove?.tilt??cameraRise,fromTilt:cameraRise,time:0,span:.35}
 }
 function selectableUnits(){return practice?team().filter(u=>(u.station||null)===activeDrill):team()}
 function refresh(){
@@ -3913,7 +3971,7 @@ function order(p,target,queue,pendingHero=null){
    u.forced=null;u.focus=u.slot.center?null:target;return
   }
   if(target&&u.tower){takeControl(u);u.focus=target;if(D(u.p,target.p)>unitRange(u)&&list.length===1)say('Out of range from up here.');return}
-  takeControl(u);u.focus=target;u.pursuing=null;u.lastAim=target?.p.clone();u.chaseAt=clock+.45;
+  takeControl(u);u.focus=target;u.pursuing=null;u.lastAim=target?.p.clone();u.chaseAt=clock+.45;u.balked=null;
   if(target&&(u.watch||u.slot)&&clearArmor(u,target)&&D(u.p,target.p)<unitRange(u)&&(clear(sight(u),sight(target),0,true)||corner(u)&&fightingPosition(u.slot,target)))return;
   u.watch=false;u.slot=null;u.coverCheck=0;if(!queue)u.path=[];
   if(u.role==='gunner')u.post=false;
@@ -3938,7 +3996,7 @@ function order(p,target,queue,pendingHero=null){
   }
   if(u===worker)q=repair.work.clone();
   else if(!plan[i]&&list.length>1){
-   const available=v=>(!worker||D(v,repair.work)>.88)&&!hit(v.x,v.z,u.tank?1.18:.29)&&(!(ambush||harbor)||insideMap(v.x,v.z,1))&&destinations.every(o=>D(v,o.p)>(u.tank||o.tank?1.92:.88));
+   const available=v=>(!worker||D(v,repair.work)>.88)&&!hit(v.x,v.z,girth(u))&&(!(ambush||harbor)||insideMap(v.x,v.z,1))&&destinations.every(o=>D(v,o.p)>(u.tank||o.tank?1.92:.88));
    if(!available(q))for(let j=1;j<=64;j++){
     const trial=q.clone().add(V(Math.sin(j*2.4),Math.cos(j*2.4)).multiplyScalar(.52*Math.sqrt(j)));
     if(available(trial)){q=trial;break}
@@ -3946,7 +4004,7 @@ function order(p,target,queue,pendingHero=null){
   }
   destinations.push({p:q,tank:u.tank});
   const from=u.path.at(-1)||u.climb?.end||u.p;
-  const radius=u.tank?1.18:.29;
+  const radius=girth(u);
   let leg;
   if(target&&!practice&&(!clearArmor(u,target)||!clear(q,sight(target),.06,true)||hit(q.x,q.z,radius)||!clear(from,sight(target),0,true))){
    leg=firingRoute(u,from,target,radius);
@@ -3986,7 +4044,7 @@ canvas.onpointerdown=e=>{
   if(list.length)forceOrder(list,forcePick(x,y,list));else say('Select a shooter first.');
   return
  }
- if(!practice&&!grenading&&(e.button===0||!chosen().length)&&arcade?.click(x,y)){drag=null;return}
+ if(!practice&&!grenading&&(e.button===0||e.finger||!chosen().length)&&arcade?.click(x,y)){drag=null;return}
  if(tutorial&&!grenading&&(e.button===2||e.button===0&&e.shiftKey)){
   const cmd=basicOrderAt(x,y);
   if(cmd)return order(cmd.p,cmd.target,e.shiftKey)

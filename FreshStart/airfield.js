@@ -76,7 +76,7 @@ function chainlink(points,h=2.15){
    const block={x:a.x+ux*len/2,z:a.z+uz*len/2,w:along?len:.16,d:along?.16:len,h,wire:true};
    const panel={block,a,ux,uz,len,h,angle:0,left:0,right:0,sign:1,steel:steelParts,wire:[[wire,pos.length/3]]};
    block.crush={tall:true,push:(sign,k)=>bendPanel(panel,sign*(along?ux:-uz),k),fell:sign=>fellPanel(panel,sign*(along?ux:-uz))};
-   blocks.push(block);row.push(panel);panels.push(panel)
+   blocks.push(block);row.push(panel);panels.push(panel);wirePanels.push(panel)
   }
   row.forEach((p,k)=>{p.before=row[k-1];p.after=row[k+1]})
  }
@@ -106,6 +106,49 @@ function shapePanel(p){
   }
   position.needsUpdate=normal.needsUpdate=true;mesh.frustumCulled=false
  })
+}
+// An explosion tears one section out between its posts. The wire and its rails whip away
+// from the blast, tumble and land crumpled some way off. The posts stay, bent outward.
+const wirePanels=[];
+let lastBreach={at:-9};
+function blastFence(p){
+ // Twin shells and a drum beside a grenade still open a single gap.
+ if(clock-lastBreach.at<.5&&D(lastBreach.p,p)<4)return;
+ let best,near=1.7;
+ for(const q of wirePanels){const b=q.block;if(b.destroyed||p.y-heightAt(b.x,b.z)>b.h+.8)continue;const d=distanceFromProp(p,b);if(d<near){near=d;best=q}}
+ if(best){lastBreach={at:clock,p:p.clone()};blowPanel(best,p)}
+}
+function blowPanel(p,from){
+ const b=p.block,sign=((from.x-b.x)*-p.uz+(from.z-b.z)*p.ux)>0?-1:1,far=1.5+.7*Math.random(),spin=(Math.random()<.5?-1:1)*(.25+.35*Math.random()),slide=(Math.random()-.5)*.9,life=.8;
+ b.destroyed=true;sceneryVersion++;
+ const pose=k=>{
+  const go=1-(1-k)**2.2,crush=smooth(k*4),roll=1.5*Math.PI*go,sr=Math.sin(roll),cr=Math.cos(roll),sy=Math.sin(spin*go),cy=Math.cos(spin*go),rise=p.h/2+(.06-p.h/2)*k*k+1.5*4*k*(1-k),lean=.3*smooth(k*3),sl=Math.sin(lean),cl=Math.cos(lean);
+  p.meshes.forEach(([mesh],i)=>{
+   const {position,normal}=mesh.geometry.attributes,last=p.rest[i].length-1;
+   p.rest[i].forEach(([start,at,facing],part)=>{
+    const post=i===1&&(part===0||part===2);
+    for(let j=0;j<at.length;j+=3){
+     const x=at[j]-p.a.x,z=at[j+2]-p.a.z,t=x*p.ux+z*p.uz,o=(x*-p.uz+z*p.ux)*sign,y=at[j+1],nt=facing[j]*p.ux+facing[j+2]*p.uz,no=(facing[j]*-p.uz+facing[j+2]*p.ux)*sign,ny=facing[j+1];
+     let along,out,high,mt=nt,mo,my;
+     if(post){along=t;out=o*cl+y*sl;high=y*cl-o*sl;mo=no*cl+ny*sl;my=ny*cl-no*sl}
+     else{
+      const u=(t-p.len/2)*(1-.2*crush),v=(y-p.h/2)*(1-.2*crush),w=o+crush*(.17*Math.sin(t*4.3+y*2.9)+.11*Math.sin(y*6.1-t*3.7)),q=v*sr+w*cr;
+      along=p.len/2+slide*go+u*cy-q*sy;out=far*go+q*cy+u*sy;high=rise+v*cr-w*sr;mo=ny*sr+no*cr;my=ny*cr-no*sr
+     }
+     const n=start*3+j,side=out*sign;
+     position.array[n]=p.a.x+p.ux*along-p.uz*side;position.array[n+1]=Math.max(.02,high);position.array[n+2]=p.a.z+p.uz*along+p.ux*side;
+     normal.array[n]=p.ux*mt-p.uz*mo*sign;normal.array[n+1]=my;normal.array[n+2]=p.uz*mt+p.ux*mo*sign
+    }
+   });
+   position.needsUpdate=normal.needsUpdate=true;mesh.frustumCulled=false
+  })
+ };
+ effects.push({m:new T.Object3D(),ttl:life,step(e,dt,done){
+  const k=done?1:clamp(1-e.ttl/life,0,1);pose(k);
+  // The cut edges of the wire on either side curl the same way.
+  for(const [q,edge] of [[p.before,'right'],[p.after,'left']])if(q&&!q.block.destroyed&&q[edge]<.3){if(!q.angle&&!q.left&&!q.right)q.sign=sign;q[edge]=.3*smooth(k*3);shapePanel(q)}
+ }});
+ const at=groundV(b.x,b.z);at.y+=.9;sparks(at,12,0xe8e2c8);report('gate',at,'',1.4)
 }
 function bendPanel(p,sign,k){
  if(p.block.destroyed||k<=p.angle)return;

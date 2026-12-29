@@ -178,7 +178,7 @@ function felledTree(b){
  const g=new T.Group(),s=sculpt(Math.round(b.x*3+b.z*11)+23),at=groundV(b.x,b.z),a=blastAway(b,.5*(s.roll()-.5)),box=new T.Box3();
  let plant=null;b.meshes[0]?.traverse(m=>{if(m.isMesh)plant??=m});
  b.meshes[0]?.updateWorldMatrix(true,true);if(b.meshes[0])box.setFromObject(b.meshes[0]);
- const tall=b.meshes[0]?box.max.y-box.min.y:b.h*1.6,form=b.meshes[0]?.userData.form||'pine',r=form==='mesquite'?.13:form==='pine'?tall*.028:tall*.034,bark=form==='palm'?0x8c7350:form==='pine'?0x5f432e:0x6b5238;
+ const tall=b.meshes[0]?box.max.y-box.min.y:b.h*1.6,form=b.meshes[0]?.userData.form||'pine',r=form==='mesquite'?.13:form==='pine'?tall*.028:tall*.034,bark=form==='palm'?0x8c7350:form==='pine'?tall>12?0x6b4632:0x5f432e:0x6b5238;
  const leaf={pine:[0x2b4835,0x3e6347,0x587d50],oak:[0x35522a,0x4c6d33,0x6d8b41],mesquite:[0x4d6535,0x6b8042,0x8a9c56],palm:[0x3f5f30,0x5d7e3b,0x829a4c]}[form];
  scene.add(g);g.position.copy(at);
  // Splintered stump.
@@ -187,7 +187,7 @@ function felledTree(b){
  for(let i=0;i<n;i++){const q=i*2*Math.PI/n,h=.1+.3*t.roll();t.geo(sceneryRod,r*.85*Math.sin(q),cut+h/2,r*.85*Math.cos(q),r*.42,h,r*.24,i%3?0xc79a62:bark,.14*Math.cos(q),0,-.14*Math.sin(q))}
  t.mesh(g);
  // Trunk, limbs and crushed greenery on the ground, built along +z.
- const down=new T.Group(),long=Math.min(tall*.7,5.6),lie=z=>heightAt(at.x+z*Math.sin(a),at.z+z*Math.cos(a))-at.y;
+ const down=new T.Group(),long=Math.min(tall*.7,tall>12?10.5:5.6),lie=z=>heightAt(at.x+z*Math.sin(a),at.z+z*Math.cos(a))-at.y;
  g.add(down);down.rotation.y=a;
  const parts=5,point=i=>{const z=.55+i*long/parts;return [.1*Math.sin(i*1.9),lie(z)+r*(1-.12*i)*.85,z]};
  for(let i=0;i<parts;i++)s.bar(point(i),point(i+1),2*r*(1-.13*i),i%2?bark:shadeHex(bark,1.12));

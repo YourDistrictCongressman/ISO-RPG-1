@@ -74,7 +74,7 @@ function gameSettings(){
  <label>Kid's Mode<input id="setKids" type="checkbox"></label>
  <label>Difficulty <output id="setLevelRead"></output><input id="setLevel" type="range" min="0" max="2" step="1"></label>
  <label>Sound volume<input id="setVolume" type="range" min="0" max="100"></label>
- ${onPhone?'':'<label>Left-click orders<input id="setLeft" type="checkbox"></label><p>Left-click a unit to pick it, then left-click to move or attack. Right-click clears the selection.</p>'}
+ ${onPhone?'':'<label>Left-click orders (Classic RTS)<input id="setLeft" type="checkbox"></label><p>Left-click a unit to pick it, then left-click to move or attack. Right-click clears the selection.</p>'}
  ${qualityPanel()}
  <label>Show all units above mini-map<input id="setRoster" type="checkbox"></label>
  <label>FPS counter<input id="setFps" type="checkbox"></label>
@@ -109,7 +109,7 @@ function gameSettings(){
  $('continueGame').onclick=()=>pause(false);$('backPause').onclick=()=>pause(true)
 }
 let resetMeter;
-// Left-click orders. The left button picks and gives orders, and the right button
+// Left-click orders (Classic RTS). The left button picks and gives orders, and the right button
 // clears the selection. On a friend it heals, repairs or forms up behind the tank.
 function mouseWords(t){
  if(!leftOrders||onPhone||!/right.click|Drag to select/i.test(t))return t;

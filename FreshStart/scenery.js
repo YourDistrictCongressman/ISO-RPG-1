@@ -99,6 +99,26 @@ const plantForms={
    })
   }
  },
+ // Old growth. The trunk is bare for the first third and the crown stays narrow, so men
+ // walking underneath are not lost in the branches.
+ giant(s,v){
+  const tones=[[0x203b2c,0x315239,0x4a6e44],[0x264336,0x3a5c42,0x55774d],[0x2c4530,0x456339,0x688044]][v%3],bark=[0x6b4632,0x74503a,0x5f4331][v%3];
+  s.turned(0,0,[[0,.056],[.018,.043],[.07,.034],[.3,.029],[.62,.019],[.93,.004]],bark,9);
+  for(let i=0;i<5;i++){const a=i*1.26+v;s.bar([.03*Math.sin(a),.035,.03*Math.cos(a)],[.068*Math.sin(a),-.004,.068*Math.cos(a)],.022,shadeHex(bark,.86))}
+  // Dead limbs below the crown.
+  for(let i=0;i<5;i++){const a=i*2.4+v,y=.17+.033*i,k=.05+.03*s.roll();s.bar([0,y,0],[k*Math.sin(a),y+.012,k*Math.cos(a)],.007,shadeHex(bark,1.15))}
+  const tiers=9;
+  for(let j=0;j<tiers;j++){
+   const k=j/(tiers-1),y=.34+.07*j,r=(.118-.082*k**1.25)*(.82+.32*s.roll()),h=.125-.035*k,n=9,turn=s.roll()*6,ox=.014*(s.roll()-.5),oz=.014*(s.roll()-.5);
+   const tip=new T.Vector3(ox*.3,y+h,oz*.3);
+   const ring=Array.from({length:n*2},(_,i)=>{const a=turn+i*Math.PI/n,w=r*(i%2?.62:1)*(.82+.34*s.roll());return new T.Vector3(ox+w*Math.sin(a),y-(i%2?-.006:.02)-.014*s.roll(),oz+w*Math.cos(a))});
+   ring.forEach((p,i)=>{
+    const o=ring[(i+1)%ring.length],mid=p.clone().lerp(o,.5).lerp(tip,.45);
+    s.tri(p,o,mid,tones[1],.92+.16*s.roll());s.tri(p,mid,tip,tones[2],.84+.18*s.roll());s.tri(o,tip,mid,tones[2],.78+.18*s.roll());
+    s.tri(new T.Vector3(0,y+.02,0),o,p,tones[0],.9)
+   })
+  }
+ },
  oak(s,v){
   const tones=[[0x3d5229,0x5f7a37,0x8b9d4b],[0x3f4a26,0x6b7434,0x9c9a4a],[0x34502f,0x55773d,0x7f9b50]][v%3];
   // Broad enough to stand behind.

@@ -69,7 +69,7 @@ function patrols(){
     p.index=0
    }
   }
-  u.slot=null;u.autoPath=null;u.path=route(u.p,V(...p.points[p.index]),u.tank?1.18:.31);p.end=(u.path.at(-1)||u.p).clone();p.next=clock+1
+  u.slot=null;u.autoPath=null;u.path=route(u.p,V(...p.points[p.index]),u.tank?girth(u):.31);p.end=(u.path.at(-1)||u.p).clone();p.next=clock+1
  }
 }
 function fieldTick(dt){
