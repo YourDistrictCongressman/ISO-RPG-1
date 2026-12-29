@@ -1507,12 +1507,16 @@ function fieldShirt(src,rifle){
   for(let j=0;j<3;j++)p[i+j]+=t*([134,119,59][j]*s-p[i+j])
  }
  g.putImageData(im,0,0);
+ // The Rifleman's body has a modelled collar, so nothing is painted under it.
+ if(rifle){openThroat(g);blackBoots(g)}
+ else{
  // Preserve the painted throat and collarbones inside the new lapels.
  g.save();g.beginPath();g.moveTo(96,0);g.lineTo(188,0);g.lineTo(161,27);
  g.quadraticCurveTo(142,39,123,27);g.closePath();g.clip();
  g.drawImage(src.image,0,0);g.restore();
  g.beginPath();g.moveTo(119,24);g.quadraticCurveTo(142,41,165,24);
  g.strokeStyle='#a18b4a';g.lineWidth=3;g.stroke();
+ }
  // Palm and knuckle islands beside the neck, with padding for mipmaps.
  if(!rifle){
  g.fillStyle='#f49152';g.fillRect(826,298,32,26);
@@ -1611,8 +1615,12 @@ function fitUniformMesh(g){
  p.needsUpdate=uv.needsUpdate=true;g.computeVertexNormals()
 }
 let rifleModel;
+// Soldiers on the Rifleman's body. The rest keep the older shared one.
+const bodyRoles=new Set(['rifle','gunner','medic','scout','engineer','commander','bazooka']);
+// These keep their original head on it.
+const oldHeads=new Set(['scout','commander','engineer','bazooka']);
 function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
- const rifle=role==='rifle';
+ const rifle=bodyRoles.has(role);
  if(rifle)template=rifleModel;
  const model=T.SkeletonUtils.clone(template),root=new T.Group();root.add(model);scene.add(root);root.position.set(x,0,z);
  if(!rifle)model.traverse(o=>{if(o.isSkinnedMesh){fitUniformMesh(o.geometry);bootTread(o.material.map)}});
@@ -1635,7 +1643,8 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
  const neutral=Object.entries(bones).filter(([name])=>/^(thigh|shin|foot)/.test(name)).map(([,b])=>[b,b.quaternion.clone()]);
  const hipY=bones.pelvis.position.y;
  mixer.setTime(.2);const circle=ring(.61,0xffd754),u={root,model,mixer,clip,neutral,hipY,carbine,bones,muzzle:socket(carbine),pivot:0,turnSpeed:0,rest:new Map(),twist:0,trim:new T.Quaternion(),spine:model.getObjectByName("spine"),circle,p:root.position,enemy,lost,hp:100,frags:2,cd:rand()*.45,path:[],selected:!enemy&&!lost,ammo:weapons.capacity,focus:null,auto:false,scan:0,step:(units.length*.381966)%1};
- if(rifle)u.bones.chest.add(equipment('Rifle harness'));
+ u.body=rifle;u.slim=rifle&&!oldHeads.has(role);
+ if(rifle)u.bones.chest.add(equipment(role==='gunner'?'Gunner harness':'Rifle harness'));
  else{
   fitSleeves(u,'rifle');
   u.bones.chest.add(equipment('Canvas roll'),equipment('Field harness'))
@@ -3013,7 +3022,7 @@ function closeEyes(u){
   for(const side of [-1,1]){
    c.save();
    // The Rifleman has his own face on the lower half of the sheet.
-   if(u.role==='rifle')c.translate(421+side*36.5,547);else c.translate(660+side*29,47);
+   if(u.body&&!u.slim)c.translate(476.5+side*43.5,523);else if(u.role==='gunner')c.translate(421+side*42.5,547);else if(u.body)c.translate(421+side*36.5,547);else c.translate(660+side*29,47);
    c.scale(side,1);
    const lid=c.createLinearGradient(0,-6,0,8);
    lid.addColorStop(0,'#301505');lid.addColorStop(.56,'#af5b29');lid.addColorStop(1,'#e38647');

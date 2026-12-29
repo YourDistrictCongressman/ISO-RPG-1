@@ -288,20 +288,18 @@ function check(){
    });
    return outer
   }
-  const width=shoulderWidth(scout);
-  assert(width>.34&&width<.38,'trimmed scout sleeve');
-  for(const i of [2,10])assert(shoulderWidth(trainees[i])===width,'flush patch '+i);
-  for(const i of [1,3,11]){
-   const lift=shoulderWidth(trainees[i])-width;
-   assert(lift>.005&&lift<.02,'fitted shoulder guard '+i)
-  }
+  // Everyone wears the Rifleman's body and its shoulder plates.
+  const width=shoulderWidth(trainees[0]);
+  assert(width>.26&&width<.36,'plate width '+width);
+  assert(at.body,'rocket man');
+  for(const i of [1,2,3,10,11])assert(trainees[i].body&&shoulderWidth(trainees[i])===width,'shared plates '+i);
   for(const i of [0,5]){
    const u=trainees[i];let tris=0;
    u.model.traverse(m=>{if(m.isMesh)tris+=(m.geometry.index?.count||m.geometry.attributes.position.count)/3});
-   assert(has(u,'Rifle harness')&&tris<(kids?7942:6574)*1.15,'rifle loadout budget '+tris)
+   assert(has(u,'Rifle harness')&&tris<(kids?7942:6574)*1.16,'rifle loadout budget '+tris)
   }
   assert(has(scout,'Aviators'),'scout glasses');
-  assert(has(scout,'Field harness')&&has(engineer,'Field harness'),'field straps');
+  assert(has(scout,'Rifle harness')&&has(engineer,'Rifle harness'),'field straps');
   for(const side of ['L','R'])assert(engineer.bones['shin.'+side].getObjectByName('Knee guard'),'engineer knee '+side);
   assert(has(engineer,'Shell carrier')===!kids,'shell belt');
   assert(has(at,'Visor')&&has(at,'Bomb suit')&&!has(at,'Field harness'),'EOD gear');

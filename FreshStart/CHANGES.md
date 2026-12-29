@@ -24,6 +24,17 @@ None.
 
 Newest first.
 
+### 2026-12-29 15:50 -08:00 | Claude | 0.97.3: new soldier models
+- Files: README.md, CHANGES.md, ambush.js, campaign.js, effects.js, game.js, gun.js, menu.js, suit.js, tools/range.js, mission.html
+- What and why:
+  - Gunner, Medic, Scout, Engineer, Commander and Demolitions Specialist now use the Rifleman's body, hands, shoulder plates and straps (`bodyRoles` in game.js, `fitRole` and `rolePaint` in campaign.js), from Matt's review pages.
+  - Scout, Commander, Engineer and Demolitions Specialist keep their original faces on it (`oldHeads`, `graftHead`), with the Rifleman's ears.
+  - One modelled collar on every soldier, with an open neck painted under it (`openThroat`). The painted round neckline is gone.
+  - Near-black boots on every soldier (`blackBoots`).
+  - Trigger fingers, the Gunner's belts, the Scout's hat and feather, the Medic's glasses and shorter helmet, the Engineer's patrol cap (`softHat`) and the Demolitions Specialist's front grip (`bazookaPose`) are new.
+- Tested: `range 43`, `--uniform` with and without `--kids`, `--drills`, `--stains`, `--hits`, `--neighbors`, `ambush 43` and `--kit`, `combat 43 --wreck` and `--push`, `motion`, base, porch, locks, airfield, radar and harbor, and menu checks. All ten maps and the range loaded in Chrome with no page errors. mission.html was made by applying the same edits to the 0.97.2 page. The route scans were not run again, since no map or movement code changed.
+- Good to know: tools/range.js allows the Rifleman 16% over the old triangle budget instead of 15%, for the folded collar. The civilians and sailors in people.js are not part of this. `combat 43`, `ranch 43`, `rail 43` and `field` stop at the same checks as plain 0.97.2.
+
 ### 2026-12-29 15:50 -08:00 | Claude | 0.97.2: open Ambush forest, a soldier works the ranch gate
 - Files: README.md, CHANGES.md, ambush.js, arcade.js, debris.js, game.js, interaction.js, menu.js, ranch.js, scenery.js, tools/harbor-test.js, tools/ranch-test.js, mission.html
 - What and why:

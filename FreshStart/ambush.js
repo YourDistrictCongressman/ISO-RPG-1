@@ -476,7 +476,7 @@ function buildRidge(){
 // Role attachments share the rifleman's hands, shoulders and animation rig.
 function kit(u,role){
  u.role=role;u.frags=fragLimit(u);u.ammo=capacity(u);
- if(role!=='rifle'&&faceCuts[role])fitSleeves(u,role);
+ if(role!=='rifle'&&faceCuts[role])(u.body?fitRole:fitSleeves)(u,role);
  if(role==='scout')replacePack(u,'Trail pack');
  if(role==='commander')replacePack(u,'Dispatch case');
  if(role==='gunner'&&!kids)replacePack(u,'Ammunition frame');
@@ -1940,7 +1940,7 @@ function deployRange(template,clips){
     const target=rangeDummy(d.x+dx,-5.6);target.root.rotation.y=.62;targets.push(target)
    }
   }
-  const h=ridge.hero=kit(spawn(template,clips,-57,-17,false),'commander');
+  const h=ridge.hero=kit(spawn(template,clips,-57,-17,false,false,false,'commander'),'commander');
   h.max=h.hp=180;
   function square(x,z,color){
    const g=new T.Group();scene.add(g);g.position.set(x,.055,z);g.visible=false;

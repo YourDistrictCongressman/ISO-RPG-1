@@ -4,11 +4,11 @@
 // off, and plates are laid over it so they bend with the body.
 const suitPaint=new Map(),suitCuts=new WeakMap();
 // Atlas cells as x, y, w, h in 512ths.
-const suitCells={cloth:[4,4,248,248],molle:[260,4,248,248],shell:[4,260,120,120],glove:[132,260,120,120],web:[260,260,120,120],lining:[388,260,120,120],boot:[4,388,120,120],team:[132,388,120,120],helmet:[260,388,120,120],sleeve:[388,388,120,120]};
+const suitCells={cloth:[4,4,248,248],molle:[260,4,248,248],shell:[4,260,120,120],glove:[132,260,120,120],web:[260,260,120,120],lining:[388,260,120,120],boot:[4,388,120,120],team:[132,388,120,120],badge:[388,388,120,120],helmet:[260,388,120,120],sleeve:[388,388,120,120]};
 function suitMaterial(enemy){
  if(suitPaint.has(enemy))return suitPaint.get(enemy);
  const c=document.createElement('canvas');c.width=c.height=512;
- const g=c.getContext('2d'),roll=sceneryRandom(77),tones=enemy?{cloth:'#3f5672',dark:'#2c3e55',light:'#58718f',shell:'#4a617c',line:'#1d2a3a'}:{cloth:'#847036',dark:'#47331d',light:'#be9149',shell:'#59512d',line:'#342c20'};
+ const g=c.getContext('2d'),roll=sceneryRandom(77),tones={cloth:'#847036',dark:'#47331d',light:'#be9149',shell:'#59512d',line:'#342c20'};
  const fill=(k,color)=>{const [x,y,w,h]=suitCells[k];g.fillStyle=color;g.fillRect(x-4,y-4,w+8,h+8)};
  const grain=(k,n,a)=>{const [x,y,w,h]=suitCells[k];for(let i=0;i<n;i++){g.fillStyle=(i%2?'rgba(255,248,214,':'rgba(16,18,8,')+a+')';g.fillRect(x+roll()*w,y+roll()*h,2+roll()*9,1+roll()*2)}};
  fill('cloth',tones.cloth);grain('cloth',900,.07);
@@ -21,7 +21,7 @@ function suitMaterial(enemy){
  // Quilted seams.
  g.strokeStyle=tones.dark;g.lineWidth=2;for(let i=1;i<4;i++){const y=4+i*62;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(80,y+5,170,y-5,256,y);g.stroke();g.strokeStyle='#ffffff1c';g.beginPath();g.moveTo(0,y+3);g.lineTo(256,y+3);g.stroke();g.strokeStyle=tones.dark}
  // Rows of laser-cut webbing slots.
- fill('molle',enemy?'#425b71':'#706137');grain('molle',500,.06);
+ fill('molle','#706137');grain('molle',500,.06);
  for(let j=0;j<5;j++){
   const y=31+j*46;g.fillStyle=tones.light;g.fillRect(270,y-6,228,14);g.fillStyle='#0000002e';g.fillRect(270,y+7,228,3);
   for(let i=0;i<8;i++){g.fillStyle=tones.line;g.fillRect(276+i*28,y-2,19,5)}
@@ -34,8 +34,19 @@ function suitMaterial(enemy){
  fill('team',enemy?'#2f6fd0':'#d2281c');grain('team',200,.08);
  fill('sleeve',tones.cloth);grain('sleeve',300,.085);
  g.save();g.translate(448,448);g.scale(.72,.85);shoulderMark(g,'at',enemy);g.restore();
- fill('helmet',enemy?'#697a85':'#83875c');grain('helmet',320,.055);
+ fill('helmet','#83875c');grain('helmet',320,.055);
  fill('boot','#55331f');grain('boot',160,.07);
+ if(bodyRoles.has('bazooka')){
+  // Team-coloured knee plate: a bound edge, a raised centre and worn corners.
+  const deep=enemy?'#1d4488':'#8c1b13';
+  fill('badge',enemy?'#2f6fd0':'#d2281c');grain('badge',160,.07);
+  g.strokeStyle='#211a12';g.lineWidth=9;g.strokeRect(388,388,120,120);
+  g.strokeStyle=deep;g.lineWidth=5;g.strokeRect(403,403,90,90);
+  g.strokeStyle='#ffffff40';g.lineWidth=2;g.strokeRect(407,407,82,82);
+  g.fillStyle=deep;for(const y of [430,447,464])g.fillRect(422,y,52,6);
+  g.fillStyle='#ffffff30';for(const y of [436,453,470])g.fillRect(422,y,52,2);
+  g.fillStyle='#c2a972';for(const x of [397,494])for(const y of [397,494])g.fillRect(x,y,6,6)
+ }
  // Edge binding, reinforced canvas and scuffed hard plates.
  for(const k of ['molle','shell','cloth','team','web']){
   const [x,y,w,h]=suitCells[k];
@@ -80,7 +91,7 @@ function garmentKind(q){
  if(q.v<.05&&y>1.3)return 'yoke';
  return 'gear'
 }
-function cutSuit(meshes){
+function cutSuit(meshes,own){
  const source=meshes[0].geometry;if(suitCuts.has(source))return suitCuts.get(source);
  const pos=[],uvs=[],bone=[],weight=[],ids=[],cloth=[],kept=[];
  const vertex=(p,cell,u,v,si,sw)=>{const [a,b,w,h]=suitCells[cell];pos.push(p.x,p.y,p.z);uvs.push((a+clamp(u,0,1)*w)/512,(b+clamp(v,0,1)*h)/512);bone.push(...si);weight.push(...sw);return pos.length/3-1};
@@ -93,24 +104,40 @@ function cutSuit(meshes){
  for(const {g,p,s,w,parts,key} of sets){
   const keep=[],h=g.clone();
   for(const q of parts){
-   const k=q.kind;
+   let k=q.kind;
+   if(own){
+    // The Rifleman's own boots, hands and shoulder plates show through the suit.
+    const plate=q.lo[1]>1.3&&Math.min(Math.abs(q.lo[0]),Math.abs(q.hi[0]))>.13&&(q.u>.9||q.u>.32&&q.v>.32&&q.v<.45||q.u>.55&&q.v<.05);
+    if(plate||k==='boot'||k==='glove')for(const i of q.ids)keep.push(i);
+    // Heavy blast gloves: thick all round, and padded over the back of the hand.
+    if(k==='glove')for(const i of q.verts){
+     const at=h.attributes.position,o=soft.get(key[i]).clone().normalize(),r=.0062;
+     at.setXYZ(i,at.getX(i)+o.x*r,at.getY(i)+o.y*r,at.getZ(i)+o.z*r)
+    }
+    // Lift the plates over the padding.
+    if(plate)for(const i of q.verts){
+     const at=h.attributes.position,o=new T.Vector3(at.getX(i)-Math.sign(at.getX(i))*.13,at.getY(i)-1.33,at.getZ(i)).setLength(.023);
+     at.setXYZ(i,at.getX(i)+o.x,at.getY(i)+o.y,at.getZ(i)+o.z)
+    }
+    if(plate||k==='trousers'&&q.hi[1]>1.1)continue;
+   }
    if(k==='head'||k==='neck'){for(const i of q.ids)keep.push(i);continue}
    if(k==='gear'||k==='yoke')continue;
    const made=new Map(),puff={boot:.001,glove:.006,sleeve:.013,shoulder:.013,trousers:.012,jacket:.014}[k];
    for(let n=0;n<q.ids.length;n++){
     const i=q.ids[n],uv=g.attributes.uv;
     const shoulder=(k==='shoulder'||k==='sleeve')&&q.ids.slice(n-n%3,n-n%3+3).every(j=>uv.getY(j)<.49);
-    const cell=k==='boot'||k==='glove'?k:shoulder?'sleeve':'cloth',id=cell+i;
+    const cell=k==='boot'||k==='glove'?k:shoulder&&!own?'sleeve':'cloth',id=cell+i;
     if(!made.has(id)){
      const b=new T.Vector3().fromBufferAttribute(p,i),o=soft.get(key[i]).clone().normalize();
      // Straight legs, without the bloused cuff.
      if(k==='trousers'&&b.y<.66){const cx=Math.sign(b.x)*(.171+(.617-b.y)*.03),r=Math.hypot(b.x-cx,b.z-.004),most=.072+.044*smooth((b.y-.46)/.2);if(r>most){b.x=cx+(b.x-cx)*most/r;b.z=.004+(b.z-.004)*most/r}}
      const crumple=/boot|glove|shoulder/.test(k)||shoulder?0:.005*Math.sin(b.y*61+b.x*17)*Math.sin(b.y*23-b.z*31);
      b.addScaledVector(o,puff+crumple);
-     const a=vertex(b,cell,shoulder?(uv.getX(i)*1024-(b.x<0?163:492))/150+.5:fold(b.x*2.2+b.z*2.6),shoulder?(uv.getY(i)*1024-414)/150+.5:fold(b.y*2.4),[0,1,2,3].map(j=>s.array[i*4+j]),[0,1,2,3].map(j=>w.array[i*4+j]));
+     const a=vertex(b,cell,shoulder&&!own?(uv.getX(i)*1024-(b.x<0?163:492))/150+.5:fold(b.x*2.2+b.z*2.6),shoulder&&!own?(uv.getY(i)*1024-414)/150+.5:fold(b.y*2.4),[0,1,2,3].map(j=>s.array[i*4+j]),[0,1,2,3].map(j=>w.array[i*4+j]));
      made.set(id,a);cloth.push({i:a,k,p:b})
     }
-    ids.push(made.get(id))
+    if(!own||k!=='boot'&&k!=='glove')ids.push(made.get(id))
    }
   }
   h.setIndex(keep);kept.push(h)
@@ -147,7 +174,9 @@ function cutSuit(meshes){
   const o={side:s},hip=[s*.12,.93,0],knee=[s*.171,.617,.017],ankle=[s*.184,.12,.0],elbow=[s*.385,1.192,0],wrist=[s*.487,1.005,.008],arm=[s*.285,1.4,0];
   pad(body,low,top,[s,0,.12],.2,.72,.5,.02,'web',o);
   pad(/trousers/,hip,knee,[s*.55,0,.84],.16,.8,1.05,.022,'web',{...o,taper:.12});
-  pad(/trousers/,knee,ankle,[0,0,1],-.2,.2,1,.034,'shell',{...o,nt:7,tile:.82});
+  pad(/trousers/,knee,ankle,[0,0,1],-.2,.2,1,.034,own?'badge':'shell',{...o,nt:7,tile:own?1:.82});
+  // A quilted gauntlet cuff closes over the sleeve.
+  if(own)pad(/sleeve|glove/,elbow,wrist,[s*.9,.1,-.4],.80,1.06,3.13,.013,'glove',{...o,nt:5,na:17});
   pad(/trousers|boot/,knee,ankle,[s*.12,0,1],.2,.93,.98,.024,'shell',{...o,taper:.06});
   pad(/trousers|boot/,knee,ankle,[s*.12,0,-1],.24,.9,1.9,.012,'cloth',{...o,na:15});
   pad(/sleeve/,elbow,wrist,[s*.9,.1,-.4],.14,.92,1.1,.014,'shell',{...o,nt:7,na:9});
@@ -245,11 +274,11 @@ function visor(){
  const pane=new T.Mesh(visorParts.g,visorParts.m);pane.renderOrder=2;v.add(pane);visorParts.rim.mesh(v);return v
 }
 function bombSuit(u){
- u.bones.chest.remove(u.bones.chest.getObjectByName('Field harness'));
+ u.bones.chest.remove(u.bones.chest.getObjectByName(u.body?'Rifle harness':'Field harness'));
  const roll=u.bones.chest.getObjectByName('Canvas roll');if(roll)roll.parent.remove(roll);
  removeHelmet(u);
  const meshes=[];u.model.traverse(m=>{if(m.isSkinnedMesh)meshes.push(m)});
- const {suit,kept}=cutSuit(meshes);
+ const {suit,kept}=cutSuit(meshes,u.body);
  meshes.forEach((m,i)=>m.geometry=kept[i]);
  const m=new T.SkinnedMesh(suit,suitMaterial(u.enemy));m.name='Bomb suit';m.castShadow=m.receiveShadow=true;m.frustumCulled=false;
  meshes[0].parent.add(m);m.bind(meshes[0].skeleton,meshes[0].bindMatrix);

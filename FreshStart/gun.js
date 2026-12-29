@@ -70,6 +70,30 @@ function releaseGun(scene,gun,side,elevation=0){
 }
 // Equipment is authored in the rifle rig's grip coordinates, +Z toward the muzzle.
 // Bake rigid details once per type so the belt and sights don't cost a draw each.
+// A closed loop from the left shoulder across the chest to the right hip, under
+// the arm and back up behind. Measured just clear of the shirt; s=-1 mirrors it.
+const loopPoints=[[.114,.286,-.01],[.104,.278,.079],[.059,.239,.144],[.001,.188,.177],[-.057,.137,.183],[-.113,.088,.17],[-.168,.041,.137],[-.213,.001,.076],[-.215,-.001,-.01],[-.182,.028,-.079],[-.136,.068,-.115],[-.096,.104,-.134],[-.057,.137,-.141],[-.015,.175,-.146],[.042,.224,-.141],[.099,.274,-.096]];
+// The Gunner's belts, one row a round: where it lies on his shirt and straps,
+// and which way it faces, in thousandths. Measured against the finished body.
+const beltLinks=[[169,283,20,476,879,5],[171,280,44,461,875,152],[169,274,68,393,868,303],[165,264,90,284,852,441],[159,252,111,159,812,562],[147,239,128,47,737,674],[136,224,144,-13,607,794],[121,208,153,10,447,894],[108,192,162,125,250,960],[91,177,169,237,100,966],[75,161,177,264,41,964],[58,148,172,222,33,975],[40,132,175,142,10,990],[21,116,177,87,-35,996],[3,100,178,11,-59,998],[-16,84,175,-71,-82,994],[-35,69,172,-114,-132,985],[-54,54,167,-134,-193,972],[-73,39,161,-137,-221,966],[-92,25,154,-92,-235,968],[-110,11,150,-86,-299,950],[-126,-5,158,-167,-365,916],[-141,-19,158,-284,-419,862],[-149,-20,143,-490,-436,755],[-141,-10,125,-565,-382,731],[-158,-21,110,-702,-233,673],[-174,-30,94,-775,-127,619],[-188,-37,75,-852,-90,515],[-198,-40,52,-939,-99,328],[-204,-39,29,-985,-124,117],[-205,-34,4,-982,-160,-104],[-201,-26,-18,-928,-202,-313],[-194,-16,-40,-840,-243,-486],[-185,-3,-58,-737,-274,-618],[-173,11,-75,-625,-289,-725],[-160,25,-90,-512,-279,-812],[-145,41,-102,-427,-248,-870],[-130,57,-113,-377,-201,-904],[-113,73,-123,-320,-142,-937],[-96,89,-130,-223,-94,-970],[-78,105,-133,-143,-72,-987],[-60,121,-137,-114,-63,-991],[-42,138,-139,-104,-56,-993],[-23,154,-142,-78,-50,-996],[-5,170,-145,-10,-47,-999],[14,186,-144,73,-29,-997],[33,201,-143,135,29,-990],[52,217,-140,187,143,-972],[71,231,-133,239,300,-924],[89,244,-122,286,478,-831],[106,255,-108,308,643,-701],[121,263,-90,297,771,-564],[133,269,-70,282,849,-448],[144,276,-49,298,888,-350],[154,282,-27,363,898,-251],[162,284,-4,435,891,-134]];
+const loops={};
+function loopFrame(dir,out,s){
+ const across=dir.clone().cross(out).multiplyScalar(s);
+ return {out,across,tilt:new T.Euler().setFromRotationMatrix(new T.Matrix4().makeBasis(across.clone().cross(out),across,out))}
+}
+function beltLink(i,s){
+ const n=beltLinks.length,[x,y,z,a,b,c]=beltLinks[i],[u,v,w]=beltLinks[(i+1)%n],[d,e,f]=beltLinks[(i+n-1)%n];
+ const p=new T.Vector3(s*x,y,z).divideScalar(1000),out=new T.Vector3(s*a,b,c).normalize();
+ const dir=new T.Vector3(s*(u-d),v-e,w-f);dir.addScaledVector(out,-dir.dot(out)).normalize();
+ // Clear of the cloth by half the thickness of the webbing.
+ return {p:p.addScaledVector(out,.0095),...loopFrame(dir,out,s)}
+}
+function chestLoop(t,s){
+ loops[s]??=new T.CatmullRomCurve3(loopPoints.map(([x,y,z])=>new T.Vector3(s*x,y,z)),true);
+ const p=loops[s].getPointAt(t),dir=loops[s].getTangentAt(t),out=p.clone().sub(new T.Vector3(-.054*s,.14,-.01));
+ out.addScaledVector(dir,-out.dot(dir)).normalize();
+ return {p,...loopFrame(dir,out,s)}
+}
 const equipmentCache=new Map();
 function equipment(type){
  if(equipmentCache.has(type))return equipmentCache.get(type).clone();
@@ -105,7 +129,7 @@ function equipment(type){
    g.setAttribute('position',new T.Float32BufferAttribute(rows.flat(),3));g.setIndex(ix);
    part(g,c,0,0,0,1,1,1);g.dispose()
   }
- const rifle=type==='Rifle harness';
+ const gunner=type==='Gunner harness',rifle=gunner||type==='Rifle harness';
  if(type==='Field harness'||rifle){
   for(const side of [-1,1]){
    const path=[[.145,.125,.154],[.149,.206,.139],[.143,.247,.112],[.132,.267,.062],[.132,.272,-.026],[.131,.245,-.121],[.12,.18,-.148]];
@@ -129,8 +153,27 @@ function equipment(type){
    for(const dx of [-.028,.028])block(steel,x+dx,.158,.155,.007,.044,.011,-.18);
    for(const dy of [-.018,0,.018])block(dy?0x977349:0xe9c071,x,.158+dy,.157-dy*.18,.06,.007,.012);
    }
+   if(rifle){
+    // An open shirt collar: a stand around the neck, folded over into a leaf
+    // that comes to a point beside the open throat.
+    const fold=[[.030,.196,.180],[.058,.246,.158],[.083,.294,.106],[.092,.316,.030],[.083,.318,-.045],[.046,.316,-.088],[0,.315,-.099]];
+    const edge=[[.066,.176,.187],[.098,.218,.162],[.112,.262,.112],[.121,.281,.028],[.113,.280,-.058],[.064,.275,-.112],[0,.273,-.128]];
+    const flip=v=>[v[0]*side,v[1],v[2]],lift=(v,d)=>[v[0]*side*(1+d*2),v[1]+d,v[2]+Math.sign(v[2]+.02)*d];
+    const rows=(a,b)=>a.map((v,i)=>[...v,...b[i]]);
+    const inner=fold.map(([x,y,z])=>[x*.9*side,y-.045,z*.94]);
+    panel(rows(fold.map(flip),inner),0x4d4322);
+    panel(rows(fold.map(v=>lift(v,.002)),edge.map(v=>lift(v,.002))),0x7d6a33);
+    // Bright fold, a stitched line inside the edge, and its dark thickness.
+    panel(rows(fold.map(v=>lift(v,.0045)),fold.map((v,i)=>lift(v.map((c,k)=>c+(edge[i][k]-c)*.13),.003))),0xa08c4a);
+    const at=t=>edge.map((v,i)=>lift(v.map((c,k)=>fold[i][k]+(c-fold[i][k])*t),.003));
+    panel(rows(at(.80),at(.86)),0x54471f);
+    panel(rows(edge.map(v=>lift(v,.002)),edge.map(v=>lift(v,-.007))),0x3b3119);
+    panel([[...lift(fold[0],.002),...lift(edge[0],.002)],[...lift(fold[0],-.008),...lift(edge[0],-.007)]],0x3b3119);
+    continue
+   }
    const lapel=[[.025,.177,.175,.11,.203,.168],[.052,.235,.162,.122,.221,.158],[.079,.29,.093,.114,.259,.108],[.085,.303,.01,.12,.27,.018],[.072,.293,-.072,.119,.259,-.058],[0,.293,-.098,0,.263,-.125]];
    if(rifle)lapel.splice(0,2,[.03,.171,.181,.119,.203,.169],[.058,.234,.164,.124,.221,.156]);
+   if(rifle)lapel[4].splice(3,3,.119,.262,-.085);
    const rows=lapel.map(r=>r.map((v,i)=>i%3?v:v*side));
    panel(rows,rifle?0x77632e:0x94834a);
    if(rifle)panel([rows[0],[.035*side,.175,.184,.114*side,.204,.172]],0xc3a256);
@@ -180,8 +223,9 @@ function equipment(type){
   block(0x343635,0,.002,-.296,.065,.133,.024,-.13);
   block(steel,0,.049,-.061,.055,.052,.1);
   block(black,0,-.036,-.009,.039,.137,.057,.21);
-  block(black,0,-.008,.046,.012,.012,.077);
-  block(black,0,.01,.079,.012,.045,.012);
+  // A roomy trigger bow for a gloved finger.
+  block(black,0,-.032,.066,.014,.007,.082);block(black,0,-.006,.107,.014,.055,.007);
+  block(edge,0,.004,.057,.009,.034,.008,.25);
   block(steel,0,.064,.085,.083,.089,.251);
   block(black,0,.114,.092,.092,.018,.253);
   block(edge,0,.128,.097,.062,.012,.18);
@@ -236,31 +280,33 @@ function equipment(type){
   }
  }else if(type==='Bandolier'||type==='Shell carrier'){
   const shells=type==='Shell carrier',tip=new T.CylinderGeometry(.5,0,1,7);
+  const slim=new T.CylinderGeometry(.5,.5,1,7);
   for(const s of shells?[1]:[-1,1]){
-   const belt=new T.CatmullRomCurve3([[.136,.274,.113],[.11,.207,.186],[.041,.122,.209],[-.068,.027,.193],[-.165,-.008,.14],[-.226,.001,.062]].map(([x,y,z])=>new T.Vector3(s*x,y,z)));
-   const count=shells?13:23;
+   const count=shells?34:56;
    for(let i=0;i<count;i++){
-    const t=i/(count-1),p=belt.getPointAt(t),dir=belt.getTangentAt(t);
-    // Across the webbing, with the brass heads along the inside edge.
-    const a=Math.atan2(-s*dir.y,-s*dir.x),{x,y}=p;
-    const scale=shells?1:.69;
-    const z=p.z-(shells?0:.018*Math.sin(Math.PI*t))+(s<0?.022*Math.exp(-((t-.47)**2)/.032):0);
-    const diam=shells?.032:.019;
-    function round(g,c,h,d,offset){
-     part(g,c,x-Math.sin(a)*offset*scale,y+Math.cos(a)*offset*scale,z,d*scale,h*scale,d*scale,0,0,a)
+    const {p,out,across,tilt}=shells?chestLoop(i/count,s):beltLink(i,s);
+    // The two belts cross at the breastbone, one over the other.
+    if(!shells&&s<0)p.addScaledVector(out,.013*Math.exp(-p.x*p.x/.0028));
+    // A pack covers this stretch.
+    const covered=p.z<-.1&&Math.abs(p.x)<.16&&p.y<.225;
+    if(covered&&i%2)continue;
+    const scale=shells?1:.69,diam=shells?.032:.019;
+    const at=(offset,up=0)=>[p.x+across.x*offset*scale+out.x*up,p.y+across.y*offset*scale+out.y*up,p.z+across.z*offset*scale+out.z*up];
+    const round=(g,c,h,d,offset)=>part(g,c,...at(offset),d*scale,h*scale,d*scale,tilt.x,tilt.y,tilt.z);
+    const web=(c,w,h,d,up)=>block(c,...at(0,up),w,h,d,tilt.x,tilt.y,tilt.z);
+    web(black,shells?.033:.024,.031,.009,-.009);
+    // Shotgun shells ride on the front only. The rest is plain webbing.
+    if(covered||shells&&(i<2||i>12))continue;
+    if(shells&&i===9){
+     web(steel,.046,.054,.023,0);web(black,.023,.035,.007,.013);continue
     }
-    block(black,x,y,z-.009,shells?.048:.02,.031,.012,0,0,a);
-    if(shells&&i===8){
-     block(steel,x,y,z,.046,.054,.023,0,0,a);
-     block(black,x,y,z+.013,.023,.035,.007,0,0,a);
-     continue
-    }
-    round(tube,shells?0xc03926:0xe0ad58,.074,diam,0);
-    round(tube,brass,.012,diam+.002,.034);
-    round(tube,0xffda84,.004,diam+.004,.042);
-    if(shells)round(tube,0x836239,.002,.012,.045);
+    if(shells&&(i===8||i===10))continue;
+    const shape=shells?tube:slim;
+    round(shape,shells?0xc03926:0xe0ad58,.074,diam,0);
+    round(shape,shells?brass:0xffda84,.012,diam+.003,.036);
+    if(shells){round(tube,0xffda84,.004,diam+.004,.042);round(tube,0x836239,.002,.012,.045)}
     else round(tip,0xac5e32,.029,.015,-.051);
-    round(tube,black,shells?.048:.016,diam+.003,-.002)
+    round(shape,black,shells?.048:.016,diam+.003,-.002)
    }
   }
  }else if(type==='Knee guard'){
@@ -433,7 +479,12 @@ function equipment(type){
    block(steel,.018,y,-.355,.04,.028,.007)
   }
  }else if(type==='Aid satchel'){
-  block(0x845f37,0,.068,.178,.034,.459,.014,-.09,0,.7);
+  // The sling runs from the right shoulder to the bag and up behind the pack.
+  for(let i=0;i<30;i++){
+   const {p,tilt}=chestLoop(i/30,-1);
+   block(0x6d4d2a,p.x,p.y,p.z,.038,.034,.006,tilt.x,tilt.y,tilt.z);
+   block(0x94703f,p.x,p.y,p.z,.039,.024,.0085,tilt.x,tilt.y,tilt.z)
+  }
   soft(0xb09663,.175,-.104,.13,.164,.141,.087,.024);
   block(0xffe8bb,.175,-.104,.176,.091,.091,.01);
   block(0xb02219,.175,-.104,.183,.024,.072,.005);
@@ -491,22 +542,66 @@ function equipment(type){
  const mesh=new T.Mesh(geom,mat);mesh.name=type;mesh.castShadow=mesh.receiveShadow=true;
  equipmentCache.set(type,mesh);return mesh.clone()
 }
-function fieldHelmetCloth(){
+function fieldHelmetCloth(ground='#858256',blots=['#585736','#a59869','#454832','#73764c']){
  const c=document.createElement('canvas');c.width=256;c.height=128;
- const ctx=c.getContext('2d');ctx.fillStyle='#858256';ctx.fillRect(0,0,256,128);
+ const ctx=c.getContext('2d');ctx.fillStyle=ground;ctx.fillRect(0,0,256,128);
  // Keep cosmetic variation independent of the combat random stream.
  for(let i=0;i<950;i++){
   const patch=i<70;
-  ctx.fillStyle=patch?['#585736','#a59869','#454832','#73764c'][i%4]:i%2?'#fff6cc25':'#191e1326';
+  ctx.fillStyle=patch?blots[i%4]:i%2?'#fff6cc25':'#191e1326';
   ctx.beginPath();ctx.arc(i*113%256,i*i*17%127,patch?5+i%13:1,0,Math.PI*2);ctx.fill()
  }
  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;
  return new T.MeshStandardMaterial({map,roughness:1})
 }
+// Headgear for the Engineer: 'helmet', 'cap' or 'band'.
+const engineerLook='cap';
+function softHat(u,hat,look){
+ const hair=crewCut(false);hair.scale.set(1.02,1,1.05);u.bones.head.add(hair);if(look==='cap')hat.rotation.x=-.085;
+ const cap=look==='cap',steel=0x2b2d2a,canvas=0x77765b,taper=new T.CylinderGeometry(.47,.5,1,20);
+ const goggles=(y,z,tilt)=>{
+  for(const s of [-1,1]){
+   const eye=new T.Group();eye.position.set(s*.036,y,z);eye.rotation.set(tilt,s*.3,0);hat.add(eye);
+   const ring=(d,r,h,c)=>{prop(0,d,0,r,r,h,c,pole,eye).rotation.x=Math.PI/2};
+   ring(-.004,.064,.022,0x5a4024);ring(.009,.058,.010,0x9a8a62);ring(.0125,.046,.006,0x1f3b3a);
+   prop(-.009*s,.0165,.009,.012,.002,.012,0x9cc7b8,box,eye).rotation.z=.6
+  }
+  prop(0,z+.008,y,.022,.012,.012,0x9a8a62,box,hat)
+ };
+ if(cap){
+  const cloth=engineerKit.cloth??=fieldHelmetCloth();
+  for(const [y,w,d,h] of [[.158,.208,.224,.046],[.194,.212,.228,.036]])prop(0,.004,y,w,d,h,canvas,taper,hat).material=cloth;
+  prop(0,.004,.216,.203,.218,.010,canvas,new T.CylinderGeometry(.44,.5,1,20),hat).material=cloth;
+  prop(0,.004,.139,.214,.231,.009,0x47472b,taper,hat);
+  const peak=sculpt(38);
+  for(let i=-8;i<8;i++){
+   const at=(j,t,h)=>{const a=j/8;return new T.Vector3(j*(.0106+.001*t),.143-.012*t-.017*a*a*(.35+t)+h,.112*Math.sqrt(1-.62*a*a)+t*(.066-.030*a*a))};
+   for(const [a,b,c] of [[0,.86,0x7d7a4e],[.86,1,0x5b5a36]])peak.quad(at(i,a,0),at(i,b,0),at(i+1,b,0),at(i+1,a,0),c);
+   peak.quad(at(i,1,0),at(i,1,-.008),at(i+1,1,-.008),at(i+1,1,0),0x393825);
+   peak.quad(at(i,0,-.008),at(i+1,0,-.008),at(i+1,1,-.008),at(i,1,-.008),0x3b3a24)
+  }
+  peak.mesh(hat);
+  prop(0,.004,.181,.223,.240,.017,0x3a2d1c,taper,hat);goggles(.183,.121,-.12)
+ }else{
+  // A faded band knotted behind, over cropped hair.
+  prop(0,.004,.137,.209,.232,.026,0x5d6233,pole,hat).rotation.x=-.07;
+  prop(0,.004,.137,.2105,.2335,.004,0x3b3f20,pole,hat).rotation.x=-.07;
+  prop(0,-.121,.115,.030,.020,.028,0x4c5129,ball,hat);
+  for(const s of [-1,1])prop(s*.017,-.134,.072,.019,.006,.082,0x5d6233,box,hat).rotation.set(.16,0,s*.22);
+  goggles(.153,.112,-.42)
+ }
+ // Hearing protectors on a wire band, worn with either.
+ for(const s of cap?[-1,1]:[]){
+  prop(.108*s,-.010,.098,.030,.074,.084,steel,ball,hat);prop(.119*s,-.010,.098,.024,.060,.068,0x686848,ball,hat);
+  prop(.119*s,-.010,.150,.007,.012,.070,steel,box,hat)
+ }
+}
 function engineerKit(u){
  removeHelmet(u);
  const helmet=new T.Group(),steel=0x272a28,canvas=0x77765b;
  u.bones.head.add(helmet);
+ if(u.body&&engineerLook!=='helmet')softHat(u,helmet,engineerLook);
+ else{
  const dome=new T.SphereGeometry(.13,14,6,0,2*Math.PI,0,1.69);
  const shell=prop(0,-.012,.148,1,1.16,.88,canvas,dome,helmet);
  shell.material=engineerKit.cloth??=fieldHelmetCloth();
@@ -532,9 +627,10 @@ function engineerKit(u){
   prop(.139*s,-.028,.135,.009,.014,.082,steel,box,helmet).rotation.x=-.27;
   prop(.086*s,.108,.174,.032,.024,.038,0x534f3a,box,helmet);
   prop(.09*s,.121,.176,.012,.013,.012,0xb6a17a,ball,helmet);
-  prop(.099*s,.049,.073,.014,.026,.139,0x534a33,box,helmet).rotation.x=-.48;
-  u.bones[s>0?'shin.L':'shin.R'].add(equipment('Knee guard'))
+  prop((u.slim?.093:.099)*s,u.slim?.027:.049,.073,u.slim?.007:.014,u.slim?.022:.026,.139,0x534a33,box,helmet).rotation.x=u.slim?-.4:-.48;
+  }
  }
+ for(const side of ['shin.L','shin.R'])u.bones[side].add(equipment('Knee guard'));
  if(!kids)u.bones.chest.add(equipment('Shell carrier'));
  batchParts(helmet);
  if(kids)return;
@@ -545,6 +641,8 @@ function engineerKit(u){
  prop(0,-.17,-.008,.062,.236,.098,0x33302b,box,g).rotation.x=-.16;
  prop(0,-.286,-.027,.068,.024,.124,steel,box,g).rotation.x=-.16;
  prop(0,-.016,.03,.054,.168,.059,steel,box,g).rotation.x=-.32;
+ prop(0,.066,-.032,.014,.082,.007,steel,box,g);prop(0,.107,-.006,.014,.007,.055,steel,box,g);
+ prop(0,.057,.004,.009,.008,.034,0x686864,box,g).rotation.x=.25;
  prop(0,.125,.064,.062,.239,.091,steel,box,g);
  prop(-.032,.146,.079,.006,.092,.033,0x686864,box,g);
  prop(.032,.148,.077,.004,.098,.034,0x101113,box,g);
@@ -636,8 +734,14 @@ function bazookaPose(u,remember){
  gun.position.set(-.286+.036*lower,.384-(.284-.045*low)*lower,.411*lower);
  gun.position.y+=.056*Math.sin(lower*Math.PI);
  const hand=localPoint(gun,V(-.052,.24,-.16));
- const support=localPoint(gun,V(.05+.101*lower,.411-.237*lower,-.146+.116*lower));
- reachLeft(u,remember,support,1,V(.73,.52*lower,-1));
+ // The left fist closes round the upright front grip, thumb on top.
+ const up=new T.Vector3(0,.989,-.149),reach=new T.Vector3(-.55,0,.835);
+ reach.addScaledVector(up,-reach.dot(up)).normalize();
+ const fist=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(up,reach,up.clone().cross(reach)));
+ const support=new T.Vector3(0,-.150,.481).sub(new T.Vector3(0,.085,-.03).applyQuaternion(fist)).lerp(V(.151,.174,-.03),lower);
+ reachLeft(u,remember,localPoint(gun,support),1,V(.73,.52*lower,-1));
+ const fore=u.bones['hand.L'];
+ fore.quaternion.slerp(fore.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(gun.getWorldQuaternion(new T.Quaternion())).multiply(fist),1-lower);
  const outside=localPoint(u.bones.chest,V(-.54,.32,-.13));
  const align=ease(.26,.48),seat=ease(.51,.72);
  const lift=.052*Math.sin(align*Math.PI);

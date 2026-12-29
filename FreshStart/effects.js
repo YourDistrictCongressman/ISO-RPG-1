@@ -296,7 +296,7 @@ function breakApart(u,helmetOnly=false,grounded=false){
    const stains=freshMarks();
    cuts.forEach((p,i)=>stains[i].set(p.x,p.y,p.z,1));
    const mat=stainedMaterial(m.material,stains,true);mat.skinning=false;mat.side=T.DoubleSide;mat.emissive.setHex(0);
-   if(key==='head'&&separate&&!grounded&&u.role!=='rifle')mat.map=uncoveredHead(mat.map);
+   if(key==='head'&&separate&&!grounded&&!u.body)mat.map=uncoveredHead(mat.map);
    const chunk=new THREE.Mesh(geo,mat);chunk.castShadow=true;
    if(!groups.has(key))groups.set(key,new T.Group());
    groups.get(key).add(chunk);
@@ -305,7 +305,7 @@ function breakApart(u,helmetOnly=false,grounded=false){
   }
  });
  if(separate){
-  const own=u.role==='rifle',hair=crewCut(own);
+  const own=u.slim,hair=crewCut(own);
   if(helmetOnly){
    u.bones.head.add(hair);
    for(const m of indexHelmet(u)){
