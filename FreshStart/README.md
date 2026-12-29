@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.93.0
+# Orange Alarm / Texans campaign v0.94.0
 
 ## Campaign route checks
 
@@ -19,6 +19,12 @@ Playtest opens a separate tab with the current layout. The original campaign sta
 The 70s sedan, covered SUV and roof-down wreck are stationary, destructible cover. Snake spawn places an occupied rock den. Rotate its opening with R and leave about 3 metres free in front. Each den has one rattlesnake that returns to shelter between trips. A killed snake stays dead. Rock den remains an empty shelter.
 
 Select, move, rotate or delete individual drums, including the ones beside the Dry Creekbed gas station. Bright red fuel barrels with flame diamonds explode when shot or destroyed by a blast. The blast can set off nearby fuel barrels and hurt friendly units. Teal drums provide ordinary low cover.
+
+## Phones and tablets
+
+Finger controls are in `touch.js`, loaded after `game.js`. It turns touches into the same orders the mouse gives and never looks at mouse or keyboard events. Tap to select, move, attack or open. Hold a finger down to aim first, with cover shields, then slide and let go. On a friendly, holding heals, repairs or forms up behind a tank. One finger drags the camera, two zoom, pan and turn it in 45° steps. After G/Frag, hold, slide and let go to throw.
+
+The phone layout, larger buttons, Box select, Force fire and Deselect, and the reworded instructions only exist when `onPhone` in `quality.js` is true: the browser says a finger is the main pointer. A touchscreen laptop gets the gestures and no visible change. The mission text is reworded as it is drawn by the `wording` list in `touch.js`, so write new instructions for the mouse as usual and check that list still fits. The menu shows the still art/menu-phone.jpg instead of the live scene, and leaves out Level Editor and Quit. Box select, or tapping a squad's number in Ambush, replaces control groups. There is no Shift waypoint on a phone. Queue orders does that job.
 
 ## Playing the campaign
 

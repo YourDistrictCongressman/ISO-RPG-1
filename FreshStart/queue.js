@@ -233,7 +233,7 @@ function planEscape(){
 // ---- What the player sees.
 function planPanel(){
  const units=planUnits(),far=units.filter(u=>!planReady(u)).length,mine=chosen().filter(u=>units.includes(u)).length;
- const put=(id,key,value)=>{const el=$(id);if(el[key]!==value)el[key]=value};
+ const put=(id,key,value)=>{const el=$(id);if(key==='textContent'&&window.touchLabel)value=touchLabel(value);if(el[key]!==value)el[key]=value};
  put('plan','hidden',tutorial||ambush&&!phase);
  put('planMode','className',planMode?'active':'');
  put('planMode','textContent',planMode?'V  Queueing':'V  Queue orders');

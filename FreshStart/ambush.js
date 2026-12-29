@@ -1126,7 +1126,7 @@ function cigarButton(){
  const h=activeHero(),b=$('recover');
  if(!b||!h)return;
  const seconds=Math.ceil(Math.max(0,(h.readyAt||0)-clock-1e-7));
- const label=(kids?'C  Bubbles':'C  Cigar')+(seconds?'  '+seconds+'s':'');
+ let label=(kids?'C  Bubbles':'C  Cigar')+(seconds?'  '+seconds+'s':'');if(window.touchLabel)label=touchLabel(label);
  if(b.textContent!==label)b.textContent=label;
  b.disabled=!!seconds||h.hp<=0||!phase;
  b.title='Recover half of maximum HP over 12 seconds. Combat halves the remaining heal. 30 second cooldown.'

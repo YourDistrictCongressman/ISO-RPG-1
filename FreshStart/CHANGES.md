@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 20:50 -08:00 | Claude | 0.94.0: finger controls and a phone layout
+- Files: touch.js (new), art/menu-phone.jpg (new), index.html, menu.js, ambush.js, queue.js, training.js, tools/mission-shell.html, README.md, mission.html, splash.html
+- What and why: Matt asked for controls on iOS and Android with nothing extra on a laptop or desktop. touch.js turns fingers into the same orders the mouse gives. The phone layout and wording load only when onPhone is true. The first cover drill's arrow now points at the low wall, not at the gap between the walls, where clicking did not count as cover.
+- Tested: full build with route scans (0 failed on ten maps), menu and quality checks. In Chrome's phone simulation: every gesture, the whole tutorial finished by finger, and the layout of all ten missions, the range and the tutorial (Base, Ambush, Harbor and Ranch again after merging with 0.93.0). With a mouse on Copper Ranch, the panels and their styles are identical to 0.93.0. Not yet tried on a real phone.
+- Good to know: write instructions for the mouse as usual. The wording list in touch.js rewrites them on phones. A web build must also copy art/menu-phone.jpg.
+
 ### 2026-12-28 19:00 -08:00 | Claude | 0.93.0: Ultra Low graphics, and phone defaults
 - Files: quality.js, vision.js, game.js, ranch.js, menu.js, README.md, tools/quality-test.cjs, mission.html, splash.html
 - What and why: Matt asked for a level below Low, aimed at phones no weaker than a OnePlus 7T Pro 5G McLaren. It adds two controls, Grass and scrub, and Surface shine, and draws at half resolution on a computer. Phones start on Ultra Low at 100% of the layout size. Low and Medium also leave out tiny parts inside batches.

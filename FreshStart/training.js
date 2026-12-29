@@ -147,7 +147,7 @@ function trainingTick(){
 // The one thing to click next, wherever the drill has got to.
 function nextClick(){
  const h=ridge.hero,left=u=>({p:u.p,rise:u.tank?3.1:2.3,text:'CLICK'}),right=(p,rise=.3,text='RIGHT-CLICK')=>({p,rise,text});
- const key=(k,text)=>{const b=[...$('abilities').children].find(b=>b.textContent.trim().startsWith(k+' '));return b?{button:b,text}:null};
+ const key=(k,text)=>{const b=[...$('abilities').children].find(b=>b.textContent.trim().startsWith(k+' ')||b.dataset?.key===k||k==='C'&&b.id==='recover');return b?{button:b,text}:null};
  const alone=u=>u.selected&&!team().some(v=>v!==u&&v.selected),via=(u,step)=>alive(u)?alone(u)?step:left(u):null;
  const next=expectedStaff();
  if(next&&(!live||live.done||reporting)){
@@ -165,7 +165,7 @@ function nextClick(){
  }
  const [a,b]=d.units,foe=d.units.find(u=>u.enemy&&alive(u)),mark=d.mark&&V(d.x+d.mark[0],d.z+d.mark[1]);
  switch(drills.indexOf(d)){
-  case 0:return a.path.length||a.focus?null:via(a,d.inCover?foe&&right(foe.p,2.3):right(V(d.x,d.z+1),1));
+  case 0:return a.path.length||a.focus?null:via(a,d.inCover?foe&&right(foe.p,2.3):right(V(d.props[0].x,d.props[0].z),1));
   case 1:return a.toss&&!grenading?null:grenading?{p:mark,rise:.3,text:'CLICK'}:via(a,key('G','PRESS G'));
   case 2:return b.path.length||D(b.p,mark)<1.3?null:via(b,right(mark));
   case 3:return a.watch?null:via(a,key('O','PRESS O'));
@@ -174,7 +174,7 @@ function nextClick(){
   case 6:{
    if(d.started)return a.path.length||D(a.p,mark)<2?null:via(a,right(mark));
    const man=d.units.slice(1,4).find(u=>alive(u)&&u.slot?.b.tank!==a);
-   return man?man.selected&&!a.selected?right(a.p,3.1):left(man):null
+   return man?man.selected&&!a.selected?right(a.p,3.1,window.touchText?'HOLD':undefined):left(man):null
   }
   case 7:{
    const tank=d.units.find(u=>u.tank&&!u.enemy),wall=d.props[0];

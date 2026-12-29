@@ -48,6 +48,10 @@ body:not(.kids) #art{box-shadow:none}
 #prologue:after{content:"";position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .85s}
 #prologue.out:after{opacity:1}
 @keyframes dark{from{opacity:0}}
+.phone #art{background:url(art/menu-phone.jpg) center/cover}.phone.kids #art{background-image:url(art/splash.svg)}
+.phone button,.phone a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(max-height:500px){.phone main{padding:18px 6.5vw 14px 5vw}.phone #title{font-size:52px;margin-bottom:14px}.phone.sub #title{display:none}.phone footer{margin-top:12px}.phone h2{font-size:28px;margin-bottom:10px}.phone nav button,.phone nav a{min-height:42px;font-size:17px;padding-top:6px;padding-bottom:6px}}
+.phone.listing nav>a,.phone.listing button{min-height:42px}
 </style>
 <div id="art" hidden></div><main><div id="title">ORANGE<span>ALARM</span></div><nav id="page"></nav><footer id="foot"></footer></main>
 <script src="quality.js"></script><script src="menu.js"></script></html>
