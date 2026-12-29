@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 18:42 -08:00 | Claude | 0.90.0: graphics quality slider
+- Files: quality.js (new), settings.js, menu.js, index.html, game.js, effects.js, README.md, tools/mission-shell.html, tools/sim.cjs, tools/menu-check.cjs, tools/quality-test.cjs (new), mission.html, splash.html
+- What and why: Low, Medium, High and Ultra in both settings screens, with separate controls for resolution, shadows, edge smoothing, textures, smoke and debris, tiny props and a frame rate limit. Matt asked for it. High is the default and keeps the 0.89.0 look.
+- Tested: full build with route scans (0 failed), menu check, quality check. All ten missions loaded in Chrome at every level with no page errors. High matched 0.89.0 pixel for pixel in 19 of 20 views (a zoomed-out Porch Lights view differed by 26 pixels, cause not traced). Scripted runs on the eight later maps ended as before. Not yet timed on a real graphics card.
+- Good to know: quality.js must load before settings.js and game.js. Mission frames are drawn by renderView, which briefly leaves out tiny parts on Low and Medium. The old shadows setting still reads as Shadows off. An Ultra Low level is planned as a later version.
+
 ### 2026-12-28 17:25 -08:00 | Claude | 0.89.0: Matt's playthrough notes, general notes and maps 6 to 10
 - Files: README.md, airfield.js, ambush.js, base.js, campaign.js, falls.js, game.js, harbor.js, interaction.js, locks.js, menu.js, missions.js, people.js, port.js, radar.js, rail.js, ranch.js, reactions.js, scenery.js, settings.js, tools/airfield-test.js, tools/check.js, tools/combat.js, tools/harbor-test.js, tools/locks-test.js, tools/porch-test.js, tools/ranch-test.js, tools/tactics.js, training.js, vision.js, mission.html, splash.html
 - What and why: camera eases into a pan, sight +50% and weapon range +40% with a cheat to switch back (vision.js), no shadows inside the fog, grenades wreck vehicles, tutorial click arrows and fog over finished pens (training.js), and the extra enemy groups Matt picked. Twin Falls ridge, road, car park and fishing rod. Porch Lights streets, houses and power lines laid out again. Civilians broader, with the soldiers' stride. Last Flight Out rope ladder and landing gear. Dead Air crossings, mast and flyover. Last Tide port security walks out of its office, the guns stay raised, a shell hurts everyone in its circle, Engineers repair tanks, and the surf loop is gone. Soldiers walk to stations and cases (stepTo in missions.js).

@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.89.0
+# Orange Alarm / Texans campaign v0.90.0
 
 ## Campaign route checks
 
@@ -34,7 +34,20 @@ Dry Creekbed, Ambush, Last Bus at Copper Ranch, Dead Freight, Fort Switchback, T
 
 Tutorial opens an eleven-step course. The Commander reports to each sergeant along the central trail, and the mission log crosses off each drill as it is finished. Only the current and previous lines of instruction stay on screen. A gold arrow points at whatever to click next. A finished pen goes under the fog of war until you reset it, with its soldiers still in view. Every pen shows its name and a Reset button at all times, and resetting a finished drill does not change your progress. The lessons are in `training.js`.
 
-Settings controls difficulty, sound, shadows, starting speed, the FPS counter and Kid's Mode. The counter updates every half second and measures browser animation frames independently of game speed. Press Esc and choose Settings to change these in a mission. Both sides use water blasters and balloons. Blue splashes and seated naps with floating Zs replace combat impacts and falls. Smoking is disabled. The menu stores preferences locally when the browser permits it. Always launch from index.html so preferences reach the mission. The separate rifleman.html is a development viewer for the original armed model and standard animation clips.
+Settings controls difficulty, sound, graphics quality, starting speed, the FPS counter and Kid's Mode. The counter updates every half second and measures browser animation frames independently of game speed. Press Esc and choose Settings to change these in a mission. Both sides use water blasters and balloons. Blue splashes and seated naps with floating Zs replace combat impacts and falls. Smoking is disabled. The menu stores preferences locally when the browser permits it. Always launch from index.html so preferences reach the mission. The separate rifleman.html is a development viewer for the original armed model and standard animation clips.
+
+Graphics quality runs from Low to Ultra. High is the standard look and the default. Graphics options opens the separate controls: render resolution, shadows, edge smoothing, textures, smoke and debris, tiny props when zoomed out, and a frame rate limit. Changing one shows Custom. Edge smoothing, and the ground detail of Dry Creekbed and Last Tide, finish changing when the next map loads. The frame rate limit is separate from the levels.
+
+| | Low | Medium | High | Ultra |
+|---|---|---|---|---|
+| Render resolution | 65% | 80% | 100% | 150% |
+| Shadows | Off | 1024 map, every second frame | 2048 map | 4096 map |
+| Edge smoothing | Off | On | On | On |
+| Texture sharpness | Low | Standard | Standard | Sharp |
+| Smoke and debris | Half | Standard | Standard | Half again more |
+| Hidden when smaller than | 6 pixels across | 3 pixels across | Never | Never |
+
+quality.js holds all of this for the menu and the missions. Add quality=0 to 3 to a mission address, or call setQuality(0) to setQuality(3) in a mission, to choose a level from code. Mission frames are drawn through renderView. Run `node tools/quality-test.cjs` after changing the levels.
 
 The standard menu renders the squad, windmill and rattlesnake live at up to 30 FPS. It pauses in hidden tabs. Kid’s Mode keeps its water-blaster artwork. The live scene fades in from black after the first render. Reduced motion holds that frame. To inspect it, open mission.html?mission=range&portrait=1 in the browser. Capture at 1536 x 1536 for art/dry-creek.png. Append &strip=1 and capture at 4096 x 3072 for art/rattler.png, or append &live=1 for the live preview. Edit tools/convoy.js and run node tools/build.cjs to rebuild.
 

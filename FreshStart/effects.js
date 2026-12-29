@@ -445,7 +445,7 @@ function waterBalloon(shell){
 const sprayMaterial=new THREE.MeshBasicMaterial({stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp});
 const dropShape=new THREE.SphereGeometry(.5,7,5);
 function spray(p,water,size,source,station){
- const burst=size>1,n=burst?(water?82:104):water?12:10;
+ const burst=size>1,n=Math.round((burst?(water?82:104):water?12:10)*smokeScale());
  const m=new THREE.InstancedMesh(dropShape,sprayMaterial,n),particles=[];
  const dir=source?p.clone().sub(source):V(0,0);dir.y=0;dir.normalize();
  const palette=water?[0xfffeef,0x47ddff,0xc6ffff,0x1686fa]:[0x731429,0x9e1c18,0xb12c22,0x5d1016];
@@ -582,7 +582,14 @@ function retireEffect(e){
 // Volumetric-looking bursts from layered, noise-textured billboards. Each
 // billow moves in world space so camera rotation preserves the firing axis.
 const burstPool=[];
-function billow(p,v,kind,size,life,opacity,station,delay=0){
+let smokeCredit=0;
+function billow(p,v,kind,size,life,opacity,station,delay=0,extra=false){
+ // The quality setting thins these out or doubles some up.
+ if(!extra){
+  smokeCredit+=smokeScale();
+  if(smokeCredit<1)return {};
+  if(--smokeCredit>=1){smokeCredit--;billow(p.clone().addScalar((Math.random()-.5)*.3*size),v.clone().multiplyScalar(.8+.4*Math.random()),kind,size*.9,life*1.1,opacity*.6,station,delay,true)}
+ }
  const m=burstPool.pop()||new T.Sprite(new T.SpriteMaterial({transparent:true,depthWrite:false}));
  const hot=kind==='flame'||kind==='jet';
  m.material.map=wispMap(hot?3:2);m.material.rotation=kind==='dust'?(Math.random()-.5)*.29:Math.random()*6.28;
@@ -660,7 +667,7 @@ function explosion(p,shell,station){
   }
  }
  // Ground ejecta follows independent ballistic arcs in one draw call.
- const n=shell?57:38,m=new T.InstancedMesh(rock,gritMat,n),bits=[];
+ const n=Math.round((shell?57:38)*smokeScale()),m=new T.InstancedMesh(rock,gritMat,n),bits=[];
  m.position.copy(base);m.frustumCulled=false;scene.add(m);
  for(let i=0;i<n;i++){
   const angle=2.4*i,speed=(.9+Math.random()*4)*strength;

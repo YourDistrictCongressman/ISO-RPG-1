@@ -1,7 +1,7 @@
 'use strict';
 const T=THREE,$=id=>document.getElementById(id),canvas=$('world'),ctx=$('overlay').getContext('2d'),mini=$('map').getContext('2d');
-const scene=new T.Scene(),cam=new T.OrthographicCamera(-10,10,10,-10,.1,180),renderer=new T.WebGLRenderer({canvas,antialias:true});
-renderer.outputEncoding=T.sRGBEncoding;renderer.shadowMap.enabled=new URLSearchParams(window.location?.search).get("shadows")!=="false";renderer.shadowMap.type=T.PCFSoftShadowMap;
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-10,10,10,-10,.1,180),graphics=readQuality(k=>new URLSearchParams(window.location?.search).get(k)),renderer=new T.WebGLRenderer({canvas,antialias:!!graphics.smoothing});
+renderer.outputEncoding=T.sRGBEncoding;renderer.shadowMap.enabled=graphics.shadowDetail>0;renderer.shadowMap.type=T.PCFSoftShadowMap;
 scene.background=new T.Color(0xf8ca8d);
 const V=(x,z,h=0)=>new T.Vector3(x,h,z),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 let seed=81;function rand(){seed=16807*seed%2147483647;return seed/2147483647}
@@ -84,8 +84,8 @@ function prop(x,z,y,w,d,h,c,g=box,parent=scene){
  const m=new T.Mesh(g,colors[c]??=plainColor(c));
  m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=m.receiveShadow=true;parent.add(m);return m
 }
-const dirt=document.createElement('canvas'),dirtSize=harbor||creek?4096:2048;dirt.width=dirt.height=dirtSize;
-const dc=dirt.getContext('2d');if(harbor||creek)dc.scale(2,2);dc.fillStyle='#cf955c';dc.fillRect(0,0,2048,2048);
+const dirt=document.createElement('canvas'),dirtSize=(harbor||creek)&&graphics.textures?4096:2048;dirt.width=dirt.height=dirtSize;
+const dc=dirt.getContext('2d');dc.scale(dirtSize/2048,dirtSize/2048);dc.fillStyle='#cf955c';dc.fillRect(0,0,2048,2048);
 // The convoy paints its own close-up terrain.
 if(!options.has("portrait")){
 for(let i=0;i<44000;i++){dc.fillStyle=i%2?'#f9ce8718':'#8a4b3015';dc.beginPath();dc.arc(rand()*2048,rand()*2048,rand()**5*17+1,0,7);dc.fill()}
@@ -4160,7 +4160,7 @@ function drawChart(){
   for(const u of units){hide(u.root);hide(u.circle)}
   for(const m of scene.children)if(m.userData.fieldZone)hide(m);
   sun.target.position.set(0,0,mid);sun.target.updateMatrixWorld();
-  renderer.setRenderTarget(target);renderer.render(scene,eye);
+  renderer.shadowMap.needsUpdate=true;renderer.setRenderTarget(target);renderer.render(scene,eye);
   const data=new Uint8Array(n*n*4);renderer.readRenderTargetPixels(target,0,0,n,n,data);
   const c=document.createElement('canvas');c.width=c.height=n;
   const g=c.getContext('2d'),image=g.createImageData(n,n);
@@ -4172,7 +4172,7 @@ function drawChart(){
   g.putImageData(image,0,0);chart=c
  }catch(e){console.warn('Map chart unavailable',e)}
  renderer.setRenderTarget(null);target.dispose();for(const m of hidden)m.visible=true;
- clearFog=fog;renderer.shadowMap.enabled=shadows;visibility()
+ clearFog=fog;renderer.shadowMap.enabled=shadows;renderer.shadowMap.needsUpdate=true;visibility()
 }
 function chip(x,y,w,h,fill,r=4){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
 // Role letters sit on the health bar. Crowded tags step up out of the way.
@@ -4331,7 +4331,7 @@ function frame(dt){
  ambienceTick();
  if(ridge.flight){
   if(!paused)update(dt);
-  ctx.clearRect(0,0,width,height);renderer.render(scene,cam);return
+  ctx.clearRect(0,0,width,height);renderView();return
  }
  if(insert&&!paused)insert(dt);
  else if(!paused){
@@ -4351,7 +4351,7 @@ function frame(dt){
  const fade=previewStation||units.some(u=>u.root.visible&&((u.slot?.full&&u.slot.b.vat===undefined&&Math.abs(u.slot.b.z-forecourt.pumps)<.1&&u.slot.b.x<-9)||(Math.abs(u.p.x+12.8)<4.6&&Math.abs(u.p.z-forecourt.pumps)<3.9)));
  for(const m of awning)m.material.opacity+=( (fade?.12:1)-m.material.opacity)*Math.min(1,dt*16);
  if(operation||practice||creek)sunFollows();
- visibility();renderer.render(scene,cam);
+ visibility();renderView();
  if(insert||operation?.cinematic){document.body.classList.add('sceneEnd');if(tutorial)instructorLabels();return}
  showSilhouettes();hud()
 }
@@ -4375,7 +4375,7 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
  rifleModel=rifle.scene;
  fragModel=frag?.scene;soldierAsset=g;
 
- deploy(g.scene,g.animations);
+ deploy(g.scene,g.animations);applyGraphics();
  if(layout?.editing){openEditor();return}
  checkpoint(fieldId);
  trimShadows(scene);ready=true;speedUI();if(kids)$('brief').querySelector('small').textContent='SPLASH TEAM  /  01';refresh();let last=performance.now();
@@ -4398,9 +4398,13 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
   document.body.classList.add('battle');document.querySelector('#brief h1').textContent=layout.name;
   $('brief').querySelector('small').textContent='SKIRMISH';document.title='Orange Alarm / '+layout.name
  }
- let countFrame;resetMeter=()=>{countFrame=fpsMeter($('fps'),showFPS,performance.now())};resetMeter();
+ let countFrame,due=0;resetMeter=()=>{countFrame=fpsMeter($('fps'),showFPS,performance.now())};resetMeter();
  function loop(now){
   if(now<=last){requestAnimationFrame(loop);return}
+  if(graphics.frameCap){
+   if(now<due-1.5){requestAnimationFrame(loop);return}
+   due=Math.max(due+1000/graphics.frameCap,now)
+  }
   countFrame(now);
   frame(clamp((now-last)/1000,0,.05));last=now;requestAnimationFrame(loop)}
  if(practice&&!kids&&options.get('portrait')==='1'){convoyMap();return}

@@ -58,12 +58,13 @@ function changeMode(enabled){
  if(!practice&&!operation)$('brief').querySelector('small').textContent=(kids?'SPLASH TEAM':ambush?'TEXANS CAMPAIGN':'ORANGE ALARM')+(ambush?' / 02':battle?' / SKIRMISH':' / 01')
 }
 function currentPrefs(){
- return {kids,volume:Math.round(100*volume),shadows:renderer.shadowMap.enabled,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,difficulty}
+ return {kids,volume:Math.round(100*volume),...graphics,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,difficulty}
 }
 function savePrefs(){
  const prefs=currentPrefs();
  try{localStorage.setItem('orange-prefs',JSON.stringify(prefs))}catch{}
  for(const name in prefs)options.set(name,prefs[name]);
+ options.delete('shadows');options.delete('quality');
  try{history.replaceState(null,'','?'+options+location.hash)}catch{}
  $('escapeGame').href='index.html?'+new URLSearchParams(prefs)
 }
@@ -73,7 +74,7 @@ function gameSettings(){
  <label>Kid's Mode<input id="setKids" type="checkbox"></label>
  <label>Difficulty <output id="setLevelRead"></output><input id="setLevel" type="range" min="0" max="2" step="1"></label>
  <label>Sound volume<input id="setVolume" type="range" min="0" max="100"></label>
- <label>Shadows<input id="setShadows" type="checkbox"></label>
+ ${qualityPanel()}
  <label>Show all units above mini-map<input id="setRoster" type="checkbox"></label>
  <label>FPS counter<input id="setFps" type="checkbox"></label>
  <label>Game speed <output id="setRead"></output><input id="setSpeed" type="range" min="0" max="5" step="1"></label>
@@ -100,11 +101,7 @@ function gameSettings(){
  }
  let flips=0;
  $('setFps').checked=showFPS;$('setFps').onchange=e=>{showFPS=e.target.checked;resetMeter();if(++flips===5&&!cheats){cheats=true;savePrefs();gameSettings()}else savePrefs()};
- $('setShadows').checked=renderer.shadowMap.enabled;
- $('setShadows').onchange=e=>{
-  renderer.shadowMap.enabled=e.target.checked;
-  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});savePrefs()
- };
+ wireQuality(graphics,()=>{applyGraphics();savePrefs()});
  $('setSpeed').value=speeds.indexOf(rate);$('setRead').value=rate+'x';
  $('setSpeed').oninput=e=>{rate=speeds[+e.target.value];$('setRead').value=rate+'x';speedUI();savePrefs()};
  $('continueGame').onclick=()=>pause(false);$('backPause').onclick=()=>pause(true)

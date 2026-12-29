@@ -7,7 +7,7 @@ const inert=new Proxy(()=>{}, {get:()=>inert,apply:()=>inert});
 const world={style:{}},hint={};global.document={body:inert,getElementById:id=>id==='world'?world:id==='hint'?hint:inert,createElement:()=>inert};
 global.onkeydown=global.onkeyup=global.onblur=null;global.window=global;global.innerWidth=1366;global.innerHeight=768;
 const game=fs.readFileSync("game.js","utf8").split('function loadGLB(')[0]
- .replace('new T.WebGLRenderer({canvas,antialias:true})','{shadowMap:{},setSize(){}}')
+ .replace('new T.WebGLRenderer({canvas,antialias:!!graphics.smoothing})','{shadowMap:{},capabilities:{maxTextureSize:4096},setSize(){},getPixelRatio(){return 1},setPixelRatio(){}}')
  .replace('function finish(win){',`function finish(win){
  if(!practice&&!battle){
   const {main,optional}=missionObjectives();
@@ -32,7 +32,7 @@ const bytes=fs.readFileSync('models/frag.glb');
 new THREE.GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'',frag=>{
 new THREE.GLTFLoader().parse(bodyData('models/rifleman.glb'),'',rifle=>{
  new THREE.GLTFLoader().parse(bodyData('models/infantry.glb'),'',g=>{
- new Function('g','frag','rifle',['gun.js','scenery.js','suit.js','sounds.js','vision.js','motion.js','interaction.js','reactions.js','debris.js','bounds.js','effects.js','behemoth.js','ambush.js','training.js','settings.js','editor.js','campaign.js','missions.js','falls.js','locks.js','port.js','harbor.js','people.js','animals.js','ranch.js','rail.js','base.js','airfield.js','radar.js','creek.js','huey.js','towers.js','soundrange.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+game+'\nrifleModel=rifle.scene;fragModel=frag.scene;soldierAsset=g;deploy(g.scene,g.animations);\n'+logic+'\ncheck()')(g,frag,rifle);
+ new Function('g','frag','rifle',['gun.js','scenery.js','suit.js','sounds.js','vision.js','motion.js','interaction.js','reactions.js','debris.js','bounds.js','effects.js','behemoth.js','ambush.js','training.js','quality.js','settings.js','editor.js','campaign.js','missions.js','falls.js','locks.js','port.js','harbor.js','people.js','animals.js','ranch.js','rail.js','base.js','airfield.js','radar.js','creek.js','huey.js','towers.js','soundrange.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+game+'\nrifleModel=rifle.scene;fragModel=frag.scene;soldierAsset=g;deploy(g.scene,g.animations);\n'+logic+'\ncheck()')(g,frag,rifle);
  },err=>{console.error(err);process.exitCode=1});
 },err=>{console.error(err);process.exitCode=1});
 });
