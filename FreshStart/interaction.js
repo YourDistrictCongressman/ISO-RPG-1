@@ -294,6 +294,8 @@ function blastCover(p,shell){
   const gap=distanceFromProp(p,b);
   if(gap>=radius||Math.abs(p.y-heightAt(b.x,b.z))>b.h+radius)continue;
   b.integrity-=blastDamage(gap,shell)*(shell?1.35:1);if(b.vat)vatHurt(b,p);
+  // A grenade that goes off against a car or a truck finishes it, driven or burnt out.
+  if(!shell&&b.kind==='wreck'&&gap<1.3){setBroken(b,true);if(!b.destroyed)setBroken(b,true);continue}
   if(b.integrity<=0)setBroken(b,true);
   else sparks(groundV(b.x,b.z).addScaledVector(Y,.4),3,0xc19b71)
  }

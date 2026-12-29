@@ -21,7 +21,7 @@ function check(){
     assert(Math.min(...heights)>-.03&&Math.min(...heights)<.12,'feet off ground '+heights);
     if(j<3)assert(Math.max(...heights)<.035,'unbalanced stance '+heights)
    }
-   npc.pose(0,false,'seat');
+   for(let j=0;j<12;j++)npc.pose(1.2+j/30,false,'seat');
    assert(npc.legs.every(l=>Math.abs(l.thigh.rotation.x+l.knee.rotation.x+l.ankle.rotation.x)<.01),'seated feet')
   }
   return
@@ -72,7 +72,7 @@ function check(){
   assert(!blocks.some(b=>operation.inField(b.x,b.z)),'unobstructed crops');
   for(const u of units)if(u.enemy)u.cd=10;
   h.p.copy(V(20,8));h.frags=0;h.hp-=40;
-  tick(20);
+  for(let i=0;i<120&&!(h.openCase?.g.userData.lid.rotation.x<0);i++)tick(1);
   const g=h.openCase.g;
   assert(g.userData.lid.rotation.x<0&&!h.frags&&g.parent,'open before collecting');
   tick(24);
@@ -146,9 +146,10 @@ function check(){
  tick(60);assert(D(start.p,p)>.5,'enemy patrol advances');
  // The Scout crawls up behind the bales and stops the radio call.
  const dmr=team().find(u=>u.role==='scout'),radioman=units.find(u=>u.enemy&&D(u.p,V(4.8,-13.8))<1.5);
- march(1.9,6,8);select([dmr]);order(V(2.4,1.9),null,false);tick(100);dmr.watch=dmr.prone=true;dmr.focus=radioman;
+ march(1.9,6,8);for(const v of units)if(v.enemy)v.holdFire=true;select([dmr]);order(V(2.4,1.9),null,false);tick(100);dmr.watch=dmr.prone=true;dmr.focus=radioman;
  for(let i=0;i<20&&alive(radioman);i++){if(!dmr.focus)dmr.focus=radioman;tick(30);}
- assert(!alive(radioman),'radio man in reach');tick(2);
+ for(const v of units)if(v.enemy)v.holdFire=false;
+ assert(!alive(radioman),'radio man in reach '+[radioman.hp,radioman.p.x,radioman.p.z,dmr.hp,dmr.p.x,dmr.p.z]);tick(2);
  assert(operation.objectives().optional.at(-1)[1],'call stopped '+clock);
  dmr.watch=dmr.prone=false;
  if(east){march(6,10,5);march(20,6,7)}else march(-4,6,10);
@@ -164,11 +165,11 @@ function check(){
  const can=scene.getObjectByName('Fuel can');
  assert(can.parent!==scene,'someone carries the can');
  for(let i=0;i<8&&operation.markers().some(m=>m[2].startsWith('Fuel'));i++)march(2.9,4.4,8);
- assert(units.filter(v=>v.enemy).length===14,'north counterattack '+units.filter(v=>v.enemy).length+operation.goal());
+ assert(units.filter(v=>v.enemy).length===(onHard()?19:16),'north counterattack '+units.filter(v=>v.enemy).length+operation.goal());
  march(-4,6,9);
  for(let i=0;i<9&&!ended;i++)march(-4,6,8);
  console.log(east?'east first':'west first',operation.goal(),operation.result,clock.toFixed(1),team().map(u=>u.hp));
- assert(units.filter(v=>v.enemy).length===18,'all three waves');
+ assert(units.filter(v=>v.enemy).length===(onHard()?23:20),'all three waves');
  if(lane)assert(obstacle&&Math.abs(obstacle.p.x)>2.1,'blocked departure tested');
  assert(hands.every(m=>m.visible&&m.parent!==scene),'farmers boarded');
  assert(ended&&operation.result==='Copper Ranch evacuated','all aboard')

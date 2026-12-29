@@ -174,7 +174,7 @@ function openCell(u,remember){
 }
 const beaconRed=()=>new T.MeshBasicMaterial({color:0xd04a29});
 function airfieldMission(){
- let jail,freed,friend,door,doorTime=0,offscreen=0,pilot,prison,fuel,tower,launch,cache,plane,flightPath,beacon,valve,departure,roll,gantry,aboard=false,attack=false;
+ let jail,freed,friend,door,doorTime=0,ladder,rolled=0,offscreen=0,pilot,prison,fuel,tower,launch,cache,plane,flightPath,beacon,valve,departure,roll,gantry,aboard=false,attack=false;
  const routes=[
   routeLine([[0,38],[0,-122]],12.4,'runway'),
   routeLine([[5,27],[13,26],[19,21],[20,12],[19.4,-2],[19,-20],[14,-29],[5,-33]],5.4,'taxi'),
@@ -254,9 +254,22 @@ function airfieldMission(){
    add(.36*s,-3.68,1.673,.63,.32,.21,0x36373b);
    add(.36*s,-3.51,1.692,.34,.024,.115,0x749c98)
   }
-  add(-.94,-2.21,.943,.28,.82,.077,navy);
-  add(-1.13,-2.21,.57,.28,.72,.075,iron);
-  for(const z of [-2.51,-1.91])add(-1.04,z,.76,.052,.054,.44,navy).rotation.z=-.46;
+  add(-.92,-2.21,.985,.16,.8,.05,navy);
+  // A rope ladder lives rolled up inside the sill: two ropes and four flat rungs.
+  ladder=new T.Group();ladder.name='Rope ladder';ladder.position.set(-1.03,1,-2.21);plane.add(ladder);
+  {const cord=0x1d1f22,rung=0x2b2e31,ropes=[],rungs=[],coil=prop(0,0,0,.2,.2,.52,rung,wheelDisk,ladder);coil.rotation.x=Math.PI/2;
+   for(const z of [-.25,.25])for(const x of [-.028,.028]){const m=prop(x,z,0,.022,.022,1,cord,box,ladder);m.userData.x=x;ropes.push(m)}
+   for(let i=0;i<4;i++){const g=new T.Group();ladder.add(g);rungs.push(g);prop(0,0,0,.1,.5,.042,rung,box,g);prop(0,0,.024,.05,.36,.008,0x4a4e52,box,g);for(const z of [-.25,.25])prop(0,z,0,.13,.065,.07,cord,box,g);batchParts(g)}
+   ladder.userData.roll=(k,sway=0)=>{
+    ladder.visible=k>.01;if(!ladder.visible)return;
+    const l=.965*k;ladder.rotation.z=sway;
+    for(const m of ropes){m.scale.y=l;m.position.y=-l/2}
+    rungs.forEach((g,i)=>{const at=.23*(i+1);g.visible=at<=l+.02;g.position.y=-at});
+    // The part still rolled up drops with the free end and gets smaller.
+    const r=.05+.2*Math.sqrt(1-k);coil.visible=k<.97;coil.scale.set(r,coil.scale.y,r);coil.position.y=-l
+   };
+   ladder.userData.roll(0)
+  }
   // Swept high wing, stabilizer and fin.
   for(const s of [-1,1]){
    hull([[0,2.77,1.12,.18,-.3],[s*3,2.8,1.03,.15,-.25],[s*6.95,2.97,.64,.086,.05],[s*7.22,3.03,.49,.061,.09],[s*7.27,3.05,0,0,.09]],ivory,0,true);
@@ -274,13 +287,19 @@ function airfieldMission(){
      prop(-r*Math.sin(a),0,r*Math.cos(a),.155,.062,h,c,box,spin).rotation.set(0,.2,a,'ZYX')
    }
    batchParts(spin);
-   add(s*1.07,.58,.98,1.42,1.12,.32,ivory,ball).rotation.z=-s*.16;
-   add(s*1.48,.59,.66,.115,.115,.7,iron,pole).rotation.z=s*.27
+   // Fixed main gear: a tapered stub fairing grows out of the belly, a strut runs
+   // from it up to the wing, and the wheel sits outboard on a short axle.
+   hull([[s*.62,1.06,.98,.34,.5],[s*.92,.98,.8,.27,.54],[s*1.2,.8,.56,.19,.58],[s*1.38,.64,.36,.14,.6],[s*1.44,.58,0,0,.6]],ivory,0,true);
+   const gear=sculpt(4);
+   gear.bar([s*1.02,.95,.45],[s*2.72,2.72,.02],.15,ivory);gear.bar([s*1.02,.95,.62],[s*2.72,2.72,.19],.13,0xe6dcc4);
+   gear.bar([s*1.34,.66,.6],[s*1.44,.36,.6],.12,0x4b5254);gear.bar([s*1.36,.36,.6],[s*1.66,.36,.6],.09,0x4b5254);
+   gear.bar([s*1.3,.62,.78],[s*1.42,.38,.64],.05,0x7c8486);
+   gear.mesh(plane)
   }
-  for(const [x,z,r] of [[0,-3.75,.269],[-1.56,.6,.336],[1.56,.6,.336]]){
-   if(!x)add(0,z,.64,.097,.097,.79,iron,pole).rotation.x=.14;
-   add(x,z,r,r*2,r*2,.214,0x26282a,wheelDisk).rotation.z=Math.PI/2;
-   add(x,z,r,r,r,.23,chalk,wheelDisk).rotation.z=Math.PI/2
+  for(const [x,z,r] of [[0,-3.75,.269],[-1.6,.6,.37],[1.6,.6,.37]]){
+   if(!x){add(0,z+.05,.8,.1,.1,.6,iron,pole).rotation.x=.14;for(const q of [-1,1])add(.15*q,z,.42,.035,.09,.36,0x4b5254);add(0,z,.59,.33,.11,.05,0x4b5254)}
+   add(x,z,r,r*2,r*2,x?.27:.214,0x26282a,wheelDisk).rotation.z=Math.PI/2;
+   add(x,z,r,r,r,x?.29:.23,chalk,wheelDisk).rotation.z=Math.PI/2
   }
   const fin=new T.Shape();
   fin.moveTo(3.12,2.32);fin.lineTo(4.45,4.55);fin.lineTo(5.27,4.63);fin.lineTo(5.08,2.23);
@@ -355,6 +374,8 @@ function airfieldMission(){
  }
  function deploy(){
   fieldSquad(-2,27,['commander','gunner','medic','engineer','scout','rifle','rifle','bazooka']);
+  for(const x of [-31,-33])patrolUnit(fieldUnit('rifle',x,21,true),[[x,21],[x+18,20]]);
+  if(onHard())dugIn(15.4,9.6,-Math.PI/2);
   sentries([[-12.6,6],[14.6,2.6],[-9.4,-12],[9,-11],[-34,13.6],[-27.4,14.8],[-29.6,4.6],[35.6,-16.4],[-20,-5,'rifle',[[-19,4],[-19,-14]]],
    [0,-12,'rifle',[[6,-5],[-7,-5]]],[22,-4,'rifle',[[15,-1],[8,3],[24,-6]]],[29.4,-10.4],
    [-7,-20],[7.6,-20],[-29.4,-27.6],[-20.6,-30.4,'gunner']]);
@@ -421,7 +442,7 @@ function airfieldMission(){
   }
   if(operatePanel(prison,dt)){
    freed=clock;
-   flightPath=[V(-35.3,5.2),V(-33.6,5.2),...route(V(-33.4,5.2),V(-1.76,5.83),.45),V(-1.13,5.83,.59),V(-.53,5.83,1.02),V(-.41,5.04,1.02)];
+   flightPath=[V(-35.3,5.2),V(-33.6,5.2),...route(V(-33.4,5.2),V(-1.9,5.79),.45),V(-1.32,5.79),V(-1.32,5.79,.98),V(-.53,5.79,1.02),V(-.41,5.04,1.02)];
    say('Cell open! The pilot is heading for the aircraft.')
   }
   // Slide the bolt, then pull. The gate swings the rest of the way by itself.
@@ -431,15 +452,19 @@ function airfieldMission(){
   jail.bolt.position.z=1.3-.17*drawn;
   jail.gate.rotation.y=.8*heave+(freed?.85*smooth(clamp((clock-freed)*1.5,0,1)):0);
   const p=pilot.root.position;
-  const boarding=flightPath&&!aboard&&flightPath.length<=3;
-  doorTime=clamp(doorTime+(boarding?1:-1)*dt*1.55,0,1);
+  const boarding=flightPath&&!aboard&&flightPath.length<=4,climbing=boarding&&flightPath.length===3;
+  // Door, then ladder on the way in. Ladder, then door on the way out.
+  if(boarding||!rolled)doorTime=clamp(doorTime+(boarding?1:-1)*dt*1.55,0,1);
+  const drop=rolled;rolled=clamp(rolled+(boarding&&doorTime===1?1.5:-1.2)*dt,0,1);
+  if(!drop&&rolled)report('flick',V(-1.1,5.8));
+  ladder.userData.roll(boarding?rolled**1.6:smooth(rolled),climbing?.03*Math.sin(clock*7):(1-rolled)*.18*Math.sin(clock*9)*(boarding?1:.4));
   door.rotation.y=-1.62*smooth(doorTime);
   if(!aboard){
    const waiting=!flightPath||clock-freed<.6;
-   pilot.pose(clock,!waiting,waiting?'seat':boarding?'aisle':null);
-   if(!waiting&&(!boarding||doorTime===1)){
-    const target=flightPath[0],d=p.distanceTo(target),step=dt*(boarding?1.45:3);
-    pilot.root.rotation.y=Math.atan2(target.x-p.x,target.z-p.z);
+   pilot.pose(clock,!waiting&&!(boarding&&rolled<1),waiting?'seat':climbing?'climb':boarding&&flightPath.length<3?'aisle':boarding&&rolled<1&&flightPath.length===4?'safe':null);
+   if(!waiting&&(!boarding||rolled===1)){
+    const target=flightPath[0],d=p.distanceTo(target),step=dt*(climbing?.8:boarding?1.45:3);
+    pilot.root.rotation.y=climbing?Math.PI/2:Math.atan2(target.x-p.x,target.z-p.z);
     p.lerp(target,Math.min(1,step/(d||1)));
     if(d<=step)flightPath.shift();
     if(!flightPath.length){

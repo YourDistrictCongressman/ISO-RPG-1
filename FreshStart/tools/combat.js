@@ -44,6 +44,7 @@ function check(){
   console.log('Earshot, callout, sentry, position memory and contact passed');return
  }
  if(process.argv.includes('--wreck')){
+  oldReach=true; // This lane is measured for the original ranges.
   phase=1;clearFog=false;
   const victim=units[7],guard=units[6];
   for(const v of units)if(![u,victim,guard].includes(v))v.lost=true;

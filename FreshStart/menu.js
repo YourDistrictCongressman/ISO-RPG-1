@@ -1,8 +1,8 @@
 'use strict';
 const page=document.getElementById('page'),foot=document.getElementById('foot');
 const teams={Texans:'#ff5743',Blue:'#50b3ff',Green:'#83cf58'};
-const prefs={showAllUnits:false,enemyVision:false,clearFog:false,autoContact:false,fps:false,kids:false,volume:100,shadows:true,speed:1,difficulty:1,cheats:false,godMode:false};
-const cheatKeys=['godMode','enemyVision','clearFog','autoContact'];
+const prefs={showAllUnits:false,enemyVision:false,clearFog:false,autoContact:false,fps:false,kids:false,volume:100,shadows:true,speed:1,difficulty:1,cheats:false,godMode:false,oldReach:false};
+const cheatKeys=['godMode','enemyVision','clearFog','autoContact','oldReach'];
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('orange-prefs')))}catch{}
 const incoming=new URLSearchParams(location.search||"");
 if(incoming.has('kids')){
@@ -17,7 +17,7 @@ let portrait,portraitTimer;
 function backdrop(){
  clearTimeout(portraitTimer);
  const art=document.getElementById('art');
- const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+prefs.shadows+'&build=0880'+(motion?.matches?'&freeze=1':'');
+ const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+prefs.shadows+'&build=0890'+(motion?.matches?'&freeze=1':'');
  if(portrait?.getAttribute('src')===src)return;
  portrait?.remove();portrait=null;
  if(!src)return;
@@ -35,7 +35,7 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.88.0'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.89.0'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
 function link(dest,title,lead=''){return '<a href="#'+dest+'">'+lead+title+'</a>'}
@@ -49,7 +49,7 @@ function menu(){
  let html='';
  const listing=view==='select'||view==='campaign';
  document.body.classList.toggle('listing',listing);
- const start='mission.html?build=0880&'+new URLSearchParams(prefs);
+ const start='mission.html?build=0890&'+new URLSearchParams(prefs);
  if(listing){
   html='<h2>'+(view==='campaign'?'Campaign':'Mission Select')+'</h2>';
   html+='<div class="tabs">'+names.map(t=>'<a aria-current="'+(team===t?'page':'false')+'" style="--team:'+teams[t]+'" href="#'+view+'/'+t+'">'+badge(t)+t+'</a>').join('')+'</div>';
@@ -82,6 +82,7 @@ function menu(){
    <label>Enemy vision<input id="enemyVision" type="checkbox"></label>
    <label>Clear fog of war<input id="clearFog" type="checkbox"></label>
    <label>Auto-contact separated units<input id="autoContact" type="checkbox"></label>
+   <label>Old sight and weapon range<input id="oldReach" type="checkbox"></label>
    <button id="hideCheats">Turn off and hide</button>`:''}
    <label>Shadows<input id="shadows" type="checkbox"></label>
    <label>Game speed<select id="speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option></select></label>`+back()

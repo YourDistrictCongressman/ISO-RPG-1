@@ -3,10 +3,10 @@
 // body uses the infantry trouser and boot islands on the civilian stance.
 const personJoints={hip:.9525,thigh:[.1105,.341],shin:.426,ankle:.1916,torso:1.045,shoulder:[.262,1.402],upper:.2525,fore:.224,head:1.5};
 const personBuilds={
- lean:{chest:.83,waist:.86,seat:.86,depth:.93,belly:0,arm:.77,leg:.88,calf:.8},
- tidy:{chest:.86,waist:.83,seat:.84,depth:.92,belly:0,arm:.75,leg:.83,calf:.76,straight:true},
- stout:{chest:.88,waist:1.02,seat:.96,depth:1.02,belly:.05,arm:.84,leg:.94,calf:.84},
- portly:{chest:.88,waist:1.02,seat:.96,depth:1.02,belly:.05,arm:.82,leg:.94,calf:.8,straight:true}
+ lean:{chest:.95,waist:.97,seat:.96,depth:1.02,belly:0,arm:.93,leg:1.01,calf:.94},
+ tidy:{chest:.98,waist:.95,seat:.95,depth:1.02,belly:0,arm:.93,leg:.98,calf:.92,straight:true},
+ stout:{chest:1,waist:1.12,seat:1.06,depth:1.1,belly:.05,arm:1,leg:1.06,calf:.98},
+ portly:{chest:1,waist:1.12,seat:1.06,depth:1.1,belly:.05,arm:.98,leg:1.06,calf:.94,straight:true}
 };
 const personShapes=new Map(),personPaint=new Map(),undressed=[];
 let personFolds,civilianFaces;
@@ -18,7 +18,7 @@ function loadCivilianFaces(){
 function person(x,z,look){
  const J=personJoints,root=new T.Group(),figure=new T.Group(),bones=[],arms=[],legs=[];
  root.name='Ranch hand';root.position.set(x,0,z);root.add(figure);scene.add(root);
- figure.scale.setScalar(look.scale||.96);
+ figure.scale.setScalar(look.scale||1);
  const joint=(parent,x,y,z=0)=>{const b=new T.Bone();b.position.set(x,y,z);parent.add(b);bones.push(b);return b};
  const body=joint(figure,0,0),torso=joint(body,0,J.torso),head=joint(torso,0,J.head-J.torso,.004);
  const build=personBuilds[look.build||'lean'],across=J.shoulder[0]*build.chest-.004;
@@ -792,30 +792,82 @@ function headgear(p){
 }
 // Walk, idle, frightened and seated stances. Feet stay planted because the
 // hips are raised to whichever leg reaches lower.
-function personPose(p,t,moving,mood){
- const {body,torso,head,arms,legs}=p,J=personJoints;
- const phase=t*10,swing=moving?.48*Math.sin(phase):0;
- const seated=mood==='seat',afraid=mood==='fear',breath=Math.sin(t*3.3);
- torso.rotation.set(moving?.15:.012+.012*Math.sin(t*2),swing*.21,.018*Math.sin(t*1.7));
- head.rotation.set(moving?-.12:-.02+.025*Math.sin(t*2),.16*Math.sin(t*1.2),0);
- let hip=0;
+// Civilians run on the infantry stride. The step follows the ground they cover, so
+// a planted shoe stays put, and the knees are solved from where each ankle goes.
+function personRun(p,dt){
+ const {body,torso,head,arms,legs}=p,J=personJoints,at=p.root.getWorldPosition(new T.Vector3());
+ const speed=p.was&&dt?Math.min(6,Math.hypot(at.x-p.was.x,at.z-p.was.z)/dt):0;
+ p.pace+=((speed>.4?speed:2.6)-p.pace)*Math.min(1,dt*8);
+ const stride=clamp(1.1+.4*p.pace,1.2,2.6),reach=stride/2.5,lift=.4+.6*reach;
+ p.step=(p.step+dt*p.pace/stride)%1;
+ const w=p.step*Math.PI*2,hip=J.hip-.05-.026*lift*Math.cos(2*w-1.9),z=[];
+ body.position.y=hip-J.hip;body.position.x=.012*Math.cos(w-.95);
+ for(const [i,{thigh,knee,ankle}] of legs.entries()){
+  const s=i?1:-1,[ahead,up,pitch]=strideAt(p.step+.04+(i?0:.5)),a=J.thigh[1],b=J.shin;z.push(ahead);
+  const y=hip-J.ankle-up*lift,x=ahead*reach,d=clamp(Math.hypot(x,y),.2,a+b-.004);
+  const front=Math.atan2(x,y)+Math.acos(clamp((a*a+d*d-b*b)/(2*a*d),-1,1)),bend=Math.PI-Math.acos(clamp((a*a+b*b-d*d)/(2*a*b),-1,1)),roll=pitch*(.35+.65*reach);
+  thigh.rotation.set(-front,s*.04,-s*.03,'YZX');knee.rotation.set(bend,0,0);ankle.rotation.set(roll+front-bend,s*.05,s*.03)
+ }
+ const twist=Math.cos(w-.18),lag=Math.sin(2*w-2.5),lean=.1+.02*p.pace;
+ torso.rotation.set(lean+.03*lag,.2*reach*twist,.03*Math.cos(w-1.1));
+ head.rotation.set(-lean*.8-.03*lag,-.18*reach*twist,-.02*Math.cos(w-1.1));
  for(const [i,{arm,elbow,hand}] of arms.entries()){
-  const s=i?1:-1,step=s*swing,wave=!moving&&i;
-  arm.rotation.set(wave?-1.05:-step+.08,0,s*(wave?.96:.13));
-  elbow.rotation.set(wave?-2.11+.24*Math.sin(t*5):moving?-.89:-.26,0,wave?.73:0);
+  const s=i?1:-1,k=z[1-i]*reach*1.5;
+  arm.rotation.set(-k+.12,0,s*.14);elbow.rotation.set(-1.25-.45*k,0,-s*.12);hand.rotation.set(-.12,0,0)
+ }
+}
+function personPose(p,t,moving,mood){
+ const {body,torso,head,arms,legs}=p,J=personJoints,parts=[body,torso,head,...arms.flatMap(a=>[a.arm,a.elbow,a.hand]),...legs.flatMap(l=>[l.thigh,l.knee,l.ankle])];
+ const dt=clamp(t-(p.at??t),0,.07);p.at=t;p.step??=0;p.pace??=2.6;
+ // Ease from the last pose into a new kind of pose.
+ const kind=(moving?'run':'still')+(mood||'');
+ if(p.kind!==undefined&&p.kind!==kind){p.from=parts.map(b=>b.quaternion.clone());p.fromY=body.position.y;p.ease=0}
+ p.kind=kind;
+ personStance(p,t,moving,mood,dt);
+ p.was=p.root.getWorldPosition(p.was||new T.Vector3());
+ if(p.from){
+  p.ease+=dt/.22;const k=smooth(p.ease);
+  parts.forEach((b,i)=>b.quaternion.copy(p.from[i].clone().slerp(b.quaternion,k)));body.position.y=p.fromY+(body.position.y-p.fromY)*k;
+  if(p.ease>=1)p.from=null
+ }
+}
+function personStance(p,t,moving,mood,dt){
+ const {body,torso,head,arms,legs}=p,J=personJoints;
+ const seated=mood==='seat',afraid=mood==='fear',breath=Math.sin(t*3.3);
+ if(moving)personRun(p,dt);
+ else{
+ torso.rotation.set(.012+.012*Math.sin(t*2),0,.018*Math.sin(t*1.7));
+ head.rotation.set(-.02+.025*Math.sin(t*2),.16*Math.sin(t*1.2),0);
+ let hip=0;body.position.x=0;
+ for(const [i,{arm,elbow,hand}] of arms.entries()){
+  const s=i?1:-1,wave=!!i;
+  arm.rotation.set(wave?-1.05:.08,0,s*(wave?.96:.13));
+  elbow.rotation.set(wave?-2.11+.24*Math.sin(t*5):-.26,0,wave?.73:0);
   hand.rotation.set(-.12,0,0);
   const {thigh,knee,ankle}=legs[i];
-  const lean=afraid?.18:.05,stride=moving?step-.09:s*.07-lean;
-  const bend=moving?.17+.68*Math.max(0,-s*Math.cos(phase)):2*lean;
-  const lift=moving?.42*Math.max(0,-s*Math.cos(phase)):0,spread=moving?.03:.075;
+  const lean=afraid?.18:.05,stride=s*.07-lean;
+  const bend=2*lean;
+  const spread=.075;
   thigh.rotation.set(stride,s*.09,s*spread,'YZX');
   knee.rotation.set(bend,0,0);
-  ankle.rotation.set(lift-stride-bend,s*.12,-s*spread);
+  ankle.rotation.set(-stride-bend,s*.12,-s*spread);
   const height=(J.thigh[1]*Math.cos(stride)+J.shin*Math.cos(stride+bend))*Math.cos(spread);
-  hip=Math.max(hip,height+J.ankle*Math.cos(lift)+.2*Math.sin(lift))
+  hip=Math.max(hip,height+J.ankle)
  }
- body.position.y=hip-J.hip;
+ body.position.y=hip-J.hip
+ }
  if(!mood)return;
+ if(mood==='climb'){
+  // Hand over hand, one foot per rung, timed by height.
+  const w=p.root.position.y*Math.PI*2/.46;
+  body.position.set(0,0,0);torso.rotation.set(.12,.08*Math.sin(w),0);head.rotation.set(-.35,0,0);
+  for(const [i,{arm,elbow,hand}] of arms.entries()){
+   const k=.5+.5*Math.sin(w+(i?0:Math.PI)),l=legs[i],o=1-k;
+   arm.rotation.set(-1.7-.75*k,0,(i?1:-1)*.1);elbow.rotation.set(-1.15+.75*k,0,0);hand.rotation.set(-.2,0,0);
+   l.thigh.rotation.set(-.35-.75*o,0,(i?1:-1)*.05,'YZX');l.knee.rotation.set(.5+.85*o,0,0);l.ankle.rotation.set(-.15-.1*o,0,0)
+  }
+  return
+ }
  if(mood==='aisle'){torso.rotation.x+=.5;head.rotation.x+=.14;return}
  torso.rotation.x+=afraid?.27+.026*breath:seated?.05:.05;
  head.rotation.x+=afraid?.16:.03;head.rotation.y+=.34*Math.sin(1.81*t);

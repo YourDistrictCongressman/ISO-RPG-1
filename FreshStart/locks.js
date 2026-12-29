@@ -9,7 +9,7 @@ function locksMission(){
  const north=routeLine([[0,-15],[0,-22],[3,-33],[7,-46],[10,-70],[-4,-95],[-8,-118]],6,'asphalt');north.open=true;
  const water=twinFallsWater(bend,[north]),routes=[
   routeLine([[8,118],[2,84],[-5,62],[-3,45],[0,32],[0,15]],6,'asphalt'),north,
-  routeLine([[-118,30],[-74,16],[-44,20],[-20,12.6],[0,20.6],[14,21.6],[26,19.6],[44,27],[80,18],[118,30]],4.4,'gravel'),
+  routeLine([[-23,11.6],[-17,12.4],[-9,17.4],[0,20.6],[13,21],[25,21.4],[34,27.6],[42,37],[52,50],[74,72],[112,98]],4.4,'gravel'),
   routeLine([[1,-24],[12,-21.6],[24,-19.6],[35,-20.6],[46,-24],[72,-18],[118,-26]],4.6,'gravel'),
   // Service road, with a yard at the office door.
   routeLine([[-2,-20.6],[-8,-21.4],[-13.6,-23.4],[-14.4,-27.4]],3.8,'gravel'),
@@ -25,11 +25,23 @@ function locksMission(){
     for(const q of [-1,1])for(let i=0;i<=184;i++){const x=q*(i*.5-46);dc.lineTo(x,bend(x)+q*depth*Math.hypot(1,bend(x+.5)-bend(x-.5)))}
     dc.closePath();dc.fill()
    }
-   // Worn concrete around the pumps and the bridge office.
-   for(const [x,z,w,d] of [[-19,pumps[0].z-2.4,9,5],[25,pumps[1].z-2.4,9,5],[9.5,-28,9,8]]){
+   // Worn concrete around the pumps.
+   for(const [x,z,w,d] of [[-19,pumps[0].z-2.4,9,5],[25,pumps[1].z-2.4,9,5]]){
     dc.fillStyle='#a29a86';dc.beginPath();dc.ellipse(x,z,w/2,d/2,0,0,7);dc.fill();
     for(let i=0;i<500;i++){dc.fillStyle=i%2?'#fff0c422':'#29221b26';dc.fillRect(x+(rand()-.5)*w*.8,z+(rand()-.5)*d*.8,.3*rand(),.09)}
    }
+   // A gravel turnaround where the south road ends at the west pump.
+   for(const [c,k] of [['#b58b59',1],['#a8784f',.9]]){dc.fillStyle=c;dc.beginPath();dc.ellipse(-23.4,12.4,4.6*k,3.2*k,0,0,7);dc.fill()}
+   for(let i=0;i<600;i++){const a=rand()*7,k=Math.sqrt(rand());dc.fillStyle=i%2?'#ffe9c12c':'#3b281c30';dc.fillRect(-23.4+4.2*k*Math.cos(a),12.4+2.9*k*Math.sin(a),.08+.2*rand(),.07)}
+   // Paved lot for the water office: a drive off the north road, a curb, five
+   // bays facing the building and a walk to the door.
+   const lot={x:15.4,z:-27.6,w:11,d:5.6},tar='#5b5a57';
+   dc.fillStyle='#b3a58c';dc.fillRect(lot.x-lot.w/2-.25,lot.z-lot.d/2-.25,lot.w+.5,lot.d+.5);
+   dc.fillStyle=tar;dc.fillRect(lot.x-lot.w/2,lot.z-lot.d/2,lot.w,lot.d);
+   dc.fillRect(lot.x-1.9,lot.z+lot.d/2-.1,3.8,-22.7-(lot.z+lot.d/2));
+   for(let i=0;i<900;i++){dc.fillStyle=i%2?'#ffffff12':'#1a181618';dc.fillRect(lot.x+(rand()-.5)*(lot.w-.3),lot.z+(rand()-.5)*(lot.d-.2),.06+.16*rand(),.06)}
+   dc.fillStyle='#efe6cc';for(let i=0;i<=5;i++)dc.fillRect(lot.x-lot.w/2+.35+i*(lot.w-.8)/5,lot.z-lot.d/2+.2,.1,2.9);
+   dc.fillStyle='#c4b7a0';dc.fillRect(lot.x-4.6,lot.z-lot.d/2-1.35,9.2,1.1);
    // Gravel apron with marked bays in front of the service office.
    dc.fillStyle='#b58b59';dc.beginPath();dc.roundRect?.(-19.2,-31.2,10,5.4,1);dc.fill();dc.fillStyle='#a8784f';dc.beginPath();dc.roundRect?.(-18.8,-30.9,9.2,4.8,.8);dc.fill();
    for(let i=0;i<900;i++){dc.fillStyle=i%2?'#ffe9c12c':'#3b281c30';dc.fillRect(-18.8+rand()*9,-30.9+rand()*4.6,.08+.2*rand(),.07)}
@@ -137,25 +149,25 @@ function locksMission(){
  ],brief:'Get our Behemoth across the canal and out by the north road. The lift bridge is stuck open because its counterweight pits are flooded. The west pump drains the west pair and the east pump drains the east pair. Run both and the span will come down. Expect SSF armor from the east.',ground:0x8a974a,
  region:'bluffs',routes,shelf:water.shelf,eggFound:()=>!!water.fishing?.found(),work:workAtStation,workPose:(u,r)=>u.stationJob.pose(u,r),tree:['oak','oak','pine'],stone:0xa8875f,country:{limitZ:42.4},
  height:(x,z)=>Math.abs(x)<3.72?ramp(z):0,rise:deck,
- paved:(x,z)=>Math.abs(z-bend(x))<6||x>-20&&x<-9&&z<-25&&z>-32||Math.abs(x)<8&&Math.abs(z)<9,
+ paved:(x,z)=>Math.abs(x-15.4)<6&&z>-31.8&&z<-22||(x+23.4)**2+2*(z-12.4)**2<20||Math.abs(z-bend(x))<6||x>-20&&x<-9&&z<-25&&z>-32||Math.abs(x)<8&&Math.abs(z)<9,
  build(){
   yards();water.build();liftBridge();setSpan(0);
   pumpHouse(pumps[0],'PUMP A',0,0x3f7f84);pumpHouse(pumps[1],'PUMP B',0,0x5a7f4a);
   cabin(-17,-15.5,6.4,4.2,0xb79a72,'FILTER 01',0x5b6357);
   cabin(18,-9.6,6,4,0xc28b59,'FILTER 02',0x5b6357);
-  cabin(9.4,-29.6,6.6,3.8,0xc2ad83,'TWIN FALLS',0x4d5a5c);
+  cabin(15.4,-33.8,6.6,3.8,0xc2ad83,'TWIN FALLS',0x4d5a5c);
   cabin(-14.5,-34,8,4.4,0x8d9a91,'CANAL SERVICE',0x7a4a37,1,'metal');
   clarifier(-31,-25,4.6,.8);clarifier(-30.5,-35.6,3.7,2.4);
   const s=sculpt(51),g=site(0,0);
   storageTank(s,24.8,-31.6,2.6,4.6,0xb7ad95,{band:0x4d7f86,stair:.4});storageTank(s,30.4,-34,2.2,3.6,0xa8a793,{band:0x4d7f86,stair:5});
   pipeRun(s,[[24.8,.5,-28.8],[24.8,.5,-27.4],[30.4,.5,-27.4],[30.4,.5,-31.7]],.15,0x4d7f86);
   s.mesh(g);blocks.push({x:24.8,z:-31.6,w:4.8,d:4.8,h:4.6},{x:30.4,z:-34,w:4,d:4,h:3.6},{x:27.6,z:-27.4,w:6,d:.5,h:.7});
-  for(const [x,z,turn] of [[-10,9.6,0],[-24.6,9.8,0],[16,15,0],[30,18,0],[-4.8,-17.4,0],[8.4,-15,0],[-10,-12.6,1],[13.6,-15.4,1],[5.8,-20.4,0],[-3.4,-28.4,0],[20.6,-23.4,0],[5.6,27,0],[-6.6,33,0],[-33,1.8,0]])fieldProp('sand',x,z,turn);
-  fieldProp('wreck',-9.4,-17.2);fieldProp('sedan',10.6,24.8);fieldProp('van',-11.3,-29,1);fieldProp('pickup',-10,25,1);fieldProp('suv',16.4,-26.4,1);
-  for(const [x,z] of [[-12.4,-15],[13.5,-7],[8.4,-35.4],[19,18.4],[-22,-19]]){fieldProp('fuel',x,z);fieldProp('drum',x-.86,z+.2)}
-  for(const [x,z] of [[-9,-34.6],[-20.8,-11.6],[14.6,-31.6],[-14.6,6.4],[27.6,-15.6]])fieldProp('crate',x,z);
-  for(const [x,z] of [[-30,11.2],[-25,22],[-32.6,28],[-22,30],[-28,37],[-14,31],[-15,38],[-38,11],[-38,34],[13,30],[20,27],[17,36],[27,33],[35,31],[31,25],[38,37],[9,39],[36,16],[-38,-14],[-37,-20],[-22.6,-29],[-5.6,-38],[21,-37],[23,-14],[27.6,-9],[34.6,-13.4],[40.4,-28.6],[30,-40],[14,-38],[-23,-40],[-10,21.6],[32.6,-29]])fieldProp('tree',x,z);
-  for(const [x,z] of [[-20,24],[23,24],[-34,8],[12,-34],[29,-24.4],[-37,-29],[7,34],[-22.6,-14.4]])fieldProp('rock',x,z);
+  for(const [x,z,turn] of [[-10,9.6,0],[-24.6,9.8,0],[16,15,0],[31,19.4,0],[-4.8,-17.4,0],[8.4,-15,0],[-10,-12.6,1],[13.6,-15.4,1],[5.8,-20.4,0],[-3.4,-28.4,0],[20.6,-23.4,0],[5.6,27,0],[-6.6,33,0],[-33,1.8,0]])fieldProp('sand',x,z,turn);
+  fieldProp('wreck',-9.4,-17.2);fieldProp('sedan',10.6,24.8);fieldProp('van',-11.3,-29,1);fieldProp('pickup',-10,25,1);fieldProp('suv',17.7,-28.8,1);
+  for(const [x,z] of [[-12.4,-15],[13.5,-7],[10.8,-34.6],[19,18.4],[-22,-19]]){fieldProp('fuel',x,z);fieldProp('drum',x-.86,z+.2)}
+  for(const [x,z] of [[-9,-34.6],[-20.8,-11.6],[20.4,-35.6],[-14.6,6.4],[27.6,-15.6]])fieldProp('crate',x,z);
+  for(const [x,z] of [[-30,11.2],[-25,22],[-32.6,28],[-22,30],[-28,37],[-14,31],[-15,38],[-38,11],[-38,34],[13,30],[20,27],[17,36],[24,33],[29,37],[26.5,28.6],[33,39],[9,39],[37,18],[-38,-14],[-37,-20],[-22.6,-29],[-5.6,-38],[21,-37],[23,-14],[27.6,-9],[34.6,-13.4],[40.4,-28.6],[30,-40],[12.6,-38.6],[-23,-40],[-10,21.6],[32.6,-29]])fieldProp('tree',x,z);
+  for(const [x,z] of [[-20,24],[23,24],[-34,8],[8.4,-37.4],[29,-24.4],[-37,-29],[7,34],[-22.6,-14.4]])fieldProp('rock',x,z);
   outcrop(-38.6,26.5,3,5,2.6,0xa8875f);outcrop(-24,40,7,3,2.4,0xa8875f);outcrop(39.4,18,3.4,4,2.6,0xa8875f);
   cache=fieldCache(-27,-15,'Service locker');
   controls=pumps.map((p,i)=>Object.assign(holdSite(p.x,p.z,2.15,i?'East pump':'West pump',true),{dock:V(p.x,p.z-.48),yaw:Math.PI,seconds:4,valve:valves[i],pose:turnValve}));
@@ -163,7 +175,9 @@ function locksMission(){
  },
  deploy(){
   fieldSquad(0,29);escort=fieldUnit('tank',0,25.4);
-  sentries([[-16,9.6],[22.4,15.6],[-5.6,-20.2],[8.4,-16.6,'gunner'],[13,-13,'rifle',[[8,-12],[-8,-14]]],[-13,-19.4],[15,-17.6],[-4.4,-31.6],[6,-25,'gunner'],[13.6,-28.4,'rifle',[[14,-23],[4,-21]]],[28.6,-17.4]])
+  sentries([[-16,9.6],[22.4,15.6],[-5.6,-20.2],[8.4,-16.6,'gunner'],[13,-13,'rifle',[[8,-12],[-8,-14]]],[-13,-19.4],[15,-17.6],[-4.4,-31.6],[6,-25,'gunner'],[13.6,-28.4,'rifle',[[14,-23],[4,-21]]],[28.6,-17.4]]);
+  for(const x of [-33,-35])patrolUnit(fieldUnit('rifle',x,13.4,true),[[x,14],[x+12,12.6]]);
+  dugIn(24.6,-6.4)
  },
  tick(dt){
   if(!alive(escort)){fieldLoss('Behemoth destroyed');return}
@@ -253,7 +267,7 @@ function locksMission(){
  }
  function depart(dt){
   const dir=roll(dt);
-  for(const u of team())if(u!==escort&&D(u.p,escort.p)<2.5){const side=Math.sign((u.p.x-escort.p.x)*dir.z-(u.p.z-escort.p.z)*dir.x)||1;u.p.x+=side*dir.z*dt*3;u.p.z-=side*dir.x*dt*3}
+  for(const u of team())if(u!==escort&&D(u.p,escort.p)<2.5){const side=Math.sign((u.p.x-escort.p.x)*dir.z-(u.p.z-escort.p.z)*dir.x)||1;stepTo(u,u.p.clone().add(V(side*dir.z*1.4,-side*dir.x*1.4)),dt);pose(u,null,true,dt)}
   if(leaving<3)focus.lerp(V(escort.p.x*.7+1,escort.p.z+1.5,1),Math.min(1,dt*1.8));
   zoom+=(19-zoom)*Math.min(1,dt*.4);camera();
   if(leaving>4.6)fieldWin('Canal secured')

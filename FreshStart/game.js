@@ -15,9 +15,11 @@ const ambush=options.get('mission')==='ambush';
 const battle=!practice&&(options.get('editor')||options.get('test'))==='blank';
 let showFPS=options.get('fps')==='true',showVision=options.get('enemyVision')==='true';
 // Cheats stay out of Settings until the FPS counter has been switched five times.
-let cheats=options.get('cheats')==='true',godMode=options.get('godMode')==='true';
+let cheats=options.get('cheats')==='true',godMode=options.get('godMode')==='true',oldReach=options.get('oldReach')==='true';
 // Easy, Medium and Hard change only how much the player's own units can take.
 const levels=[['Easy',1.2],['Medium',1],['Hard',.8]];
+// Some groups only turn out on Hard. The level when the map starts decides.
+const onHard=()=>difficulty===2&&!layout;
 let difficulty=[0,1,2].includes(+(options.get('difficulty')||1))?+(options.get('difficulty')||1):1;
 function toughen(u){
  const k=practice||battle?1:levels[difficulty][1],old=u.tough||1;
@@ -27,7 +29,7 @@ function toughen(u){
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:44,radar:62,base:34,rail:43,harbor:90})[fieldId]||22,fieldScale=150/(fieldLimit+2);
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:34,rail:43,harbor:90})[fieldId]||22,fieldScale=150/(fieldLimit+2);
 const harbor=fieldId==='harbor';
 const operation=typeof campaignIds!=='undefined'&&campaignIds.indexOf(fieldId)>=2?
  ({ranch:()=>ranchMission(),rail:()=>railMission(),base:()=>baseMission(),locks:()=>locksMission(),porch:()=>porchMission(),airfield:()=>airfieldMission(),radar:()=>radarMission(),harbor:()=>harborMission()})[fieldId]():null;
@@ -755,6 +757,10 @@ function deploy(scene,clips){
    }
    const smoker=guard(8,-28);distract('smoke',smoker);look(smoker,V(11,-40))
   }
+  if(onHard()){
+   for(let z=-2,n=0;n<2&&z>-20;z-=1.4){if(hit(creekCenter(z),z,.5))continue;n++;const u=spawn(scene,clips,creekCenter(z),z,true);u.max=u.hp;patrolUnit(u,[[creekCenter(9),9+z/2],[creekCenter(-22),-22+z/2]])}
+   const mg=kit(spawn(scene,clips,7.4,-17.6,true,false,false,'gunner'),'gunner');mg.hp=mg.max=140;mg.post=true;mg.root.rotation.y=-.59;emplace(mg,-.5,true)
+  }
   briefingHuddle();focus.copy(units[0].p);
   speak(units[0],'The line is cut all the way in. The squad should be parked just short of town.',7)
  }
@@ -858,7 +864,7 @@ function registerDesertObstacles(){
  fusePlots(scene.children.filter(m=>m.isMesh&&(m.geometry===rock||practice&&m.geometry===box)&&!owned.has(m)))
 }
 // Dim scenery and persistent remains. The sight texture is shared across materials.
-const visibility=practice?()=>{}:installVision();
+const visibility=tutorial?trainingFog():practice?()=>{}:installVision();
 const showSilhouettes=unitSilhouettes();
 const speeds=[.25,.5,1,2,3,4];
 const units=[],shots=[],effects=[],keys={},ray=new T.Raycaster(),plane=new T.Plane(V(0,0,1),0);
@@ -974,13 +980,21 @@ function moveUnit(u,aim,dt){
    const gap=(a.tank||u.tank?1.64:.78)-D(u.p,a.p);
    const away=u.p.clone().sub(a.p);away.y=0;
    if(!away.lengthSq())away.set(Math.sin(u.seed||1),0,Math.cos(u.seed||1));
-   const p=u.p.clone().addScaledVector(away.normalize(),dt*Math.min(1.5,gap*6));
+   const p=u.p.clone().addScaledVector(away.normalize(),dt*Math.min(u.tank||a.tank||u.kneel<.5?1.5:.5,gap*6));
    const r=u.tank?1.18:.28;
    if(!hit(p.x,p.z,r)&&(!(ambush||harbor)||insideMap(p.x,p.z,r)))u.p.copy(p)
   }
   const stride=travel?D(before,u.p):0;
   if(!u.tank&&!escort&&!u.climb&&!u.yielding)resolveCrowd(u,dt);
   u.step=(u.step+stride/(escort||kids?u.stride=escort?1.56:1.88:strideLength(u,stride/dt)))%1;
+  // Someone nudged aside on their feet takes real steps, backward if need be.
+  if(!travel&&!u.tank&&!kids){
+   const x=u.p.x-before.x,z=u.p.z-before.z,push=Math.hypot(x,z);
+   if(push>dt*.3&&u.kneel<.5&&!u.flat){
+    const ahead=x*Math.sin(u.root.rotation.y)+z*Math.cos(u.root.rotation.y)>-push*.3?1:-1;
+    u.step=(u.step+ahead*push/strideLength(u,push/dt)+1)%1;u.nudged=clock+.12
+   }
+  }
   u.p.y=heightAt(u.p.x,u.p.z);
   u.moving=stride>.0001;
   return travel
@@ -1934,6 +1948,8 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
    u.stagger=clock+.42
   }else if(u.tank)power*=volley?80/weapons.blast:shell?1.1:.85*armorFactor(u,distance<.5&&origin?origin:p);
   else if(shell)power*=shell.enemy?.62:.95;
+  // Artillery hurts everyone inside its circle at least as much as the rim of a grenade.
+  if(shell?.floor)power=Math.max(power,shell.floor);
   damage(u,Math.ceil(power),p,!!shell||distance<=inner)
  }
  if(grenadeTrial&&!station.units.some(v=>v.enemy&&alive(v))&&station.units.some(v=>!v.enemy&&alive(v))){
@@ -2074,7 +2090,7 @@ function fallWalls(u){
  return walls
 }
 function retreat(u,from){
- if(u.tower)return;
+ if(u.tower||u.calling)return;
  leaveTruck(u);
  // Preserve the thrower's route and aim until the hands are free.
  if(u.toss){u.toss.retreatFrom=from.clone();return}
@@ -2361,7 +2377,7 @@ function aimPose(u,t,moving,dt){
  u.raise=clamp((u.raise||0)+(t||u.watch||peek?dt:-dt),0,.133);
  sample(u,moving,remember);
  if(u.seat){seatPose(u,remember);return}
- if(u.stationJob){(u.stationJob.own?relayPose:operation.workPose)(u,remember);return}
+ if(u.stationJob&&!moving){(u.stationJob.own?relayPose:operation.workPose)(u,remember);return}
  if(cargo.runner===u&&cargo.elapsed){supplyPose(u,remember);return}
  if(u.climb){clearHandset(u);climbPose(u,remember);return}
  if(u.tower&&(u.tower.rungs||u.tower.hold)){clearHandset(u);if(ladderPose(u,remember))return}
@@ -2504,7 +2520,7 @@ function aimPose(u,t,moving,dt){
   const shoulder=u.bones["upper_arm.R"].getWorldPosition(new T.Vector3());
   if(u.role==='scout'&&!moving){
    if(u.kneel>0&&u.kneel<1||u.prone&&u.flat<1)return;
-   if(!scoutLane(u,t,a.y-u.p.y))return
+   if(!scoutLane(u,t,a.y-u.p.y)){if(u.prone&&!u.enemy)callOut(u,'lane','No clear shot from down here.',6);return}
   }
   if(operation||practice||ambush||layout){
    const end=a.clone().addScaledVector(dir,close?Math.max(0,along):a.distanceTo(t.p));
@@ -3159,7 +3175,7 @@ function briefing(){
   if(service){
    const remaining=Math.ceil(Math.min(...chosen().filter(u=>u.role==='engineer').map(u=>u.serviceUntil||0))-clock);
    service.disabled=remaining>0;
-   const label=remaining>0?'Service • '+remaining+'s':'Service • 4 m';
+   const label=remaining>0?'Service • '+remaining+'s':'Service';
    if(service.textContent!==label)service.textContent=label
   }
  }
@@ -3261,6 +3277,7 @@ function update(dt){
   if(operation)fieldLoss(team().length?'Commander lost':'Squad Lost');else finish(false);
   return
  }
+ if(creek)patrols();
  if(operation){fieldTick(dt);if(operation.cinematic){carryOn(dt);worldLife(dt)}if(ended||operation.cinematic)return}
  if(practice)rangeTick(dt);else if(ambush)ridgeTick(dt);
  if(ridge.flight)return;
@@ -3296,18 +3313,15 @@ function update(dt){
   if(u.stationJob){(u.stationJob.own?workAtStation:operation.work)(u,dt);continue}
   if(u.repairing||u.openCase){
    const dock=u.openCase?.dock,p=dock||u.openCase?.g.position;
-   u.cd-=dt;u.moving=!!dock;face(u,p?Math.atan2(p.x-u.p.x,p.z-u.p.z):-Math.PI/2,dt);
-   if(dock){
-    u.p.lerp(dock,Math.min(1,dt*infantrySpeed(u)/D(u.p,dock)));
-    u.step=(u.step+dt*infantrySpeed(u)/strideLength(u,infantrySpeed(u)))%1
-   }
+   u.cd-=dt;u.moving=false;
+   if(dock)stepTo(u,dock,dt,u.root.rotation.y);else face(u,p?Math.atan2(p.x-u.p.x,p.z-u.p.z):-Math.PI/2,dt);
    pose(u,null,u.moving,dt);
    u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected;continue
   }
   if(u.tank&&!u.enemy)escortPace(u);
   if(u.climb){u.cd-=dt;climbStep(u,dt);u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy;continue}
   if(towers.length&&towerStep(u,dt))continue;
-  if(!u.tower&&(operation||ambush||practice||layout||u.role==="medic")){releaseHull(u);traffic(u,trafficTanks);support(u,dt)}
+  if(!u.tower&&(operation||ambush||practice||layout||u.role==="medic"||u.role==="engineer")){releaseHull(u);traffic(u,trafficTanks);support(u,dt)}
   fieldCalls(u);
   if(u.recovery)recover(u);
   u.cd-=dt;u.scan-=dt;u.coverCheck=(u.coverCheck||0)-dt;
@@ -3383,7 +3397,7 @@ function update(dt){
   const aim=u.aid?u.aid.yaw:seen?Math.atan2(seen.p.x-u.p.x,seen.p.z-u.p.z)-.59:u.investigate?Math.atan2(u.investigate.p.x-u.p.x,u.investigate.p.z-u.p.z):rest;
   if(u.tower){face(u,aim,dt);u.moving=false}
   const travel=u.tower?0:moveUnit(u,aim,dt);
-  if(u.tank)tankPose(u,t,dt,travel);else pose(u,t,u.moving,dt);
+  if(u.tank)tankPose(u,t,dt,travel);else pose(u,t,u.moving||u.nudged>clock,dt);
   u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy
  }
  towerTick(dt);if(creek)relayShow();
@@ -3548,7 +3562,7 @@ function refresh(){
  if((operation||ambush||practice||layout)&&foot.some(v=>v.role==='gunner'))button('B  Sandbags',deployBags);
  if(foot.some(u=>u.role==='engineer')){
   const service=button('Service',serviceTeam);service.id='service';
-  service.title='Repair 155 armor and restore one grenade to each nearby carrier. 24 s cooldown.'
+  service.title='Patches up nearby armor, restores one grenade to each soldier within 4 m, then keeps repairing the closest damaged tank. 24 s cooldown. Right-click a damaged tank to repair it any time.'
  }
  if(practice&&foot.length){
   button('R Reload',reloadSelected);
@@ -3932,7 +3946,7 @@ canvas.onpointerdown=e=>{
    if(operation?.gateAt?.(x,y))return operation.toggleGate();
    const barrel=sceneryPick(x,y,false);
    if(barrel&&chosen().length)return forceOrder(chosen(),barrel);
-   const medics=chosen().filter(u=>u.role==='medic');
+   const medics=chosen().filter(u=>u.role==='medic'||u.role==='engineer');
    const v=medics.length&&orderTargetAt(x,y,medics);
    if(v)return assignMedic(medics,v,e.shiftKey)
   }
@@ -3957,6 +3971,23 @@ function rangeView(point,size,yaw=0,tilt=46){
 function glance(point,size,yaw=0,hold=2.8,tilt=46){
  const back=viewBack||{focus:focus.clone(),zoom:wheelGoal??zoom,yaw:goalAngle,tilt:cameraRise};
  rangeView(point,size,yaw,tilt);viewBack={...back,at:clock+hold}
+}
+// The view gathers speed while a key is held and coasts briefly after it is let go.
+const glide={x:0,z:0};
+function pan(x,z,dt){
+ const long=Math.hypot(x,z)||1,held=x||z,k=1-Math.exp(-dt*(held?4.2:9.5));
+ glide.x+=(x/long*1.12-glide.x)*k;glide.z+=(z/long*1.12-glide.z)*k;
+ if(!held&&(Math.hypot(glide.x,glide.z)<.004||viewMove))glide.x=glide.z=0;
+ if(glide.x||glide.z)focus.addScaledVector(V(glide.x,glide.z).applyAxisAngle(Y,angle+cameraOffset),dt*zoom)
+}
+// The shadow map covers the whole view at any zoom, so nothing gains a shadow at its edge.
+let shadowReach=33;
+function sunFollows(){
+ const reach=Math.max(33,8*Math.ceil(Math.hypot(zoom*width/height,zoom*Math.hypot(55,cameraRise)/cameraRise)/16));
+ if(reach!==shadowReach){
+  shadowReach=reach;Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,far:3.1*reach});sun.shadow.camera.updateProjectionMatrix()
+ }
+ sun.target.position.copy(focus);sun.target.updateMatrixWorld();sun.position.set(-23,32,16).multiplyScalar(reach/33).add(focus)
 }
 function easeView(dt){
  if(viewBack&&clock>=viewBack.at){const b=viewBack;viewBack=null;rangeView(b.focus,b.zoom,b.yaw,b.tilt)}
@@ -4187,7 +4218,7 @@ function pin(p,label,color='#ffbf4b',placed,warning=false){
  if(warning)contactPin(p,true,0,[i-w/2+15,j+2*Math.sin(clock*3)])
 }
 function hud(){
- const medics=grenading?[]:chosen().filter(u=>u.role==="medic");
+ const medics=grenading?[]:chosen().filter(u=>u.role==='medic'||u.role==='engineer');
  ctx.clearRect(0,0,width,height);
  if(showVision)drawEnemyVision();
  if(truckOpen()&&(clearFog||team().some(u=>D(u.p,cargo.zone)<visionRange(u)))){
@@ -4308,7 +4339,7 @@ function frame(dt){
  let x=+!!(keys.d||keys.arrowright)-+!!(keys.a||keys.arrowleft),z=+!!(keys.s||keys.arrowdown)-+!!(keys.w||keys.arrowup);
  if(operation?.cinematic)x=z=0;
  if(x||z)viewMove=viewBack=null;
- focus.addScaledVector(V(x,z).applyAxisAngle(Y,angle+cameraOffset),dt*zoom*.83);
+ pan(x,z,dt);
  if(harbor){focus.x=clamp(focus.x,-92,92);focus.z=clamp(focus.z,-104,92)}
  else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-61:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?61:creek?creekArea[1]+2:fieldLimit+2);
  if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?25:creek?creekArea[3]+1:fieldLimit+2);camera();
@@ -4319,7 +4350,7 @@ function frame(dt){
  if(ended&&!practice){clock+=dt;operation?.epilogue?.(dt);operation?.life?.(dt);carryOn(dt);worldLife(dt)}
  const fade=previewStation||units.some(u=>u.root.visible&&((u.slot?.full&&u.slot.b.vat===undefined&&Math.abs(u.slot.b.z-forecourt.pumps)<.1&&u.slot.b.x<-9)||(Math.abs(u.p.x+12.8)<4.6&&Math.abs(u.p.z-forecourt.pumps)<3.9)));
  for(const m of awning)m.material.opacity+=( (fade?.12:1)-m.material.opacity)*Math.min(1,dt*16);
- if(operation||practice||creek){sun.target.position.copy(focus);sun.target.updateMatrixWorld();sun.position.set(-23,32,16).add(focus)}
+ if(operation||practice||creek)sunFollows();
  visibility();renderer.render(scene,cam);
  if(insert||operation?.cinematic){document.body.classList.add('sceneEnd');if(tutorial)instructorLabels();return}
  showSilhouettes();hud()

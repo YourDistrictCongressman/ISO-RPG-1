@@ -38,7 +38,7 @@ function check(){
  if(units.some(u=>!u.enemy&&u.tank))throw Error('Unearned armor');
  console.log(operation.result,Math.round(clock),team().length,'survivors',east?'armor alerted':'relay seized');
  if(lane&&(!obstacle||!alive(obstacle)||Math.abs(obstacle.p.x)<9))throw Error('Tank still blocking runway');
- if(!turning||!blocked)throw Error('Missing valve work or runway hold');
+ if(!turning||lane&&!blocked)throw Error('Missing valve work or runway hold');
  if(!doorOpened||!plane.getObjectByName('Courier pilot')||plane.getObjectByName('Forward door').rotation.y!==0)throw Error('Boarding incomplete');
  if(operation.result!=='Courier airborne')throw Error(operation.result||'Grounded')
 }

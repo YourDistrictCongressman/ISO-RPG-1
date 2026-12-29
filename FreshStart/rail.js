@@ -284,9 +284,10 @@ function railMission(){
   hopper.root.visible=false;spark=glint(-34,2.3,25.05,4)
  }
  // The hopper sits just inside the open door. A grazing view down the
- // outside of the car must not reveal him through the sliding panels.
+ // outside of the car must not reveal him through the sliding panels, and
+ // nobody makes him out from across the yard.
  function throughDoor(u,p){
-  return u.p.z>p.z&&(D(u.p,p)<4.55||u.p.z-p.z>Math.abs(u.p.x-p.x)*.5)&&canSee(u,p)
+  return u.p.z>p.z&&D(u.p,p)<18&&(D(u.p,p)<4.55||u.p.z-p.z>Math.abs(u.p.x-p.x)*.5)&&canSee(u,p)
  }
  function syncSight(squad){
   hopper.root.visible=clearFog||squad.some(u=>throughDoor(u,hopper.p));
@@ -522,6 +523,8 @@ function railMission(){
   const gun=fieldUnit('gunner',0,-16.7,true);gun.post=gun.watch=true;
   patrolUnit(fieldUnit('rifle',-7,3.6,true),[[-21,6.6],[-10,-2.4],[.6,-1.6],[-7,3.6]]);
   patrolUnit(fieldUnit('rifle',10,4,true),[[19,5],[29,10],[10,4]]);
+  for(const x of [34,35.6])patrolUnit(fieldUnit('rifle',x,-5,true),[[x,-7],[x-2,5],[x-3,15]]);
+  if(onHard()){dugIn(-35.4,-7.4,.5);for(const [x,z] of [[-34,-19.4],[-27,-19.8]])fieldUnit('rifle',x,z,true,.7).post=true}
   jobs.forEach((j,i)=>{j.zone=fieldZone(j.x,j.z,2);j.zone.visible=i<2});
   speak(ridge.hero,'They set the switch ahead of Train 404 for a dead-end spur. Throw it back, and get that manifest.',5)
  }
@@ -554,7 +557,9 @@ function railMission(){
   const enter=smooth((t-2)/.93),turn=smooth((t-2.63)/.81);
   u.p.lerpVectors(startPoint,V(5,-24.35),k);
   u.p.y=rise*1.29;u.p.z-=rise*.47+enter*1.22;u.p.x+=travel-turn*.98;
-  u.root.rotation.y=Math.PI-.59+turn*Math.PI/2;u.step=(u.step+dt*1.55)%1;
+  // They walk facing the way they go, then turn to the ladder at the door.
+  const way=V(5,-24.35).sub(startPoint),far=Math.hypot(way.x,way.z),square=Math.max(smooth((t-1.15)/.45),1-smooth((far-.3)/.5)),climb=Math.PI-.59+turn*Math.PI/2,head=Math.atan2(way.x,way.z);
+  u.root.rotation.y=head+wrap(climb-head)*square;u.step=(u.step+(t<1.65?(smooth(t/1.65)-smooth((t-dt)/1.65))*far/strideLength(u,far/1.1):dt*1.1))%1;
   pose(u,null,t<3.44,dt);u.carbine.visible=t<1.48;u.root.visible=true;
   if(t>=1.6&&t-dt<1.6)report('train');
   train.position.x=3.66+travel;

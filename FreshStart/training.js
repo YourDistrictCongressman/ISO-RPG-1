@@ -144,3 +144,77 @@ function trainingTick(){
  instructorLine(d,last?'Feel free to click reset and retry any drill.':expectedStaff()?'Done. Report to the next sergeant.':'Done.','last');
  refresh()
 }
+// The one thing to click next, wherever the drill has got to.
+function nextClick(){
+ const h=ridge.hero,left=u=>({p:u.p,rise:u.tank?3.1:2.3,text:'CLICK'}),right=(p,rise=.3,text='RIGHT-CLICK')=>({p,rise,text});
+ const key=(k,text)=>{const b=[...$('abilities').children].find(b=>b.textContent.trim().startsWith(k+' '));return b?{button:b,text}:null};
+ const alone=u=>u.selected&&!team().some(v=>v!==u&&v.selected),via=(u,step)=>alive(u)?alone(u)?step:left(u):null;
+ const next=expectedStaff();
+ if(next&&(!live||live.done||reporting)){
+  if(h.path.length)return null;
+  return h.selected?{...right(V(next.guide.p.x+1.4,next.guide.p.z+1.2)),at:next.guide}:left(h)
+ }
+ const d=live;
+ if(!d||d.done||d.lost)return null;
+ if(d===basics){
+  if(!basics.stage||!h.selected)return left(h);
+  if(h.path.length||h.focus||h.recovery)return null;
+  if(basics.stage===1)return right(practiceMark.position);
+  if(!shotDone)return right(d.target.p,2.3);
+  return basics.atExit?key('C','PRESS C'):right(exitMark.position)
+ }
+ const [a,b]=d.units,foe=d.units.find(u=>u.enemy&&alive(u)),mark=d.mark&&V(d.x+d.mark[0],d.z+d.mark[1]);
+ switch(drills.indexOf(d)){
+  case 0:return a.path.length||a.focus?null:via(a,d.inCover?foe&&right(foe.p,2.3):right(V(d.x,d.z+1),1));
+  case 1:return a.toss&&!grenading?null:grenading?{p:mark,rise:.3,text:'CLICK'}:via(a,key('G','PRESS G'));
+  case 2:return b.path.length||D(b.p,mark)<1.3?null:via(b,right(mark));
+  case 3:return a.watch?null:via(a,key('O','PRESS O'));
+  case 4:return a.path.length||D(a.p,mark)<1.6?null:via(a,right(mark));
+  case 5:if(!d.moveNow)return a.focus?null:via(a,foe&&right(foe.p,2.3));return b.path.length||D(b.p,mark)<1.5?null:via(b,right(mark));
+  case 6:{
+   if(d.started)return a.path.length||D(a.p,mark)<2?null:via(a,right(mark));
+   const man=d.units.slice(1,4).find(u=>alive(u)&&u.slot?.b.tank!==a);
+   return man?man.selected&&!a.selected?right(a.p,3.1):left(man):null
+  }
+  case 7:{
+   const tank=d.units.find(u=>u.tank&&!u.enemy),wall=d.props[0];
+   if(!wall.destroyed)return tank.forced?null:via(tank,right(V(d.x,d.z),2.3,'CTRL + RIGHT-CLICK'));
+   return foe&&!a.focus&&!tank.focus?a.selected||tank.selected?right(foe.p,2.3):left(tank):null
+  }
+ }
+ return null
+}
+// A bouncing arrow over the next thing to click, or at the edge when it is out of view.
+function clickArrow({p,rise,text,button}){
+ let x,y;
+ if(button){const r=button.getBoundingClientRect();x=r.left+r.width/2;y=r.top-3}
+ else [x,y]=at(p,rise);
+ let turn=0;
+ const brief=$('brief').getBoundingClientRect(),under=!button&&x-70<brief.right&&y-72<brief.bottom&&x>40&&y>40;
+ if(under){[x,y]=at(p,-.15);y+=6;turn=Math.PI}
+ else if(!button&&(x<60||x>width-60||y<110||y>height-70)){
+  const cx=width/2,cy=height/2,k=Math.min((width/2-70)/Math.abs(x-cx||1),(height/2-120)/Math.abs(y-cy||1));
+  turn=Math.atan2(y-cy,x-cx)-Math.PI/2;x=cx+(x-cx)*k;y=cy+(y-cy)*k
+ }
+ const hop=7+6*Math.sin(performance.now()*.0065);
+ ctx.save();ctx.translate(x,y);ctx.rotate(turn);ctx.translate(0,-hop);
+ ctx.beginPath();for(const [a,b] of [[0,0],[17,-20],[7,-20],[7,-42],[-7,-42],[-7,-20],[-17,-20]])ctx.lineTo(a,b);ctx.closePath();
+ ctx.fillStyle='#ffc22e';ctx.strokeStyle='#241909';ctx.lineWidth=3;ctx.lineJoin='round';ctx.stroke();ctx.fill();ctx.restore();
+ ctx.save();ctx.font='bold 13px Segoe UI';ctx.textAlign='center';
+ const w=(ctx.measureText(text).width||80)+16,ty=under?y+hop+58:turn?y:y-hop-56;
+ ctx.fillStyle='#241909ee';ctx.fillRect(x-w/2,ty-12,w,22);ctx.fillStyle='#ffd45e';ctx.fillText(text,x,ty+4);ctx.restore()
+}
+// Finished pens go dark until they are reset. The soldiers in them stay on show.
+function trainingFog(){
+ const n=256,span=160,data=new Uint8Array(n*n*3).fill(255),map=new T.DataTexture(data,n,n,T.RGBFormat);
+ map.minFilter=map.magFilter=T.LinearFilter;map.generateMipmaps=false;map.needsUpdate=true;
+ sightMap.value=map;sightSpan.value=span;fogObject(scene);
+ let shown='';
+ return ()=>{
+  const dark=course.filter(d=>d.passed&&d.done),key=dark.map(d=>d.name).join();
+  if(key===shown)return;shown=key;data.fill(255);
+  const cell=v=>Math.round((v/span+.5)*n);
+  for(const d of dark)for(let j=cell(d.z-(d.length?28:8));j<=cell(d.z+8);j++)data.fill(0,(j*n+cell(d.x-5.8))*3,(j*n+cell(d.x+5.8)+1)*3);
+  map.needsUpdate=true
+ }
+}

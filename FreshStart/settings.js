@@ -58,7 +58,7 @@ function changeMode(enabled){
  if(!practice&&!operation)$('brief').querySelector('small').textContent=(kids?'SPLASH TEAM':ambush?'TEXANS CAMPAIGN':'ORANGE ALARM')+(ambush?' / 02':battle?' / SKIRMISH':' / 01')
 }
 function currentPrefs(){
- return {kids,volume:Math.round(100*volume),shadows:renderer.shadowMap.enabled,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,difficulty}
+ return {kids,volume:Math.round(100*volume),shadows:renderer.shadowMap.enabled,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,difficulty}
 }
 function savePrefs(){
  const prefs=currentPrefs();
@@ -82,6 +82,7 @@ function gameSettings(){
  <label>Enemy vision<input id="setVision" type="checkbox"></label>
  <label>Clear fog of war<input id="setFog" type="checkbox"></label>
  <label>Auto-contact separated units<input id="setContact" type="checkbox"></label>
+ <label>Old sight and weapon range<input id="setReach" type="checkbox"></label>
  <button id="hideCheats">Turn off and hide</button></div>`:''}
  <button class="active" id="continueGame">Resume</button><button id="backPause">Back</button>`;
  $('setKids').checked=kids;$('setKids').onchange=e=>{changeMode(e.target.checked);savePrefs()};
@@ -94,7 +95,8 @@ function gameSettings(){
   $('setVision').checked=showVision;$('setVision').onchange=e=>{showVision=e.target.checked;savePrefs()};
   $('setFog').checked=clearFog;$('setFog').onchange=e=>{clearFog=e.target.checked;syncEnemyVisibility();savePrefs()};
   $('setContact').checked=autoContact;$('setContact').onchange=e=>{autoContact=e.target.checked;contactSeparatedUnits();savePrefs()};
-  $('hideCheats').onclick=()=>{cheats=godMode=showVision=clearFog=autoContact=false;syncEnemyVisibility();savePrefs();gameSettings()}
+  $('setReach').checked=oldReach;$('setReach').onchange=e=>{oldReach=e.target.checked;savePrefs()};
+  $('hideCheats').onclick=()=>{cheats=godMode=oldReach=showVision=clearFog=autoContact=false;syncEnemyVisibility();savePrefs();gameSettings()}
  }
  let flips=0;
  $('setFps').checked=showFPS;$('setFps').onchange=e=>{showFPS=e.target.checked;resetMeter();if(++flips===5&&!cheats){cheats=true;savePrefs();gameSettings()}else savePrefs()};

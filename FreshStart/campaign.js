@@ -52,8 +52,11 @@ function fieldZone(x,z,r,color=0xffce51){
 function patrolUnit(u,points,loop=true){
  u.watch=u.post=false;u.path=[];u.patrol={points,loop,index:0,next:clock}
 }
-function fieldTick(dt){
- if(!alive(ridge.hero))return;
+// A machine gunner behind sandbags, facing yaw.
+function dugIn(x,z,yaw=0){
+ const u=fieldUnit('gunner',x,z,true,yaw);u.post=true;emplace(u,yaw,true);return u
+}
+function patrols(){
  for(const u of units){
   const p=u.patrol;
   if(!p||!alive(u)||u.path.length||u.aware||u.investigate||u.react||u.fleeing||u.climb||clock<p.next)continue;
@@ -68,6 +71,10 @@ function fieldTick(dt){
   }
   u.slot=null;u.autoPath=null;u.path=route(u.p,V(...p.points[p.index]),u.tank?1.18:.31);p.end=(u.path.at(-1)||u.p).clone();p.next=clock+1
  }
+}
+function fieldTick(dt){
+ if(!alive(ridge.hero))return;
+ patrols();
  const filming=operation.cinematic;
  operation.tick(dt);
  if(!filming&&operation.cinematic){
@@ -480,7 +487,9 @@ function serviceTeam(){
   if(u.tank&&u.hp<u.max){u.hp=Math.min(u.max,u.hp+155);helped++}
   if(u.frags<fragLimit(u)){u.frags++;helped++}
  }
- if(!helped)return say('Move within 4 m of damaged armor or a soldier short of grenades.');
+ const hurt=team().filter(v=>treatable(engineer,v)&&D(v.p,engineer.p)<24).sort((a,b)=>D(a.p,engineer.p)-D(b.p,engineer.p))[0];
+ if(hurt)assignMedic([engineer],hurt,false);
+ if(!helped)return say(hurt?'On the way to the tank.':'No damaged armor nearby, and nobody within 4 m is short of grenades.');
  engineer.serviceUntil=clock+24;
  speak(engineer,'Back in business!',3);sound(640,.04,.23);refresh()
 }

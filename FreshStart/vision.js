@@ -1,8 +1,11 @@
 'use strict';
 const groundRange=u=>u.role==='butler'?1.26:u.tank?16:u.role==='bazooka'?15:u.role==='scout'?(u.watch&&u.prone?19.5:15):u.role==='engineer'?10:machineGun(u)?13.4:u.role==='medic'?7:10.7;
+// Everyone sees half again as far and shoots 40% farther than the figures above.
+// The drills are laid out for the plain figures, and a cheat brings those back.
+const farSight=()=>practice||oldReach?1:1.5,farFire=()=>practice||oldReach?1:1.4;
 // A tower sees and shoots farther. Both are measured along the ground.
-function unitRange(u){return groundRange(u)*(aloft(u)?towerRange:1)}
-function visionRange(u){return (u.role==='scout'?26:u.tank?22.5:17.5)*(aloft(u)?towerSight:1)}
+function unitRange(u){return groundRange(u)*(u.role==='butler'?1:farFire())*(aloft(u)?towerRange:1)}
+function visionRange(u){return (u.role==='scout'?26:u.tank?22.5:17.5)*farSight()*(aloft(u)?towerSight:1)}
 function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&clear(sight(u),p,.01,true)&&(!v||clearArmor(u,v))}
 function inTeamSight(friends,p){return clearFog||friends.some(u=>canSee(u,p))}
 // Every lit material dims with the sight map by default, so nothing spawned later
@@ -10,6 +13,7 @@ function inTeamSight(friends,p){return clearFog||friends.some(u=>canSee(u,p))}
 // itself opts out with userData.selfLitInSight.
 const daylight=new THREE.DataTexture(new Uint8Array([255,255,255]),1,1,THREE.RGBFormat),sightMap={value:daylight},sightSpan={value:80};
 daylight.needsUpdate=true;
+const openShadows=THREE.ShaderChunk?.lights_fragment_begin.replace(/\? (getShadow\( directionalShadowMap.*?\)) : 1\.0;/,'? mix( 1.0, $1, seen ) : 1.0;');
 function addSight(shader){
  shader.uniforms.sightMap=sightMap;shader.uniforms.sightSpan=sightSpan;
  shader.vertexShader='varying vec2 mapSight;uniform float sightSpan;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
@@ -18,8 +22,8 @@ function addSight(shader){
        sightPoint = instanceMatrix * sightPoint;
       #endif
       mapSight = (modelMatrix*sightPoint).xz / sightSpan + .5;`);
- shader.fragmentShader='uniform sampler2D sightMap; varying vec2 mapSight;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
-      float seen = texture2D(sightMap,mapSight).r;
+ // Ground out of sight carries no shadows, so none can pop in there as the view moves.
+ shader.fragmentShader='uniform sampler2D sightMap; varying vec2 mapSight;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>','float seen = texture2D(sightMap,mapSight).r;\n'+openShadows).replace('#include <tonemapping_fragment>',`
       vec3 shade = vec3(.17,.25,.36)*mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.5,.2))),.43);
       gl_FragColor.rgb = mix(shade,gl_FragColor.rgb,seen);
       #include <tonemapping_fragment>`)

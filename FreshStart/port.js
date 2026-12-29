@@ -247,10 +247,10 @@ function howitzer(label){
  cradle.rotation.x=.16;
  return {g,turret,tube:cradle,barrel,shields,label:tag}
 }
-// Slew toward the target, elevate, fire, recoil, then settle for the next round.
+// The barrel stays up between rounds. Slew toward the target, fire, recoil, then settle for the next round.
 function gunTick(b,dt){
  const {turret,tube,barrel}=b,o=b.order;
- const yaw=o?.yaw??b.rest??0,lift=o?1.02:.16,near=(v,to,step)=>v+clamp(to-v,-step,step);
+ const yaw=o?.yaw??b.rest??0,lift=1.02,near=(v,to,step)=>v+clamp(to-v,-step,step);
  const turn=Math.atan2(Math.sin(yaw-turret.rotation.y),Math.cos(yaw-turret.rotation.y));
  turret.rotation.y+=clamp(turn,-dt*1.25,dt*1.25);tube.rotation.x=near(tube.rotation.x,lift,dt*.62);
  if(o&&!o.fired&&clock>=o.at){o.fired=true;b.kick=clock;gunShot(b,o.target)}

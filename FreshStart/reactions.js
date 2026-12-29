@@ -32,6 +32,7 @@ function duck(u,source,seconds){
  u.investigate={p:source.clone(),at:Infinity,until:u.hunker}
 }
 function react(u,source,direct){
+ if(u.calling)return;
  if(!outside(u)||u.fleeing||u.toss||u.reactAt>clock)return;
  const away=D(u.p,source),aid=units.filter(v=>v!==u&&v.enemy&&alive(v)&&!v.tank&&!v.actor&&D(v.p,u.p)<14).length;
  u.reactAt=clock+(direct?1.1:2.2);

@@ -56,13 +56,36 @@ function radarMission(){
    add(2.27+s*.452,0,-.043,.245,.126,.012,ivory)
   }
   batchParts(jet);
-  jet.position.set(-3.9,0,-2.7);flight.add(jet);
-  const wingman=jet.clone();wingman.position.set(3.9,.42,2.7);flight.add(wingman);
-  cutaway(3.2,(t,prev)=>{
-   flight.position.set(0,8+t*.66,9-14*t);flight.rotation.z=.17*Math.sin(2*t);
-   focus.set(0,7.4,-7-t*3);angle=goalAngle=2.55-.17*t;zoom=16;cameraRise=37;
-   if(prev<1&&t>=1)sound(93,.12,1.05)
-  },()=>fieldWin('Air corridor open'),true)
+  // Life size next to the troops: eleven metres long.
+  jet.scale.setScalar(1.75);jet.position.set(-6.5,0,-5);flight.add(jet);
+  const wingman=jet.clone();wingman.position.set(6.5,.9,5);flight.add(wingman);
+  jets={flight,t:0};roar();
+  cutaway(4,()=>{},()=>fieldWin('Air corridor open'),true)
+ }
+ // Up the road from the south, low over Air Control and away to the north. The
+ // same path runs on behind the mission report until both jets are long gone.
+ let jets;
+ function flyJets(dt,titles){
+  if(!jets)return;
+  const last=jets.t,t=jets.t+=dt,{flight}=jets,away=Math.max(0,t-3.4);
+  flight.visible=t<9;
+  flight.position.set(-1+5*away*away*.5,9+1.5*away*away,96-44*t-3*away*away);
+  flight.rotation.set(.05*away,-.16*away,.1*Math.sin(1.7*t)*(1-smooth(away))-.34*smooth(away/1.2),'YXZ');
+  if(titles&&t>7)return;
+  if(!last){jets.from={p:focus.clone(),angle,zoom,rise:cameraRise}}
+  const k=smooth(t/1.1),turn=smooth((t-.5)/3.2);
+  focus.lerpVectors(jets.from.p,V(-3,34-128*smooth(t/5.2),3),k);
+  angle=goalAngle=T.MathUtils.lerp(jets.from.angle,2.5-1.95*turn,k);zoom=T.MathUtils.lerp(jets.from.zoom,30+13*turn,k);cameraRise=T.MathUtils.lerp(jets.from.rise,30,k);camera()
+ }
+ // Filtered noise that swells as the jets close and drops in pitch as they leave.
+ function roar(){
+  if(!ac||!volume)return;
+  const n=ac.sampleRate*7,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let v=0;
+  for(let i=0;i<n;i++){v=v*.86+(Math.random()*2-1)*.14;d[i]=v*3}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;
+  s.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(260,t);f.frequency.exponentialRampToValueAtTime(2600,t+1.9);f.frequency.exponentialRampToValueAtTime(520,t+3.2);f.frequency.exponentialRampToValueAtTime(140,t+6.8);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.42*volume,t+1.9);g.gain.exponentialRampToValueAtTime(.12*volume,t+3.6);g.gain.exponentialRampToValueAtTime(.0001,t+6.8);
+  s.connect(f);f.connect(g);g.connect(limiter);s.start(t);s.stop(t+7)
  }
  function controlRoom(name,target,status,turned){
   const {x,z}=target;
@@ -232,7 +255,12 @@ function radarMission(){
     for(let i=0;i<240;i++){dc.fillStyle='#1b191814';dc.fillRect(49+(i%2?1:-1)*(1.7+.6*Math.sin(i*7))-.2,(i%4<2?1:-1)*(20+20*Math.abs(Math.sin(i*3.7))),.34,3+3*Math.sin(i))}
     // Hold-short bars and parking tees on the flight line.
     dc.fillStyle='#e8b53f';for(const z of [-44.6,41])for(const o of [0,.34])dc.fillRect(40.6+o,z-3,.14,6);
-    dc.fillStyle='#e6dcc0';for(let j=0;j<4;j++){dc.fillRect(-4.6-j*.6,9.7,.3,4.6);dc.fillRect(4.4+j*.6,9.4,.3,4.4)}
+    dc.fillStyle='#e6dcc0';
+    // Crosswalks at the main junction lie square to the road they cross.
+    for(const [road,at] of [[1,-5.2],[2,5.2],[0,17],[0,6.6]]){
+     const l=routes[road].list,far=p=>road?Math.abs(p.x-at):Math.abs(p.z-at),i=l.reduce((b,p,i)=>far(p)<far(l[b])?i:b,1),a=l[Math.max(0,i-1)],b=l[Math.min(l.length-1,i+1)],w=routes[road].width-.7;
+     dc.save();dc.translate(l[i].x,l[i].z);dc.rotate(Math.atan2(b.z-a.z,b.x-a.x));for(let j=0;j<7;j++)dc.fillRect(-.7,(j/6-.5)*w-.17,1.4,.34);dc.restore()
+    }
     for(let i=0;i<5;i++)dc.fillRect(-59+i*2.8,-3,.1,5)
    });
    for(const q of [-1,1])for(let z=-94;z<=94;z+=4)prop(49+q*7.5,z,Math.abs(z)>62?.24:.1,.23,.23,.2,0xffc84f,pole);
@@ -258,7 +286,7 @@ function radarMission(){
    // Gatehouse with a raised boom, radar masts and trailer generators.
    s.box(5.4,.06,44,2.6,.12,2.6,0x9d9585);s.box(5.4,1.25,44,2,2.3,2,0xb9ad8d);s.box(5.4,2.5,44,2.6,.16,2.6,0x384b51);for(const q of [-1,1]){s.box(5.4+q*1.01,1.55,44,.04,.8,1.4,0x2f4650);s.box(5.4,1.55,44+q*1.01,1.4,.8,.04,0x2f4650)}
    s.box(3.8,.55,42.4,.4,1.1,.4,0x4b5559);for(let i=0;i<9;i++)s.bar([3.7-i*.1,1.05+i*.55,42.4],[3.6-i*.1,1.6+i*.55,42.4],.13,i%2?0xd4482f:0xf0e6c8);blocks.push({x:5.4,z:44,w:2,d:2,h:2.5});
-   for(const [x,z,h] of [[-41,-22.6,7],[12,-25.6,6],[-13.4,-46,8]]){for(const [a,b] of [[-.4,-.35],[.4,-.35],[0,.45]])s.bar([x+a,0,z+b],[x+a*.3,h,z+b*.3],.07,0xc75a38);for(let y=.6;y<h;y+=.7){const k=1-.7*y/h;for(const [a,b,c,d] of [[-.4,-.35,.4,-.35],[.4,-.35,0,.45],[0,.45,-.4,-.35]])s.bar([x+a*k,y,z+b*k],[x+c*k,y+.4,z+d*k],.035,y%1.4<.7?0xf0e6c8:0xc75a38)}s.bar([x,h,z],[x,h+1.4,z],.04,0x3a4347);s.box(x+.3,h-.6,z,.5,.5,.06,0xcfcab6,0,.6)}
+   for(const [x,z,h] of [[-41,-22.6,7],[20.6,-26.6,6],[-13.4,-46,8]]){for(const [a,b] of [[-.4,-.35],[.4,-.35],[0,.45]])s.bar([x+a,0,z+b],[x+a*.3,h,z+b*.3],.07,0xc75a38);for(let y=.6;y<h;y+=.7){const k=1-.7*y/h;for(const [a,b,c,d] of [[-.4,-.35,.4,-.35],[.4,-.35,0,.45],[0,.45,-.4,-.35]])s.bar([x+a*k,y,z+b*k],[x+c*k,y+.4,z+d*k],.035,y%1.4<.7?0xf0e6c8:0xc75a38)}s.bar([x,h,z],[x,h+1.4,z],.04,0x3a4347);s.box(x+.3,h-.6,z,.5,.5,.06,0xcfcab6,0,.6)}
    for(const [x,z] of [[-30,-20.6],[25.4,-23]]){s.box(x,.85,z,2.4,1.1,1.2,0x5e6a4a);s.box(x,1.44,z,2.5,.1,1.3,0x4a553c);for(let i=0;i<8;i++)s.box(x-.8+i*.2,.9,z+.61,.1,.7,.03,0x3c4530);for(const a of [-.7,.7])s.rod(x+a,.32,z+.62,.6,.2,0x24282a,Math.PI/2);s.bar([x+.8,1.4,z],[x+.8,2,z],.12,0x3a3a36);blocks.push({x,z,w:2.5,d:1.3,h:1.5});s.bar([x-1.2,.1,z],[x-4,.1,z+2],.09,0x24282a)}
    s.mesh(yard);
    for(const [x,z] of [[-5.4,-28],[5,20],[-5,30],[32,-26],[39.4,14]]){const g=site(x,z,.3,.3,3),l=sculpt(3);l.bar([0,0,0],[0,4.4,0],.12,0x3c4247);l.box(0,4.4,0,1.5,.12,.12,0x3c4247);for(const q of [-.5,.5]){l.box(q,4.5,.1,.5,.36,.3,0x33393b);l.box(q,4.48,.27,.4,.26,.03,0xffdf9f)}l.mesh(g)}
@@ -276,6 +304,8 @@ function radarMission(){
   deploy(){
    fieldSquad(0,40,['commander','rifle','medic','engineer','scout','gunner','rifle','bazooka']);
    fieldUnit('tank',-6,37);
+   for(const x of [42,44])patrolUnit(fieldUnit('rifle',x,34,true),[[x,36],[x,-22]]);
+   dugIn(3.6,1);
    sentries([[-22,8],[-30,12.4],[17,9],[28.6,3.6],[-20.6,-1.6],[16,-6.6],[-1,-36,'gunner'],[-9,-34],[-3,-29],[-46,-12.6],[27,-32],
     [-7,-2,'rifle',[[7,-2],[-7,-2]]],[7,-14,'rifle',[[-14,-16],[7,-14]]],[33.6,-20,'rifle',[[33.6,-34],[33.6,4]]]])
   },
@@ -288,7 +318,7 @@ function radarMission(){
     }
    }
   },
-  life(){for(const d of dishes)d.rotor.rotation.y=clock*.39+d.side},
+  life(dt){for(const d of dishes)d.rotor.rotation.y=clock*.39+d.side;flyJets(dt,ended)},
   tick(dt){
    for(const cache of caches)cache();
    if(!uplink.done&&!team().some(u=>u.role==='engineer'))return fieldLoss(dishes.every(d=>d.target.done)?'Engineer lost. Nobody can send the all-clear.':'Engineer lost. Radar control cannot be restored.');

@@ -537,6 +537,9 @@ function ridgeDeploy(template,clips){
   if(layout){layout.defaults.push({type:'tank',x,z,turn:0,enemy:true,guard:true});continue}
   const u=behemoth(x,z,true);u.defender=true;u.root.visible=false
  }
+ if(onHard())for(const [x,z] of [[-63.2,-58.4],[-58.8,-58],[-62.6,-29],[-59,-28.4]]){
+  const u=soldier(x,z,true);u.defender=u.watch=u.post=true;u.root.visible=false
+ }
  // Pick a clear patch at the western treeline without reseeding the forest.
  for(let x=-86;x<=-60&&!ridge.hideout;x++)for(let z=20;z<=25;z++){
   if(insideMap(x,z,2)&&!hit(x,z,2.4)&&clear(V(x,z),V(x,18),.35)){
@@ -816,7 +819,7 @@ function takeControl(u){
  if(u.toss)u.toss.retreatFrom=null;
  if(u.slot?.escort)releaseEscort(u);
  u.forced=u.mount=null;
- if(u.role==='medic')u.declined=u.aid?{unit:u.aid.patient,hp:u.aid.patient.hp}:null;
+ if(u.role==='medic'||u.role==='engineer')u.declined=u.aid?{unit:u.aid.patient,hp:u.aid.patient.hp}:null;
  if(u.yielding)u.ignoreTraffic=u.yielding.tank;
  if(u.fleeing||u.holdBack||u.investigate||u.autoPath===u.path)u.path=[];
  u.yielding=u.investigate=u.autoPath=u.threat=null;
@@ -860,7 +863,7 @@ function traffic(u,tanks){
  }
 }
 function treatable(m,v){
- return m.role==='medic'&&m!==v&&!m.tower&&!v.tower&&m.station===v.station&&!v.enemy&&!v.tank&&alive(v)&&v.hp<v.max
+ return (v.tank?m.role==='engineer':m.role==='medic')&&m!==v&&!m.tower&&!v.tower&&m.station===v.station&&!v.enemy&&alive(v)&&v.hp<v.max
 }
 function assignMedic(list,v,queue){
  const m=list.filter(u=>treatable(u,v)).sort((a,b)=>D(a.p,v.p)-D(b.p,v.p))[0];
@@ -874,7 +877,9 @@ function assignMedic(list,v,queue){
  m.patients.push(v);confirmed=v;confirmUntil=clock+.8;refresh()
 }
 function support(u,dt){
- if(u.role!=='medic'||u.enemy||u.station&&!u.station.started&&!u.patients?.length)return;
+ // Medics look after soldiers. Engineers do the same for armor once it stands still.
+ const wrench=u.role==='engineer';
+ if(!wrench&&u.role!=='medic'||u.enemy||u.station&&!u.station.started&&!u.patients?.length)return;
  if(u.watch||u.yielding||u.fleeing||u.holdBack||u.toss||u.reload||u.focus||u.forced||clock<u.manualUntil||u.path.length&&u.path!==u.aid?.route){
   cancelAid(u);return
  }
@@ -883,8 +888,8 @@ function support(u,dt){
  if(line?.length&&u.aid?.patient!==line[0]){cancelAid(u);u.aid={patient:line[0],elapsed:0,manual:true}}
  const skip=u.declined;
  if(skip&&(skip.unit.hp!==skip.hp||D(skip.unit.p,u.p)>=5.6))u.declined=null;
- const canHelp=v=>v!==u.declined?.unit&&alive(v)&&!v.tank&&v!==u&&v.hp<v.max&&D(u.p,v.p)<5.6&&clear(u.p,v.p,.01,true);
- const duration=.94;
+ const canHelp=v=>v!==u.declined?.unit&&alive(v)&&!!v.tank===wrench&&(!wrench||!v.path.length&&clock-(u.lastCombat||0)>2&&!u.aware&&!u.repairing)&&v!==u&&v.hp<v.max&&D(u.p,v.p)<(wrench?7:5.6)&&clear(u.p,v.p,.01,true);
+ const duration=wrench?1.3:.94,arm=wrench?2.05:.92;
  if(u.aid&&(u.aid.manual?!line?.length:!canHelp(u.aid.patient)))cancelAid(u);
  if(!u.aid){
   if(clock+duration<(u.nextAid||0)||clock<u.aidScan)return;
@@ -895,24 +900,31 @@ function support(u,dt){
  }
  const a=u.aid,v=a.patient,d=D(u.p,v.p);
  a.yaw=Math.atan2(v.p.x-u.p.x,v.p.z-u.p.z)-.38;
- if(d>.92||!clear(u.p,v.p,.05)){
+ if(d>arm||!clear(u.p,v.p,.05)){
   a.elapsed=0;
   if(clock<a.plan)return;
   a.plan=clock+.23;
   const offset=u.p.clone().sub(v.p);offset.y=0;offset.normalize();
   for(const turn of [0,.85,-.85,1.6,-1.6,Math.PI]){
-   const q=v.p.clone().addScaledVector(offset.clone().applyAxisAngle(Y,turn),.8);
+   const q=v.p.clone().addScaledVector(offset.clone().applyAxisAngle(Y,turn),wrench?1.86:.8);
    if(!clear(v.p,q,.07)||hit(q.x,q.z)||units.some(o=>o!==u&&o!==v&&alive(o)&&D(o.p,q)<(o.tank?1.6:.72)))continue;
    const path=route(u.p,q);
    if(path.length&&D(path.at(-1),q)<.15){u.path=a.route=path;return}
   }
-  if(a.manual){line.shift();say("Medic cannot reach patient.")}
+  if(a.manual){line.shift();say(wrench?"Engineer cannot reach the tank.":"Medic cannot reach patient.")}
   cancelAid(u);u.aidScan=clock+.55;return
  }
  if(a.route===u.path)u.path=[];
  if(Math.abs(wrap(a.yaw-u.root.rotation.y))>.29)return;
  a.elapsed+=dt;
  if(a.elapsed+1e-7<duration||clock+1e-7<u.nextAid)return;
+ if(wrench){
+  // One turn of the wrench at a time until the armor is whole.
+  v.hp=Math.min(v.max,v.hp+.07*v.max);a.elapsed=.3;v.healed=clock+.95;
+  const p=hullSide(u,v);sparks(p,4,0xffd27a);report('metal',p);
+  if(v.hp>=v.max){speak(u,'Good as new!',2.4);if(a.manual)line.shift();cancelAid(u)}
+  refresh();return
+ }
  v.hp=Math.min(v.max,v.hp+.3*v.max);
  if(a.manual)line.shift();
  fadeStains(v);v.healed=clock+.95;u.nextAid=clock+6.5;cancelAid(u);
@@ -920,7 +932,19 @@ function support(u,dt){
  for(const [w,h] of [[.42,.126],[.126,.42]])prop(0,0,0,w,.075,h,0x4dff99,box,mark);
  effects.push({m:mark,ttl:.84,aid:true,station:u.station});refresh()
 }
+// Where an engineer's hands meet the hull.
+function hullSide(u,tank){
+ const way=u.p.clone().sub(tank.p).setY(0).normalize();
+ return tank.p.clone().addScaledVector(way,1.32).setY(tank.p.y+.92)
+}
 function fieldPose(u,remember){
+ if(u.aid?.elapsed&&u.aid.patient.tank){
+  const a=u.aid,k=smooth(a.elapsed/.26),p=hullSide(u,a.patient),turn=.13*Math.sin(clock*7),axis=X.clone().applyQuaternion(u.root.quaternion),side=axis.clone();
+  u.carbine.visible=k<.5;swivel(remember(u.bones.chest),new T.Quaternion().setFromAxisAngle(axis,.34*k));
+  reachLeft(u,remember,p.clone().addScaledVector(side,-.12+turn*.4).add(V(0,0,turn)),k,V(-.8,0,-1),'R');
+  reachLeft(u,remember,p.clone().addScaledVector(side,.16),k);u.wrenching=true;return
+ }
+ if(u.wrenching){u.wrenching=false;u.carbine.visible=true}
  if(u.aid?.elapsed){
   const a=u.aid,k=smooth(a.elapsed/.26)*smooth((.95-a.elapsed)/.24);
   const axis=X.clone().applyQuaternion(u.root.quaternion);
@@ -1242,6 +1266,15 @@ function ridgeTick(dt){
   g.found=true;
   for(const v of g.members){v.lost=false;v.selected=true}
   speak(g.members.find(v=>v.role==='medic'),['Just in time, Commander. He was fading, but he can walk now.','They came out of the trees and we sent them back. Ready to move, Commander.','Radio has been dead since the road blew. We are with you, Commander.','Behemoth is fueled and running. Medic aboard, ready to roll.'][g.members[0].squad-1]+(ridge.hideout&&g===ridge.groups.reduce((a,b)=>a.p.x<b.p.x?a:b)?' Odd thing, somebody left a trail of tangerines going west.':''),7);sound(600,.05,.21);refresh()
+ }
+ // Leaving the woods draws three riflemen out of the trees to the east.
+ if(!ridge.flankers&&!layout&&allies.some(u=>u.p.z<34)){
+  const lead=allies.reduce((a,b)=>a.p.z<b.p.z?a:b),z=clamp(lead.p.z-4,8,30);let x=lead.p.x+44;
+  while(x>lead.p.x+24&&!insideMap(x,z,4))x-=1;
+  ridge.flankers=[-2,0,2].map(d=>{
+   let sx=x,n=0;while(hit(sx,z+d,.5)&&n++<20)sx-=.5;
+   const u=layoutSoldier({type:'rifle',x:sx,z:z+d,enemy:true,turn:0});u.root.visible=false;u.path=route(u.p,V(lead.p.x+9,z+d*1.4));return u
+  })
  }
  const mg=ridge.sentry;
  if(mg.lost&&allies.some(u=>D(u.p,mg.p)<9.5)){
@@ -1785,9 +1818,7 @@ function basicOrderAt(x,y){
 }
 function instructorLabels(){
  if(tutorial){
-  if(live===basics&&basics.stage&&!basics.done&&!shotDone)pin(basics.target.p,ridge.hero.orders?.some(o=>o.target===basics.target)?'ATTACK QUEUED':'ATTACK');
-  if(practiceMark?.visible)pin(practiceMark.position,'MOVE');
-  if(exitMark?.visible&&(shotDone||ridge.hero.orders?.length))pin(exitMark.position,ridge.hero.orders?.some(o=>!o.target&&D(o.p,exitMark.position)<1.4)?'EXIT QUEUED':'EXIT','#8dffae');
+  const step=nextClick();if(step&&!paused&&!insert)clickArrow(step);
   const guide=(expectedStaff()||staff()).guide;
   const log=$('sergeant');
   if(log.childElementCount){
@@ -1802,7 +1833,7 @@ function instructorLabels(){
    log.style.left=(dock?dockX:center)+'px';log.style.top=(dock?clearance(dockX):y-18)+'px'
   }
   if(guide.calling)pin(guide.p,'Over here!');
-  else if(!log.childElementCount||guide!==log.speaker)pin(guide.p,expectedStaff()?'REPORT HERE':'SERGEANT');
+  else if(step?.at!==guide&&(!log.childElementCount||guide!==log.speaker))pin(guide.p,expectedStaff()?'REPORT HERE':'SERGEANT');
   return
  }
  for(const d of drills){

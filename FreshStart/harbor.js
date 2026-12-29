@@ -50,6 +50,27 @@ function harborMission(){
   const drums=[0,-2.3,2.3].map(a=>fieldProp('fuel',x+a,z+4.4));
   batteries.push(Object.assign(b,{block:blocks.find(v=>v.x===x&&v.w===6.3),drums,s,active:true,stage:0,mount:b.turret.position.clone()}))
  }
+ // Port security files out of its office one at a time, then joins the squad.
+ const leaving=[];let porch;
+ function sally(){
+  const from=clock;report('gate',V(30,35));porch.visible=porch.shade.visible=true;
+  [['gunner',31.7,39.9],['medic',28.4,40.1],['bazooka',27.2,38.4]].forEach(([role,x,z],i)=>{
+   let u,way=[V(30,36.3),V(x,z)];
+   leaving.push(dt=>{
+    if(!u){
+     if(clock<from+.55+i*.85)return;
+     u=fieldUnit(role,30,37);u.p.set(30,0,34.3);u.actor=true;u.root.rotation.y=0;refresh()
+    }
+    if(!way.length)return;
+    if(!alive(u)){way=[];return}
+    u.root.visible=u.p.z>34.7;
+    if(stepTo(u,way[0],dt,0)||way.length>1&&D(u.p,way[0])<.35)way.shift();
+    pose(u,null,u.moving,dt);u.circle.position.copy(u.p);u.circle.position.y+=.048;
+    if(!way.length)u.actor=false
+   })
+  });
+  leaving.push(()=>{porch.rotation.y=-1.75*smooth((clock-from)/.5)*(1-smooth((clock-from-4.2)/.6))})
+ }
  function cookoff(b){
   const {g,block,turret,tube,shields,s,mount}=b,p=g.position;
   if(b.active){
@@ -553,7 +574,7 @@ function harborMission(){
   star.m.position.copy(p);star.m.scale.setScalar(.42+.12*Math.sin(clock*31));
   if(clock>star.trail){star.trail=clock+.09;illuminate(p,0xff4b2e,4.5,30,.2);if(!kids)billow(p,V(.4,0,.3),'soot',.8,1.7,.42)}
  }
- return {battery,cutter,container,title:'Last Tide',ambience:[{clip:'sea',level:bedLevels.sea,reach:16,near:p=>Math.max(0,p.z-coast(p.x)-4)}],impact:()=>warning.visible,brief:'Port Isabel, Texas. The SSF has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
+ return {battery,cutter,container,title:'Last Tide',impact:()=>warning.visible,brief:'Port Isabel, Texas. The SSF has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
  country:{limitX:90.4,limitZ:88.4,where:(x,z)=>z>coast(x)+4},coast,
  build(){
   paintPort();seaAndShore();
@@ -565,6 +586,10 @@ function harborMission(){
   crews=[dockCrew(workers.slice(0,2),[[89,56.4],[106,61.5]],'God bless you. We’re gone!','Then we stay put. They still hold the road east of here.'),
    dockCrew(workers.slice(2),[[-89,32.6],[-108,37]],'About time. Good luck out there!','No chance. They’re still in the lots between us and the road.')];
   aid=fieldCache(30,38,'Port security');
+  // The office door opens for real once somebody knocks.
+  porch=new T.Group();porch.position.set(29.53,0,35.19);scene.add(porch);porch.visible=false;
+  prop(30,35.15,1.08,.96,.07,2.1,0x14181a,box);porch.shade=scene.children.at(-1);porch.shade.visible=false;
+  prop(.47,0,1.08,.92,.06,2.06,0x3c4b50,box,porch);prop(.47,.035,1.52,.5,.03,.6,0x2f4650,box,porch);prop(.82,.06,1.02,.06,.07,.06,0xc2a14e,box,porch);
   quay=holdSite(0,-82,2.3,'Signal pier');quay.circle.visible=false;
   warning=fieldZone(0,0,weapons.shellRadius,0xff2929);warning.visible=false;
   coastGrass(routes,apronEdge);
@@ -594,15 +619,15 @@ function harborMission(){
   aid();supplies.forEach(f=>f());
   if(!rescued&&team().some(u=>!u.tank&&D(u.p,V(30,38))<1.4)){
    rescued=true;
-   fieldUnit('medic',28.8,39.9);fieldUnit('gunner',31.5,39.7);fieldUnit('bazooka',27.6,38.7);
-   say('Port security reporting for duty!');refresh()
+   sally();say('Port security reporting for duty!')
   }
+  for(const f of leaving)f(dt);
   for(const b of batteries){if(b.stage<2)gunTick(b,dt);cookoff(b)}
   const guns=batteries.filter(b=>b.active);
   if(warning.visible){
    warning.children[0].material.opacity=.22+.14*Math.sin(clock*12);
    if(clock>=next){
-    warning.visible=false;detonate(warning.position.clone(),{enemy:true});next=clock+(guns.length?6:1e9)
+    warning.visible=false;detonate(warning.position.clone(),{enemy:true,floor:35});next=clock+(guns.length?6:1e9)
    }
   }else if(guns.length){
    if(!next&&team().some(u=>u.p.z<16))next=clock+5;

@@ -623,7 +623,15 @@ function paintRoutes(routes){
   // right up to the edge of a road, and only the road crosses the junction.
   const paved=r=>/asphalt|taxi|runway/.test(r.kind),stages=[[paved,0],[r=>!paved(r),0],[r=>!paved(r),1],[r=>!paved(r),2],[paved,1],[paved,2],[paved,3]];
   const layers=roadBrush(dc);
-  for(const [group,i] of stages)for(const r of routes)if(r.inside&&group(r))layers[i](r);
+  // Center lines stop short of a junction instead of crossing in the middle of it.
+  const joints=[];
+  for(const r of routes)if(r.kind==='asphalt')for(const p of [r.list[0],r.list.at(-1)])for(const q of routes)if(q!==r&&q.kind==='asphalt'&&nearRoute([q],p.x,p.z)<0)joints.push([p.x,p.z,Math.max(q.width,r.width)/2+1.1]);
+  for(const [group,i] of stages){
+   dc.save();
+   if(i===3){dc.beginPath();dc.rect(-999,-999,1998,1998);for(const [x,z,r] of joints){dc.moveTo(x+r,z);dc.arc(x,z,r,0,7)}dc.clip('evenodd')}
+   for(const r of routes)if(r.inside&&group(r))layers[i](r);
+   dc.restore()
+  }
   // Wheels carry a little grit onto the tarmac, thinning out within a stride.
   const roads=routes.filter(r=>r.inside&&paved(r));
   for(const r of routes)if(r.inside&&!paved(r))for(const p of r.list){
@@ -717,6 +725,20 @@ function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach
   const [ax,ay,az,bx,by,bz,cx,cy,cz]=pos.slice(i,i+9),x1=Math.max(ax,bx,cx),z1=Math.max(az,bz,cz);
   for(let x=Math.floor(Math.min(ax,bx,cx)/4);x<=x1/4;x++)for(let z=Math.floor(Math.min(az,bz,cz)/4);z<=z1/4;z++){const k=x+':'+z;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(i)}
  }
+ // Extra ground laid over the hills in the same soil and colors, lit smoothly.
+ horizon.skin=tris=>{
+  const pos=[],rgb=[],uv=[];
+  for(const t of tris)for(const p of t){
+   const col=colorAt(p,1),k=smooth((outside(p.x,p.z)-1.5)/16);pos.push(p.x,p.y,p.z);uv.push((p.x-soilArea.x)/soilArea.wide,1-(p.z-soilArea.z)/soilArea.deep);
+   rgb.push(...['r','g','b'].map(q=>1-k+k*Math.min(3,col[q]/Math.max(.02,base[q]))))
+  }
+  const g=new T.BufferGeometry(),n=new Float32Array(pos.length),sum=new Map(),key=i=>pos[i*3].toFixed(2)+','+pos[i*3+2].toFixed(2);
+  tris.forEach(([a,b,c],i)=>{const f=b.clone().sub(a).cross(c.clone().sub(a));for(let j=0;j<3;j++){const k=key(i*3+j);sum.set(k,(sum.get(k)||new T.Vector3()).add(f))}});
+  for(const v of sum.values())v.normalize();
+  for(let i=0;i<pos.length/3;i++){const v=sum.get(key(i));n[i*3]=v.x;n[i*3+1]=v.y;n[i*3+2]=v.z}
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  const m=new T.Mesh(g,land.material);m.receiveShadow=m.castShadow=true;scene.add(m);return m
+ };
  horizon.surface=(x,z)=>{
   if(outside(x,z)<=0)return .012+(creek?heightAt(x,z):0);
   let top=-Infinity;
@@ -896,7 +918,7 @@ const regions={
  // Grassy river bluffs with oaks along the water.
  bluffs:{
   height:(x,z,d)=>.5+1.4*terrainNoise(x,z,11,4)+Math.min(13,d*.42)*terraces(.25+.8*terrainNoise(x,z,26,2),2),
-  tone:(x,z,d,y,n)=>n<.8?inSun([0xb08c5e,0x9c7a51,0xbc9868],x,z,4):inSun([0x87904a,0x7a8644,0x959a52,0x8c8a4c],x,z,8),
+  tone:(x,z,d,y,n)=>n<(x<-44&&x>-80?.35:.8)?inSun([0xb08c5e,0x9c7a51,0xbc9868],x,z,4):inSun([0x87904a,0x7a8644,0x959a52,0x8c8a4c],x,z,8),
   wild:[{kind:'oak',count:110,near:4.5,size:[4,6.8]},{kind:'bush',count:120,near:1.5,far:44,size:[.7,1.5]},{kind:'stone',count:50,near:2,size:[.8,2.4],color:0xa8875f},{kind:'scrub',count:120,near:1,far:26,size:[.5,1]}],
   edge:[['scrub',.4,.9],['bush',.6,1.2],['bush',.6,1.2]]
  },

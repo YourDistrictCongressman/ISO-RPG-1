@@ -175,7 +175,7 @@ function baseMission(){
  ];
  const gates={N:[-5.5,-32.5],W:[-32.5,-7],E:[32.5,9.5]};
  const roster=[['rifle','Rifle',2,4],['medic','Medic',3,5],['gunner','Gunner',4,6],['bazooka','Demolitions',5,7]];
- let credits=6,wave=0,breach=0,losing=false,queue=[],armor=false,door,dish,beacon,zone,signal=0,convoy,departed,stash,board,hermit,overlook,spotted=false,serial=0,fallen=0,calls=0;
+ let probed=false,lurkers=[],credits=6,wave=0,breach=0,losing=false,queue=[],armor=false,door,dish,beacon,zone,signal=0,convoy,departed,stash,board,hermit,overlook,spotted=false,serial=0,fallen=0,calls=0;
  const radio=[[27,'Convoy: “Three trucks, no headlights. Tell us where the road is.”'],[51,'Convoy: “Past the washout. That was close.”'],[76,'Convoy: “We can see your dish from here. Keep talking.”'],[103,'Convoy: “Last bend. Clear the yard!”']];
  // Three passes climb out of the yard. The convoy road runs behind the barracks.
  const convoyZ=x=>21+5*smooth((-12-x)/26)-4*smooth((x-13)/24);
@@ -379,8 +379,14 @@ function baseMission(){
     say('Quartermaster cache secured. +3 supplies.');sound(880,.07,.19)
    }
   }
+  // On Hard, a small group probes from the southwest before the third attack.
+  if(onHard()&&wave===2&&!probed&&clock>51){probed=true;say('Movement on the southwest road!');raidFrom(-32.6,25,[[-5,13],[-2,7],[-6,9]])}
+  for(const u of lurkers)if(!u.patrol&&!u.path.length&&!u.watch&&!u.fleeing)u.watch=u.prone=true;
   if(wave<waves.length&&clock>=waves[wave][0]){
    attack(waves[wave++]);credits+=3;
+   if(wave===3&&onHard()){
+    raidFrom(-24,-32,[[-11,-9,'gunner'],[-13,-7]]);lurkers=units.slice(-2)
+   }
    if(wave===1)speak(ridge.hero,'Get flak jackets early. Have a Demolitions Expert ready for wave four!',6)
   }
   const held=friends.some(u=>D(u.p,hub)<radius);

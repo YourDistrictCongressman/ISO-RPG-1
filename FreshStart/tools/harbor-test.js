@@ -1,4 +1,21 @@
 function check(){
+ if(process.argv.includes('--repair')){
+  const need=(ok,why)=>{if(!ok)throw Error(why)},run=(n,until)=>{for(let i=0;i<n*30&&!until?.();i++)update(1/30)};
+  for(const u of units)if(u.enemy)damage(u,9999);
+  const tank=team().find(u=>u.tank),e=team().find(u=>u.role==='engineer'),hero=ridge.hero;
+  // Close by, the Engineer starts without an order. Farther off he waits for one.
+  tank.p.copy(V(40,60));tank.path=[];tank.hp=200;e.p.copy(V(40,65));e.path=[];run(30,()=>tank.hp===tank.max);
+  need(tank.hp===tank.max,'automatic tank repair '+tank.hp);
+  tank.hp=200;e.p.copy(V(40,73));e.path=[];run(4);need(tank.hp===200,'repaired from too far');
+  select([e]);assignMedic([e],tank,false);run(40,()=>tank.hp===tank.max);need(tank.hp===tank.max,'ordered tank repair '+tank.hp);
+  // Everyone inside the shell circle is hurt, nobody outside it.
+  hero.p.copy(V(40,50));hero.path=[];const full=hero.hp;
+  detonate(V(42.3,50),{enemy:true,floor:35});need(full-hero.hp>=20,'artillery rim '+(full-hero.hp));
+  const now=hero.hp;detonate(V(43,50),{enemy:true,floor:35});need(hero.hp===now,'artillery outside its circle');
+  // A plain grenade writes off a parked car.
+  const car=blocks.find(b=>b.kind==='wreck'&&!b.destroyed);need(car,'no car');detonate(V(car.x,car.z,.3));need(car.destroyed,'grenade against a car');
+  console.log('repairs, artillery rim, grenade against car ok');return
+ }
  const assert=(v,msg)=>{if(!v)throw Error(msg)};
  for(const [i,a] of blocks.entries())for(const b of blocks.slice(i+1)){
   assert(Math.abs(a.x-b.x)>=(a.w+b.w)/2-.02||Math.abs(a.z-b.z)>=(a.d+b.d)/2-.02,'overlapping port props at '+[a.x,a.z,b.x,b.z])

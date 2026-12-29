@@ -690,7 +690,8 @@ function ranchMission(){
    if(operatePanel(pump,dt)){
     carrier=pump.last;filler.circle.visible=true;
     say('Fuel can filled. Get it to the bus.');speak(carrier||ridge.hero,'Got the diesel. Cover me to the bus!',3);
-    raidFrom(-1.5,-46,[[2,-24],[-2,-22]]);herd=clock
+    raidFrom(-1.5,-46,[[2,-24],[-2,-22]]);herd=clock;
+    if(onHard())raidFrom(44,-.6,[[20,1],[17,3],[21,4]])
    }else pump.last=pump.worker||pump.last;
    if(!pump.done)return;
    lift()
@@ -867,7 +868,7 @@ function ranchMission(){
  function deploy(){
   fieldUnit('commander',-3.2,17);fieldUnit('rifle',-5,17);
   fieldUnit('rifle',-1.7,17);fieldUnit('gunner',-4.45,19);fieldUnit('medic',-2.7,19);fieldUnit('scout',-.9,19);
-  for(const [x,z] of [[-29.4,-7.3],[5,-.53],[-23.6,-7.6],[9.6,-30.4]]){
+  for(const [x,z] of [[-29.4,-7.3],[5.2,-2.6],[-23.6,-7.6],[9.6,-30.4]]){
    const guard=fieldUnit('rifle',x,z,true);guard.post=true;
    if(Math.abs(x)>10)guard.watch=true
   }
@@ -877,6 +878,7 @@ function ranchMission(){
   // Work for the Scout: a radio man beyond everyone else's reach, and a machine
   // gun that owns the open pasture in front of the windpump.
   caller=fieldUnit('rifle',4.8,-13.8,true);caller.post=true;caller.hp=caller.max=50;
+  for(const [x,z] of [[17,25],[20.6,22]]){const u=fieldUnit('rifle',x,z,true,-1.2);u.post=u.watch=u.prone=true;lying.push(u)}
   const nest=fieldUnit('gunner',26.4,-7.6,true,-Math.PI/2);nest.watch=nest.post=true;
   speak(ridge.hero,'Four ranch hands, one bus, one road out. Spread out and bring them in.',5)
  }
@@ -889,10 +891,13 @@ function ranchMission(){
  }
  // The first hit on the SSF sends the radio man to his set. Reach him in time and nobody
  // else is coming.
+ // Two men lie in the southeast corn and let the squad come close before they fire.
+ const lying=[];
  function call(allies){
+  for(const u of lying)u.holdFire=u.hp===u.max&&!allies.some(v=>D(u.p,v.p)<10);
   if(called||!caller)return;
   if(!alive(caller)){called='cut';const u=allies.find(v=>v.role==='scout')||ridge.hero;speak(u,'Radio man is down. Nobody heard a thing.',4);return}
-  if(!alarm&&units.some(u=>u.enemy&&u.hp<u.max)){alarm=clock;say('Their radio man is calling for help! Drop him within '+callTime+' s.',4)}
+  if(!alarm&&units.some(u=>u.enemy&&u.hp<u.max)){alarm=clock;caller.calling=true;say('Their radio man is calling for help! Drop him within '+callTime+' s.',4)}
   if(!alarm||clock-alarm<callTime)return;
   called='sent';report('signal',caller.p,'',.8);say('The call went out. Two more riflemen are coming down the north road.',5);
   for(const x of [-1.2,1.2])patrolUnit(fieldUnit('rifle',x,-46,true),[[x,-20],[x*2,-6],[x*2.4,2]],false)

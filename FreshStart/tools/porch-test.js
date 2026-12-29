@@ -2,19 +2,19 @@ function check(){
  const inRoad=blocks.filter(b=>Math.abs(b.x)<2.8+b.w/2||[-1,0,1].some(k=>nearRoute(operation.routes,b.x+k*b.w/2,b.z+k*b.d/2)<0));
  if(inRoad.some(b=>!b.barricade))throw Error('Road blocked '+inRoad.map(b=>(b.kind||'')+[b.x,b.z,b.w,b.d]).join(' | '));
  if(process.argv.includes('--garage')){
-  const u=ridge.hero,entry=operation.penEntry,door=hit(-23.5,6.1),table=scene.getObjectByName('Model railroad');
+  const u=ridge.hero,entry=operation.penEntry,door=hit(-26,6.1),table=scene.getObjectByName('Model railroad');
   if(!door||table.visible||!eggStatus().includes('0/1')||operation.gateAt(...at(entry)))throw Error('Garage exposed at spawn');
-  u.p.copy(V(-20,8));focus.copy(u.p);camera();
+  u.p.copy(V(-22.5,8));focus.copy(u.p);camera();
   if(!operation.gateAt(...at(entry)))throw Error('Cannot press garage button');
   operation.toggleGate();
   if(operation.eggFound())throw Error('Garage opened without power');
-  operation.repairAt(V(-15.6,3)).done=true;operation.runGarage(1/30);operation.toggleGate();
+  operation.repairAt(V(-18.1,3)).done=true;operation.runGarage(1/30);operation.toggleGate();
   const train=table.children.find(m=>m.isGroup);
   for(let i=0;i<45;i++)operation.tick(1/30);
   const p=train.position.clone();
   if(!table.visible||!door.destroyed||!eggStatus().includes('1/1')||operation.gateAt(...at(entry)))throw Error('Garage discovery');
-  if(!clear(V(-23.5,7),V(-23.5,5)))throw Error('Garage entrance blocked');
-  const loop=[V(-25.45,4.75),V(-25.45,-.85),V(-21.55,-.85),V(-21.55,4.75)];
+  if(!clear(V(-26,7),V(-26,5)))throw Error('Garage entrance blocked');
+  const loop=[V(-27.95,4.75),V(-27.95,-.85),V(-24.05,-.85),V(-24.05,4.75)];
   for(let i=0;i<4;i++)if(!clear(loop[i],loop[(i+1)%4],.32))throw Error('Blocked train aisle '+i);
   for(let i=0;i<30;i++)operation.tick(1/30);
   if(D(train.position,p)<.5)throw Error('Locomotive stalled');
@@ -48,12 +48,12 @@ function check(){
   return
  }
  if(process.argv.includes('--routes')){
-  const yard=V(9,27);
-  for(const [x,z] of [[0,0],[-16,3],[-16,-19],[6,-19],[28,-28],[-30,-31],[0,-39],[40,40],[-40,38]]){
+  const yard=V(9,31);
+  for(const [x,z] of [[0,0],[-18,3],[-20,-21],[6,-19],[28,-31],[-30,-32],[0,-46],[46,40],[-45,38]]){
    const path=route(V(x,z),yard);
    if(!path.length||D(path.at(-1),yard)>.1)throw Error('Incomplete route '+[x,z])
   }
-  if(!route(V(2,26),V(6,26)).some(p=>p.crossing))throw Error('Cannot vault pickets');
+  if(!route(V(5,31),V(8,31)).some(p=>p.crossing))throw Error('Cannot vault pickets');
   return
  }
  const van=scene.getObjectByName('Ambulance');
@@ -61,7 +61,7 @@ function check(){
  const sequence=process.argv.indexOf('--sequence');
  if(sequence!==-1){
   const engineer=team().find(u=>u.role==='engineer');
-  const sites=[[-15.6,3],[20.4,2],[-17.6,-19]].map(p=>operation.repairAt(V(...p)));
+  const sites=[[-18.1,3],[24.3,1],[-20.5,-21.5]].map(p=>operation.repairAt(V(...p)));
   const step=n=>{for(let i=0;i<n&&!ended;i++)update(1/30)};
   const expect=(ok,msg)=>{if(!ok)throw Error(msg)};
   for(const u of units)if(u.enemy)damage(u,500,ridge.hero.p);
@@ -109,13 +109,13 @@ function check(){
   console.log(Math.round(clock),team().length,ridge.hero.hp,operation.goal())
  };
  if(process.argv.includes('--all')){
-  go(12,11,9);go(20.4,2,12);
-  if(operation.repairAt(V(20.4,2)))throw Error('Oak not repaired');
-  go(1,14,10);
+  go(14,12,12);go(24.3,1,14);
+  if(operation.repairAt(V(24.3,1)))throw Error('Oak not repaired');
+  go(1,16,12);
  }
- go(-9,14,8);go(-15.6,3,12);go(-17.6,-19,15);go(-4,-9,9);go(6,-19,52);
+ go(-9,16,11);go(-18.1,3,12);go(-20.5,-21.5,16);go(-4,-12,10);go(6,-19,54);
  if(process.argv.includes('--all')&&!operation.objectives().optional[0][1])throw Error('third repair missing');
  if(process.argv.includes('--lane')&&team().some(u=>u!==ridge.hero&&Math.abs(u.p.x)<2.8))throw Error('Soldier left in lane');
- if(!cleared||van.position.z<42)throw Error('Ambulance stopped short');
+ if(!cleared||van.position.z<48)throw Error('Ambulance stopped short');
  if(!ended||operation.result!=='Ambulance clear')throw Error(operation.result||'incomplete')
 }

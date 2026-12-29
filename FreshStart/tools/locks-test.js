@@ -1,6 +1,6 @@
 function check(){
  const tank=team().find(u=>u.tank),scout=team().find(u=>u.role==='scout');
- if(scout.hp!==85||scout.ammo!==5||bulletDamage(scout,false)!==54||unitRange(scout)!==15)throw Error('Scout kit');
+ if(scout.hp!==85||scout.ammo!==5||bulletDamage(scout,false)!==54||unitRange(scout)!==21)throw Error('Scout kit');
  if(units.some(u=>u.enemy&&D(u.p,tank.p)<=unitRange(tank)))throw Error('Spawn contact');
  if(process.argv.includes('--prone')){
   const target=units.find(u=>u.enemy);
@@ -9,13 +9,13 @@ function check(){
   scout.p.copy(V(0,29));tank.p.copy(V(-10,26));
   select([scout]);toggleProne();order(target.p,target,false);
   for(let i=0;i<90;i++)update(1/30);
-  if(scout.flat!==1||unitRange(scout)!==19.5||baseSpread(scout)>=handling.crouchSpread||target.hp===2000)throw Error('Prone '+[scout.flat,scout.ammo,target.hp,scout.p.z]);
+  if(scout.flat!==1||Math.abs(unitRange(scout)-27.3)>.001||baseSpread(scout)>=handling.crouchSpread||target.hp===2000)throw Error('Prone '+[scout.flat,scout.ammo,target.hp,scout.p.z]);
   order(V(0,26),null,false);
   for(let i=0;i<26;i++)update(1/30);
   if(scout.flat!==1||scout.p.z>=28.9||scout.p.z<27)throw Error('No prone crawl '+[scout.flat,scout.p.z]);
   toggleProne();
   for(let i=0;i<40;i++)update(1/30);
-  if(scout.flat||unitRange(scout)!==15)throw Error('Still prone after Z');
+  if(scout.flat||unitRange(scout)!==21)throw Error('Still prone after Z');
   return
  }
  if(process.argv.includes('--dmr')){

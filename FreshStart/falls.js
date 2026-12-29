@@ -68,10 +68,9 @@ function salmonModel(coat){
 function twinFallsWater(bend,exits){
  const lip={x:-49.2,y:8.52},cliff={x:-45.6,top:8.6,mid:-7},upper=x=>-7.1-4*smooth((-x-58)/24)+3*smooth((-x-88)/26);
  const pond={x:48.6,z:-11,rx:9.6,rz:6.5};
- // The west road runs out through a gap in the bluff. North of it the high
- // ground reaches the hills, and south of it a lower shoulder carries on.
- const west=[[-118,30],[-74,16],[-44,20],[-20,12.6]],westRoad=x=>{for(let i=1;i<west.length;i++)if(x<=west[i][0]||i===west.length-1){const [a,b]=[west[i-1],west[i]],k=clamp((x-a[0])/(b[0]-a[0]),0,1);return a[1]+(b[1]-a[1])*k}};
- const rise=(z,x=-46)=>{const o=z-westRoad(x);return smooth((Math.abs(o)-3.8)/8)*(o>0?.62:1)*(1-smooth((-z-66)/18))*(1-smooth((z-58)/18))};
+ // One unbroken ridge. It stands tallest at the falls, rolls a little on its
+ // way south and sinks into the hills at both ends.
+ const rise=z=>(1-smooth((-z-66)/18))*(1-smooth((z-56)/34))*(1-.24*smooth((z-4)/30)+.1*(terrainNoise(z,7,13,9)-.5)*smooth((Math.abs(z+7)-9)/9));
  // The face wanders in and out, but never into the falls.
  const set=z=>3.4*terrainNoise(z,3,11,5)*smooth((Math.abs(z+7)-9)/9);
  const pondD=(x,z)=>Math.hypot((x-pond.x)/pond.rx,(z-pond.z)/pond.rz);
@@ -79,13 +78,13 @@ function twinFallsWater(bend,exits){
  const routes=[
   hidden([[43,bend(43)],[60,bend(60)],[78,bend(78)],[98,bend(98)],[120,bend(120)]],12.5),
   hidden([[-49,upper(-49)],[-70,upper(-70)],[-95,upper(-95)],[-124,upper(-124)]],11),
-  hidden([[-46,-70],[-46,12]],7),hidden([[-46,28],[-46,66]],7),hidden([[pond.x-3.6,pond.z],[pond.x+3.6,pond.z]],15)
+  hidden([[-46,-70],[-46,84]],7),hidden([[pond.x-3.6,pond.z],[pond.x+3.6,pond.z]],15)
  ];
  // Outside the map the banks lie flat, the pond has a level rim, and the bluff
  // stands straight up behind the falls.
  function shelf(x,z,y){
   if(x<-42){
-   const k=rise(z,x),w=k*smooth((-x-set(z)-49.8)/2.4),u=smooth((Math.abs(z-upper(x))-5.5)/8);
+   const k=rise(z),w=k*smooth((-x-set(z)-49.8)/2.4),u=smooth((Math.abs(z-upper(x))-5.5)/8);
    return y*(1-(k>.02?1:0)*(x>-56-set(z)?1:0))*(1-w)+w*(cliff.top-.6*(1-smooth((Math.abs(z-upper(x))-4.9)/2))*smooth((x+61)/5)+u*(.35+.5*y))
   }
   const river=smooth((Math.abs(z-bend(x))-6.6)/7),pool=smooth((pondD(x,z)-1.3)/.8),road=z<0?smooth((nearRoute(exits,x,z)-3)/8):1;
@@ -147,7 +146,7 @@ function twinFallsWater(bend,exits){
  // Stepped sandstone, cut back into a bowl where the water comes over.
  function bluff(){
   const s=sculpt(71),levels=[0,.7,1.7,1.85,3.3,3.5,5,5.2,6.7,6.95,8.1,8.72],cols=[];
-  for(let z=-84;z<=76;z+=.95)cols.push(z);
+  for(let z=-84;z<=90;z+=.95)cols.push(z);
   const bowl=z=>1-Math.min(1,Math.abs((z-cliff.mid)/7.6))**2,ledge=[0,.12,.2,.55,.65,1.05,1.12,1.6,1.7,2.05,2.15,2.5];
   const p=(i,j)=>{
    const z=cols[j],y=levels[i],jag=(terrainNoise(z*1.9,y*2.3,2,8)-.5)*(i===levels.length-1?.4:1.5);
@@ -159,17 +158,25 @@ function twinFallsWater(bend,exits){
    const wet=mouths.some(m=>Math.abs(cols[j]-m)<2.1),flat=[3,5,7,9].includes(i);
    s.quad(p(i-1,j),p(i-1,j-1),p(i,j-1),p(i,j),flat?(wet?0x5f7348:0x9aa05a):wet?[0x5e5643,0x6b6149][j%2]:tones[Math.floor(i/2)%6],.9+.18*s.roll())
   }
-  for(let j=1;j<cols.length;j++)if(open(j)){
-   const a=p(levels.length-1,j-1),b=p(levels.length-1,j),back=v=>new T.Vector3(-55-set(v.z),v.y-.12,v.z);
-   s.quad(a,b,back(b),back(a),0x87904a,.97+.05*s.roll());s.quad(back(a),back(b),b,a,0x87904a)
+  // The turf starts at the brink and settles onto the hills behind, painted with
+  // the same ground, so no edge shows where the two meet.
+  const across=[0,.5,1.4,2.6,4,5.6,7.4,9.4,11.6,14],turf=(i,j)=>{
+   const e=p(levels.length-1,j);if(!i)return e;
+   const x=e.x-across[i],z=cols[j]+(e.z-cols[j])*(1-i/9),k=smooth((across[i]-1)/11),y=horizon.surface(x,z),wet=smooth((7-Math.abs(z-upper(x)))/1.6);
+   return new T.Vector3(x,T.MathUtils.lerp(Math.max(T.MathUtils.lerp(e.y+.25*smooth(across[i]/3)*(terrainNoise(x,z,5,3)),y,k),y+.04+.3*Math.sin(Math.PI*i/9)),Math.min(e.y,T.MathUtils.lerp(e.y,y,k)),wet)-(i===9?.3:0),z)
+  },sod=cols.map((_,j)=>across.map((_,i)=>turf(i,j))),faces=[];
+  for(let j=1;j<cols.length;j++)if(open(j))for(let i=1;i<across.length;i++){const [a,b,c,d]=[sod[j-1][i-1],sod[j][i-1],sod[j][i],sod[j-1][i]];faces.push([a,c,b],[a,d,c])}
+  horizon.skin(faces).name='Falls turf';
+  // Fallen blocks gather in heaps at the foot, with gaps of bare ground between.
+  for(let i=0;i<150;i++){
+   const z=-76+i*1.08+.8*s.roll(),k=s.roll(),heap=terrainNoise(z,2,6,12),r=(.35+1.5*k*k)*(.6+.7*heap);
+   if(Math.abs(z-cliff.mid)<7||rise(z)<.25||heap<.36&&k<.75)continue;stone(s,cliff.x-set(z)+.3+(r>1?.5:2.6*s.roll()),r*.22,z,r*(1+.4*s.roll()),r*(.7+.4*s.roll()),r*(.9+.4*s.roll()),[0xa8875f,0x9c7a51,0xb8946a][i%3])
   }
-  // Fallen blocks at the foot, a split rock between the falls and boulders in the pool.
-  for(let i=0;i<112;i++){const z=-76+i*1.3,r=.6+1.5*s.roll();if(Math.abs(z-cliff.mid)<7||rise(z)<.3)continue;stone(s,cliff.x-set(z)+.6+.9*s.roll(),r*.24,z,r*1.2,r,r*1.1,0xa8875f)}
   stone(s,-49,8.9,-7.15,2.6,2.2,2.5,0x9c7a51);stone(s,-48.2,6.7,-7.2,2.2,4.4,2.3,0x8f6f4c);stone(s,-47.4,3.4,-7,2.3,4.4,2.5,0x86684a);stone(s,-46.5,.9,-7.1,2.7,2.6,2.5,0x7b6247);
   for(const [x,z,r] of [[-45.2,-12.4,1.7],[-45.4,-1.6,1.9],[-43.6,-8.4,.9],[-44.2,-5.2,.8],[-44.4,-10.4,1],[-43.2,-3,.9]])stone(s,x,r*.2,z,r*1.2,r*.9,r,0x7b6a52);
   s.mesh().name='Falls bluff';
-  for(let i=0;i<84;i++){const z=-74+i*1.65;if(mouths.some(m=>Math.abs(z-m)<3.4)||rise(z)<.58)continue;const k=s.roll();plant(i%4===1?'pine':i%3?'bush':'scrub',-51.4-set(z)-2.4*k,z,i%4===1?4+3*k:.7+.8*k,1,8.5*rise(z))}
-  for(let i=0;i<38;i++){const z=-66+i*2.6,l=[1.85,3.5,5.2,6.95][i%4];if(mouths.some(m=>Math.abs(z-m)<2.4)||rise(z)<.95)continue;plant('bush',cliff.x-set(z)-ledge[[3,5,7,9][i%4]]-1.7*Math.max(0,bowl(z))+.1,z,.45+.3*s.roll(),1,l)}
+  for(let i=0;i<96;i++){const z=-74+i*1.65+1.2*s.roll(),k=s.roll(),x=cliff.x-set(z)-5-11*s.roll();if(Math.abs(z-upper(x))<6.5||rise(z)<.5)continue;plant(i%5===1?'pine':i%7===3?'oak':i%3?'bush':'scrub',x,z,i%5===1?4+3*k:i%7===3?4+1.6*k:.6+.8*k,1,horizon.surface(x,z)+.02)}
+  for(let i=0;i<50;i++){const z=-66+i*2.6,l=[1.85,3.5,5.2,6.95][i%4];if(mouths.some(m=>Math.abs(z-m)<2.4)||rise(z)<.7)continue;plant('bush',cliff.x-set(z)-ledge[[3,5,7,9][i%4]]-1.7*Math.max(0,bowl(z))+.1,z,.45+.3*s.roll(),1,l*rise(z))}
  }
  function falls(){
   // The upper river slides to the brink in one bed.
@@ -366,7 +373,7 @@ function twinFallsWater(bend,exits){
   const rod=new T.Group(),links=[];scene.add(rod);rod.name='Fishing rod';
   const grip=sculpt(2);grip.bar([0,0,-.34],[0,0,.12],.05,0x9a6b42);grip.bar([0,0,-.36],[0,0,-.33],.06,0x26292a);grip.rod(0,-.09,.06,.15,.07,0x9aa1a2,0,0,Math.PI/2);grip.mesh(rod);
   const crank=new T.Group();crank.position.set(.06,-.09,.06);rod.add(crank);prop(.03,0,0,.03,.03,.14,0x33383a,box,crank);prop(.06,.06,0,.06,.035,.035,0xf3ead6,box,crank);
-  let last=rod;for(let i=0;i<7;i++){const l=new T.Group();l.position.z=i?.3:.12;last.add(l);const m=sculpt(i+1);m.bar([0,0,0],[0,0,.31],.03-.0033*i,i%2?0x27596b:0x2f6f80);if(!i)m.bar([0,0,.02],[0,0,.24],.046,0x9a6b42);if(i)m.rod(0,.022,0,.03,.02,0xd8d8d0,Math.PI/2);m.mesh(l);links.push(l);last=l}
+  let last=rod,reeled=false;for(let i=0;i<7;i++){const l=new T.Group();l.position.z=i?.3:.12;last.add(l);const m=sculpt(i+1);m.bar([0,0,0],[0,0,.31],.03-.0033*i,i%2?0x27596b:0x2f6f80);if(!i)m.bar([0,0,.02],[0,0,.24],.046,0x9a6b42);if(i)m.rod(0,.022,0,.03,.02,0xd8d8d0,Math.PI/2);m.mesh(l);links.push(l);last=l}
   const tip=new T.Object3D();tip.position.z=.3;last.add(tip);
   const line=prop(0,0,0,.013,.013,1,0xf4f6f2);line.castShadow=false;
   const bob=new T.Group();scene.add(bob);prop(0,0,.05,.13,.13,.1,0xd8392b,sceneryBall,bob);prop(0,0,0,.12,.12,.08,0xf5f1e4,sceneryBall,bob);
@@ -412,7 +419,7 @@ function twinFallsWater(bend,exits){
     const before=job.time,t=job.time+=dt,past=a=>before<a&&t>=a;
     if(past(.9))speak(u,job.found?'One more cast.':'Hold on. I have a bite!',2.4);
     for(let i=0;i<3;i++)if(past(beat.fight+(i+.46)*pump))report('reel',u.p);
-    if(past(beat.lift))report('splash',u.p);
+    if(past(beat.lift)){report('splash',u.p);reeled=true}
     if(past(beat.free+.1)){u.hp=Math.min(u.max,u.hp+30);sound(780,.05,.3);say(job.found?'Another salmon • +30 HP':'Easter egg found: gone fishing • Salmon for lunch, +30 HP');if(!job.found){job.found=true;spark.visible=false;speak(u,'Look at the size of that!',2)}refresh()}
     if(t>=beat.end){drop();job.time=0;job.again=clock+20;fish.visible=false}
    }
@@ -443,13 +450,19 @@ function twinFallsWater(bend,exits){
     if(u&&show)fish.position.lerp(turned(u,.06,.4,1.3),show);
     const go=ease(beat.toss,beat.rest,t);if(go){fish.position.lerp(V(x-1.45,z-.2,.5),go);fish.position.y+=.7*Math.sin(Math.PI*go);fish.rotateX(go*5)}
     fish.visible=t<beat.rest-.03;fish.userData.flex(clock,.25+.75*thrash);
-    hook=mouth.clone();if(away){const dangle=end.clone();dangle.y-=.55;hook.lerp(dangle,away)}if(t>beat.rest)hook.lerp(cast,ease(beat.rest,beat.end,t))
+    hook=mouth.clone();if(away){const dangle=end.clone();dangle.y-=.55;hook.lerp(dangle,away)}
    }else if(!u||t<beat.lift)fish.visible=false;
+   // Once a fish is landed the line stays reeled in, and the rod just rests in
+   // its forks until somebody casts again.
+   if(reeled&&(t>beat.rest||t<beat.strike)){
+    const idle=end.clone().add(new T.Vector3(.03*Math.sin(clock*1.3),-.55,.03*Math.cos(clock*1.1))),k=u&&t<beat.strike?ease(.75,1.35,t):0;
+    hook=idle.lerp(cast,k);hook.y+=1.1*Math.sin(Math.PI*k);if(k>=1){reeled=false;report('splash',cast)}
+   }
    const fight=on;
-   bob.position.copy(hook);bob.visible=t<beat.lift||t>beat.rest;bob.rotation.z=.2*Math.sin(clock*1.6);
+   bob.position.copy(hook);bob.visible=t<beat.lift||t>beat.rest||reeled&&!u;bob.rotation.z=.2*Math.sin(clock*1.6);
    const v=hook.clone().sub(end),len=v.length();line.position.copy(end).addScaledVector(v,.5);line.scale.y=len;line.quaternion.setFromUnitVectors(Y,v.normalize());
    splash(V(cast.x+1.05,cast.z-1.05),u?beat.lift:-1);
-   rings.forEach((m,i)=>{const speed=fight?1.7:.4,w=(clock*speed+i/3)%1;m.position.set(hook.x,.058,t>=beat.lift&&t<beat.rest?cast.z-1.05:hook.z);m.scale.setScalar(.2+(fight?1.4:.8)*w);m.material.opacity=(fight?.8:.4)*(1-w)*(t>beat.grab&&t<beat.rest?0:1)})
+   rings.forEach((m,i)=>{const speed=fight?1.7:.4,w=(clock*speed+i/3)%1;m.position.set(hook.x,.058,t>=beat.lift&&t<beat.rest?cast.z-1.05:hook.z);m.scale.setScalar(.2+(fight?1.4:.8)*w);m.material.opacity=(fight?.8:.4)*(1-w)*(reeled&&(t>beat.grab||t<beat.strike)?0:1)})
   }}
  }
  return {routes,shelf,build,pond,get fishing(){return fishing},

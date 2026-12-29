@@ -2,7 +2,7 @@ function check(){
  let result={duration:units[0].clip?.duration};
  const go=(x,z)=>{select(team());order(V(x,z),null,false)};
  const tick=n=>{for(let i=0;i<n*30&&!ended;i++)update(1/30);return [phase,team().map(u=>[u.p.x.toFixed(1),u.p.z.toFixed(1),u.hp]),units.filter(u=>u.enemy&&alive(u)).length,hold]};
- if(team().length!==1||units.some((u,i)=>D(u.p,V(...starts[i].slice(0,2)))>.01))throw Error('spawn');
+ if(team().length!==1||starts.some((p,i)=>D(units[i].p,V(...p.slice(0,2)))>.01))throw Error('spawn');
  if(process.argv.includes('--fuel')){
   const u=kit(units[0],'scout');
   if(baseSpread({...u,moving:true})<2*handling.movingSpread)throw Error('Scout moving spread');

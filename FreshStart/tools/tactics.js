@@ -8,7 +8,7 @@ function check(){
  const press=key=>onkeydown({key,preventDefault(){}});
  if(process.argv.includes('--automatic')){
   const u=units[0],e=units.find(v=>v.enemy);
-  u.p.copy(V(-10,16));e.p.copy(V(2,16));u.ammo=7;markCombat(u);
+  u.p.copy(V(-10,16));oldReach=true;e.p.copy(V(2,16));u.ammo=7;markCombat(u);
   for(const v of units)if(v.enemy&&v!==e)v.lost=true;
   assert(canSee(u,e.p)&&D(u.p,e.p)>unitRange(u),'visible outside range');
   clock+=11;checkReload(u,null);assert(!u.reload,'held off while visible');
