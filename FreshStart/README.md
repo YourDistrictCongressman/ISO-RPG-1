@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.90.0
+# Orange Alarm / Texans campaign v0.91.0
 
 ## Campaign route checks
 
@@ -23,6 +23,12 @@ Select, move, rotate or delete individual drums, including the ones beside the D
 ## Playing the campaign
 
 In campaign and skirmish, use Shift + 1-4 to save a selection and the number alone to recall it and center the camera. Ctrl works too if the browser does not reserve it for tabs. In Ambush, unassigned numbers still select recovered squads. Select the Commander and toggle Stay back to favor the rear on subsequent group moves. Direct orders still take priority.
+
+Unit abilities sit in the bottom right corner, with the order queue above them.
+
+Orders are immediate by default. Press V, or click Queue orders, to write orders down instead. While queueing, move, attack, force fire, heal, throw and use abilities as usual. Each order is numbered on the ground and nobody acts yet. Different soldiers and groups can each have their own list. Enter or Execute starts every list at the same moment and returns to immediate orders. Shift + Enter starts only the selection. Backspace or Undo removes the last order, Clear removes them all, and Esc or V leaves queueing with the orders kept.
+
+A queue belongs to the place it starts from. Each soldier can start his within 10 metres of that spot, so small moves, ordered or automatic, do not cancel it. If he was still walking when it was queued, the end of that walk counts. Further out, his orders turn grey and wait until he comes back. Past 30 metres they are dropped. In a mixed group the soldiers in range go and the others keep their orders. While a queue runs, a group finishes each step together before the next. A queued Overwatch holds for 4 seconds if more orders follow. A direct order, or falling back when badly hurt, takes that soldier out of the running queue. The tutorial does not use the queue. The code and the distances are in `queue.js`, checked by `node tools/sim.cjs dry 43 --queue`.
 
 Press G and aim. The preview follows the nearest eligible thrower in the selection. Click to commit. If nobody is in range, the nearest eligible soldier advances to throw.
 
@@ -171,7 +177,7 @@ Blue has cut the relay ahead of the Commander's convoy. Follow the road north th
 On group moves with other infantry, medics prefer the back row relative to the direction of travel. Explicit cover, attack and solo orders take precedence. They can still move forward to treat a casualty.
 
 - Left click or drag to select, Shift to add, F for the full section. Double-click a unit to select every unit of its type on screen.
-- With a soldier selected, hover over a visible opponent to see the targeting brackets. Right click to move or target an opponent. Shift queues movement.
+- With a soldier selected, hover over a visible opponent to see the targeting brackets. Right click to move or target an opponent. Hold Shift to add waypoints to a move already under way.
 - Riflemen choose targets, reload and seek nearby cover automatically. A low wall helps when it is between you and the shooter.
 - Right-click on cover to reserve positions along the same edge. Click the middle of a wall to hold there, or click a corner to peek. Ground orders near tall cover stay put until a threat appears. Riflemen crouch behind low walls and stand with their backs to buildings. The half-filled amber shield marks crouching cover and the full mint shield marks standing cover. Corner positions allow soldiers to lean out. Hover to preview the exact surface. Bullets can pass over low walls and around corners.
 - Press O or click Overwatch to cancel movement and hold the exact position. Look for OW above the health bar. A target order keeps the hold. Toggle O again or issue a ground move to release.

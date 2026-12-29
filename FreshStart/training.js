@@ -11,7 +11,7 @@ function trainingTip(d=live||staff()){
  if(d===basics)return basics.atExit?'Press C to '+(kids?'blow bubbles':'smoke a cigar')+' and heal. Combat cuts it short.':
   !basics.stage?'Left-click the wounded Commander.':
   shotDone?'Right-click the green square to exit.':
-  basics.stage===1?'Right-click the gold square to move. Hold Shift to queue the bullseye and the exit.':'Right-click the bullseye to attack.';
+  basics.stage===1?'Right-click the gold square to move. Right-click the bullseye to attack. To give several orders at once, hold Shift and right-click the gold square, then the bullseye, then the green exit.':'Right-click the bullseye to attack.';
  return [
   d.inCover?'Right-click the enemy to fire.':'Low walls are half cover. Tall walls are full cover. Right-click the low wall.',
   'Press G, then click the gold ring to throw over the wall.',

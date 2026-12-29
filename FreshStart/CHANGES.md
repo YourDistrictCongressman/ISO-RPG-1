@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 18:48 -08:00 | Claude | 0.91.0: order queue and ability buttons bottom right
+- Files: README.md, ambush.js, campaign.js, game.js, gun.js, interaction.js, menu.js, queue.js, training.js, tools/mission-shell.html, tools/queue-test.js, tools/sim.cjs, mission.html, splash.html
+- What and why: Matt asked for abilities in the bottom right and a queue for orders. V records orders, Enter runs them all together, 10 m start limit, dropped past 30 m (queue.js). First training pen spells out move, attack and Shift. Destroying the bullseye now counts even if the Commander stopped short of the gold square.
+- Tested: full build with route scans (0 failed on ten maps), menu and quality checks, dry --queue with two seeds, tutorial, range, and walkthroughs of dry, ambush, rail, base, porch, airfield and radar. Real clicks in Chrome on ranch and the first pen. Before the merge, ranch, locks and harbor walkthroughs with seed 43 lost exactly as 0.89.0 does.
+- Good to know: chosen() returns the step's units while a queued step is handed out. takeControl() takes a soldier out of a running queue. Ability functions call planAbility or planToggle first.
+
 ### 2026-12-28 18:42 -08:00 | Claude | 0.90.0: graphics quality slider
 - Files: quality.js (new), settings.js, menu.js, index.html, game.js, effects.js, README.md, tools/mission-shell.html, tools/sim.cjs, tools/menu-check.cjs, tools/quality-test.cjs (new), mission.html, splash.html
 - What and why: Low, Medium, High and Ultra in both settings screens, with separate controls for resolution, shadows, edge smoothing, textures, smoke and debris, tiny props and a frame rate limit. Matt asked for it. High is the default and keeps the 0.89.0 look.

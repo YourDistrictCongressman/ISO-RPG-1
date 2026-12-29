@@ -912,6 +912,7 @@ function startReload(u,automatic=false){
  u.cd=u.reload.duration
 }
 function reloadSelected(){
+ if(!paused&&!ended&&planAbility('Reload',chosen().filter(u=>!u.tank),reloadSelected,.1,u=>u.reload))return;
  if(!paused&&!ended&&!grenading)for(const u of chosen())startReload(u)
 }
 const worldPos=b=>b.getWorldPosition(new T.Vector3());

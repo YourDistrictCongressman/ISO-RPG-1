@@ -381,6 +381,7 @@ function drumSpot(u,t,taken){
  return spots.sort((a,b)=>D(a,u.p)-D(b,u.p)).find(p=>outOfPlay(p)<0&&!hit(p.x,p.z,.34)&&open(p)&&route(u.p,p).length)
 }
 function forceOrder(list,t){
+ if(planForce(list,t))return;
  if(!t)return say('Ctrl + right-click cover with AT or a tank. Only tanks can target bare ground.');
  let count=0;const taken=[];
  for(const u of list){

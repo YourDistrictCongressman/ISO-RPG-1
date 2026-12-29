@@ -479,6 +479,7 @@ function specialistKit(u){
 }
 function serviceTeam(){
  const group=chosen().filter(u=>u.role==='engineer');
+ if(planAbility('Service',group,serviceTeam,.5,u=>u.patients?.length))return;
  const engineer=group.find(u=>!(u.serviceUntil>clock));
  if(!engineer)return say('Tools ready in '+Math.ceil(Math.min(...group.map(u=>u.serviceUntil))-clock)+'s');
  let helped=0;

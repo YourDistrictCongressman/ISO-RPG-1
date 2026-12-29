@@ -803,6 +803,7 @@ function deployBags(){
  if(!(operation||ambush||practice||layout)||!phase||paused||ended)return;
  const gunner=chosen().find(v=>v.role==='gunner');
  if(!gunner)return say('Select the machine gunner to deploy sandbags.');
+ if(planAbility('Sandbags',[gunner],deployBags,.2,u=>u.building))return;
  if(gunner.building||gunner.climb||gunner.toss||gunner.reload)return;
  if(!emplace(gunner,gunner.root.rotation.y+.59))return say('Find clear ground in front of the gunner.');
  takeControl(gunner);speak(gunner,'Digging in!');refresh()
@@ -813,6 +814,7 @@ function cancelAid(u){
  u.aid=null
 }
 function takeControl(u){
+ interruptRun(u);
  if(u.patients)u.patients.length=0;
  if(u.toss?.approach)cancelThrow();
  leaveTruck(u);
@@ -866,6 +868,7 @@ function treatable(m,v){
  return (v.tank?m.role==='engineer':m.role==='medic')&&m!==v&&!m.tower&&!v.tower&&m.station===v.station&&!v.enemy&&alive(v)&&v.hp<v.max
 }
 function assignMedic(list,v,queue){
+ if(planAid(list,v))return;
  const m=list.filter(u=>treatable(u,v)).sort((a,b)=>D(a.p,v.p)-D(b.p,v.p))[0];
  if(!m)return;
  if(!queue||!m.patients?.length){
@@ -1130,6 +1133,7 @@ function cigarButton(){
 }
 function useCigar(){
  const h=activeHero();
+ if(phase&&!paused&&!ended&&h&&alive(h)&&planAbility(kids?'Bubbles':'Cigar',[h],useCigar,.5))return;
  if(!(operation||ambush||practice||layout)||!phase||paused||ended||!h||!alive(h)||h.recovery||h.toss||h.reload||clock+1e-7<h.readyAt)return;
  if(ambush&&notice===ridge.healHint)notice=0;
  h.readyAt=clock+30;
@@ -1998,7 +2002,9 @@ function hitDummy(d,power){
  d.hp=Math.max(0,d.hp-power);
  sparks(d.p.clone().add(V(0,0,1)),4,0xffbc63);
  if(d.hp)return;
- if(tutorial&&live===basics&&basics.stage===2&&!shotDone&&d===basics.target){
+ if(tutorial&&live===basics&&basics.stage&&!shotDone&&d===basics.target){
+  // Stopping just short of the gold square must not waste a queued shot.
+  basics.stage=2;practiceMark.visible=false;
   shotDone=true;instructorLine(basics,trainingTip());refresh()
  }
  stopLane(d,2)

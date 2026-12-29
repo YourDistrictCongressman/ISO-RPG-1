@@ -1590,7 +1590,7 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
  fitMagazine(u);u.seed=units.length*5.37+1;u.relax=u.quiet=0;u.nextSmoke=24+((units.length*37+17)%68);
  circle.visible=false;root.rotation.y=enemy?-.525:Math.PI-.825;units.push(u);return u
 }
-const alive=u=>u.hp>0&&!u.lost,team=()=>units.filter(u=>alive(u)&&!u.enemy&&!u.dummy),chosen=()=>team().filter(u=>u.selected);
+const alive=u=>u.hp>0&&!u.lost,team=()=>units.filter(u=>alive(u)&&!u.enemy&&!u.dummy),chosen=()=>acting?acting.filter(alive):team().filter(u=>u.selected);
 // Frame numbers in the Blender timeline. Supply is spent at hand release.
 function fragLimit(u){
  return u.tank||u.dummy?0:u.role==='commander'?5:!u.role||u.role==='rifle'?2:0
@@ -1733,6 +1733,7 @@ function grenadierAt(p){
  },thrower)
 }
 function toggleThrow(fruitOnly=false){
+ if(fruitOnly!==true&&planThrow())return;
  if(thrower){if(grenading||thrower.toss.approach)cancelThrow();return}
  const available=chosen().filter(v=>!v.reload&&!v.climb),p=aimPoint();
  const list=fruitOnly===true?[]:available.filter(v=>v.frags>0);
@@ -2229,6 +2230,7 @@ const handling={
 };
 function toggleProne(){
  const scouts=chosen().filter(u=>u.role==='scout');
+ if(planToggle('Prone','prone',scouts,u=>u.prone,toggleProne,.8))return;
  if(!scouts.length)return;
  const down=scouts.some(u=>!u.prone);
  for(const u of scouts){
@@ -2241,6 +2243,7 @@ function toggleProne(){
 function overwatch(){
  const group=chosen().filter(v=>!v.tank);
  if(!group.length)return say('Select a rifleman first.');
+ if(planToggle('Overwatch','watch',group,u=>u.watch&&!u.prone,overwatch,overwatchHold))return;
  const enabled=group.some(u=>!u.watch);
  if(grenading)cancelThrow();
  for(const u of group){
@@ -3286,6 +3289,7 @@ function update(dt){
  for(const u of units)if(u.wreckState)updateWreck(u);
  if(ended)return;
  let friends=team();
+ queueTick();
  if(layout)for(const tick of layout.ticks)tick(dt,friends);
  // Keep the last casualty on screen until the fall has settled.
  litter(dt);collectFrags(friends);syncScenerySight(friends,dt);
@@ -3481,6 +3485,7 @@ function update(dt){
 function toggleSpread(){
  const group=chosen().filter(u=>!u.tank);
  if(!group.length)return;
+ if(planToggle('Spread out','spreadOut',group,u=>u.spreadOut,toggleSpread))return;
  const wide=group.some(u=>!u.spreadOut);
  for(const u of group)u.spreadOut=wide;
  // Do not break cover, escort, or ongoing orders when changing spacing.
@@ -3532,6 +3537,8 @@ function spreadOffsets(group){
 }
 function selectableUnits(){return practice?team().filter(u=>(u.station||null)===activeDrill):team()}
 function refresh(){
+ if(acting)return; // One redraw follows once a queued step has been handed out.
+ planPanel();
  const roster=$('roster'),actions=$('abilities'),range=$('rangeTools');
  for(const panel of [roster,actions,range])panel.replaceChildren();
  let el=roster;
@@ -3716,7 +3723,7 @@ function targetMark(u,active){
   ctx.moveTo(x+i*w,y+j*(h-9));ctx.lineTo(x+i*w,y+j*h);ctx.lineTo(x+i*(w-9),y+j*h)
  }
  ctx.strokeStyle='#241517';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=2.8;ctx.stroke();
- const msg=active?(kids?'Splash!':'Target assigned'):(kids?'Right-click to splash':'Right-click to attack');
+ const msg=active?(kids?'Splash!':'Target assigned'):planning()?'Right-click to queue attack':(kids?'Right-click to splash':'Right-click to attack');
  const cx=clamp(x,92,width-92),cy=y-h>64?y-h-33:y+h+26;
  ctx.fillStyle='#1e1414';ctx.fillRect(cx-84,cy-13,168,26);
  ctx.fillStyle=c;ctx.fillRect(cx-84,cy-13,4,26);
@@ -3725,7 +3732,7 @@ function targetMark(u,active){
 function hoverOrders(){
  previewStation=false;
  const list=chosen();
- const aim=pointer&&list.length&&!paused&&!drag&&!grenading;
+ const aim=pointer&&list.length&&!paused&&!drag&&!grenading&&!plotting;
  if(practice&&pointer&&!paused&&!drag&&!grenading&&instructorAt(pointer.x,pointer.y)){highlightObject(null);canvas.style.cursor='pointer';return}
  const forcing=aim&&(keys.control||pointer.ctrlKey);
  const drillOrder=aim&&tutorial&&!forcing&&basicOrderAt(pointer.x,pointer.y);
@@ -3738,7 +3745,7 @@ function hoverOrders(){
    const [x,y]=at(v.p,2.8);
    ctx.save();ctx.textAlign='center';ctx.font='bold 13px Segoe UI';
    ctx.fillStyle='#11362e';ctx.fillRect(x-81,y-17,162,22);ctx.fillStyle='#86ffbb';
-   ctx.fillText(keys.shift?'Queue treatment':'Right-click to heal',x,y);ctx.restore();return
+   ctx.fillText(keys.shift||planning()?'Queue treatment':'Right-click to heal',x,y);ctx.restore();return
   }
  }
  const ack=confirmed&&clock<confirmUntil&&alive(confirmed)&&confirmed.root.visible&&list.length&&!paused;
@@ -3750,7 +3757,7 @@ function hoverOrders(){
  if(forcing||forced){
   canvas.style.cursor='crosshair';objectBrackets(forced);forceCursor(forced,pointer.x,pointer.y);return
  }
- canvas.style.cursor=target||grenading?'crosshair':aim&&boundsFrame.out?noEntryCursor:'default';
+ canvas.style.cursor=target||grenading||plotting?'crosshair':aim&&boundsFrame.out?noEntryCursor:'default';
  if(aim&&boundsFrame.out&&!target)return;
  if(mark)targetMark(mark,ack&&confirmed===mark);
  if(!aim||target)return;
@@ -3791,6 +3798,7 @@ function firingRoute(u,from,target,r){
 function order(p,target,queue,pendingHero=null){
  if(ridge.flight)return;
  if(ambush&&!phase)return;
+ if(!pendingHero&&!grenading&&planOrder(p,target))return;
  const list=pendingHero?[pendingHero]:chosen();if(!list.length)return say('Select a rifleman first. F selects the section.');
  if(tutorial&&activeDrill===drills[6]&&list.includes(activeDrill.units[0])){
   if(target)return say('Tank guns disabled for this drill.');
@@ -3925,6 +3933,7 @@ canvas.onpointerdown=e=>{
  if(insert||operation?.cinematic||paused||!ready||ridge.flight||ambush&&!phase)return;
 
  let x=e.clientX,y=e.clientY;
+ if(plotting){drag=null;return plotThrow(x,y)}
  if(e.ctrlKey&&!grenading&&(e.button===0||e.button===2)){
   const list=chosen();drag=null;
   if(list.length)forceOrder(list,forcePick(x,y,list));else say('Select a shooter first.');
@@ -4038,7 +4047,7 @@ function pause(show){
  if(!show&&operation?.intro){operation.intro();operation.intro=null}
  paused=show;$('dialog').hidden=!show;$('pause').textContent=show?'Resume':'Pause';
  if(show){
- $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>Double-click</b> every unit of that type on screen · <b>F</b> select all<br><b>Right click</b> move or target · <b>Shift</b> queue<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>WASD</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click beside a wall to spread out along it. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
+ $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>Double-click</b> every unit of that type on screen · <b>F</b> select all<br><b>Right click</b> move or target · <b>Shift</b> add a waypoint<br><b>V</b> queue orders for later: move, attack, throw and use abilities as usual and each order is numbered instead of carried out. <b>Enter</b> executes them all together, <b>Shift + Enter</b> only the selection. <b>Backspace</b> undoes the last one. A unit must be within '+planRadius+' m of where its orders start.<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>WASD</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click beside a wall to spread out along it. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
  if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+foeText(operation.brief)+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
  if(ambush)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Ambush</h2>Find the four squads and the gunner. Medics move beside their patients to restore 30% every 6.5 seconds. Select the gunner and press B to build permanent sandbags. Use the Behemoth and grenades to break through. Stop at the cargo truck’s tailgate to refill grenades. Keep the Commander alive. Keep the Commander inside the LZ for two uninterrupted seconds. Clear enemies within seven metres.<p><b>C</b> Commander '+(kids?'bubble pipe':'cigar')+' heals up to 50% over 12 seconds. Combat halves the remaining recovery. Cooldown is 30 seconds.<br>');
  if(tutorial)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Squad training</h2>Take the Commander to each sergeant and follow his orders. Reset beside a drill restores it, any time you like. Space centers the camera on the selected soldier.<p>');
@@ -4090,17 +4099,19 @@ function rotateCamera(dt){
  const k=turnClock/turnDuration;
  angle=turnFrom+(goalAngle-turnFrom)*k*k*(3-2*k)
 }
+bindPlan();
 $('left').onclick=()=>turn(-1);
 $('right').onclick=()=>turn(1);
 onkeydown=e=>{
  let k=e.key.toLowerCase();keys[k]=true;
  if(e.repeat)return;
  if(insert){if(k===' ')insert(Infinity);return}
- if(k==='escape'){if(grenading||thrower?.toss?.approach){cancelThrow()}else pause(!paused)}
+ if(k==='escape'){if(!paused&&planEscape())return;if(grenading||thrower?.toss?.approach){cancelThrow()}else pause(!paused)}
  if(paused)return;
  if(operation?.cinematic)return;
  if(ridge.flight){if(k===' ')finish(true);return}
  if(ambush&&!phase)return;
+ if(planKey(e,k))return;
  if(practice&&!tutorial&&/^[1-5]$/.test(k))inspectLane(+k-1);
  if(!practice&&/^Digit[1-4]$/.test(e.code)){
   e.preventDefault();groupKey(+e.code.at(-1),e.ctrlKey||e.shiftKey);return
@@ -4319,12 +4330,12 @@ function hud(){
  if(operation)fieldMarkers();else if(ambush)ridgePins();else if(!battle&&!practice){if(phase===2&&relay.dropped)pin(relay.dropped.p,'DROPPED FUSE');if(phase)pin(flag.position,phase===1?"02   SPARE FUSE":"03   NORTH RELAY");else contactPin(rally);
   const gun=units.find(u=>u.enemy&&u.role==="gunner"&&alive(u));if(gun&&!layout)contactPin(gun.p,true,3.2)}
  if(kids)for(const s of [rangeSnake,farSnake,...penSnakes])if(s?.down&&clock-s.down.at<9)snooze({bones:{head:s.head}});
- hoverOrders();throwOverlay();if(!practice||zoom<38)dialogue();
+ hoverOrders();throwOverlay();planOverlay();if(!practice||zoom<38)dialogue();
  if(practice){drillLabels();instructorLabels();soundRange?.labels()}
  if(drag){ctx.strokeStyle='#fff1b3';ctx.strokeRect(drag.x,drag.y,drag.a-drag.x,drag.b-drag.y)}
- $('hint').hidden=practice&&clock>=notice&&!grenading;
+ $('hint').hidden=practice&&clock>=notice&&!grenading&&!planMode;
  if(harbor&&operation.impact())$('hint').innerText=operation.goal();
- else if(clock>notice)$('hint').innerText=grenading&&thrower===ridge.butler?'Tangerine   |   Direct hit · 1 damage   |   Esc cancels':grenading?'Click to throw   |   '+throwRange(grenadierAt(aimPoint()))+' m range   |   Inner ring = full effect   |   Esc cancels':'Right-click order   |   O overwatch   |   Q / E rotate 45°   |   Esc pause';
+ else if(clock>notice)$('hint').innerText=plotting?'Click to mark the throw   |   Esc cancels':planMode?'Orders are being queued   |   Enter execute   |   Backspace undo   |   V back to immediate orders':grenading&&thrower===ridge.butler?'Tangerine   |   Direct hit · 1 damage   |   Esc cancels':grenading?'Click to throw   |   '+throwRange(grenadierAt(aimPoint()))+' m range   |   Inner ring = full effect   |   Esc cancels':'Right-click order   |   V queue orders   |   O overwatch   |   Q / E rotate 45°   |   Esc pause';
 }
 function frame(dt){
  if(!ridge.flight)boundsFrame();
