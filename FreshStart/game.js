@@ -186,6 +186,8 @@ function boundBatch(m){
  for(let i=0;i<m.count;i++){m.getMatrixAt(i,at);box.union(part.copy(source.boundingBox).applyMatrix4(at))}
  g.attributes=source.attributes;g.index=source.index;
  g.boundingSphere=box.getBoundingSphere(new T.Sphere());
+ // The size of one copy, for leaving out parts too small to see.
+ g.partRadius=source.partRadius??source.boundingBox.getSize(new T.Vector3()).length()/2;
  m.geometry=g;m.frustumCulled=true;return m
 }
 // Cut a batch that covers the map into square plots, so only the plots in view are drawn.
@@ -214,7 +216,7 @@ function layPlots(geo,mat,rows,size){
  for(const list of plots.values()){
   const m=new T.InstancedMesh(geo,mat,list.length);
   list.forEach(([matrix,color,owner],i)=>{m.setMatrixAt(i,matrix);if(color!=null)m.setColorAt(i,tint.set(color));bindInstance(owner,m,i,matrix)});
-  m.castShadow=m.receiveShadow=true;scene.add(boundBatch(m))
+  m.castShadow=m.receiveShadow=true;if(geo===leaf)m.name='Grass';scene.add(boundBatch(m))
  }
 }
 // Join plain painted parts that never move apart into one mesh, with the paint in
@@ -814,6 +816,7 @@ for(let k=0;k<3;k++){
  for(let i=0;i<2400;i++){let x=creek?rand()*68-39:rand()*51-25,z=rand()*(creek?154:51)-(creek?88:25);if(creek&&Math.abs(x-creekCenter(z))<3.4)x+=7;if(Math.abs(x)<4)x+=x<0?-5:5;
  if(onLot(x,z))x+=creek?200:Math.sign(x)*24;
  let s=rand()*.3+.07;dummy.position.set(x,heightAt(x,z),z);dummy.scale.set(.11,k==2?.15:s*1.55,.13);dummy.rotation.set(rand()-.5,rand()*6,rand()-.5);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix)}
+ if(k<2)batch.name='Grass';
  for(const m of plotBatch(batch,24))if(k===2)for(let i=0;i<m.count;i++)looseStones.push({m,i})
 }
 // Prickly pears and worn markings break up the roadside.

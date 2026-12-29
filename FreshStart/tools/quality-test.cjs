@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {names,controls,preset,read,level}=new Function(fs.readFileSync('quality.js','utf8')+';return {names:qualityNames,controls:qualityControls,preset:qualityPreset,read:readQuality,level:qualityLevel}')();
 const from=o=>read(k=>o[k]);
-assert.equal(level(from({})),2);
+assert.equal(level(from({})),3);
 for(let i=0;i<names.length;i++){
  const v=from({quality:String(i)});assert.equal(level(v),i);
  for(const k in v)assert(Object.hasOwn(controls[k][1],v[k]),k);

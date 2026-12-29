@@ -36,12 +36,15 @@ function addSight(shader){
       gl_FragColor.rgb = mix(shade,gl_FragColor.rgb,seen);
       #include <tonemapping_fragment>`)
 }
+// Without shine a surface needs far less work per pixel. Most of the game is matte already.
+const dullPars=THREE.ShaderChunk?.lights_physical_pars_fragment.replace(/reflectedLight\.directSpecular \+= \( 1\.0 - clearcoatDHR \) \* irradiance \* BRDF_Specular_GGX\([^;]*;/,'');
+function dullLight(shader){shader.fragmentShader=shader.fragmentShader.replace('#include <lights_physical_pars_fragment>',dullPars)}
 // A material's own shader edits still run first.
 Object.defineProperty(THREE.MeshStandardMaterial.prototype,'onBeforeCompile',{configurable:true,
- get(){return this.sightHook??=(shader,renderer)=>{this.ownShader?.call(this,shader,renderer);if(!this.userData.selfLitInSight)addSight(shader)}},
+ get(){return this.sightHook??=(shader,renderer)=>{this.ownShader?.call(this,shader,renderer);if(!graphics.lighting)dullLight(shader);if(!this.userData.selfLitInSight)addSight(shader)}},
  set(edit){this.ownShader=edit}
 });
-THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return (this.ownShader||'')+(this.userData.selfLitInSight?'':'-fog')};
+THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return (this.ownShader||'')+(this.userData.selfLitInSight?'':'-fog')+(graphics.lighting?'':'-dull')};
 const fogObject=root=>root.traverse(m=>{
  if(m.userData.selfLitInSight&&m.material?.isMeshStandardMaterial&&!m.material.userData.selfLitInSight){m.material=m.material.clone();m.material.userData.selfLitInSight=true}
 });

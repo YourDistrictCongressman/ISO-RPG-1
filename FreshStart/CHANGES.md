@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 19:00 -08:00 | Claude | 0.93.0: Ultra Low graphics, and phone defaults
+- Files: quality.js, vision.js, game.js, ranch.js, menu.js, README.md, tools/quality-test.cjs, mission.html, splash.html
+- What and why: Matt asked for a level below Low, aimed at phones no weaker than a OnePlus 7T Pro 5G McLaren. It adds two controls, Grass and scrub, and Surface shine, and draws at half resolution on a computer. Phones start on Ultra Low at 100% of the layout size. Low and Medium also leave out tiny parts inside batches.
+- Tested: full build with route scans (0 failed), menu and quality checks. All ten missions rendered at Ultra Low, Low, Medium and High with no page errors, and High still matches 0.92.0. A few pixels flicker between runs on Porch Lights and Fort Switchback, with or without this change. Scripted runs on the eight later maps. Not tried on a real phone.
+- Good to know: levels are now 0 (Ultra Low) to 4 (Ultra) in quality= and setQuality. Saved settings are kept. onPhone in quality.js tells code whether the main pointer is a finger. Name a mesh Grass to have Ultra Low leave it out.
+
 ### 2026-12-28 18:50 -08:00 | Claude | 0.92.0: missions open quietly
 - Files: README.md, airfield.js, game.js, menu.js, vision.js, tools/opening.js (new), tools/sim.cjs, mission.html, splash.html
 - What and why: Matt found that the longer range started fights the moment a mission loaded. calmStart in vision.js keeps both sides to the plain firing distance until the first shot, the player's first attack order or grenade, or a soldier is 16 m from his start. Sight and range values are unchanged. The west patrol on Last Flight Out turns back 9 m sooner instead of walking into the squad.

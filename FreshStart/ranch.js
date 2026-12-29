@@ -111,7 +111,7 @@ function sow(form,list,parent){
    o.position.set(x,heightAt(x,z),z);o.rotation.set(lean||(form==='up'?.09*Math.sin(yaw*3):0),yaw,form==='up'?.09*Math.cos(yaw*5):0);o.scale.set(1.12,h,form==='laid'?h:1.12);o.updateMatrix();m.setMatrixAt(i,o.matrix);
    const t=form==='laid'?1.0+.05*Math.sin(yaw*2):.9+.07*sun;m.setColorAt(i,tint.setRGB(t*1.02,t*(.98+.03*Math.sin(yaw)),t*(.9-.05*sun)))
   });
-  m.name='Wheat';m.receiveShadow=true;parent.add(m);plotBatch(m,13)
+  m.name=v&&form==='up'?'Wheat extra':'Wheat';m.receiveShadow=true;parent.add(m);plotBatch(m,13)
  }
 }
 // The display never hurts anyone, and the bird never joins a combat roster. It

@@ -1,19 +1,25 @@
 // Graphics quality, shared by the menu and the missions. The slider picks a preset
-// and each control can then be changed on its own. High is the game's standard look.
-// Code can pick a level too: quality=0 to 3 in a mission address, or setQuality(0).
-const qualityNames=['Low','Medium','High','Ultra'],standardQuality=2;
+// and each control can then be changed on its own. High is the game's standard look
+// and the default on a computer.
+// Code can pick a level too: quality=0 to 4 in a mission address, or setQuality(0).
+// A phone draws several real pixels for each layout pixel, so 100% is already light there
+// and lower would blur. It also starts on Ultra Low until the player picks something.
+const onPhone=!!globalThis.matchMedia?.('(pointer: coarse)').matches,phoneResolution=[100,100,150,200,200];
+const qualityNames=['Ultra Low','Low','Medium','High','Ultra'],standardQuality=onPhone?0:3;
 // Per control: its label, its choices, and the choice each level makes.
 const qualityControls={
- resolution:['Render resolution',{50:'50%',65:'65%',80:'80%',100:'100%',150:'150%',200:'200%'},[65,80,100,150]],
- shadowDetail:['Shadows',{0:'Off',1:'Basic',2:'Standard',3:'Fine'},[0,1,2,3]],
- smoothing:['Edge smoothing *',{0:'Off',1:'On'},[0,1,1,1]],
- textures:['Ground and textures *',{0:'Low',1:'Standard',2:'Sharp'},[0,1,1,2]],
- smoke:['Smoke and debris',{0:'Less',1:'Standard',2:'More'},[0,1,1,2]],
- smallProps:['Tiny props when zoomed out',{0:'Hide',1:'Hide the smallest',2:'Show all'},[0,1,2,2]],
+ resolution:['Render resolution',{50:'50%',65:'65%',80:'80%',100:'100%',150:'150%',200:'200%'},[50,65,80,100,150]],
+ shadowDetail:['Shadows',{0:'Off',1:'Basic',2:'Standard',3:'Fine'},[0,0,1,2,3]],
+ smoothing:['Edge smoothing *',{0:'Off',1:'On'},[0,0,1,1,1]],
+ textures:['Ground and textures *',{0:'Low',1:'Standard',2:'Sharp'},[0,0,1,1,2]],
+ smoke:['Smoke and debris',{0:'Less',1:'Standard',2:'More'},[0,0,1,1,2]],
+ grass:['Grass and scrub',{0:'Off',1:'On'},[0,1,1,1,1]],
+ lighting:['Surface shine',{0:'Off',1:'On'},[0,1,1,1,1]],
+ smallProps:['Tiny props when zoomed out',{0:'Hide',1:'Hide the smallest',2:'Show all'},[0,0,1,2,2]],
  frameCap:['Frame rate limit',{30:'30 FPS',60:'60 FPS',0:'None'}]
 };
 // The frame rate limit is about battery and heat, so no level changes it.
-const qualityPreset=level=>Object.fromEntries(Object.entries(qualityControls).filter(([,c])=>c[2]).map(([k,c])=>[k,c[2][level]]));
+const qualityPreset=level=>Object.fromEntries(Object.entries(qualityControls).filter(([,c])=>c[2]).map(([k,c])=>[k,k==='resolution'&&onPhone?phoneResolution[level]:c[2][level]]));
 // `get` returns a saved or requested value by name, or nothing.
 function readQuality(get){
  const asked=get('quality'),level=asked!=null&&qualityNames[asked]?+asked:standardQuality,out={...qualityPreset(level),frameCap:0};
@@ -24,7 +30,7 @@ function readQuality(get){
 }
 const qualityLevel=values=>qualityNames.findIndex((_,i)=>Object.entries(qualityPreset(i)).every(([k,v])=>values[k]===v));
 function qualityPanel(open=false){
- return `<label>Graphics quality <output id="gfxRead"></output><input id="gfxLevel" type="range" min="0" max="3" step="1" aria-label="Graphics quality"></label>
+ return `<label>Graphics quality <output id="gfxRead"></output><input id="gfxLevel" type="range" min="0" max="4" step="1" aria-label="Graphics quality"></label>
  <details id="gfxMore"${open?' open':''}><summary>Graphics options</summary>`+Object.entries(qualityControls).map(([k,[label,choices]])=>
   `<label>${label}<select id="gfx-${k}">`+Object.entries(choices).sort((a,b)=>k==='frameCap'?(+a[0]||999)-(+b[0]||999):a[0]-b[0]).map(([v,text])=>`<option value="${v}">${text}</option>`).join('')+'</select></label>').join('')+
  '<p><small>* Finishes changing when the next map loads.</small></p></details>'
@@ -60,7 +66,7 @@ function applyGraphics(){
   // A coarser map needs a larger offset to keep surfaces from shading themselves.
   sun.shadow.normalBias=.026*2048/size
  }
- const look=map.enabled+'/'+map.type,fresh=shadowLook!==look;shadowLook=look;
+ const look=map.enabled+'/'+map.type+'/'+graphics.lighting,fresh=shadowLook!==look;shadowLook=look;
  scene.traverse(o=>{
   if(o.material)for(const m of [].concat(o.material)){
    if(fresh)m.needsUpdate=true;
@@ -84,15 +90,17 @@ function meshRadius(m){
   trimMatrix??=new T.Matrix4();k=batchScale.get(m);
   if(k===undefined){k=0;for(let i=0;i<m.count;i++){m.getMatrixAt(i,trimMatrix);k=Math.max(k,trimMatrix.getMaxScaleOnAxis())}batchScale.set(m,k)}
  }
- return g.boundingSphere.radius*k*m.matrixWorld.getMaxScaleOnAxis()
+ return (g.partRadius??g.boundingSphere.radius)*k*m.matrixWorld.getMaxScaleOnAxis()
 }
+// Growth that only decorates. Wheat keeps one stalk pattern in three.
+const looseGrowth=new Set(['Grass','Salt grass','Planting scrub','Wheat extra']);
 // Solid scenery and gear only. Markers, shots and anything see-through always draw.
 function listSmallParts(){
  const flying=new Set(shots.map(s=>s.m)),out=[];
  const walk=o=>{
   if(!o.visible||flying.has(o))return;
   if(o.isMesh&&!o.isSkinnedMesh&&o.material.isMeshStandardMaterial&&!o.material.transparent&&(o.castShadow||o.receiveShadow)){
-   const r=meshRadius(o);if(r>.004&&r<.6)out.push({m:o,r})
+   const r=!graphics.grass&&looseGrowth.has(o.name)?.005:meshRadius(o);if(r>.004&&r<.6)out.push({m:o,r})
   }
   for(const c of o.children)walk(c)
  };
@@ -105,10 +113,10 @@ const leftOut=[],unshaded=[];
 function renderView(){
  if(graphics.shadowDetail===1&&++shadowTurn%2)renderer.shadowMap.needsUpdate=true;
  const pixels=[3,1.5,0][graphics.smallProps],basic=graphics.shadowDetail===1;
- if((pixels||basic)&&!insert&&!operation?.cinematic&&!ridge.flight){
+ if((pixels||basic||!graphics.grass)&&!insert&&!operation?.cinematic&&!ridge.flight){
   const now=performance.now();
   if(now>=trimNext){trimList=listSmallParts();trimNext=now+2000}
-  const tiny=pixels*zoom/height/2,faint=basic?1.6*shadowReach/1024:0,end=Math.max(tiny,faint);
+  const tiny=Math.max(pixels*zoom/height/2,graphics.grass?0:.0051),faint=basic?1.6*shadowReach/1024:0,end=Math.max(tiny,faint);
   for(const {m,r} of trimList){
    if(r>=end)break;
    if(r<tiny){if(m.layers.mask){leftOut.push(m,m.layers.mask);m.layers.mask=0}}

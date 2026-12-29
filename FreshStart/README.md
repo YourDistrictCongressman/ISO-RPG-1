@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.92.0
+# Orange Alarm / Texans campaign v0.93.0
 
 ## Campaign route checks
 
@@ -42,18 +42,20 @@ Tutorial opens an eleven-step course. The Commander reports to each sergeant alo
 
 Settings controls difficulty, sound, graphics quality, starting speed, the FPS counter and Kid's Mode. The counter updates every half second and measures browser animation frames independently of game speed. Press Esc and choose Settings to change these in a mission. Both sides use water blasters and balloons. Blue splashes and seated naps with floating Zs replace combat impacts and falls. Smoking is disabled. The menu stores preferences locally when the browser permits it. Always launch from index.html so preferences reach the mission. The separate rifleman.html is a development viewer for the original armed model and standard animation clips.
 
-Graphics quality runs from Low to Ultra. High is the standard look and the default. Graphics options opens the separate controls: render resolution, shadows, edge smoothing, textures, smoke and debris, tiny props when zoomed out, and a frame rate limit. Changing one shows Custom. Edge smoothing, and the ground detail of Dry Creekbed and Last Tide, finish changing when the next map loads. The frame rate limit is separate from the levels.
+Graphics quality runs from Ultra Low to Ultra. Phones and tablets start on Ultra Low, where the render resolutions are 100, 100, 150, 200 and 200%, because each layout pixel covers several real ones. High is the standard look, and the default on a computer. Graphics options opens the separate controls: render resolution, shadows, edge smoothing, textures, smoke and debris, grass and scrub, surface shine, tiny props when zoomed out, and a frame rate limit. Changing one shows Custom. Edge smoothing, and the ground detail of Dry Creekbed and Last Tide, finish changing when the next map loads. The frame rate limit is separate from the levels.
 
-| | Low | Medium | High | Ultra |
-|---|---|---|---|---|
-| Render resolution | 65% | 80% | 100% | 150% |
-| Shadows | Off | 1024 map, every second frame | 2048 map | 4096 map |
-| Edge smoothing | Off | On | On | On |
-| Texture sharpness | Low | Standard | Standard | Sharp |
-| Smoke and debris | Half | Standard | Standard | Half again more |
-| Hidden when smaller than | 6 pixels across | 3 pixels across | Never | Never |
+| | Ultra Low | Low | Medium | High | Ultra |
+|---|---|---|---|---|---|
+| Render resolution | 50% | 65% | 80% | 100% | 150% |
+| Shadows | Off | Off | 1024 map, every second frame | 2048 map | 4096 map |
+| Edge smoothing | Off | Off | On | On | On |
+| Texture sharpness | Low | Low | Standard | Standard | Sharp |
+| Smoke and debris | Half | Half | Standard | Standard | Half again more |
+| Grass and scrub | Off, wheat thinned | On | On | On | On |
+| Surface shine | Off | On | On | On | On |
+| Hidden when smaller than | 6 pixels across | 6 pixels across | 3 pixels across | Never | Never |
 
-quality.js holds all of this for the menu and the missions. Add quality=0 to 3 to a mission address, or call setQuality(0) to setQuality(3) in a mission, to choose a level from code. Mission frames are drawn through renderView. Run `node tools/quality-test.cjs` after changing the levels.
+quality.js holds all of this for the menu and the missions. Add quality=0 (Ultra Low) to quality=4 (Ultra) to a mission address, or call setQuality(0) to setQuality(4) in a mission, to choose a level from code. Mission frames are drawn through renderView. Run `node tools/quality-test.cjs` after changing the levels.
 
 The standard menu renders the squad, windmill and rattlesnake live at up to 30 FPS. It pauses in hidden tabs. Kid’s Mode keeps its water-blaster artwork. The live scene fades in from black after the first render. Reduced motion holds that frame. To inspect it, open mission.html?mission=range&portrait=1 in the browser. Capture at 1536 x 1536 for art/dry-creek.png. Append &strip=1 and capture at 4096 x 3072 for art/rattler.png, or append &live=1 for the live preview. Edit tools/convoy.js and run node tools/build.cjs to rebuild.
 
