@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 09:45 -08:00 | Claude | 0.96.1: Rifleman head and helmet
+- Files: README.md, CHANGES.md, menu.js, effects.js, game.js, tools/rifleman.py, tools/face_paint.py (new), models/rifleman.glb, models/field.png, models/Rifleman.blend, models/embedded.js, mission.html
+- What and why: Matt approved the new Rifleman head and helmet: a longer, narrower face with a stronger jaw, painted closer to the original art, and a lower flared steel helmet. The hair under a lost helmet and the closed eyes now fit this head. Other roles are unchanged. Slimmer sleeves and new boot soles are still being worked on and are not in the game.
+- Tested: `range 43 --uniform` with and without `--kids`, `dry 43` and `combat 43` give the same exit as 0.96.0, menu checks, helmet knocked off, death and closed eyes in Chrome, and Test Range and Fort Switchback loaded with no page errors. mission.html was made by replacing only effects.js, game.js and models/embedded.js inside the 0.96.0 page. The route scans were not run again, since no map or movement code changed.
+- Good to know: rifleman.py now also runs face_paint.py. The Rifleman's face has its own area on the lower half of field.png, so shared head edits skip him.
+
 ### 2026-12-29 01:56 -08:00 | Claude | 0.96.0: Matt's second Monday playtest
 - Files: README.md, CHANGES.md, airfield.js, ambush.js, animals.js, arcade.js (new), base.js, campaign.js, creek.js, game.js, harbor.js, interaction.js, locks.js, menu.js, missions.js, radar.js, rail.js, ranch.js, reactions.js, scenery.js, soundrange.js, towers.js, training.js, tools/airfield-test.js, tools/ambush.js, tools/base-test.js, tools/combat.js, tools/mission-shell.html, tools/queue-test.js, tools/radar-test.js, tools/ranch-test.js, tools/range.js, tools/reaction-test.js, tools/sim.cjs, mission.html, splash.html
 - What and why: Matt's notes from the 0.94.1 playthrough, one map at a time.

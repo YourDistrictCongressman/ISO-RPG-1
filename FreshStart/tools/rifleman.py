@@ -2,6 +2,7 @@ import bpy,math,os,pathlib,numpy as np
 from mathutils import Vector,Quaternion,Matrix
 from math import sin,cos,pi
 bpy.ops.wm.read_factory_settings(use_empty=True)
+FACE=1.05 # Head width against the original art.
 root=pathlib.Path.cwd()
 scene=bpy.context.scene
 scene.render.fps=30
@@ -48,7 +49,7 @@ bone('neck',(383,181),(383,138),'chest')
 bone('head',(383,138),(383,14),'neck')
 for sign,L in [(-1,'.R'),(1,'.L')]:
  def a(x,y,z=0):return (383+sign*x,y,z)
- bone('strap'+L,a(52,82,18),a(52,168,18),'head')
+ bone('strap'+L,a(46,79,10),a(46,161,10),'head')
  bone('upper_arm'+L,a(149,220),a(209,343),'chest')
  bone('forearm'+L,a(209,343),a(267,450,5),'upper_arm'+L)
  bone('hand'+L,a(267,450,5),a(277,519,8),'forearm'+L)
@@ -224,8 +225,112 @@ def sculpt(x,h,d,w):
  if w<0:return d
  t=abs(x-383)
  return d+max(0,1-t/14)*{80:3,90:8,97:13,102:6}.get(h,0)-max(0,1-abs(t-19)/12)*{80:4,85:5}.get(h,0)
-trace([(45,348,418,-38,40),(70,338,428,-50,53),(80,339,427,-50,55),(85,340,426,-50,54),(90,341,425,-49,56),(97,342,424,-48,56),(102,343,423,-45,54),(111,345,421,-42,55),(125,348,418,-26,56),(138,358,408,0,56),(144,369,397,23,48)],'head',20,custom=sculpt)
-trace([(14,370,396,-15,16),(18,354,412,-35,35),(30,342,424,-49,51),(50,331,435,-57,60),(65,328,438,-62,68),(70,323,443,-65,76),(74,320,446,-68,81),(78,320,446,-68,81),(79,342,424,-44,47)],'head',24,red=True)
+smoothFaces=set()
+# Rows of the head in art units: height, half width, back depth, then the
+# depth of six points from the centre line out to the cheekbone corner.
+headRows=[
+(38,29,-30,(38,38,37,35,31,22)),(61,39.2,-44,(58,58,57.5,55,49,36)),
+(76,40.3,-46,(62,62,62,60,54,40)),(80.5,40,-46,(61,58,54,53,49,40)),
+(86,40,-46,(64,57.5,52,51.5,48,41)),(92,40.8,-45,(67.5,60,52.5,52.5,50.2,42.5)),(99,40.4,-43,(72,64.5,55,52.5,49,41)),
+(104,39.8,-41,(66,61,55,51,46.5,38.5)),(109,39.2,-38,(62.5,61,57,51,44.5,36)),(115,38.8,-34,(62,61,58,52,44.5,35)),
+(121,38.2,-30,(60.5,60.5,57.5,52.5,44.5,35)),(128,37,-13,(66,66,63.5,56,45.5,34)),(137,34,4,(68,68,66,57.5,44,31)),
+(145,28.5,15,(63.5,63.5,62,54,40,26)),(148,22,20,(43,42,41,37,31,22))]
+# Lift the head out of the collar and lengthen it below the brow, like the art.
+HY=lambda h:h-5 if h<=76 else 71+(h-76)*1.13
+noseWidth={80.5:4.5,86:4.6,92:5.4,99:8.2,104:8}
+start=len(points);halves=[]
+for h,W,B,Z in headRows:
+ nw=noseWidth.get(h,6);k=W/40.
+ half_=[(0,Z[0]),(nw,Z[1]),(nw+4.2,Z[2]),(17.5*max(k,.8),Z[3]),(26.5*k,Z[4]),(34.5*k,Z[5]),(W,Z[5]-17),(W,(Z[5]-17+B)*.5+4),(W*.93,B+16),(W*.62,B+3),(0,B)]
+ if h>=128:half_[7]=(W,max(B+7,1));half_[8]=(W*.93,B+4)
+ halves.append(half_)
+ ring=[(x,d) for x,d in half_]+[(-x,d) for x,d in half_[-2:0:-1]]
+ for x,d in ring:
+  points.append(v(383-x*FACE,HY(h),d));weights.append({'head':1})
+# Front paint is a flat view of the face; the sides share a profile view.
+def frontUV(x,h):return ((334.5+173*(x+40)/80)*1.5,453+222*(h-38)/110)
+def sideUV(d,h):return ((512.5+136*(d+54)/104)*1.5,453+222*(h-38)/110)
+for r in range(len(headRows)-1):
+ for q in range(20):
+  ids=[start+r*20+q,start+r*20+(q+1)%20,start+(r+1)*20+(q+1)%20,start+(r+1)*20+q]
+  uv=[]
+  front=q<5 or q>=15
+  for rr,qq in ((r,q),(r,q+1),(r+1,q+1),(r+1,q)):
+   qq%=20;mirror=qq>10;x,d=halves[rr][20-qq if mirror else qq]
+   h=headRows[rr][0]
+   uv.append(frontUV((x if mirror else -x),h) if front else sideUV(d,h))
+  smoothFaces.add(len(faces));face(ids[::-1],uv[::-1])
+face([start+q for q in range(20)],[sideUV(-40,40)]*20)
+face([start+(len(headRows)-1)*20+q for q in range(20)][::-1],[frontUV(0,146)]*20)
+section=0
+# Steel helmet: rounded dome, low flared brim that drops toward the neck.
+# Half width, front, back, then height at the front, side and back.
+dome=[(20,24,-17,14.5,14.5,15),(35.5,43,-34,22.5,22.5,23.5),(47.5,57,-48,38,38.5,40),(56,66,-55,57,62,68),
+(59.5,68.5,-57,63,75,89),(66,76.5,-61,67.3,84,102),(72,84.5,-65.5,71.5,91.5,110),(72.3,84.8,-65.8,74,94,112.3),(66,77,-59,71.5,90,107),(50,58,-49,60,70,78)]
+N=16;hs=len(points)
+X0,Y0,W0,H0=563,128,452,102
+lon=np.linspace(0,1,len(dome))
+outer=7
+def helm(t,a):
+ w,f,b,hf,hm,hb=[np.interp(t,np.arange(len(dome)),[r[i] for r in dome]) for i in range(6)]
+ c=np.cos(a);z=np.sin(a)
+ # Squared a little toward the front so the brow reads as a plane.
+ d=np.where(z>0,f*z,-b*z)
+ h=np.where(z>0,hm+(hf-hm)*np.abs(z)**1.6,hm+(hb-hm)*np.abs(z)**1.25)
+ return w*c,d,h
+for r in range(len(dome)):
+ for q in range(N):
+  x,d,h=helm(float(r),2*pi*q/N)
+  points.append(v(383+float(x),float(h)-5,float(d)));weights.append({'head':1})
+# Rebake the helmet island on the new surface from the front, side and rear art.
+T,A=np.meshgrid(np.linspace(0,outer,H0),np.linspace(0,2*np.pi,W0),indexing='ij')
+hx,hd,hh=helm(T,A)
+def pick(src,x,y):
+ x=np.clip(x,0,1534.);y=np.clip(y,0,1022.);xi=x.astype(int);yi=y.astype(int);fx=(x-xi)[...,None];fy=(y-yi)[...,None]
+ return (src[yi,xi]*(1-fx)+src[yi,xi+1]*fx)*(1-fy)+(src[yi+1,xi]*(1-fx)+src[yi+1,xi+1]*fx)*fy
+# The front view looks slightly up under the brim: compress onto its painted dome.
+lx,ld,lh=helm(np.full_like(T,float(outer)),A)
+frac=np.clip((hh-13)/(lh-13),0,1)
+fy=15+frac*(np.interp(np.abs(hx),[0,20,40,55,62],[66.5,67,70,79,86])-15)
+fa=pick(atlas,383+hx*.955,fy)
+by=np.interp(hh,[13,40,68,89,101,112],[15,38,66,86,97,104])
+ba=pick(atlas,1151-hx*.955,by)
+px=186+np.where(hd>0,hd*.955,hd*.93);sf=np.clip(np.sin(A),-1,1)
+py=22+frac*(np.interp(px,[124,140,160,186,207,230,250,268],[115,108.5,100,90,84.5,79.5,76.5,76])-22)
+sa=pick(side,px,py)
+white=np.min(sa[...,:3],axis=2)>.72
+olive=np.array([.33,.31,.17,1.])
+sa=np.where(white[...,None],olive,sa)
+k=smooth((np.abs(np.sin(A))-.62)/.22)[...,None]
+data=np.where((np.sin(A)>0)[...,None],fa,ba)*k+sa*(1-k)
+# One clean faction band over the crown, straight like the art.
+band=np.abs(hx)
+red=smooth((18.2-band)/1.2)[...,None]
+isred=(data[...,0]>data[...,1]*1.9)[...,None]
+lum=np.clip(data[...,:3].max(axis=2),.25,1)[...,None]
+tone=.80+.13*np.cos((hh-34)/24)+.05*np.sin(hx*.45+hh*.3)
+paint=np.concatenate([np.stack([.86*tone,.105*tone,.10*tone],2),np.ones((H0,W0,1))],2)
+green=np.concatenate([np.stack([.36*tone,.35*tone,.20*tone],2),np.ones((H0,W0,1))],2)
+data=np.where(isred&(red>.5)&((hd>6)&(hh>26))[...,None]&(data[...,:1]>.5),data,np.where(red>.5,paint,np.where(isred,green,data)))
+edge=(np.exp(-((band-18.4)/.8)**2))[...,None]
+data[...,:3]*=1-.55*edge
+# Rolled lip, worn to bare metal along the edge, shadow just above it.
+lip=np.interp(T,[0,3,5,6,7],[0,5,7.05,8.05,9])
+data[...,:3]*=(1-.22*np.exp(-((lip-7.05)/.35)**2))[...,None]
+w=np.exp(-((lip-8.2)/.33)**2)[...,None]*.6
+data[...,:3]=data[...,:3]*(1-w)+np.array([.60,.55,.36])*w*(np.where(red>.5,1,1))+0
+canvas[Y0-3:Y0+H0+3,X0-3:X0+W0+3]=np.pad(data,((3,3),(3,3),(0,0)),mode='edge')
+# The dark lining uses its own swatch, so the brim never repeats the paint.
+for r in range(len(dome)-1):
+ for q in range(N):
+  ids=[hs+r*N+q,hs+(r+1)*N+q,hs+(r+1)*N+(q+1)%N,hs+r*N+(q+1)%N]
+  if r<outer:
+   uv=[((X0+.5+(W0-1)*(q+b)/N)*1.5,Y0+.5+(H0-1)*(r+a)/outer) for a,b in ((0,0),(1,0),(1,1),(0,1))]
+  else:uv=[(1017*1.5,270)]*4
+  mid=abs(((q+.5)/N*2*pi)%pi-pi/2)<.45
+  face(ids[::-1],uv[::-1],int(r<outer and mid))
+face([hs+q for q in range(N)],[((X0+.5+(W0-1)*q/N)*1.5,Y0+.5) for q in range(N)],1)
+section=1
 trace([(111,351,415,-36,30),(151,346,420,-38,32),(187,338,428,-43,41)],['head',(139,12,'neck'),(169,14,'chest')])
 body=['chest',(302,49,'spine'),(419,38,'pelvis')]
 trace([(155,341,425,-50,36),(174,298,468,-59,54),(196,266,500,-64,71),(234,261,505,-62,79),(273,267,499,-61,78),(310,282,484,-59,74),(332,279,487,-60,80),(387,281,485,-59,82),(408,290,476,-58,70),(451,276,490,-62,75),(480,271,495,-64,75),(509,327,439,-43,39)],body,16,red=True)
@@ -246,34 +351,40 @@ for flip,L in [(False,'.R'),(True,'.L')]:
 # Concha, cartilage edge, leather and brass keeper use different swatches.
 for col,rgb in enumerate([(.52,.245,.12),(.97,.60,.33),(.75,.365,.19),(.235,.143,.075),(.47,.303,.16),(.77,.55,.265),(.145,.11,.065)]):
  canvas[248:292,828+col*26:851+col*26]=[*rgb,1]
+canvas[248:292,1012:1022]=[.20,.185,.11,1]
 def detail(ids,c):
  face(ids,[(1.5*(838+26*c),270)]*len(ids))
 for sign,L in [(-1,'.R'),(1,'.L')]:
- # Outer helix, folded inner ridge and recessed center follow the skull.
+ # A flat ear that leans back from the cheek and lifts only at its rear rim.
  first=len(points)
- outline=[(-12,95),(-4,89),(6,91),(10,98),(8,111),(4,120),(-4,118),(-11,108)]
- for x,r in [(40,1),(52,.94),(54,.62),(49,.38)]:
-  for d,h in outline:
-   points.append(v(383+sign*(x+(106-h)*.15),105+(h-105)*r,d*r-2))
-   weights.append({'head':1})
+ rim=[(-9,90),(-14,86.5),(-20.5,87.5),(-23.5,93),(-22,101),(-17,109),(-12,114),(-8.5,109),(-8,99)]
+ c=(-14.5,99)
+ for k,out in [(1.0,-2.5),(1.0,1),(.80,1.2),(.42,.5)]:
+  for d,h in rim:
+   back=float(np.clip((-7-d)/16,0,1))
+   lift=out+(4.4*back if out>=1 else 1.2*back+1.0 if k<.5 else 0)
+   points.append(v(383+sign*(40.3*FACE+lift),HY(c[1]+(h-c[1])*k),c[0]+(d-c[0])*k));weights.append({'head':1})
+ n_=len(rim)
  for row in range(3):
-  for j in range(8):
-   a=first+row*8+j;b=first+row*8+(j+1)%8
-   detail([a,b,b+8,a+8],[2,1,0][row])
- detail(list(range(first+24,first+32)),2)
- detail(list(range(first,first+8)),0)
- # One rigid leather tail per side, with a short folded metal tip.
+  for j in range(n_):
+   a=first+row*n_+j;b=first+row*n_+(j+1)%n_
+   ids=[a,b,b+n_,a+n_];pts=[(row,j),(row,(j+1)%n_),(row+1,(j+1)%n_),(row+1,j)]
+   face(ids,[sideUV(c[0]+(rim[q][0]-c[0])*[1,1,.8,.42][m],c[1]+(rim[q][1]-c[1])*[1,1,.8,.42][m]) for m,q in pts])
+ face(list(range(first+3*n_,first+4*n_)),[sideUV(c[0]+(d-c[0])*.42,c[1]+(h-c[1])*.42) for d,h in rim])
+ # Flat leather strap that hangs close to the cheek, with a stitched loop and tab.
  first=len(points)
- for h,w,t in [(82,6,3),(90,6,3),(92,5,2.5),(158,5,2.5),(159,6,3.3),(165,6,3.3),(168,4,2.5)]:
+ prof=[(80,5,1.6),(101,5,1.6),(101.5,6.4,2.6),(106,6.4,2.6),(106.5,5,1.6),(128,5,1.6),(128.5,6,2.4),(132,6,2.4),(132.5,4.8,1.6),(158,4.8,1.6),(164,3,1.4)]
+ for h,w,t in prof:
   for dx,d in [(-t,-w),(t,-w),(t,w),(-t,w)]:
-   points.append(v(383+sign*(52+dx+(h-85)*.065),h,18+d+(.08 if sign==1 else .14)*(h-85)))
+   points.append(v(383+sign*(46+dx+np.interp(h,[80,101,128,164],[1.5,0,-.4,1.2])),h-5,10+d+.05*(h-85)))
    weights.append({'strap'+L:1})
- for row in range(6):
+ for row in range(len(prof)-1):
   for j in range(4):
    a=first+row*4+j;b=first+row*4+(j+1)%4
-   detail([a,b,b+4,a+4], [3,5,4 if j in (1,3) else 3,6,5,3][row])
+   metal=row in (1,2,3,5,6,7)
+   detail([a,b,b+4,a+4],5 if metal else 4 if j in (1,3) else 3)
  detail(list(range(first,first+4)),3)
- detail(list(range(first+24,first+28)),3)
+ detail(list(range(len(points)-4,len(points))),3)
 # The outer cloth panel starts under the shoulder flap. Keep the same
 # bend and arm weight on both edges so the overlap holds during recoil.
 def plate(sign,L):
@@ -302,7 +413,9 @@ def plate(sign,L):
    detail([start+a,start+b,start+b+21,start+a+21],6)
 
 def tread(flip,L):
- for z,length,width in [(-33,18,33),(-10,19,38),(29,13,37),(49,13,39),(69,13,38),(94,18,31)]:
+
+ lugs=[(-33,18,33),(-10,19,38),(29,13,37),(49,13,39),(69,13,38),(94,18,31)]
+ for z,length,width in lugs:
   start=len(points)
   for h in (977,989):
    for dx,dz in [(-1,-1),(1,-1),(1,1),(-1,1)]:
@@ -311,7 +424,7 @@ def tread(flip,L):
     weights.append({'foot'+L:1})
   for j in range(4):
    a=start+j;b=start+(j+1)%4
-   detail([a,b,b+4,a+4],3 if j%2 else 6)
+   detail([a,b,b+4,a+4],(3 if j%2 else 6))
   detail(list(range(start+4,start+8)),6)
 
 for sign,L in [(-1,'.R'),(1,'.L')]:
@@ -355,8 +468,7 @@ canvas[951:1023,370:442]=side[143:215,69:141]
 for x in [829,866]:
  canvas[298:325,x:x+28]=sheet[461:488,92:120]
 canvas[298:325,866:894,:3]*=.87
-smoothFaces=set()
-# Painted skin for the forearms, hands and fingers.
+exec(open(root/'tools/face_paint.py').read())
 exec(open(root/'tools/arm_paint.py').read())
 # Preserve value separation under the game's warm lighting.
 canvas[:,:,:3]=np.clip((canvas[:,:,:3]-.38)*1.09+.38,0,1)

@@ -177,7 +177,9 @@ function uncoveredHead(source){
  const map=source.clone();map.image=c;map.needsUpdate=true;scalpMaps.set(source,map);return map
 }
 let crewGeometry,crewMaterial;
-function crewCut(){
+// The Rifleman's skull is narrower and sits higher than the shared one.
+let rifleCrew;
+function crewCut(rifle=false){
  if(!crewGeometry){
   // Follow the skull's taper below the ears. The front edge rises at
   // the temples, leaving the forehead clear beneath the longer top.
@@ -227,7 +229,8 @@ function crewCut(){
   }
   crewMaterial=new T.MeshStandardMaterial({map:new T.CanvasTexture(canvas),vertexColors:true,roughness:.94,side:T.DoubleSide})
  }
- const hair=new T.Mesh(crewGeometry,crewMaterial);
+ if(rifle&&!rifleCrew)rifleCrew=crewGeometry.clone().scale(.85,1.0,1.03).translate(0,.010,.008);
+ const hair=new T.Mesh(rifle?rifleCrew:crewGeometry,crewMaterial);
  hair.name='Crew cut';hair.castShadow=true;return hair
 }
 const detachHelmets=true;
@@ -293,7 +296,7 @@ function breakApart(u,helmetOnly=false,grounded=false){
    const stains=freshMarks();
    cuts.forEach((p,i)=>stains[i].set(p.x,p.y,p.z,1));
    const mat=stainedMaterial(m.material,stains,true);mat.skinning=false;mat.side=T.DoubleSide;mat.emissive.setHex(0);
-   if(key==='head'&&separate&&!grounded)mat.map=uncoveredHead(mat.map);
+   if(key==='head'&&separate&&!grounded&&u.role!=='rifle')mat.map=uncoveredHead(mat.map);
    const chunk=new THREE.Mesh(geo,mat);chunk.castShadow=true;
    if(!groups.has(key))groups.set(key,new T.Group());
    groups.get(key).add(chunk);
@@ -302,12 +305,12 @@ function breakApart(u,helmetOnly=false,grounded=false){
   }
  });
  if(separate){
-  const hair=crewCut();
+  const own=u.role==='rifle',hair=crewCut(own);
   if(helmetOnly){
    u.bones.head.add(hair);
    for(const m of indexHelmet(u)){
     if(!u.fabrics?.has(m))m.material=m.material.clone();
-    m.material.map=uncoveredHead(m.material.map)
+    if(!own)m.material.map=uncoveredHead(m.material.map)
    }
   }
   else if(groups.has('head')){

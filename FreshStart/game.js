@@ -2972,7 +2972,9 @@ function closeEyes(u){
   const c=canvas.getContext('2d');c.drawImage(map.image,0,0);
   for(const side of [-1,1]){
    c.save();
-   c.translate(660+side*29,47);c.scale(side,1);
+   // The Rifleman has his own face on the lower half of the sheet.
+   if(u.role==='rifle')c.translate(421+side*36.5,547);else c.translate(660+side*29,47);
+   c.scale(side,1);
    const lid=c.createLinearGradient(0,-6,0,8);
    lid.addColorStop(0,'#301505');lid.addColorStop(.56,'#af5b29');lid.addColorStop(1,'#e38647');
    c.fillStyle=lid;c.beginPath();c.moveTo(-17,-3);c.quadraticCurveTo(4,-8,19,-4);
