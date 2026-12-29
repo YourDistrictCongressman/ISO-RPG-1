@@ -302,8 +302,8 @@ function radarMission(){
    uplink=Object.assign(holdSite(-7,-37,2.3,'Transmit • Engineer'),{dock:V(-7,-37.42),yaw:Math.PI,seconds:7,pose:transmit});uplink.circle.visible=false;uplink.prompt='Send an engineer to transmit the all-clear.';transmitter()
   },
   deploy(){
-   fieldSquad(0,40,['commander','rifle','medic','engineer','scout','gunner','rifle','bazooka']);
-   fieldUnit('tank',-6,37);
+   fieldSquad(0,46,['commander','rifle','medic','engineer','scout','gunner','rifle','bazooka']);
+   fieldUnit('tank',-6,43);
    for(const x of [42,44])patrolUnit(fieldUnit('rifle',x,34,true),[[x,36],[x,-22]]);
    dugIn(3.6,1);
    sentries([[-22,8],[-30,12.4],[17,9],[28.6,3.6],[-20.6,-1.6],[16,-6.6],[-1,-36,'gunner'],[-9,-34],[-3,-29],[-46,-12.6],[27,-32],

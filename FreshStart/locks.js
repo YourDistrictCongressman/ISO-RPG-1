@@ -174,8 +174,8 @@ function locksMission(){
   exit=holdSite(3.6,-34.6,1.9,'Tank exit');exit.circle.visible=false
  },
  deploy(){
-  fieldSquad(0,29);escort=fieldUnit('tank',0,25.4);
-  sentries([[-16,9.6],[22.4,15.6],[-5.6,-20.2],[8.4,-16.6,'gunner'],[13,-13,'rifle',[[8,-12],[-8,-14]]],[-13,-19.4],[15,-17.6],[-4.4,-31.6],[6,-25,'gunner'],[13.6,-28.4,'rifle',[[14,-23],[4,-21]]],[28.6,-17.4]]);
+  fieldSquad(0,35);escort=fieldUnit('tank',0,31);
+  sentries([[-24,4],[22.4,15.6],[-5.6,-20.2],[8.4,-16.6,'gunner'],[13,-13,'rifle',[[8,-12],[-8,-14]]],[-13,-19.4],[15,-17.6],[-4.4,-31.6],[6,-25,'gunner'],[13.6,-28.4,'rifle',[[14,-23],[4,-21]]],[28.6,-17.4]]);
   for(const x of [-33,-35])patrolUnit(fieldUnit('rifle',x,13.4,true),[[x,14],[x+12,12.6]]);
   dugIn(24.6,-6.4)
  },

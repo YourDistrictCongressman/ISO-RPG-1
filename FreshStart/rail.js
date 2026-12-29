@@ -518,11 +518,11 @@ function railMission(){
   scene.add(ledger);ledger.position.set(desk.x+.39,1.07,desk.z);ledger.rotation.set(0,.17,0);ledger.scale.setScalar(.72);ledger.visible=true
  }
  function deploy(){
-  for(const [role,x,z] of [['commander',-9.6,37],['gunner',-7.6,38.2],['medic',-10.4,39.6],['scout',-10.6,35],['rifle',-7,35],['rifle',-12.2,38]])fieldUnit(role,x,z);
+  for(const [role,x,z] of [['commander',-10.6,38.6],['gunner',-8.6,39.4],['medic',-13.4,40.8],['scout',-11.4,41],['rifle',-8.6,37.2],['rifle',-12.6,38.2]])fieldUnit(role,x,z);
   for(const [x,z] of [[-26,-1.4],[-20.4,-1],[20,-12.6],[31,-9.6],[-13,-20],[11,-20],[37,-9]])fieldUnit('rifle',x,z,true).post=true;
   const gun=fieldUnit('gunner',0,-16.7,true);gun.post=gun.watch=true;
-  patrolUnit(fieldUnit('rifle',-7,3.6,true),[[-21,6.6],[-10,-2.4],[.6,-1.6],[-7,3.6]]);
-  patrolUnit(fieldUnit('rifle',10,4,true),[[19,5],[29,10],[10,4]]);
+  patrolUnit(fieldUnit('rifle',-7,-2,true),[[-21,1],[-10,-2.4],[.6,-1.6],[-7,-2]]);
+  patrolUnit(fieldUnit('rifle',12,1,true),[[19,3],[29,8],[12,1]]);
   for(const x of [34,35.6])patrolUnit(fieldUnit('rifle',x,-5,true),[[x,-7],[x-2,5],[x-3,15]]);
   if(onHard()){dugIn(-35.4,-7.4,.5);for(const [x,z] of [[-34,-19.4],[-27,-19.8]])fieldUnit('rifle',x,z,true,.7).post=true}
   jobs.forEach((j,i)=>{j.zone=fieldZone(j.x,j.z,2);j.zone.visible=i<2});

@@ -22,7 +22,8 @@ function check(){
   }
   if(process.argv.includes('--verbose'))console.log(Math.round(clock),operation.goal(),team().map(u=>u.role+u.hp))
  }
- if(!east){march(-14,11,11);march(-31,11.4,9);march(-31.6,5.2,9);march(-20,4,10);march(-18,-16,12);march(-26,-29.65,16)}
+ // The squad comes in from the east road, so walk to the middle first.
+ if(!east){march(0,27,9);march(-14,11,11);march(-31,11.4,9);march(-31.6,5.2,9);march(-20,4,10);march(-18,-16,12);march(-26,-29.65,16)}
  else{
   select(team());toggleSpread();
   march(8,9,9);

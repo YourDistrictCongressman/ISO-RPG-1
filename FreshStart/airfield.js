@@ -373,7 +373,7 @@ function airfieldMission(){
   launch.circle.visible=false
  }
  function deploy(){
-  fieldSquad(-2,27,['commander','gunner','medic','engineer','scout','rifle','rifle','bazooka']);
+  fieldSquad(23,38,['commander','gunner','medic','engineer','scout','rifle','rifle','bazooka']);
   for(const x of [-31,-33])patrolUnit(fieldUnit('rifle',x,21,true),[[x,21],[x+9,20]]);
   if(onHard())dugIn(15.4,9.6,-Math.PI/2);
   sentries([[-12.6,6],[14.6,2.6],[-9.4,-12],[9,-11],[-34,13.6],[-27.4,14.8],[-29.6,4.6],[35.6,-16.4],[-20,-5,'rifle',[[-19,4],[-19,-14]]],

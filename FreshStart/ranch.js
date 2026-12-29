@@ -866,8 +866,8 @@ function ranchMission(){
   busZone=fieldZone(-3.96,6,3.1);busZone.visible=false
  }
  function deploy(){
-  fieldUnit('commander',-3.2,17);fieldUnit('rifle',-5,17);
-  fieldUnit('rifle',-1.7,17);fieldUnit('gunner',-4.45,19);fieldUnit('medic',-2.7,19);fieldUnit('scout',-.9,19);
+  fieldUnit('commander',-1.7,38);fieldUnit('rifle',-3.5,38);
+  fieldUnit('rifle',-.2,38);fieldUnit('gunner',-2.95,40);fieldUnit('medic',-1.2,40);fieldUnit('scout',.6,40);
   for(const [x,z] of [[-29.4,-7.3],[5.2,-2.6],[-23.6,-7.6],[9.6,-30.4]]){
    const guard=fieldUnit('rifle',x,z,true);guard.post=true;
    if(Math.abs(x)>10)guard.watch=true
@@ -878,7 +878,7 @@ function ranchMission(){
   // Work for the Scout: a radio man beyond everyone else's reach, and a machine
   // gun that owns the open pasture in front of the windpump.
   caller=fieldUnit('rifle',4.8,-13.8,true);caller.post=true;caller.hp=caller.max=50;
-  for(const [x,z] of [[17,25],[20.6,22]]){const u=fieldUnit('rifle',x,z,true,-1.2);u.post=u.watch=u.prone=true;lying.push(u)}
+  for(const [x,z] of [[35,13],[38,16]]){const u=fieldUnit('rifle',x,z,true,-1.2);u.post=u.watch=u.prone=true;lying.push(u)}
   const nest=fieldUnit('gunner',26.4,-7.6,true,-Math.PI/2);nest.watch=nest.post=true;
   speak(ridge.hero,'Four ranch hands, one bus, one road out. Spread out and bring them in.',5)
  }
@@ -891,7 +891,7 @@ function ranchMission(){
  }
  // The first hit on the SSF sends the radio man to his set. Reach him in time and nobody
  // else is coming.
- // Two men lie in the southeast corn and let the squad come close before they fire.
+ // Two men lie in the eastern corn and let the squad come close before they fire.
  const lying=[];
  function call(allies){
   for(const u of lying)u.holdFire=u.hp===u.max&&!allies.some(v=>D(u.p,v.p)<10);

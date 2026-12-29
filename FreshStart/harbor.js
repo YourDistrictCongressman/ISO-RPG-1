@@ -597,7 +597,7 @@ function harborMission(){
   warning.add(disc)
  },
  deploy(){
-  fieldSquad(8,80,['commander','rifle','medic','engineer','scout','gunner','rifle']);fieldUnit('tank',2,82);
+  fieldSquad(12,84,['commander','rifle','medic','engineer','scout','gunner','rifle']);fieldUnit('tank',6,85);
   sentries([
    // The road in and the freight offices.
    [-6,48],[14,50,'rifle',[[14,50],[24,38.6]]],[9,30.8],[-15,33.6],[38,29,'rifle',[[38,29],[56,27]]],[-34,34.6,'rifle',[[-34,34.6],[-50,31]]],[79,52],[60,63,'rifle',[[60,63],[80,62]]],[-66,33,'gunner'],[-58,48],

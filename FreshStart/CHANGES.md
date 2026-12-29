@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 00:50 -08:00 | Claude | 0.95.0: missions start out of sight
+- Files: README.md, airfield.js, game.js, harbor.js, locks.js, menu.js, radar.js, rail.js, ranch.js, vision.js, tools/airfield-test.js, tools/opening.js, tools/ranch-test.js, mission.html, splash.html
+- What and why: Matt did not want the short-range start from 0.92.0. It is gone. Squads now start farther back, a few guards moved, and Last Flight Out begins at the southeast corner, so nobody is in sight or range at the start on any map except Ambush and Fort Switchback's first wave.
+- Tested: full build with route scans (0 failed), `--opening` on eight maps on Medium and Hard, mission walkthroughs with varied rolls.
+- Good to know: check a moved start or guard with `node tools/sim.cjs <map> 43 --opening`.
+
 ### 2026-12-29 00:45 -08:00 | Claude | 0.94.1: maps load on Matt's phone
 - Files: graphics-guard.js (new), game.js, menu.js, README.md, tools/mission-shell.html, mission.html, splash.html
 - What and why: on Matt's OnePlus, Dry Creekbed was blank and the next map stopped with "layout is not defined". The browser had dropped the 3D view, then refused it to the next map. Every map except the Test Range drew the whole map in one go for the mini-map, which sent all textures, shapes and shaders at once. Phones now do that in small steps. If the view drops anyway, the game pauses, rebuilds it and carries on. A mission hands its graphics back when it closes. The first error is now the one shown.

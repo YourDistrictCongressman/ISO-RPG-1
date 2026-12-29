@@ -146,7 +146,7 @@ function check(){
  tick(60);assert(D(start.p,p)>.5,'enemy patrol advances');
  // The Scout crawls up behind the bales and stops the radio call.
  const dmr=team().find(u=>u.role==='scout'),radioman=units.find(u=>u.enemy&&D(u.p,V(4.8,-13.8))<1.5);
- march(1.9,6,8);for(const v of units)if(v.enemy)v.holdFire=true;select([dmr]);order(V(2.4,1.9),null,false);tick(100);dmr.watch=dmr.prone=true;dmr.focus=radioman;
+ march(0,22,6);march(1.9,6,8);for(const v of units)if(v.enemy)v.holdFire=true;select([dmr]);order(V(2.4,1.9),null,false);tick(100);dmr.watch=dmr.prone=true;dmr.focus=radioman;
  for(let i=0;i<20&&alive(radioman);i++){if(!dmr.focus)dmr.focus=radioman;tick(30);}
  for(const v of units)if(v.enemy)v.holdFire=false;
  assert(!alive(radioman),'radio man in reach '+[radioman.hp,radioman.p.x,radioman.p.z,dmr.hp,dmr.p.x,dmr.p.z]);tick(2);

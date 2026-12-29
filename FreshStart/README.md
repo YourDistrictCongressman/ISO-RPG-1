@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.94.1
+# Orange Alarm / Texans campaign v0.95.0
 
 ## Campaign route checks
 
@@ -95,7 +95,7 @@ Run `node tools/sim.cjs locks 43` for a scripted bridge crossing. Substitute ran
 ## Movement and awareness
 Infantry accelerate into turns and brake to aim. Order a move across a low fence or chest-high wall with a clear landing to climb it. Full-height walls require a detour. Boulders and cactuses block travel until destroyed. A group move reserves space for the tank and soldiers. Infantry can settle nearby if another unit occupies the destination.
 
-Cheats and debug options are hidden. Switch the FPS counter in Settings five times to show them, and use Turn off and hide to put them away. God mode makes any hit on an enemy fatal and any hit on your squad cost 1 HP. Old sight and weapon range returns both sides to the shorter distances used before 0.89.0. The current ones add 50% to sight and 40% to weapon range. The tutorial and Test Range always use the old distances. Missions open quietly: nobody uses the longer weapon range until the first shot, your first attack order or grenade, or a soldier is 16 metres from where he started. `node tools/sim.cjs <map> 43 --opening` leaves the squad idle for 40 seconds and fails if a fight starts by itself.
+Cheats and debug options are hidden. Switch the FPS counter in Settings five times to show them, and use Turn off and hide to put them away. God mode makes any hit on an enemy fatal and any hit on your squad cost 1 HP. Old sight and weapon range returns both sides to the shorter distances used before 0.89.0. The current ones add 50% to sight and 40% to weapon range. The tutorial and Test Range always use the old distances. Missions begin with both sides out of sight and weapon range of each other at the current distances. `node tools/sim.cjs <map> 43 --opening` leaves the squad idle for 45 seconds and fails if anyone comes into view or fires. Ambush and the first wave at Fort Switchback are exceptions.
 
 Settings → Clear fog of war reveals the map and units without changing combat sight. Auto-contact separated units gives you control without changing your selection. In Ambush this happens after the opening fight. Both debug options default to off. Disabling auto-contact leaves recovered units under your control.
 

@@ -2557,7 +2557,6 @@ function baseSpread(u){
 // A round fired up or down a tower travels farther than its distance on the map.
 const reachFor=(u,t)=>aloft(u)||t?.tower?1.7:1;
 function fire(u,t,a,dir,dt=0,contactOffset=0){
- calmStart=false;
  if(u.station?.matched||tutorial&&u.station===drills[6])u.firstShot??=clock;
  if(practice&&u.station===drills[3]&&!u.enemy)u.station.first??=clock-u.station.contact;
  u.kick=kickDuration(u);
@@ -3289,7 +3288,6 @@ function update(dt){
   return
  }
  if(creek)patrols();
- if(calmStart)calmTick();
  if(operation){fieldTick(dt);if(operation.cinematic){carryOn(dt);worldLife(dt)}if(ended||operation.cinematic)return}
  if(practice)rangeTick(dt);else if(ambush)ridgeTick(dt);
  if(ridge.flight)return;
