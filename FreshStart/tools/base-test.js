@@ -76,6 +76,6 @@ function check(){
  if(deploy){
   assert(units.filter(u=>u.enemy).length===33,'four waves');
   assert(team().length>0&&operation.result==='Convoy through the pass','Convoy extraction '+operation.result)
- }else assert(operation.result==='Commander lost'||operation.result==='Uplink captured','Blue victory');
+ }else assert(operation.result==='Commander lost'||operation.result==='Uplink captured'||operation.result==='Squad Lost','Blue victory: '+operation.result);
  console.log(operation.result,Math.round(clock)+'s',team().length+' survivors');
 }

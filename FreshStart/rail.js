@@ -12,9 +12,9 @@ function railMission(){
   routeLine([[-30,118],[-26,84],[-18,60],[-12,46],[-9,36],[-2,20],[0,7],[0,-12.5]],7,'asphalt'),
   routeLine([[-118,20],[-80,10],[-56,14],[-42,11],[-24,9],[-8,6.5],[10,7],[25,11],[42,7.5],[56,0],[82,5],[118,-4]],4.8,'dirt'),
   routeLine([[26,11],[31.5,4],[31,-5],[27,-11.5]],3.6,'dirt'),
-  {...routeLine([[-120,-26],[120,-26]],3,'rail'),inside:false},
-  {...routeLine([[-120,-32],[-20,-32],[24,-32],[60,-37],[120,-58]],3,'rail'),inside:false},
-  {...routeLine([[-120,-6],[-84,2],[-64,17],[-50,23],[-42,23.5],[-28.6,23.5]],3,'rail'),inside:false}
+  {...routeLine([[-120,-26],[120,-26]],3,'rail')},
+  {...routeLine([[-120,-32],[-20,-32],[24,-32],[60,-37],[120,-58]],3,'rail')},
+  {...routeLine([[-120,-6],[-84,2],[-64,17],[-50,23],[-42,23.5],[-28.6,23.5]],3,'rail')}
  ];
  // The dispatch desk stands in the open west of the yard road.
  const desk={x:-29.4,z:1.6};
@@ -251,7 +251,7 @@ function railMission(){
   batchParts(car);return car
  }
  // A retired boxcar on a short, disconnected siding.
- let hopper,woke,saluted,spark,smelled;
+ let hopper,woke,saluted,spark;
  function siding(){
   const car=site(-34,23.5,7.5,2.52,3.65);
   const put=(x,z,y,w,d,h,c,geo)=>prop(x,z,y,w,d,h,c,geo,car);
@@ -298,7 +298,6 @@ function railMission(){
   if(woke===undefined&&nearby){
    woke=clock;spark.visible=false;speak(hopper,'All that racket for one train? I was asleep in here.',5.6)
   }
-  if(!smelled&&clock>24&&woke===undefined){const u=squad.find(v=>v!==ridge.hero&&!v.tank);if(u){smelled=true;speak(u,'I smell beans cooking. Is somebody living in that old boxcar on the south siding?',5)}}
   const t=woke===undefined?0:clock-woke;
   // Up from his seat, a word, then a salute with the second line. No supplies:
   // he is only here to be found.
@@ -395,8 +394,11 @@ function railMission(){
   // Cinder ballast, a loading apron and the scars of old sidings.
   onGround(()=>{
    const patch=(points,c)=>{dc.fillStyle=c;dc.beginPath();for(const [x,z] of points)dc.lineTo(x,z);dc.fill()};
-   patch([[-46,-44],[46,-44],[46,-28],[-46,-28]],'#6a6354aa');
-   dc.fillStyle='#4d4b42';dc.fillRect(-46,-28.4,92,4.7);dc.fillStyle='#565045';dc.fillRect(-46,-34,92,4.1);
+   // Coal dust spreads from the heaps and the fuel stand, and thins out on its own.
+   for(const [x,z,r,k] of [[-27,-37,8,.6],[-21,-37.6,8,.6],[-15,-37,7,.55],[-30,-34,6,.35],[-9,-36,6,.35],[4,-36,9,.4],[-18,-30,7,.3]]){
+    const g=dc.createRadialGradient(x,z,.5,x,z,r);g.addColorStop(0,'rgba(68,63,54,'+k+')');g.addColorStop(.5,'rgba(76,70,58,'+k*.6+')');g.addColorStop(1,'rgba(90,80,62,0)');
+    dc.fillStyle=g;dc.fillRect(x-r,z-r,2*r,2*r)
+   }
    patch([[-21,-23.7],[39,-23.7],[39.4,-13.4],[33,-10.6],[9,-11],[-10,-11.6],[-21,-15]],'#706d61');
    for(let i=0;i<330;i++){
     const x=43*Math.sin(11*i),z=-20+8*Math.cos(3*i);
@@ -414,12 +416,12 @@ function railMission(){
    for(let j=-17;j<18;j++)dc.fillRect(j*.9,0,.37,.57)
   });
   const track=new T.Group();scene.add(track);
-  for(let i=-59;i<=59;i++)prop(i*.75,-26,.053,.22,3.08,.106,iron,box,track);
+  for(let i=-55;i<=55;i++)prop(i*.75,-26,.053,.22,3.08,.106,iron,box,track);
   // The main line is broken ahead of the engine by the switch.
   for(const side of [-1,1])for(const [a,b] of [[-44.2,gap[0]],[gap[1],44.2]])prop((a+b)/2,-26+side*.85,.128,b-a,.104,.11,railTone,box,track);
   batchParts(track);points=stubSwitch();blocks.push({x:0,z:-27.2,w:88,d:6.2,h:.3,rails:true});
   const spurs=sculpt(6);
-  for(const line of routes.slice(-2))layRoute(spurs,{...line,list:line.list.filter(p=>Math.abs(p.x)<45)},()=>0);
+  for(const line of routes.slice(-2))layRoute(spurs,{...line,list:line.list.filter(p=>Math.abs(p.x)<42.6)},()=>0);
   spurs.mesh();
   train=new T.Group();scene.add(train);train.position.set(3.66,0,-26);
   railcar(0,true);railcar(-10.93,false);railcar(-19.23,false);train.name="Freight 404";

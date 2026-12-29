@@ -154,6 +154,7 @@ function towerHint(x,y){
  const t=towerAt(x,y);if(!t)return false;
  const list=chosen().filter(u=>!u.tank);if(!list.length)return false;
  const [a,b]=at(t.top,2.6),here=list.every(u=>u.tower?.t===t),msg=here?t.name:t.warn?'Right-click to climb · can explode':'Right-click to climb';
+ if(!msg)return true;
  ctx.save();ctx.textAlign='center';ctx.font='bold 13px Segoe UI';const w=ctx.measureText(msg).width+20;
  ctx.fillStyle='#1b211df0';ctx.fillRect(a-w/2,b-16,w,22);ctx.fillStyle=t.warn?'#ffb457':'#fff1ca';ctx.fillText(msg,a,b);ctx.restore();
  canvas.style.cursor='pointer';return true

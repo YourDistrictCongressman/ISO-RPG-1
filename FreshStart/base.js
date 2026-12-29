@@ -141,7 +141,7 @@ function humvee(root,style='slant',paint=0x566443){
   const hub=new T.Group();hub.position.set(x,r,q*.875);root.add(hub);w.mesh(hub);root.userData.wheels.push(hub)
  }
  // Drawn at true size, then scaled up to stand right beside the stocky figures.
- root.scale.setScalar(1.2);return root
+ root.scale.setScalar(1.48);return root
 }
 // A timber observation post. Three soldiers fit behind its rail.
 function lookout(x,z,name='Road overlook'){
@@ -250,7 +250,7 @@ function baseMission(){
   landscape();barracks();
   // The west side is wooded. The east side was cut back for a quarry.
   for(const [x,z] of [[-18,15],[-21,18],[-15,17],[-25,14],[-28,19],[-31,12],[-23,9],[-29,6],[-17,-9],[-22,-12],[-26,-9],[-20,-16],[-14,-14],[-29,-15],[-31,-21],[-24,-22],[-17,-22],[-12,-25],[-27,-28],[-19,-30],[-13,-18],[-32,1],
-   [14,-6],[10,-14],[31,1],[29,-4],[19,14],[25,13],[29.6,13.3],[16,17],[12,-27],[17,-31],[27,-30],[8,-32],[-6,-14],[32.6,-10.4]])fieldProp('tree',x,z);
+   [14,-6],[10,-14],[31,1],[29,-4],[19,14],[25,13],[29.6,13.3],[16,17],[12,-27],[17,-31],[27,-30],[8,-32],[-6,-14],[32.6,-10.4],[-23.6,-25.4],[-26.2,-27.2],[-29.6,-26.6],[-30.4,-21.4],[-29,-18.6]])if(!blocks.some(b=>Math.hypot(b.x-x,b.z-z)<1.5))fieldProp('tree',x,z);
   for(const [x,z] of [[-12,-6],[-16,11],[-25.4,.8],[8,-8],[15,-1.5],[12,14.5]])fieldProp('rock',x,z);
   for(const [x,z,w,d,h] of [[24,-22,9,5,3.4],[18,-24,4,6,2.6],[29,-17,5,8,3],[21,-13,3.4,2.6,1.7],[-32,-29,6,6,3.4],[-16,-33,5,3,2.4],[33,24,5,7,3],[-32,31.6,5,4,2.6]])outcrop(x,z,w,d,h,0x8d8070);
   overlook=lookout(16.5,1.9);
@@ -359,7 +359,6 @@ function baseMission(){
   train(dt);
   if(calls<radio.length&&clock>=radio[calls][0])say(radio[calls++][1],4);
   if(!spotted&&clock>8){spotted=true;if(!overlook.riders.length){const u=friends.find(v=>v.role==='scout')||friends0();if(u)speak(u,'That overlook has a clear view of the east road. Right-click it and I will climb up.',6)}}
-  if(calls===1&&!hermit.told&&clock>31){hermit.told=true;const u=friends0();if(u)speak(u,'Something keeps raiding the stores. It left prints by the west cache. Big ones.',6)}
   if(hermit.update(dt,team())){credits+=3;say('It left the stolen crate. +3 supplies.',4);refresh()}
   dish.rotation.y=Math.sin(clock*.83)*1.17;
   stash();

@@ -11,16 +11,16 @@ function trainingTip(d=live||staff()){
  if(d===basics)return basics.atExit?'Press C to '+(kids?'blow bubbles':'smoke a cigar')+' and heal. Combat cuts it short.':
   !basics.stage?'Left-click the wounded Commander.':
   shotDone?'Right-click the green square to exit.':
-  basics.stage===1?'Right-click the gold square to move. Right-click the bullseye to attack. To give several orders at once, hold Shift and right-click the gold square, then the bullseye, then the green exit.':'Right-click the bullseye to attack.';
+  basics.stage===1?'Right-click the gold square to move. Right-click the range target to attack. To give several orders at once, hold Shift and right-click the gold square, then the range target, then the green exit.':'Right-click the range target to attack.';
  return [
-  d.inCover?'Right-click the enemy to fire.':'Low walls are half cover. Tall walls are full cover. Right-click the low wall.',
-  'Press G, then click the gold ring to throw over the wall.',
-  'Right-click the gold ring with your rifleman to get around the enemy’s cover.',
-  'Press O for Overwatch. You hold still, react faster and shoot straighter.',
-  'Move your wounded rifleman back to the gold ring. The medic heals anyone close by.',
+  d.inCover?'Right-click the enemy and take him out.':'Low walls are half cover. Tall walls are full cover. Click your rifleman, then right-click the low wall.',
+  'Click your rifleman. Press G, then click the gold ring to throw over the wall.',
+  'Click your rifleman, then right-click the gold ring to get around the enemy’s cover and take him out.',
+  'Click your rifleman, then press O for Overwatch. You hold still, react faster and shoot straighter.',
+  d.mopUp?'He is patched up. Now take out the enemy.':'Click your wounded rifleman, then right-click the gold ring. The medic heals anyone close by.',
   d.moveNow?'Select your rifleman and move him up to the gold circle to flank and take him out.':'Select your machine gunner and fire on the enemy machine gunner. Units under fire become suppressed, less accurate and slow to switch targets.',
-  d.started?'Select only the tank and right-click the gold ring. Your men shoot better when it stops.':'Select each rifleman and right-click the tank to follow behind it.',
-  'Break the wall: Ctrl + right-click it with the tank, or throw a grenade at it. Then take out the guard.'
+  d.mopUp?'The tank holds here. Take out both gunners with your riflemen.':d.started?'Select only the tank and right-click the gold ring. Your men shoot better when it stops.':'Select each rifleman and right-click the tank to follow behind it.',
+  'Pick the tank or the rifleman to break the wall. Ctrl + right-click it with the tank, or press G and throw a grenade over it. Then take out the guard.'
  ][drills.indexOf(d)]
 }
 function escortsReady(){
@@ -93,14 +93,19 @@ function coach(d){
 // Nobody in the Suppression drill drops out before the flank is reached.
 function trainingFloor(u,power){
  const d=drills[5];
+ // A man who took cover as he was told lives through the first drill.
+ if(u.station===drills[0]&&!u.enemy&&drills[0].inCover)return Math.min(power,Math.max(0,u.hp-20));
  if(u.station!==d)return power;
  return u.enemy?d.boundHP==null?Math.min(power,Math.max(0,u.hp-60)):power:Math.min(power,Math.max(0,u.hp-65))
 }
 function drillDone(d){
  if(d===basics)return basics.atExit&&ridge.hero.hp>ridge.hero.max/2;
  const lead=d.units[0],clear=d.units.every(u=>!u.enemy||!alive(u));
- return [d.started&&lead.slot&&lead.firstShot!=null,clear&&lead.frags<fragLimit(lead),clear,d.first!=null,lead.healed,clear,
-  alive(lead)&&D(lead.p,V(d.x,d.z-18))<2&&d.units.some(u=>!u.enemy&&u.firstShot!=null),d.props[0]?.destroyed&&clear][drills.indexOf(d)]
+ // The skill comes first, and no drill is over while an enemy is standing.
+ const skill=[d.started,lead.frags<fragLimit(lead),true,d.first!=null,lead.healed,true,
+  alive(lead)&&D(lead.p,V(d.x,d.z-18))<2,d.props[0]?.destroyed][drills.indexOf(d)];
+ if(skill&&!clear&&!d.mopUp&&[drills[4],drills[6]].includes(d)){d.mopUp=true;instructorLine(d,trainingTip(d))}
+ return skill&&clear
 }
 function trainingTick(){
  const h=ridge.hero;
@@ -164,6 +169,11 @@ function nextClick(){
   return basics.atExit?key('C','PRESS C'):right(exitMark.position)
  }
  const [a,b]=d.units,foe=d.units.find(u=>u.enemy&&alive(u)),mark=d.mark&&V(d.x+d.mark[0],d.z+d.mark[1]);
+ if(d.mopUp){
+  const men=d.units.filter(u=>!u.enemy&&!u.tank&&alive(u)&&u.role!=='medic');
+  if(!foe||men.some(u=>u.focus))return null;
+  return men.some(u=>u.selected)&&!d.units.some(u=>u.tank&&u.selected)?right(foe.p,2.3):men.length?left(men[0]):null
+ }
  switch(drills.indexOf(d)){
   case 0:return a.path.length||a.focus?null:via(a,d.inCover?foe&&right(foe.p,2.3):right(V(d.props[0].x,d.props[0].z),1));
   case 1:return a.toss&&!grenading?null:grenading?{p:mark,rise:.3,text:'CLICK'}:via(a,key('G','PRESS G'));
@@ -178,7 +188,14 @@ function nextClick(){
   }
   case 7:{
    const tank=d.units.find(u=>u.tank&&!u.enemy),wall=d.props[0];
-   if(!wall.destroyed)return tank.forced?null:via(tank,right(V(d.x,d.z),2.3,'CTRL + RIGHT-CLICK'));
+   if(!wall.destroyed){
+    if(tank.forced||a.toss&&!grenading)return null;
+    if(grenading)return {p:mark,rise:.3,text:'CLICK'};
+    if(alive(tank)&&tank.selected)return right(V(d.x,d.z),2.3,'CTRL + RIGHT-CLICK');
+    if(alive(a)&&a.selected)return key('G','PRESS G');
+    // Either man will do, so both get an arrow.
+    return alive(tank)?{...left(tank),also:alive(a)?left(a):null}:left(a)
+   }
    return foe&&!a.focus&&!tank.focus?a.selected||tank.selected?right(foe.p,2.3):left(tank):null
   }
  }

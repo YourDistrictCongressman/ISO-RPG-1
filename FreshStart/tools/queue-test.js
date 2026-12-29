@@ -58,7 +58,7 @@ function check(){
  // Attack, then move on once the target is down.
  reset();const foe=units.find(u=>u.enemy&&!u.tank);foe.lost=false;foe.actor=null;foe.absorbed=null;foe.post=foe.holdFire=foe.watch=true;foe.max=100;foe.hp=25;clearFog=true;
  let q;for(let i=0;i<60&&!q;i++){const p=groundV(a.p.x+7*Math.cos(i*.3),a.p.z+7*Math.sin(i*.3));if(open(p.x,p.z,.6)&&clear(a.p,p,.1,true))q=p}
- foe.p.copy(q);foe.path=[];tick(1);foe.root.visible=true;a.holdFire=true;select([a]);togglePlan();order(foe.p,foe,false);order(p1,null,false);tick(20);
+ foe.p.copy(q);foe.path=[];tick(1);foe.root.visible=true;for(const u of team())u.holdFire=true;select([a]);togglePlan();order(foe.p,foe,false);order(p1,null,false);tick(20);
  assert(foe.hp===25,'held fire');runPlan();let fired=0;
  for(let i=0;i<1500&&running.length;i++){tick(1);a.hp=100;if(running[1]?.state===undefined&&foe.hp>0)fired=1}
  assert(foe.hp<=0&&D(a.p,p1)<1.2,'attack then move '+[foe.hp,D(a.p,p1)]);

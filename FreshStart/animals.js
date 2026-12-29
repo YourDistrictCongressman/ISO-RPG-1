@@ -407,12 +407,15 @@ function sasquatch(x,z,trail,home){
   })
  };
  let pace=0,height=.7;
+ const facingHim=u=>Math.abs(wrap(Math.atan2(u.p.x-x,u.p.z-z)-yaw))<1.15;
  const s={found:false,root,plants,
   // Until somebody walks up on it, only the glint and the prints give it away.
-  sync(friends){if(!s.gone)root.visible=s.found||inTeamSight(friends,worldPos(head))},
+  // He keeps to the trees, so he shows only close by, from the side that faces the
+  // middle of the map, and with nothing in between.
+  sync(friends){if(!s.gone)root.visible=clearFog||s.found||friends.some(u=>D(u.p,root.position)<10&&facingHim(u)&&canSee(u,root.position))},
   update(dt,friends){
    if(!s.found){
-    const seen=friends.find(u=>D(u.p,root.position)<7.5&&clear(u.p,root.position,.1));
+    const seen=friends.find(u=>D(u.p,root.position)<7.5&&facingHim(u)&&clear(u.p,root.position,.1));
     if(seen){s.found=true;s.at=clock;s.face=Math.atan2(seen.p.x-x,seen.p.z-z);s.late=Math.max(0,.25+2*STEP*strides(yaw,s.face)-1.9);s.leave=2*STEP*strides(s.face,plants[0].turn);spark.visible=false;sound(92,.3,.5);sound(70,.3,.7);speak(seen,'Nobody at headquarters is going to believe this.',5)}
    }
    const t=s.found?clock-s.at:0,walk=Math.max(0,t-4.6-(s.late||0)),rise=smooth(clamp(t/1.1,0,1)),breath=Math.sin(clock*1.9);

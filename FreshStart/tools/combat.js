@@ -52,7 +52,7 @@ function check(){
   u.p.copy(V(-5,-10));select([u]);toggleThrow();order(V(-1.85,-23),null,false);
   assert(u.toss?.approach,'approaching');
   for(let i=0;i<240&&victim.hp>0;i++)tick(1);
-  assert(victim.hp<=0&&guard.hp>0&&guard.investigate?.scatter,'survivor reacts');
+  assert(victim.hp<=0&&guard.hp>0&&(guard.contact||guard.warned),'survivor reacts');
   tick(36);assert(!u.toss&&!grenading&&D(guard.p,V(-4,-23))>1,'scatter and release');
   assert(guard.root.visible&&!canSee(u,guard.p,guard)&&canSee(scout,guard.p,guard),'only scout sees guard beyond wreck');
   order(guard.p,guard,false);

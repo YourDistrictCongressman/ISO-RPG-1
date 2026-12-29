@@ -143,9 +143,10 @@ function holdingHouse(x,z,label){
  rooftopUnit(lid,2.4,h+.22,-1.4,.8);roofVent(lid,-2.6,h+.22,.6,1.2);lid.mesh(roof);
  signBoard(roof,label,-2.1,d/2+.42,h+.36,3.2);
  const skins=[];roof.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;skins.push(m)}});
+ const view=roofView(x,z,w,d,[V(x+1.75,z+d/2-.5,1.2)]);
  return {gate,bolt,grip,inside:p=>Math.abs(p.x-x)<w/2&&Math.abs(p.z-z)<d/2,
   sync(allies,dt){
-   const see=allies.some(u=>Math.abs(u.p.x-x)<w/2+.7&&Math.abs(u.p.z-z)<d/2+1.6)||units.some(u=>u.enemy&&alive(u)&&this.inside(u.p)&&inTeamSight(allies,sight(u)));
+   const see=view(allies);
    for(const {material:m} of skins){m.opacity+=((see?.07:1)-m.opacity)*Math.min(1,dt*12);m.depthWrite=!see}
   }}
 }
@@ -245,7 +246,7 @@ function airfieldMission(){
    const glass=vehicleGlass(new T.Mesh(part.geometry));
    glass.name='Cabin glazing';glass.scale.set(.995,.995,.995);part.add(glass)
   }
-  add(0,-.56,1.005,1.37,5.71,.067,navy);
+  add(0,-.4,1.005,1.2,5.3,.067,navy);
   for(const s of [-1,1]){
    for(const z of [-2.94,-.91,.12,1.16]){
     add(.419*s,z,1.32,.55,.48,.114,navy);
@@ -254,7 +255,6 @@ function airfieldMission(){
    add(.36*s,-3.68,1.673,.63,.32,.21,0x36373b);
    add(.36*s,-3.51,1.692,.34,.024,.115,0x749c98)
   }
-  add(-.92,-2.21,.985,.16,.8,.05,navy);
   // A rope ladder lives rolled up inside the sill: two ropes and four flat rungs.
   ladder=new T.Group();ladder.name='Rope ladder';ladder.position.set(-1.03,1,-2.21);plane.add(ladder);
   {const cord=0x1d1f22,rung=0x2b2e31,ropes=[],rungs=[],coil=prop(0,0,0,.2,.2,.52,rung,wheelDisk,ladder);coil.rotation.x=Math.PI/2;
@@ -381,6 +381,12 @@ function airfieldMission(){
    [-7,-20],[7.6,-20],[-29.4,-27.6],[-20.6,-30.4,'gunner']]);
   speak(ridge.hero,'The pilot has the radar logs. Get him airborne before they close the runway.',5)
  }
+ // He lowers himself into the left seat and stays there, head under the glass.
+ let settle=0;
+ function takeSeat(dt){
+  settle=Math.min(1,settle+dt*2);const k=smooth(settle);
+  pilot.root.scale.setScalar(.88-.09*k);pilot.root.position.set(-.41,1.02-.01*k,-2.96+.1*k);pilot.pose(clock,false,'seat')
+ }
  // One soldier goes in through the tower door, takes over the relay upstairs and
  // comes back out. Orders given meanwhile wait until they are outside again.
  const visit={open:.45,enter:1.5,shut:2.1,leave:5,out:6.3};
@@ -469,10 +475,10 @@ function airfieldMission(){
     if(d<=step)flightPath.shift();
     if(!flightPath.length){
      aboard=true;plane.attach(pilot.root);pilot.root.rotation.set(0,Math.PI,0);
-     pilot.root.scale.setScalar(.88);pilot.pose(clock,false,'seat')
+     settle=0;takeSeat(0)
     }
    }
-  }
+  }else takeSeat(dt)
   const fueled=operatePanel(fuel,dt);
   valve.rotation.z=-Math.PI*2*smooth(fuel.elapsed);
   if(fueled){

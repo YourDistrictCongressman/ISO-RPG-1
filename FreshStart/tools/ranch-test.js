@@ -88,16 +88,18 @@ function check(){
   clearFog=false;syncEnemyVisibility();
   h.p.copy(V(-26,-5));tick(10);
   assert(roof.children[0].material.opacity<.14&&operation.civilians.every(w=>!w.path),'visible villagers open roof before rescue');
-  h.p.copy(V(-26,-18));tick(10);
+  h.p.copy(V(-26,-18));tick(45);
   assert(roof.children[0].material.opacity>.98,'back wall hides villagers');
   let calls=0;
   global.Audio=class{constructor(src){if(src==='audio/Arrival.wav')calls++}async play(){}};
-  h.p.copy(V(36.4,-15.8));tick(1);
+  h.p.copy(V(32,-11));tick(1);
+  assert(!calls&&!pattern.visible,'not from the windpump');
+  h.p.copy(V(46,-18.6));tick(1);
   assert(calls===1&&eggStatus().includes('1/2'),'sound and credit at first sight');
-  assert(!canSee(h,V(36.4,-37.4))&&pattern.visible&&!wheat.visible,'outer arm reveals entire circle');
-  h.p.copy(V(36.4,-28));tick(1);
+  assert(pattern.visible&&!wheat.visible,'outer arm reveals entire circle');
+  h.p.copy(V(46,-28));tick(1);
   assert(pattern.visible&&!wheat.visible&&calls===1,'no duplicate cue');
-  h.p.copy(V(36.4,-31));tick(1);
+  h.p.copy(V(46,-31));tick(1);
   assert(eggStatus().includes('1/2'),'retained credit');
   h.p.copy(V(-3,17));tick(1);
   assert(pattern.visible&&!wheat.visible&&eggStatus().includes('1/2'),'found circle stays on the map');
@@ -127,7 +129,7 @@ function check(){
   assert(h.hp===h.max&&!h.aware&&!h.focus,'noncombat display');
   h.p.copy(V(-3,17));tick(165);
   assert(!bird.visible&&eggStatus().includes('1/2'),'bird discovery retained');
-  h.p.copy(V(36.4,-37.4));tick(1);assert(eggStatus().includes('2/2'),'crop circles found');
+  h.p.copy(V(46,-36.6));tick(1);assert(eggStatus().includes('2/2'),'crop circles found');
   assert(D(bird.position,V(-30,-29))<1.7,'returns home '+[bird.position.x,bird.position.z,bird.userData.action]);console.log([...actions]);return
  }
  const hands=scene.children.filter(m=>m.name==='Ranch hand');

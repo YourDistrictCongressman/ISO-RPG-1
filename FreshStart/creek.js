@@ -361,7 +361,16 @@ function absorbedTick(u,friends,dt){
   a.talk=clock+4.2;callOut(a.guards[i%2]||u,'chat',line[i],0)
  }
 }
+// The huddle takes turns: whoever has the word waves a hand, the rest turn to him.
+function huddleTalk(u){
+ const a=u.absorbed;
+ if(!a.lead||clock<(a.talk||0))return;
+ const i=a.line=(a.line??-1)+1;a.talk=clock+4.2;
+ const v=a.guards[Math.floor(clock/4.2)%a.guards.length];
+ if(i<absorbedTalk.huddle.length)callOut(v,'chat',absorbedTalk.huddle[i],0)
+}
 const absorbedTalk={
+ huddle:['The wire is down all the way to town.','Then somebody cut it.','So we go in on foot.','Not until everybody is here.'],
  map:['The relay is north of here.','Then why is the sun over there?','You are holding it upside down.','It is a bad map.'],
  radio:['Turn it up, this is the good part.','It is all static.','That is the good part.','Shh. Somebody scored.']
 };
@@ -383,6 +392,12 @@ function absorbedPose(u,remember){
  const a=u.absorbed;
  if(a.kind==='smoke'||!a.desk)return;
  const t=clock+u.seed,turn=(b,x,y,z)=>remember(u.bones[b]).quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(x,y,z)));
+ if(a.kind==='huddle'){
+  const n=a.guards.length,who=a.guards[Math.floor(clock/4.2)%n],k=smooth(clock/4.2%1/.14)*(1-smooth((clock/4.2%1-.8)/.2));
+  turn('head',.05+(who===u?.05*Math.sin(t*3)*k:.07*Math.max(0,Math.sin(t*2.6))*k),who===u?.22*Math.sin(t*.9):clamp(wrap(Math.atan2(who.p.x-u.p.x,who.p.z-u.p.z)-u.root.rotation.y-.59),-.6,.6)*k,.04*Math.sin(t*.8));
+  if(who===u){const p=u.p.clone().lerp(a.desk,.42);p.y+=1.02+.1*Math.sin(clock*3.7);p.x+=.09*Math.sin(clock*2.3);reachLeft(u,remember,p,k*.85)}
+  return
+ }
  const beat=Math.floor(clock/4.2)%2===(a.lead?0:1),k=smooth(clock/4.2%1/.14)*(1-smooth((clock/4.2%1-.8)/.2));
  swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(u.root.quaternion).applyAxisAngle(Y,.59),.2+.12*(beat?k:0)));
  turn('head',.22+.05*Math.sin(t*2.2),beat?0:.1*Math.sin(t*5)*k,.05*Math.sin(t*.9));
@@ -411,7 +426,7 @@ function levelSheet(){
 const humveeAt=[-7.6,14.7];
 function southRoad(){
  const [x,z]=humveeAt,g=new T.Group();g.position.copy(groundV(x,z));g.rotation.y=.12;scene.add(g);humvee(g,'cargo',0x566443);
- blocks.push({x,z,w:5.6,d:2.7,h:2.7});
+ blocks.push({x,z,w:6.9,d:3.2,h:3.2});
  const clearOf=(x,z,r)=>Math.abs(x)>4.6&&Math.hypot(x+7.6,z-17)>5.5&&Math.abs(x-creekCenter(z))>5.6&&!blocks.some(b=>Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r);
  const s=sculpt(1187);
  for(let i=0,n=0;n<34&&i<400;i++){
@@ -429,10 +444,10 @@ function southRoad(){
   last=null;for(let i=0;i<=8;i++){const k=i/8,a=[5.3+q-.9*k*Math.sin(i),Math.max(.04,5.92*(1-k)**3+.03),33.5-7*k];if(last)p.bar(last,a,.03,0x2a2622);last=a}}
  const m=p.mesh();m.name='Relay line'
 }
-// Four of them lean over a map behind the Humvee until the player walks up.
+// Four of them stand in a huddle behind the Humvee and talk until the player walks up.
 function briefingHuddle(){
- const squad=units.filter(u=>u.lost),desk=idleCrate(-7.5,18.35,'map');
- for(const [i,u] of squad.entries()){u.absorbed={kind:'map',guards:[],lead:i%2===0,desk,notice:0};u.root.rotation.y=Math.atan2(desk.x-u.p.x,desk.z-u.p.z)-.59}
+ const squad=units.filter(u=>u.lost),desk=groundV(-7.5,18.35);
+ for(const [i,u] of squad.entries()){u.absorbed={kind:'huddle',guards:squad,turn:i,lead:!i,desk,notice:0};u.root.rotation.y=Math.atan2(desk.x-u.p.x,desk.z-u.p.z)-.59}
 }
 // A supply crate with a road map or a field radio on it.
 function idleCrate(x,z,kind){

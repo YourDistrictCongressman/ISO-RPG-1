@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.95.0
+# Orange Alarm / Texans campaign v0.96.0
 
 ## Campaign route checks
 
@@ -44,7 +44,7 @@ Click Mission Log to expand or collapse the current, completed and optional obje
 
 Extract the complete folder and open index.html in a desktop browser with WebGL. Choose Campaign → Texans → New campaign. Continue opens the latest mission checkpoint in this browser. Winning unlocks the next checkpoint immediately. A new campaign replaces the checkpoint. Blue and Green campaigns are coming soon. Mission Select opens all ten Texans missions, and the Test Range without changing campaign progress.
 
-Dry Creekbed, Ambush, Last Bus at Copper Ranch, Dead Freight, Fort Switchback, Twin Falls and Porch Lights report Easter Eggs Found after each mission. Units already visible to your side show a faction-colored silhouette through obstructions.
+Dry Creekbed, Ambush, Last Bus at Copper Ranch, Dead Freight, Fort Switchback, Twin Falls, Porch Lights and Dead Air report Easter Eggs Found after each mission. Units already visible to your side show a faction-colored silhouette through obstructions.
 
 Tutorial opens an eleven-step course. The Commander reports to each sergeant along the central trail, and the mission log crosses off each drill as it is finished. Only the current and previous lines of instruction stay on screen. A gold arrow points at whatever to click next. A finished pen goes under the fog of war until you reset it, with its soldiers still in view. Every pen shows its name and a Reset button at all times, and resetting a finished drill does not change your progress. The lessons are in `training.js`.
 
@@ -150,14 +150,14 @@ A second hit within 1.6 seconds can trigger a warning. Below 40% health a soldie
 ## Test Range
 Choose **Test Range → Snake pen** to watch two rattlesnakes coil and shelter under rocks or inside a hollow saguaro. Try 0.25× speed and Q/E for a closer look. Ctrl-click the cactus with a Behemoth to destroy it. Reset snakes restores both snakes and their shelters.
 
-Open Test Range on the main menu. Choose Neighbors to inspect the Copper Ranch farmer and livestock. Choose Awebo pen and right-click inside the fence to visit the twelve ptarmigans. Up to three defenders can call at once, with staggered starts. Dummies selects the five left lanes. Blues selects the matching squad on the right facing four passive riflemen and a Behemoth. Press 1 through 5 for the rifleman, gunner, medic, Commander or Behemoth. Close-up smoothly lowers the camera to frame the selected model. Wheel zoom keeps the current angle. Rotate with Q and E and use the wheel to zoom. Specialists selects the Scout, Engineer and Demolitions lanes. Overview returns to all thirteen lanes.
+Open Test Range on the main menu. Choose Neighbors to inspect the Copper Ranch farmer and livestock. Choose Arcade and click the cabinet to play a tiny Dry Creekbed. Choose Awebo pen and right-click inside the fence to visit the twelve ptarmigans. Up to three defenders can call at once, with staggered starts. Dummies selects the five left lanes. Blues selects the matching squad on the right facing four passive riflemen and a Behemoth. Press 1 through 5 for the rifleman, gunner, medic, Commander or Behemoth. Close-up smoothly lowers the camera to frame the selected model. Wheel zoom keeps the current angle. Rotate with Q and E and use the wheel to zoom. Specialists selects the Scout, Engineer and Demolitions lanes. Overview returns to all thirteen lanes.
 
-Right-click a bullseye or Blue unit, or use Fire lane to order each selected unit to attack its assigned target. Fire 10x assigns the gold endurance targets with ten times normal HP. Watch ammo and reload time above selected infantry. Cease fire cancels the selected orders. Each 100 HP bullseye folds down at zero and resets two seconds later. Blues respawn after seven seconds. Firing requires a new order. The green practice patient loses 50 HP three seconds after reaching full health. The left medic walks over to treat it. Troops are protected from damage in practice.
+Right-click a range target or Blue unit, or use Fire lane to order each selected unit to attack its assigned target. Fire 10x assigns the gold endurance targets with ten times normal HP. Watch ammo and reload time above selected infantry. Cease fire cancels the selected orders. Each 100 HP bullseye folds down at zero and resets two seconds later. Blues respawn after seven seconds. Firing requires a new order. The green practice patient loses 50 HP three seconds after reaching full health. The left medic walks over to treat it. Troops are protected from damage in practice.
 
 Run node tools/sim.cjs range to check the thirteen lanes, patient, suspension clearance and turret rotation.
 
 ## Difficulty and enemy reactions
-The difficulty slider in Settings changes the HP of your squad: 20% more on Easy, 20% less on Hard. Enemies who are shot at always react. They kneel, go prone, run for cover, fall back, warn nearby soldiers or charge, depending on health, distance and cover. The code is in `reactions.js`. Run `node tools/sim.cjs ranch 43 --reactions` to check it on any mission, and add `--easy` or `--hard` to change the difficulty of a run.
+The difficulty slider in Settings changes the HP of your squad: 20% more on Easy, 20% less on Hard. Enemies who are shot at always react. They kneel, go prone, run for cover, fall back, warn nearby soldiers or charge, depending on health, distance and cover. Once they are in contact, nearby enemies settle on one plan and one of them calls it out: get to cover, form up, push up, search, hold or fall back. A near miss from one bullet can take a moment to register. A second one always counts, and so does any blast nearby. Nobody stays standing in the open after a grenade. The code is in `reactions.js`. Run `node tools/sim.cjs ranch 43 --reactions` to check it on any mission, add `--blast` for grenades, and add `--easy` or `--hard` to change the difficulty of a run.
 
 Run `node tools/sim.cjs <map> 43 --roads` to list anything solid standing on a road, track or stream. It fails if a building is on one.
 
@@ -226,7 +226,19 @@ On Dry Creekbed the soldier who takes the fuse from the truck carries it on thei
 
 ## Climbing and towers
 
-`route()` compares walking around low cover with climbing it, and takes the quicker (`quickRoute` and `climbCost` in `game.js`). `towers.js` holds places soldiers can climb: the Bluebonnet lookout on Ambush, the overlook on Fort Switchback and the storage tanks on Last Tide. `addTower()` takes a line of points from the ground to the floor, standing places and any roof that should fade. Range and sight from a tower are measured along the ground, with a boost (`towerRange`, `towerSight`).
+`route()` compares walking around low cover with climbing it, and takes the quicker (`quickRoute` and `climbCost` in `game.js`). `towers.js` holds places soldiers can climb: the fire watch tower on Ambush, the overlook on Fort Switchback and the storage tanks on Last Tide. `addTower()` takes a line of points from the ground to the floor, standing places and any roof that should fade. Range and sight from a tower are measured along the ground, with a boost (`towerRange`, `towerSight`).
+
+## Roofs that clear
+
+`roofView(x, z, w, d, ways)` in `missions.js` says when a building the squad can enter should lose its roof: someone can see in through one of the `ways` in, stands within 1.6 metres of the walls, or has spotted an enemy inside. It holds for 0.8 seconds after the last look. Use it for any new building people can walk into.
+
+## Hangar S-4
+
+`quietHangar` and `sportModel` in `radar.js` build the hangar beside the north end of Dead Air's runway. Its doors and button face north, and the button only answers when the camera is turned to that side. `node tools/sim.cjs radar 43 --hangar` checks it.
+
+## Arcade cabinet
+
+`arcade.js` puts a cabinet beside the neighbors on the Test Range that plays a tiny Dry Creekbed. `tinyCreek(canvas, demo)` is the whole game, and with `demo` set it plays itself on the cabinet's screen. To remove it, delete the file, its script tag in `tools/mission-shell.html`, its name in `tools/sim.cjs` and the lines that mention `arcade`.
 
 ## Sound range
 

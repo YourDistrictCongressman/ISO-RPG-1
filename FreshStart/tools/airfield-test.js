@@ -29,7 +29,7 @@ function check(){
   march(8,9,9);
  }
  for(const s of east?[1,-1]:[-1,1]){
-  if(east&&s<0){march(22,-6,14);march(8,7,12);march(-14,14,12)}
+  if(east&&s<0){march(33,-13,30);march(22,-6,14);march(8,7,12);march(-14,14,12)}
   march(s<0?-14:22,s<0?14:-6,16);
   for(let i=0;i<3&&operation.markers().some(m=>m[1]===(s<0?5.2:-17.4));i++)march(s<0?-31.6:33,s<0?5.2:-17.4,14)
  }

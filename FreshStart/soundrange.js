@@ -81,8 +81,7 @@ function buildSoundRange(template,clips){
   ['Horns',[
    ['County bus',p=>{truck(0xe3a62d,'suv',4)(p);return [['Pull away',()=>report('bus')],['Horn',()=>report('bushorn')]]}],
    ['Train 404',p=>{shape(p,s=>{hornPost(0xe0a02c)(s)});return [['Horn',()=>report('train')]]}],
-   ['Landing craft',p=>{shape(p,hornPost(0x4f7184));return [['New wave',()=>report('boat')]]}],
-   ['Allied fleet',p=>{shape(p,hornPost(0x8a959a));return [['Fleet horn',()=>horn([98,147,196],.3,1.6)]]}],
+   ['Boat horn',p=>{shape(p,hornPost(0x4f7184));return [['Horn',()=>report('boat')]]}],
    ['Artillery siren',p=>{shape(p,hornPost(0xc23b2c));return [['Siren',()=>horn([366,440],.14,.5,1.18)]]}]]],
   ['Notices',[
    ['Orders',p=>{shape(p,bellPost(0x5b8f5f));return [['Given',call('click')],['Mode',chime(480,.03,.09)],['Refused',refuseSound]]}],

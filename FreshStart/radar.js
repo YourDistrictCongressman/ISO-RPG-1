@@ -1,4 +1,122 @@
 'use strict';
+// A polished disc on jacks, half hidden under a tarp. The metal fakes a studio reflection in view space.
+function sportModel(parent){
+ const g=new T.Group(),R=3.3,lathe=(rows,n=72)=>new T.LatheGeometry(rows.map(([y,r])=>new T.Vector2(r,y)),n);
+ g.name='Sport Model';parent.add(g);
+ const metal=new T.MeshStandardMaterial({color:new T.Color(0xc3cbd2).convertSRGBToLinear(),roughness:.34,metalness:.2,side:T.DoubleSide});
+ metal.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  float sky=smoothstep(-.35,.95,normal.y),key=pow(max(0.,dot(normal,normalize(vec3(-.5,.62,.6)))),22.),edge=1.-abs(normal.z);
+  diffuseColor.rgb*=.34+.52*sky+1.3*key+.5*edge*edge+.22*smoothstep(.16,.0,abs(normal.x-.42));`)};
+ const add=(geo,m)=>{const o=new T.Mesh(geo,m);o.castShadow=o.receiveShadow=true;g.add(o);return o};
+ // Belly, disc with its knife edge, stepped rings and the cabin.
+ add(lathe([[.3,.001],[.3,.9],[.33,1],[.4,1.06],[.43,1.08],[.43,1.5],[.47,1.62],[.56,1.74],[.58,1.76]]),metal);
+ add(lathe([[.62,1.78],[.7,2.02],[.88,2.6],[1.08,3.1],[1.19,R-.03],[1.215,R]]),metal);
+ add(lathe([[1.215,R],[1.25,R-.03],[1.36,3.1],[1.56,2.6],[1.72,2.05],[1.8,1.72]]),metal);
+ add(lathe([[1.79,1.74],[1.85,1.73],[1.92,1.66],[1.955,1.56],[1.96,1.54],[2.01,1.53],[2.06,1.48],[2.085,1.4]]),metal);
+ add(lathe([[2.14,1.33],[2.2,1.3],[2.56,.99],[2.62,.93],[2.65,.84],[2.655,.001]]),metal);
+ const s=sculpt(51),dark=0x14181a;
+ s.turned(0,0,[[2.07,1.36],[2.15,1.33]],dark,48);s.turned(0,0,[[.55,1.76],[.63,1.79]],dark,48);
+ for(let i=0;i<9;i++){
+  const a=i/9*Math.PI*2+.35,p=(o,k)=>{const y=2.25+.26*k,r=1.27-.86*(y-2.2)+.012,q=a+o*(.17-.035*k)/1.05;return new T.Vector3(r*Math.sin(q),y,r*Math.cos(q))};
+  s.quad(p(-1,0),p(1,0),p(1,1),p(-1,1),0x0b0f11)
+ }
+ s.rod(0,2.67,0,.2,.03,0x9aa2a8);s.rod(0,2.8,0,.03,.26,0xc3cbd2);
+ // Screw jacks on timber blocks.
+ for(let i=0;i<4;i++){const a=Math.PI*(i/2+.25),x=2.1*Math.sin(a),z=2.1*Math.cos(a);s.box(x,.1,z,.52,.2,.52,0x80603e,0,a);s.rod(x,.36,z,.24,.34,0xb3392a);s.rod(x,.6,z,.1,.24,0x8b9294);s.rod(x,.73,z,.26,.05,0x4b5357)}
+ // Canvas pulled tight from the cabin roof to the rim, then hanging to the floor in pleats.
+ const cloth=[0x7c7a55,0x737150,0x85825c],n=64,rows=[];
+ const top=r=>r<.88?2.71:Math.max(2.71-(r-.88)*(1.44/(R-.88))-.1*Math.sin(Math.PI*(r-.88)/(R-.88)),r>1.7?1.86-(r-1.72)*.34:0)+.02;
+ for(let i=0;i<=12;i++)rows.push([R*1.01*i/12,0]);for(let i=1;i<=6;i++)rows.push([R*1.01,i/6]);
+ const at=(i,j)=>{
+  const [r,k]=rows[i],wander=.1*Math.sin(r*2.6)+.07*Math.sin(r*5.1+1)+.14*k*Math.sin(k*4),q=j/n;
+  const a=Math.PI*(1+q)-.12+wander*(1-2*q)*Math.min(1,1.4/(r+.3)),fold=Math.sin(a*17)+.5*Math.sin(a*29+1);
+  const out=r+k*(.1+.13*fold+.16*k),y=k?top(r)*(1-k)+(.05+.07*(1+Math.sin(a*6)))*k:top(r)+.022*fold*r/R*(r>1?1:0);
+  return new T.Vector3(out*Math.sin(a),y,out*Math.cos(a))
+ };
+ const t=sculpt(52);
+ for(let i=0;i<rows.length-1;i++)for(let j=0;j<n;j++){
+  const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1),tone=i===rows.length-2||j<1||j>n-2?0x5d5c40:cloth[Math.floor(j/8+i/5)%3];
+  t.quad(a,b,c,d,tone,.97+.05*t.roll());
+  const lift=.012;for(const v of [a,b,c,d])v.y-=lift;t.quad(d,c,b,a,0x4c4b36)
+ }
+ // Ropes and sandbags keep the hem down.
+ for(const q of [.12,.36,.64,.88]){const p=at(rows.length-2,Math.round(q*n)),o=new T.Vector3(p.x*1.13,.12,p.z*1.13);t.bar([p.x,p.y+.2,p.z],[o.x,o.y,o.z],.03,0xcbb98d);t.geo(sceneryBall,o.x,.12,o.z,.3,.13,.2,0xa68c5f,0,Math.atan2(p.x,p.z))}
+ s.mesh(g);t.mesh(g).receiveShadow=false;return g
+}
+// A hangar nobody mentions. Its doors and their button face north, away from the usual view.
+function quietHangar(x,z){
+ const w=10.4,d=9,eave=2.6,rise=2.5,gap=2.6,tall=3.2,wall=0x8b9388,lite=0x99a196,frame=0x4b5559,n=16;
+ const g=site(x,z),lid=new T.Group(),s=sculpt(71),r=sculpt(72);g.name='Hangar S-4';g.rotation.y=Math.PI;g.add(lid);
+ const solid=(a,b,p,q,h)=>{const o={x:x-a,z:z-b,w:p,d:q,h};blocks.push(o);return o};
+ for(const f of [-1,1]){
+  solid(f*(w/2-.1),0,.2,d,eave);s.box(f*(w/2-.1),eave/2,0,.2,eave,d,wall);for(let i=0;i<=20;i++)s.box(f*w/2,eave/2,(i/20-.5)*(d-.2),.08,eave,.12,i%2?lite:wall);
+  solid(f*(w/2+gap)/2,d/2-.1,w/2-gap,.2,eave);s.box(f*(w/2+gap)/2,eave/2,d/2-.1,w/2-gap,eave,.2,wall);for(let i=0;i<=5;i++)s.box(f*(gap+.1+i*(w/2-gap-.2)/5),eave/2,d/2,.12,eave,.06,i%2?lite:wall);
+  s.box(f*(gap+.09),tall/2,d/2-.1,.18,tall,.3,frame)
+ }
+ solid(0,-d/2+.1,w,.2,eave);s.box(0,eave/2,-d/2+.1,w,eave,.2,wall);for(let i=0;i<=22;i++)s.box((i/22-.5)*(w-.2),eave/2,-d/2,.12,eave,.08,i%2?lite:wall);
+ s.box(0,.03,0,w+.1,.06,d+.1,0x918b7c);for(let i=-2;i<=2;i++)s.box(i*2,.064,0,.03,.01,d-.3,0x777163);
+ s.box(0,.066,d/2+.7,gap*2,.012,1.2,0x8a8474);
+ // Bench, tool chest, lamps and drums against the walls.
+ s.box(-4.55,.86,-1.9,.8,.08,2.6,0x7f5c3a);for(const b of [-3,-.8])s.box(-4.55,.42,b,.7,.84,.1,0x5e4630);s.box(-4.5,.98,-2.6,.5,.18,.4,0xb3392a);s.box(-4.55,.93,-1.5,.42,.03,.6,0xe9e2cc);s.rod(-4.5,1,-2.05,.12,.2,0x9fb0b4);
+ for(const b of [-2.9,-2.4,-1.9,-1.4])s.box(-w/2+.23,1.6,b,.04,.4,.07,0x59636a);
+ for(const [a,b] of [[4.5,-3.7],[4.6,3.5]]){s.rod(a,.45,b,.56,.9,0x46603f);s.rod(a,.92,b,.58,.05,0x2d3b2c)}
+ for(const q of [-1,1]){const a=q*3.9,b=-3.75;for(let i=0;i<3;i++)s.bar([a,1.1,b],[a+.4*Math.sin(i*2.1),.06,b+.4*Math.cos(i*2.1)],.04,0x2b3032);s.bar([a,1.1,b],[a,2,b],.05,0x2b3032);s.box(a,2.05,b+.05,.6,.34,.16,0x2b3032,-.25);s.box(a,2.04,b+.14,.5,.24,.02,0xfff0bf,-.25)}
+ solid(-4.55,-1.9,.8,2.6,1);
+ s.mesh(g);
+ // Roof and both gables fade together.
+ const arc=(t,k=1)=>{const a=Math.PI*t;return [-Math.cos(a)*w/2*k,eave+Math.sin(a)*rise*k]},P=(v,b)=>new T.Vector3(v[0],v[1],b);
+ for(let i=0;i<n;i++){
+  const a=arc(i/n),b=arc((i+1)/n);
+  r.quad(P(a,d/2),P(b,d/2),P(b,-d/2),P(a,-d/2),i%2?0x747f7b:0x7d8883);
+  for(let j=0;j<=6;j++)r.bar([a[0]*1.004,a[1]+.02,(j/6-.5)*d],[b[0]*1.004,b[1]+.02,(j/6-.5)*d],.09,0x657069);
+  for(const f of [-1,1]){
+   const o=f*(d/2-.05),base=v=>f>0&&Math.abs(v)<gap+.01?tall:eave,A=new T.Vector3(a[0],Math.min(a[1],base(a[0])),o),B=new T.Vector3(b[0],Math.min(b[1],base(b[0])),o),c=i%2?lite:wall;
+   f>0?r.quad(A,B,P(b,o),P(a,o),c):r.quad(B,A,P(a,o),P(b,o),c);r.bar([a[0],a[1],f*(d/2+.02)],[b[0],b[1],f*(d/2+.02)],.2,0xe6dfcb)
+  }
+ }
+ r.box(0,tall+.1,d/2+.1,gap*4+.1,.18,.24,frame);r.box(0,4.45,d/2+.04,.34,.3,.16,frame);r.box(0,4.4,d/2+.14,.26,.2,.03,0xffd98a);
+ for(const v of [-.25,.25])roofVent(r,0,eave+rise-.02,v*d,1.2);
+ r.mesh(lid);signBoard(lid,'S-4',0,d/2+.12,3.85,1.7,'#30373a');
+ const skins=[];lid.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;skins.push(m)}});
+ // Two leaves meet in the middle and slide out over the wall panels.
+ const leaves=[-1,1].map(f=>{
+  const leaf=new T.Group(),k=sculpt(73+f);g.add(leaf);leaf.position.set(f*gap/2,0,d/2+.12);
+  k.box(0,tall/2+.03,0,gap,tall-.06,.08,0xa6a595);for(let j=0;j<=8;j++)k.box((j/8-.5)*(gap-.1),tall/2+.03,.05,.07,tall-.1,.04,j%2?0x9a9988:0xb2b1a1);
+  k.box(0,.42,.075,gap,.34,.02,0xd6a63d);for(let j=0;j<6;j++)k.box((j/6-.42)*gap,.42,.088,.2,.34,.01,0x2b2f30,0,0,.5);k.box(-f*(gap/2-.2),1.35,.09,.08,.5,.06,0x3a4144);k.mesh(leaf);return leaf
+ });
+ const barrier=solid(0,d/2,gap*2,.24,tall);
+ const saucer=sportModel(g);saucer.position.z=-.25;saucer.visible=false;
+ for(const [p,q] of [[4.7,4.7],[6.2,2.4],[2.4,6.2]])solid(0,-.25,p,q,1.3);
+ // The button sits in a hooded box beside the doors.
+ const a=gap+1.55,b=d/2,box1=prop(a,b+.1,1.4,.5,.2,.66,frame,box,g);prop(a,b+.24,1.77,.58,.36,.05,0x30373a,box,g);
+ const button=prop(a,b+.24,1.4,.32,.32,.12,red,pole,g);button.rotation.x=Math.PI/2;button.material=button.material.clone();
+ button.material.color.setHex(0xe84621);button.material.emissive.setHex(0x991600);
+ const entry=V(x-a,z-b-.3,1.4),spark=glint(x,5.45,z-d/2+.2,2),doorway=V(x,z-d/2+.5,1.2),view=roofView(x,z,w,d,[doorway]);
+ let opened=false,lift=0,seen=false;
+ return {penEntry:entry,eggFound:()=>seen,gateLabel:()=>'Right-click to open hangar',
+  // The wall has to face the camera before anyone can point at its button.
+  gateAt(px,py){
+   if(opened||Math.cos(angle)>-.2||!inTeamSight(team(),entry))return false;
+   const [i,j]=at(entry);return Math.hypot(px-i,py-j)<Math.max(15,.56*height/zoom)
+  },
+  toggleGate(){
+   if(opened)return;
+   opened=true;spark.visible=false;button.material.color.setHex(0x75ff68);button.material.emissive.setHex(0x217622);report('gate',entry)
+  },
+  runHangar(dt,allies){
+   if(opened&&lift<1){
+    lift=Math.min(1,lift+dt*.42);leaves.forEach((m,i)=>m.position.x=(i*2-1)*(gap/2+(gap-.12)*smooth(lift)));
+    if(lift>.5&&!barrier.destroyed){barrier.destroyed=true;sceneryVersion++}
+   }
+   const open=barrier.destroyed&&view(allies);
+   saucer.visible=opened&&(open||lift<1);
+   for(const m of skins){m.material.opacity+=((open?.07:1)-m.material.opacity)*Math.min(1,dt*10);m.material.depthWrite=!open;m.castShadow=!open}
+   if(!seen&&open&&allies.some(u=>canSee(u,doorway))){
+    seen=true;say('That did not come from any air force we know.');
+    if(volume&&typeof Audio!=='undefined'){const cue=new Audio(arrivalCue);cue.volume=.28*volume;cue.play().catch(()=>{})}
+   }
+  }}
+}
 function radarMission(){
  // The receivers sit in separate compounds. The flight line keeps the east side.
  const plan={LARK:{x:-24,z:-17,room:[-37,-1],turned:true},KITE:{x:14,z:-22,room:[23,-7],turned:false}};
@@ -11,7 +129,7 @@ function radarMission(){
   routeLine([[-3.6,-30],[-16,-34],[-29,-33],[-43,-37],[-64,-52],[-84,-48],[-118,-66]],4,'gravel')
  ];
  const dishes=[],caches=[];
- let uplink,alarm=false;
+ let uplink,alarm=false,quiet;
  function flyover(){
   const flight=site(0,0);
   const alloy=0xd3d9d9,night=0x202c40;
@@ -69,7 +187,7 @@ function radarMission(){
   if(!jets)return;
   const last=jets.t,t=jets.t+=dt,{flight}=jets,away=Math.max(0,t-3.4);
   flight.visible=t<9;
-  flight.position.set(-1+5*away*away*.5,9+1.5*away*away,96-44*t-3*away*away);
+  flight.position.set(-1+5*away*away*.5,15+1.5*away*away,96-44*t-3*away*away);
   flight.rotation.set(.05*away,-.16*away,.1*Math.sin(1.7*t)*(1-smooth(away))-.34*smooth(away/1.2),'YXZ');
   if(titles&&t>7)return;
   if(!last){jets.from={p:focus.clone(),angle,zoom,rise:cameraRise}}
@@ -203,7 +321,9 @@ function radarMission(){
   const target=holdSite(room[0],room[1],1.68,name+' • Engineer'),fuel=fieldProp('fuel',x+4*side,z+3);
   target.prompt='Send an engineer inside to reclaim this radar.';
   const roof=controlRoom(name,target,lamp.material,turned);
-  dishes.push({x,side,name,target,fuel,rotor,lamp,roof})
+  const room3=new T.Object3D();room3.position.set(room[0],0,room[1]);room3.rotation.y=turned?Math.PI/2:0;room3.updateMatrixWorld();
+  const ways=[[0,3.5],[5,1.85],[-5,1.85]].map(([a,b])=>localPoint(room3,V(a,b,1.2)));
+  dishes.push({x,side,name,target,fuel,rotor,lamp,roof,view:roofView(room[0],room[1],turned?8:11,turned?11:8,ways)})
  }
  // Air Control's field set: a transmitter on a trestle with a whip aerial.
  function transmitter(){
@@ -240,7 +360,7 @@ function radarMission(){
  }
  return {
   title:'Dead Air',brief:'The SSF hacked our coastal radar. Send an engineer inside LARK and KITE to lock them out. Keep the red drums intact to avoid alerting armor. Then have an engineer radio the all-clear from Air Control.',
-  ground:0xbb966b,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,paved:(x,z)=>x>18&&x<33&&z>-50&&z<-32||x<-44&&x>-60&&z>-28&&z<4,work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),
+  ground:0xbb966b,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,paved:(x,z)=>x>18&&x<33&&z>-50&&z<-32||x>29&&x<43&&z<-46||x<-44&&x>-60&&z>-28&&z<4,work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),
   repairAt(p){return dishes.find(d=>!d.target.done&&D(p,d.target)<=d.target.r)?.target},
   build(){
    const chalk='#f7e9ce',s=sculpt(81),yard=site(0,0);
@@ -278,7 +398,9 @@ function radarMission(){
    hangar(22,-46,11,9,1,'MAINTENANCE',0xbfb9a3);hangar(22,-35.4,9,9,1,'HANGAR 1');
    // Air Control clears the road. A second tower watches the runway.
    cabin(-8.6,-42.4,6.9,4,0xc9bd9e,'AIR CONTROL',0x384b51);
-   const main=controlTower(.4,-43.6,'AIR CONTROL'),east=controlTower(35.6,-54,'NORTH TOWER');for(const c of [main,east])c.beacon.material=new T.MeshBasicMaterial({color:0xffb44a});
+   const main=controlTower(.4,-43.6,'AIR CONTROL'),east=controlTower(24.6,-57.2,'NORTH TOWER');for(const c of [main,east])c.beacon.material=new T.MeshBasicMaterial({color:0xffb44a});
+   slab([[30,-62],[41.4,-62],[41.4,-48],[30,-48]],'#a39c8a',2.8);
+   Object.assign(this,quietHangar(35.6,-53.3));
    cabin(26,24.6,7.4,4.6,0xa6a184,'FIRE CREW',0x7c3528,1,'metal');
    windsock(39.8,46);windsock(58.6,-20);
    storageTank(s,23,38,2.3,3.6,0xd9cdb0,{band:0x3b5a66,stair:1});storageTank(s,28.6,38.6,2,3.2,0xd9cdb0,{band:0x3b5a66,stair:2});pipeRun(s,[[23,.4,35.6],[28.6,.4,35.6],[33,.4,35.6]],.13,0xd6a63d);
@@ -294,7 +416,7 @@ function radarMission(){
     ['sand',5.4,5,1],['sand',14,5.6],['sand',9,17],['sand',-9,7.4],['sand',-14,18.6],['sand',-13,-8,1],['sand',-10,-21],['sand',5.6,-18,1],['sand',4,-32],['sand',-12.4,-33],['sand',26,-1.6],['sand',-39.6,13.6],['sand',38.4,-15,1],
     ['crate',27,-4.6],['crate',-23,6],['crate',-21.4,5],['crate',30.6,-30.6],['crate',29,-41],['crate',-46.4,-19],['crate',-57.6,4],
     ['drum',31.4,-39],['drum',31.4,-40],['drum',-46.4,3],['drum',19.6,-29.4],
-    ['suv',6.6,26],['wreck',-8,17.6],['pickup',-48,-1,1],['sedan',-51,14.6],['van',30,-50.6],['pickup',19.6,18.6],['suv',-46.8,-32.6],['van',-22,-28.6],
+    ['suv',6.6,26],['wreck',-8,17.6],['pickup',-48,-1,1],['sedan',-51,14.6],['van',28.6,-51.6],['pickup',19.6,18.6],['suv',-46.8,-32.6],['van',-22,-28.6],
     ['tree',-28,24],['tree',-42,22],['tree',-56,20],['tree',-50,34],['tree',-34,40],['tree',-18,46],['tree',-26,-42],['tree',-20,-52],['tree',-38,-50],['tree',-52,-40],['tree',12,30],['tree',14,50],['tree',30,52],['tree',10,-36],['tree',12,-55],['tree',-58,50],['tree',58,8],['tree',59.4,-44],['tree',58.4,40],['tree',-6,-56],['tree',18,29],
     ['rock',-16,27],['rock',-23,36],['rock',9,38],['rock',-44,46],['rock',6,-50],['rock',-32,-46],['rock',58,24],['rock',-14,-27],['cactus',-19,22],['cactus',-37,31],['cactus',18,46],['cactus',-9,40],['cactus',-46,-56],['cactus',7.4,33],['cactus',57,-6],['cactus',-12,53]
    ])fieldProp(type,x,z,q);
@@ -310,8 +432,9 @@ function radarMission(){
     [-7,-2,'rifle',[[7,-2],[-7,-2]]],[7,-14,'rifle',[[-14,-16],[7,-14]]],[33.6,-20,'rifle',[[33.6,-34],[33.6,4]]]])
   },
   syncSight(allies,dt){
+   this.runHangar(dt,allies);
    for(const d of dishes){
-    const reveal=units.some(u=>alive(u)&&Math.abs(u.p.x-d.target.x)<(d.side<0?4:5.5)&&Math.abs(u.p.z-d.target.z)<(d.side<0?5.5:4)&&(!u.enemy||inTeamSight(allies,sight(u))));
+    const reveal=d.view(allies);
     for(const {material:m} of d.roof.children){
      m.opacity+=((reveal?.09:1)-m.opacity)*Math.min(1,dt*16);
      m.depthWrite=!reveal

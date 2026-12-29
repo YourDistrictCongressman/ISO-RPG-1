@@ -394,15 +394,16 @@ function ranchMission(){
   routeLine([[-39,-6],[-41,-13],[-36,-17]],2.6,'dirt')
  ];
  const amber=0xf3ab29,ink=0x302b29,cream=0xffecc7,pine=0x8a5432;
- const fields=[[23,-44],[-45,-45,39,23],[16,23],[25,0]];
+ const fields=[[23,-45,38,23],[-45,-45,39,23],[16,23],[25,0]];
  const inField=(x,z)=>fields.some(([a,b,w=20,d=21])=>x>=a-.6&&x<=a+w+.6&&z>=b-.6&&z<=b+d+.6);
- const circle={x:36.4,z:-37.4},pads=[[circle.x,circle.z,1.25]];
+ const circle={x:46,z:-36.6},pads=[[circle.x,circle.z,1.25]];
  const pattern=new T.Group(),standingWheat=new T.Group();
  pattern.name='Crop circle';standingWheat.name='Unflattened wheat';
  const holdSeconds=21;
  let discovered=false,lastWave=false;
  const wheels=[],clearing=[];
  let roof,gate;
+ const barnView=roofView(-26,-12,8,6,[V(-26,-9.7,1.2)]);
  const penEntry=V(-11,12);
  function gateAt(x,y){
   if(!gate||driving||!inTeamSight(team(),penEntry))return false;
@@ -450,7 +451,9 @@ function ranchMission(){
    const crop2=x===16?'corn':x===25?'sorghum':null;
    if(!crop2){
     // Broadcast wheat stands shoulder to shoulder, with a pair of tractor lines.
-    const step=x===23?.27:.36;
+    // The painted ground stops at the edge of play, so the rest of the plot gets soil of its own.
+    const rim=fieldLimit+.3;if(x+w>rim)put((rim+x+w)/2,z+d/2,.03,x+w-rim,d,.02,0x86722f);
+    const step=x===23?.3:.36;
     dc.fillStyle='#7d692ce0';dc.fillRect(x,z,w,d);
     for(let i=0;i<w/step;i++)for(let j=0;j<d/step;j++){
      const k=Math.abs(Math.sin(i*12.9898+j*78.233)*43758.5453)%1,m=k*97%1,q=k*31%1;
@@ -487,7 +490,7 @@ function ranchMission(){
   sow('up',upright,land);sow('up',hidden,standingWheat);
   sow('laid',laid,pattern);sow('up',bent,pattern);sow('cut',stubble.filter(p=>p[0]<0),land);sow('cut',stubble.filter(p=>p[0]>0),pattern);
   dc.restore();
-  for(const [x,z] of [[-20,18],[-17,20],[-39,33],[-31,42],[-42,14],[7,-7.4],[4,-20],[20,-13],[21,-20],[5.4,-27.8],[17,-29],[-6,-17],[-18,-17.4],[8,17],[13,20],[21,18],[37,-14],[41,-19],[36,-20],[10,42],[12,34],[-7,37],[-6,27],[-46,-9],[-43,-3],[14,-38],[18,-43],[8,-45],[46,23],[41,22.4],[-19,-46],[46,-4]])if(!inField(x,z))fieldProp('tree',x,z);
+  for(const [x,z] of [[-20,18],[-17,20],[-39,33],[-31,42],[-42,14],[7,-7.4],[4,-20],[20,-13],[21,-20],[5.4,-27.8],[17,-29],[-6,-17],[-18,-17.4],[14.6,15],[13,20],[21,18],[37,-14],[41,-19],[36,-20],[10,42],[12,34],[-7,37],[-6,27],[-46,-9],[-43,-3],[14,-38],[18,-43],[8,-45],[46,23],[41,22.4],[-19,-46],[46,-4]])if(!inField(x,z))fieldProp('tree',x,z);
   for(const [x,z] of [[-7,-9],[19,0],[6,14],[-20,-1],[-9,20],[-34,-3],[23,-16],[40,-4.2],[-16,31]])fieldProp('rock',x,z);
   outcrop(8.6,-39.4,3,5,1.8,0x9a8a70);outcrop(43,-15,5,3,1.8,0x9a8a70);
   // Sliding doors leave a continuous aisle from the road to the stalls.
@@ -880,7 +883,7 @@ function ranchMission(){
   caller=fieldUnit('rifle',4.8,-13.8,true);caller.post=true;caller.hp=caller.max=50;
   for(const [x,z] of [[35,13],[38,16]]){const u=fieldUnit('rifle',x,z,true,-1.2);u.post=u.watch=u.prone=true;lying.push(u)}
   const nest=fieldUnit('gunner',26.4,-7.6,true,-Math.PI/2);nest.watch=nest.post=true;
-  speak(ridge.hero,'Four ranch hands, one bus, one road out. Spread out and bring them in.',5)
+  speak(ridge.hero,'Let’s get these ranchers to safety!',4)
  }
  // A field set on two crates, its whip aerial lashed to a fence rail.
  function radioPost(x,z){
@@ -919,7 +922,8 @@ function ranchMission(){
  }
  function syncSight(allies,dt){
   const spotted=allies.some(u=>{
-   const range=visionRange(u);
+   // Standing wheat hides the pattern until someone is close to it.
+   const range=Math.min(visionRange(u),13);
    if(D(u.p,circle)>range+6.4)return false;
    return pads.some(([x,z,r])=>{
     const dist=Math.hypot(x-u.p.x,z-u.p.z);
@@ -939,7 +943,7 @@ function ranchMission(){
   }
   bird.root.visible=inTeamSight(allies,bird.root.position);
   const inside=u=>alive(u)&&Math.abs(u.p.x+26)<4&&Math.abs(u.p.z+12)<3.5;
-  const reveal=units.some(u=>inside(u)&&(!u.enemy||inTeamSight(allies,sight(u))))||
+  const reveal=barnView(allies)||
    workers.some(w=>!w.seated&&inside(w)&&inTeamSight(allies,w.p));
   for(const {material:m} of roof.children){
    m.opacity+=((reveal?.12:1)-m.opacity)*Math.min(1,dt*16);
@@ -980,7 +984,7 @@ function ranchMission(){
     operation.speaker=workers[0];speak(operation.speaker,'Bless you! Lights came down over the northeast wheat last night. Go see for yourself.',6);
     say('Barn clear. Ranch hands headed to the bus.')
    }else{
-    operation.speaker=workers[3];speak(operation.speaker,'Thank you! Mind the white bird out west. It thinks it owns that wheat field.',6);
+    operation.speaker=workers[3];speak(operation.speaker,'Thank you! I will run for the bus.',4);
     say('Windpump secured. The ranch hand is headed to the bus.')
    }
   }
@@ -1052,7 +1056,7 @@ function ranchMission(){
    wave&&['Hold the bus perimeter · '+holdSeconds+' s',defence>=holdSeconds]],
    optional:[['Collect county emergency stores',cache.collected],['Keep all three cattle alive',driving&&cows.every(c=>c.hp),cows.some(c=>!c.hp)],['Drop the radio man before he calls for help',called==='cut',called==='sent']]}
  }
- return {life,epilogue:dt=>{if(driving)drive(dt)},syncSight,gateAt,toggleGate,penEntry,gateLabel:()=>gate.open?'Right-click to close':'Right-click to open',get civilians(){return workers.concat(cows)},objectives,makeBus,inField,eggTotal:2,eggFound:()=>Number(!!bird.found)+Number(discovered),title:'Last Bus at Copper Ranch',brief:'The SSF took Copper Ranch this morning. Four ranch hands are still here and so is the last county bus, but they drained its tank. Free three hands from the barn to the west, reach the fourth at the windpump to the east, and fill a can at the diesel tank behind the farmhouse to the north. Do it in any order and carry the can back to the bus. Once it starts, the SSF will come for it, so hold the road for 21 seconds while everyone boards. Every ranch hand must survive.',work:workAtStation,workPose:(u,remember)=>(u.stationJob===filler?fillPose:panelPose)(u,remember),
+ return {life,epilogue:dt=>{if(driving)drive(dt)},syncSight,gateAt,toggleGate,penEntry,shelf:(x,z,y)=>{const d=Math.hypot(Math.max(0,23-x,x-61),Math.max(0,-45-z,z+22));return .012+(y-.012)*smooth((d-5)/7)},gateLabel:()=>gate.open?'Right-click to close':'Right-click to open',get civilians(){return workers.concat(cows)},objectives,makeBus,inField,eggTotal:2,eggFound:()=>Number(!!bird.found)+Number(discovered),title:'Last Bus at Copper Ranch',brief:'The SSF took Copper Ranch this morning. Four ranch hands are still here and so is the last county bus, but they drained its tank. Free three hands from the barn to the west, reach the fourth at the windpump to the east, and fill a can at the diesel tank behind the farmhouse to the north. Do it in any order and carry the can back to the bus. Once it starts, the SSF will come for it, so hold the road for 21 seconds while everyone boards. Every ranch hand must survive.',work:workAtStation,workPose:(u,remember)=>(u.stationJob===filler?fillPose:panelPose)(u,remember),
   region:'farmland',routes,tree:['oak'],stone:0x9a8a70,ground:0x9b9b4f,edge:0x8a6343,clearEdge:(x,z)=>Math.abs(x)<5,build,deploy,tick,goal,
   markers:()=>driving?[]:wave?[[-4,6,'Hold the bus']]:[...sites.filter(s=>!s.when).map(s=>[s.x,s.z,s.name]),...(caller&&!called&&alive(caller)?[[caller.p.x,caller.p.z,alarm?'Radio call · '+Math.max(0,Math.ceil(callTime-clock+alarm))+' s':'Radio man','#ff8a5c']]:[]),...(pump.done?fueled?[]:carrier?[filler.marker()]:[[can.position.x,can.position.z,'Fuel can']]:[pump.marker()])]}
 }

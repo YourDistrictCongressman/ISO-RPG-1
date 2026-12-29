@@ -262,7 +262,7 @@ function setBroken(b,broken,silent=false){
  sceneryVersion++;
  if(!broken)return;
  for(const u of units){
-  if(u.slot?.b===b){
+  if(u.slot&&(u.slot.b===b||u.slot.b.car===b)){
    if(u.autoPath===u.path)u.path=[];
    u.slot=null;u.autoPath=null;u.coverCheck=0;u.sheltered=false;u.exposed=null
   }

@@ -484,9 +484,9 @@ function harborMission(){
  // the pier. They are in sight the moment the shooting stops: `near` is the
  // share of the course already run by then.
  const convoy=[
-  {kind:'destroyer',number:'118',near:.6,time:10.5,path:[[168,-131],[120,-128],[76,-118],[42,-103],[22,-94.2],[4,-91.4]]},
-  {kind:'frigate',number:'62',near:.67,time:11.5,path:[[-172,-137],[-126,-134],[-86,-127],[-54,-121],[-27,-120]]},
-  {kind:'frigate',number:'66',near:.68,time:11,path:[[186,-146],[140,-142],[100,-133],[70,-126.5],[43,-125.5]]}
+  {kind:'destroyer',number:'118',near:.6,time:19,path:[[168,-131],[120,-128],[76,-118],[42,-103],[22,-94.2],[4,-91.4]]},
+  {kind:'frigate',number:'62',near:.67,time:21,path:[[-172,-137],[-126,-134],[-86,-127],[-54,-121],[-27,-120]]},
+  {kind:'frigate',number:'66',near:.68,time:20,path:[[186,-146],[140,-142],[100,-133],[70,-126.5],[43,-125.5]]}
  ];
  function launchFleet(){
   for(const v of convoy){
@@ -497,9 +497,11 @@ function harborMission(){
    v.wake=shipWake(u.length,u.beam,v.at,x=>u.half(-x),(x,z)=>z>coast(x)-.25);v.wake.show(false)
   }
  }
+ // The view takes its time, holds on open water, and only then a bow comes in.
+ const sweep=3.6,reveal=6.5;let hailed=false;
  // Steaming in at speed, with the way coming off her toward the berth.
  function progress(v,t){
-  const k=(t-launch)/v.time,n=1.9;
+  const k=(t-launch-reveal)/v.time,n=1.9;
   return k<0?Math.max(0,v.near+(1-v.near)*n*k):v.near+(1-v.near)*(1-(1-Math.min(1,k))**n)
  }
  function sail(){
@@ -510,7 +512,7 @@ function harborMission(){
    g.position.set(q.x,.05*Math.sin(clock*.9+v.near*9),q.z);g.rotation.y=Math.atan2(q.dz,-q.dx);
    g.rotation.x=.012*Math.sin(clock*.8+v.near*7);g.rotation.z=.006*Math.sin(clock*.6+v.near*5);
    v.wake.update(t);u.crew.update();u.radar.rotation.y=clock*1.7;
-   u.brow.rotation.x=v.kind==='destroyer'?-1.35+1.75*smooth((t-launch-v.time)/1.3):-1.35;
+   u.brow.rotation.x=v.kind==='destroyer'?-1.35+1.75*smooth((t-launch-reveal-v.time)/1.3):-1.35;
    const cloth=u.flag.getObjectByName('Cloth').geometry.attributes.position;for(let i=0;i<cloth.count;i++)cloth.setZ(i,.16*(cloth.getX(i)+1.7)*Math.sin(cloth.getX(i)*2.2-clock*6));cloth.needsUpdate=true
   }
  }
@@ -560,7 +562,19 @@ function harborMission(){
   if(!launch&&clock>last+14&&(!left||clock>last+80&&!attackers().some(u=>D(u.p,quay)<9)))relieve()
  }
  function relieve(){
-  operation.cinematic=true;launch=clock;rangeView(V(4,-101),46,.26,24);horn([98,147,196],.3,1.6);speak(ridge.hero,'There they are. Look at that.',5)
+  operation.cinematic=true;launch=clock;rangeView(V(4,-101),46,.26,24,sweep);report('boat')
+ }
+ // The last few sentries quit their corners and come looking for the squad.
+ let hunting=0,nextHunt=0;
+ function lastFew(){
+  if(clock<nextHunt)return;nextHunt=clock+1.5;
+  const left=units.filter(u=>u.enemy&&alive(u));if(!left.length||left.length>5)return;
+  if(!hunting){hunting=1;speak(ridge.hero,'Only a few of them left. They’re coming to us!',4)}
+  for(const u of left){
+   if(u.tank||u.path.length||u.aware||u.react||u.contact||u.investigate||u.fleeing||u.reload)continue;
+   const near=team().sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
+   if(near&&D(near.p,u.p)>14)patrolUnit(u,[[near.p.x,near.p.z]],false)
+  }
  }
  // Whoever gives the signal puts up a red star over the pier.
  function signal(u){
@@ -600,14 +614,14 @@ function harborMission(){
   fieldSquad(12,84,['commander','rifle','medic','engineer','scout','gunner','rifle']);fieldUnit('tank',6,85);
   sentries([
    // The road in and the freight offices.
-   [-6,48],[14,50,'rifle',[[14,50],[24,38.6]]],[9,30.8],[-15,33.6],[38,29,'rifle',[[38,29],[56,27]]],[-34,34.6,'rifle',[[-34,34.6],[-50,31]]],[79,52],[60,63,'rifle',[[60,63],[80,62]]],[-66,33,'gunner'],[-58,48],
+   [-6,48],[14,50,'rifle',[[14,50],[24,38.6]]],[9,30.8],[-15,33.6],[38,29,'rifle',[[38,29],[56,27]]],[-34,34.6,'rifle',[[-34,34.6],[-50,31]]],[70,51],[60,63,'rifle',[[60,63],[72,62]]],[-66,33,'gunner'],[-58,48],
    // Tank farm and gas plant.
    [-9,14.6,'rifle',[[-9,14],[-9.6,-3]]],[9,11.6],[-31,8.6],[-43,-13,'rifle',[[-43,-13],[-42,7.4]]],[-15,-22],[12.6,-20,'gunner'],[36,-22,'rifle',[[37,-21],[38,3]]],[21,-13.6],[31,-24],
    // Export lots.
-   [52.6,-13,'gunner'],[66,6,'rifle',[[66,6],[67,-34]]],[81,-20],[73,-8],[-57,-8.6,'gunner'],[-70,-7,'rifle',[[-70,-5],[-70.6,-30]]],[-80,1],[-55,-34],
+   [52.6,-13,'gunner'],[66,6,'rifle',[[66,6],[67,-34]]],[70,-22],[73,-8],[-57,-8.6,'gunner'],[-70,-7,'rifle',[[-70,-5],[-70.6,-30]]],[-71,2],[-55,-34],
    // The quay.
-   [-10,-37.6],[8.6,-40],[-8,-48],[3,-60,'gunner'],[-49,-46],[-46,-66,'gunner'],[-66,-68,'rifle',[[-67,-67],[-70,-81]]],[-80,-70],[-57,-61,'rifle'],[-18,-73,'rifle',[[-20,-73],[-4,-73]]],[-10,-81],
-   [32,-72,'rifle',[[32,-72],[14,-71]]],[44,-66],[59,-68,'gunner'],[17,-81],[79,-66],[56,-57,'rifle',[[56,-57],[56,-44]]],[82,-81],
+   [-10,-37.6],[8.6,-40],[-8,-48],[3,-60,'gunner'],[-49,-46],[-46,-66,'gunner'],[-66,-68,'rifle',[[-65,-67],[-62,-79]]],[-69,-72],[-57,-61,'rifle'],[-18,-73,'rifle',[[-20,-73],[-4,-73]]],[-10,-81],
+   [32,-72,'rifle',[[32,-72],[14,-71]]],[44,-66],[59,-68,'gunner'],[17,-81],[68,-66],[56,-57,'rifle',[[56,-57],[56,-44]]],[65,-79],
    [1,-14,'tank'],[2,-75,'gunner']]);
   total=units.filter(u=>u.enemy).length
  },
@@ -616,7 +630,7 @@ function harborMission(){
  tick(dt){
   this.life(dt);
   if(!cleared&&!arrival&&!units.some(u=>u.enemy&&alive(u))){cleared=true;say('Port Isabel is clear. Not one of them left between here and the water.')}
-  aid();supplies.forEach(f=>f());
+  aid();supplies.forEach(f=>f());if(!arrival)lastFew();
   if(!rescued&&team().some(u=>!u.tank&&D(u.p,V(30,38))<1.4)){
    rescued=true;
    sally();say('Port security reporting for duty!')
@@ -649,7 +663,8 @@ function harborMission(){
   }
   defend();
   if(launch)sail();
-  if(launch&&clock-launch>14.6)fieldWin('Fleet ashore • Campaign complete')
+  if(launch&&!hailed&&clock>launch+reveal+1.5){hailed=true;report('boat');speak(ridge.hero,'There they are. Look at that.',5)}
+  if(launch&&clock-launch>reveal+22.5)fieldWin('Fleet ashore • Campaign complete')
  },
  objectives(){
   return {main:[...batteries.map(b=>['Disable the '+(b.s<0?'west':'east')+' gun',!b.active]),

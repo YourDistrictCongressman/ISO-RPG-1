@@ -1,6 +1,6 @@
 'use strict';
 const T=THREE,$=id=>document.getElementById(id),canvas=$('world'),ctx=$('overlay').getContext('2d'),mini=$('map').getContext('2d');
-const scene=new T.Scene(),cam=new T.OrthographicCamera(-10,10,10,-10,.1,180),graphics=readQuality(k=>new URLSearchParams(window.location?.search).get(k)),renderer=new T.WebGLRenderer({canvas,antialias:!!graphics.smoothing});
+const scene=new T.Scene(),cam=new T.OrthographicCamera(-10,10,10,-10,-60,180),graphics=readQuality(k=>new URLSearchParams(window.location?.search).get(k)),renderer=new T.WebGLRenderer({canvas,antialias:!!graphics.smoothing});
 renderer.outputEncoding=T.sRGBEncoding;renderer.shadowMap.enabled=graphics.shadowDetail>0;renderer.shadowMap.type=T.PCFSoftShadowMap;
 scene.background=new T.Color(0xf8ca8d);
 const V=(x,z,h=0)=>new T.Vector3(x,h,z),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -333,6 +333,18 @@ function wreckPlumes(){
   }
  }
 }
+// Where the cabin stands between the trunk and the hood, along the body with the nose
+// at +X. Behind the cabin a man can stand; hood and trunk only hide him kneeling.
+const carBodies={sedan:[-1.3,.8,.93],pickup:[-.68,1.03,1.08],suv:[-2.36,1.1,1.12]};
+function carBlocks(b,[tail,front,low],long,L){
+ const k=L/4.72,part=(from,to,h)=>{
+  const at=(from+to)/2*k,size=(to-from)*k,p={x:b.x+(long?0:at),z:b.z-(long?at:0),w:long?b.w:size,d:long?size:b.d,car:b};
+  Object.defineProperty(p,'h',{get:()=>h?Math.min(h,b.h):b.h});
+  Object.defineProperty(p,'destroyed',{get:()=>!!b.destroyed});
+  return p
+ };
+ return [part(tail,front,0),part(front,2.36,low),...(tail>-2.3?[part(-2.36,tail,low)]:[])]
+}
 function roadside(x,z,w,d,h=.94,style='wreck',paint){
  const g=new T.Group(),long=d>w,L=Math.max(w,d),thick=Math.min(w,d);
  g.position.copy(groundV(x,z));if(long)g.rotation.y=Math.PI/2;scene.add(g);
@@ -382,7 +394,8 @@ function roadside(x,z,w,d,h=.94,style='wreck',paint){
  if(style==='wreck'&&kind==='wreck'&&!layout?.editing&&!layout?.collect){
   b.flameAt=b.smokeAt=0;burningCars.push(b)
  }
- blocks.push(b);
+ const shape=kind==='wreck'&&!layout&&carBodies[style];
+ if(shape)blocks.push(...carBlocks(b,shape,long,L));else blocks.push(b);
  if(layout?.collect)layout.props.push({b,item:{type:kind==='wreck'?style:kind==='fixture'?'ice':kind,x,z,turn:long?1:0,length:L,depth:thick,paint}});
  return b
 }
@@ -1022,7 +1035,8 @@ function advance(u,aim,dt,path=u.yielding?.path||u.path){
   if(Number.isFinite(lead)&&goal.clone().sub(u.p).dot(march.dir)>.01)top*=clamp((lead+.15)/march.gap,.15,1)
  }
  if(u.protectSpeed)top=Math.min(top,u.protectSpeed);
- const turn=clamp(1.35-error,0,1);
+ // A hull only rolls the way it points. It swings round first, then drives.
+ const turn=u.tank?clamp((.55-error)/.35,0,1):clamp(1.35-error,0,1);
  let stop=top;
  if(u.tank){
   let length=0,last=u.p;
@@ -1036,7 +1050,7 @@ function advance(u,aim,dt,path=u.yielding?.path||u.path){
   stop=Math.sqrt(36*remaining)
  }
  const speed=Math.min(top*turn,stop);
- u.pace=(u.pace||0)+clamp(speed-(u.pace||0),-dt*(u.tank?3:24),dt*(u.tank?tankTopSpeed/4:16));
+ u.pace=(u.pace||0)+clamp(speed-(u.pace||0),-dt*(u.tank?turn<.5?9:3:24),dt*(u.tank?tankTopSpeed/4:16));
  if(u.protectSpeed)u.pace=Math.min(u.pace,top);
  let budget=u.pace*dt,moved=0;
  while(path.length&&budget>0){
@@ -1978,16 +1992,13 @@ const heardSites=[];
 function reactToBlast(p,radius){
  if(practice||ambush&&!phase||ridge.flight)return;
  startleNear(p,radius+13);
+ const source=hunch(p);
  for(const u of units){
-  if(!u.enemy||!alive(u)||u.actor||u.tank||u.fleeing||u.climb||D(u.p,p)>radius+1.5)continue;
-  callOut(u,'blast',kids?'Splash!':'Incoming!',3);
-  if(u.watch||u.aware||u.holdBack||u.path.length&&!u.investigate)continue;
-  const away=Math.atan2(u.p.x-p.x,u.p.z-p.z);
-  for(const offset of [0,.8,-.8,1.5,-1.5]){
-   const q=groundV(u.p.x+2.7*Math.sin(away+offset),u.p.z+2.7*Math.cos(away+offset));
-   if(!clear(u.p,q,.32)||units.some(v=>v!==u&&alive(v)&&D(v.p,q)<.85))continue;
-   u.path=[];u.investigate={p:q,at:clock+.16,until:clock+3,scatter:true};break
-  }
+  if(!u.enemy||!alive(u)||u.actor||u.tank||u.fleeing||u.climb)continue;
+  const d=D(u.p,p);
+  if(d>radius+9||d>radius+1.5&&!clear(sight(u),p,.01,true))continue;
+  if(u.absorbed||clock<u.startled||d>radius+1.5)warn(u,source,.3);
+  else{u.warned=null;react(u,source,true,p)}
  }
 }
 function hearNoise(p,radius,shooter){
@@ -1995,7 +2006,7 @@ function hearNoise(p,radius,shooter){
  if(practice||!phase||ridge.flight||shooter?.enemy)return;
  for(let i=heardSites.length-1;i>=0;i--)if(heardSites[i].until<=clock)heardSites.splice(i,1);
  if(heardSites.some(site=>site.radius>=radius&&D(p,site.p)<6))return;
- const listeners=units.filter(u=>u.enemy&&alive(u)&&!u.tank&&!u.actor&&!u.aware&&!u.focus&&!u.fleeing&&!u.holdBack&&!u.watch&&!u.post&&!u.absorbed&&!u.investigate&&!u.climb&&!suppressed(u)&&!(clock<u.heardUntil)&&D(u.p,p)<radius&&!canSee(u,p,shooter))
+ const listeners=units.filter(u=>u.enemy&&alive(u)&&!u.tank&&!u.actor&&!u.aware&&!u.focus&&!u.fleeing&&!u.holdBack&&!u.watch&&!u.post&&!u.absorbed&&!u.investigate&&!u.contact&&!u.climb&&!suppressed(u)&&!(clock<u.heardUntil)&&D(u.p,p)<radius&&!canSee(u,p,shooter))
   .sort((a,b)=>D(a.p,p)-D(b.p,p)).slice(0,2);
  if(!listeners.length)return;
  heardSites.push({p:p.clone(),radius,until:clock+5});
@@ -2013,8 +2024,10 @@ function alertWitnesses(victim){
  startleNear(victim.p,8);
  if(!phase)return;
  for(const u of units){
-  if(!u.enemy||u.defender&&u.tank||!alive(u)||u===victim||u.holdBack||u.watch||u.aware||u.investigate)continue;
+  if(!u.enemy||u.defender&&u.tank||!alive(u)||u===victim||u.aware||u.investigate)continue;
   if(D(u.p,victim.p)>visionRange(u)||!clear(sight(u),sight(victim),.01,true))continue;
+  if(outside(u)&&D(u.p,victim.p)<16){warn(u,hunch(victim.p),.35);continue}
+  if(u.holdBack||u.watch)continue;
   u.investigate={p:victim.p.clone(),at:clock+.32,until:clock+7}
  }
 }
@@ -2304,7 +2317,12 @@ const turnRate=16.5;
 function face(u,yaw,dt){
  const diff=wrap(yaw-u.root.rotation.y);
  let step=0;
- if(u.tank)step=clamp(diff*Math.min(1,dt*6),-dt*1.55,dt*1.55);
+ if(u.tank){
+  // Tracks bite and let go gradually, so the hull eases into and out of a turn.
+  const goal=Math.sign(diff)*Math.min(2.1,Math.sqrt(2*5.5*Math.abs(diff)));
+  u.yawSpeed=(u.yawSpeed||0)+clamp(goal-(u.yawSpeed||0),-dt*7,dt*7);
+  step=u.yawSpeed*dt;if(Math.abs(step)>=Math.abs(diff)&&step*diff>=0){step=diff;u.yawSpeed=0}
+ }
  else{
   // Ramp up from the current velocity, then brake within the remaining
   // angle. Short substeps keep small corrections smooth at low frame rates.
@@ -2557,6 +2575,7 @@ function baseSpread(u){
 // A round fired up or down a tower travels farther than its distance on the map.
 const reachFor=(u,t)=>aloft(u)||t?.tower?1.7:1;
 function fire(u,t,a,dir,dt=0,contactOffset=0){
+ if(!u.enemy&&t?.enemy)shotAt(t,u);
  if(u.station?.matched||tutorial&&u.station===drills[6])u.firstShot??=clock;
  if(practice&&u.station===drills[3]&&!u.enemy)u.station.first??=clock-u.station.contact;
  u.kick=kickDuration(u);
@@ -3318,7 +3337,7 @@ function update(dt){
   if(u.building){stackBags(u);if(u.building){u.moving=false;pose(u,null,false,dt);continue}}
   if(u.dummy||u.actor||ambush&&!phase)continue;
   if(u.station&&!u.climb&&!u.station.started&&u.station!==activeDrill&&!u.path.length&&!u.toss&&!u.forced&&!u.reload)continue;
-  if(u.lost){if(u.triage&&u.aid)u.aid.elapsed=.45+.15*Math.sin(clock*4);u.root.visible=clearFog||!!((u.triage||u.absorbed)&&friends.some(v=>D(v.p,u.p)<(creek?17:12)&&canSee(v,u.p)));if(u.root.visible&&!u.tank)pose(u,null,false,dt)}if(!alive(u))continue;
+  if(u.lost){if(u.triage&&u.aid)u.aid.elapsed=.45+.15*Math.sin(clock*4);u.root.visible=clearFog||!!((u.triage||u.absorbed)&&friends.some(v=>D(v.p,u.p)<(creek?17:12)&&canSee(v,u.p)));if(u.root.visible&&!u.tank)pose(u,null,false,dt);if(u.root.visible&&u.absorbed?.kind==='huddle')huddleTalk(u)}if(!alive(u))continue;
   if(u.rangeBlue){if(!u.tank)pose(u,null,false,dt);continue}
   u.root.visible=clearFog||!!u.station||!u.enemy||friends.some(f=>canSee(f,sight(u),u));
   if(u.stationJob){(u.stationJob.own?workAtStation:operation.work)(u,dt);continue}
@@ -3395,7 +3414,7 @@ function update(dt){
   if(u.enemy)reactTick(u,t);
   investigate(u);
   if(!u.react&&!u.tower&&u.role!=='butler'&&!u.station?.matched&&!u.station?.manual&&!u.forced&&!u.investigate&&!u.absorbed&&(!practice||u.station?.started&&!u.enemy))takeCover(u,t);
-  if(!practice&&!u.post&&!u.absorbed&&!u.holdBack&&!u.watch&&!u.path.length&&u.enemy&&!u.aware&&!u.investigate&&!u.react&&u.scan<=0&&phase){
+  if(!practice&&!u.post&&!u.absorbed&&!u.holdBack&&!u.watch&&!u.path.length&&u.enemy&&!u.aware&&!u.investigate&&!u.react&&!u.contact&&u.scan<=0&&phase){
    u.scan=1.5;let q=friends.find(f=>D(f.p,u.p)<13);
    if(q&&D(q.p,u.p)>9)u.path=route(u.p,q.p.clone()).slice(0,4)
   }
@@ -3475,11 +3494,6 @@ function update(dt){
   const pack=units.filter(u=>u.enemy&&alive(u)&&u.p.z<-20&&u.root.visible),grouped=pack.some(u=>pack.filter(v=>D(v.p,u.p)<3.2).length>2);
   const caller=grouped&&team().find(u=>u.frags);
   if(caller){fragTip=true;speak(caller,'They are bunched up behind those bags. Press G and send them a grenade!',6)}
- }
- // Early enough to choose the wash for it, once the squad has settled in.
- if(creek&&phase===1&&denPrize&&!denPrize.found&&!denPrize.told&&clock>(denPrize.tip??=clock+9)){
-  const u=team().find(v=>v.role!=='medic');
-  if(u){denPrize.told=true;speak(u,'Radio crew swore a rattler moved into the dry wash, about halfway up, and will not leave its eggs. Watch the rocks.',6)}
  }
  if(creek&&phase===2){
   relayTick(team(),dt);if(ended)return;
@@ -3951,7 +3965,7 @@ canvas.onpointerdown=e=>{
   if(cmd)return order(cmd.p,cmd.target,e.shiftKey)
  }
  if(practice&&(e.button===0||tutorial&&e.button===2)&&!grenading){
-  if(soundRange?.click(x,y)||drillLabels({x,y}))return
+  if(soundRange?.click(x,y)||arcade?.click(x,y)||drillLabels({x,y}))return
   const instructor=instructorAt(x,y);
   if(instructor){briefDrill(instructor);return}
  }
@@ -3977,10 +3991,10 @@ function near(u,x,y){
  let [i,j]=at(u.p,.95+u.model.position.y*.55);return Math.hypot(x-i,(y-j)*.65)<Math.max(17,(u.tank?1.36:.56)*height/zoom)}
 // Zoom affects only the orthographic scale. Explicit range presets own pitch and framing.
 let wheelGoal=null,viewMove=null,viewBack=null;
-function rangeView(point,size,yaw=0,tilt=46){
+function rangeView(point,size,yaw=0,tilt=46,span=.58){
  wheelGoal=null;
- viewMove={start:focus.clone(),point,from:zoom,size,tilt,fromTilt:cameraRise,time:0};
- turnFrom=angle;turnClock=0;turnDuration=.58;goalAngle=angle+wrap(yaw-angle)
+ viewMove={start:focus.clone(),point,from:zoom,size,tilt,fromTilt:cameraRise,time:0,span};
+ turnFrom=angle;turnClock=0;turnDuration=span;goalAngle=angle+wrap(yaw-angle)
 }
 // Look at something for a moment, then hand the view back where it was. Any
 // camera input from the player keeps them where they are instead.
@@ -4010,7 +4024,7 @@ function easeView(dt){
  if(viewMove){
   const v=viewMove;
   v.time+=dt;
-  const k=smooth(v.time/.58);
+  const k=smooth(v.time/v.span);
   focus.lerpVectors(v.start,v.point,k);
   cameraRise=v.fromTilt+(v.tilt-v.fromTilt)*k;
   zoom=v.from+(v.size-v.from)*k;
@@ -4348,7 +4362,7 @@ function hud(){
   const gun=units.find(u=>u.enemy&&u.role==="gunner"&&alive(u));if(gun&&!layout)contactPin(gun.p,true,3.2)}
  if(kids)for(const s of [rangeSnake,farSnake,...penSnakes])if(s?.down&&clock-s.down.at<9)snooze({bones:{head:s.head}});
  hoverOrders();throwOverlay();planOverlay();if(!practice||zoom<38)dialogue();
- if(practice){drillLabels();instructorLabels();soundRange?.labels()}
+ if(practice){drillLabels();instructorLabels();soundRange?.labels();arcade?.label()}
  if(drag){ctx.strokeStyle='#fff1b3';ctx.strokeRect(drag.x,drag.y,drag.a-drag.x,drag.b-drag.y)}
  $('hint').hidden=practice&&clock>=notice&&!grenading&&!planMode;
  if(harbor&&operation.impact())$('hint').innerText=operation.goal();
@@ -4376,7 +4390,7 @@ function frame(dt){
  }
  // Whatever was leaving when the mission was won keeps going behind the report.
  if(ended&&!practice){clock+=dt;operation?.epilogue?.(dt);operation?.life?.(dt);carryOn(dt);worldLife(dt)}
- const fade=previewStation||units.some(u=>u.root.visible&&((u.slot?.full&&u.slot.b.vat===undefined&&Math.abs(u.slot.b.z-forecourt.pumps)<.1&&u.slot.b.x<-9)||(Math.abs(u.p.x+12.8)<4.6&&Math.abs(u.p.z-forecourt.pumps)<3.9)));
+ const fade=previewStation||units.some(u=>u.root.visible&&((u.slot?.full&&u.slot.b.vat===undefined&&Math.abs(u.slot.b.z-forecourt.pumps)<.1&&u.slot.b.x<-9)||(Math.abs(u.p.x+12.8)<6&&Math.abs(u.p.z-forecourt.pumps)<5.4)));
  for(const m of awning)m.material.opacity+=( (fade?.12:1)-m.material.opacity)*Math.min(1,dt*16);
  if(operation||practice||creek)sunFollows();
  visibility();renderView();

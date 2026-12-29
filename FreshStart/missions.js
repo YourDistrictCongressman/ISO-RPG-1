@@ -235,6 +235,15 @@ function picket(x,z,w){
  batchParts(g);return g
 }
 // The Maple Street garage uses the same right-click interaction as the ranch gate.
+// A roof clears as soon as anyone on the squad can see in through a way in, stands close by,
+// or spots an enemy inside. It closes a moment after the last look.
+function roofView(x,z,w,d,ways){
+ const inside=(p,r=0)=>Math.abs(p.x-x)<w/2+r&&Math.abs(p.z-z)<d/2+r;let until=-1;
+ return allies=>{
+  if(allies.some(u=>inside(u.p,1.6)||ways.some(p=>canSee(u,p)))||units.some(u=>u.enemy&&alive(u)&&inside(u.p)&&inTeamSight(allies,sight(u))))until=clock+.8;
+  return clock<until
+ }
+}
 function modelRailroad(x,z,lamps,powered,street){
  const shell=site(x,z),layout=new T.Group(),roof=new T.Group(),door=new T.Group();
  shell.name='Maple Street garage';layout.name='Model railroad';shell.add(layout,roof,door);
@@ -275,7 +284,8 @@ function modelRailroad(x,z,lamps,powered,street){
  put(0,4.86,.085,4.16,1.85,.17,0xa99f8a);
  put(3.52,-1.04,7.41,.91,.98,2.06,0x854737);put(3.52,-1.04,8.48,1.12,1.16,.18,slate);
  frontWalk();driveway();
- fixed(7,-3.25,3.16,6.44,2.95,.23,roofColor);
+ shingleRoofs();
+ fixed(7,-3.25,3.02,6.1,2.8,.12,ivory);
  fixed(7,-3.25,.04,6,2.88,.08,0xa99f8a);
  for(const front of [-2.03,-4.47]){
   fixed(7,front,2.87,6,.19,.34,ivory);
@@ -426,6 +436,27 @@ function modelRailroad(x,z,lamps,powered,street){
   for(let i=0;i<12;i++){const q=i%2?1:-1,k=.12+.8*s.roll(),c=at(q*(3.15+.1*s.roll()),k,.05);s.geo(leaf,c.x,.1,c.z,.1,.16+.1*s.roll(),.1,i%3?0x6f8a3e:0x84983f,.3*(s.roll()-.5),s.roll()*3)}
   s.mesh().name='Driveway'
  }
+ // Rows of single shingles, a ridge cap and white fascia, as on the rest of the street.
+ function shingleRoofs(){
+  const h=sculpt(37),tone=()=>shadeHex(roofColor,.78+.44*h.roll());
+  // One slope: middle x, ridge line y and z, width, run down the slope and pitch.
+  const slope=(m,cx,ry,rz,w,run,pitch,f)=>{
+   const c=Math.cos(pitch),n=Math.sin(pitch),lay=(u,o,ww,hh,l,col,up=0)=>m.box(cx+u,ry-n*o+c*up,rz+f*(c*o+n*up),ww,hh,l,col,f*pitch);
+   for(let o=.13,i=0;o<run;o+=.27,i++){
+    lay(0,o,w,.08,.25,shadeHex(roofColor,i%2?.9:1.1),.05);
+    for(let u=-w/2+(i%2?.14:.3);u<w/2-.2;u+=.34+.3*h.roll())lay(u,o+.02,.3,.06,.24,tone(),.085)
+   }
+   lay(0,run+.02,w+.06,.17,.08,ivory)
+  };
+  for(const f of [-1,1])slope(h,0,7.63,0,11,4.5,.35,f);
+  h.box(0,7.72,0,11.05,.12,.34,shadeHex(roofColor,.78));
+  for(let i=0;i<22;i++)h.box(-5.25+i*.5,7.79,0,.46,.05,.4,i%2?shadeHex(roofColor,1.12):shadeHex(roofColor,.92));
+  slope(h,0,3.02,3.84,4.6,2.05,.18,1);
+  h.mesh(home);
+  const b=sculpt(39);
+  for(const f of [-1,1]){slope(b,7,3.74,-3.25,6.1,1.72,.42,f);b.box(7,3.4,-3.25+f*.76,6,.07,1.62,0x6b5a46,f*.42)}
+  b.box(7,3.82,-3.25,6.14,.1,.26,shadeHex(roofColor,.78));b.mesh(shell)
+ }
  // Brick path from the porch step to the sidewalk, with soldier-course borders.
  function frontWalk(){
   const s=sculpt(23),cx=x+14.5,top=7.9,walk=street.width/2+1.47,w=.8,brick=[0xa5654a,0x9a5b43,0xb0725a,0x8f5540];
@@ -488,6 +519,37 @@ function modelRailroad(x,z,lamps,powered,street){
   }
  }
 }
+// A play pit: uneven sand held in by timbers, scuffed hollows where children land, and
+// the toys they left behind.
+function sandPit(s,x,z,w,d){
+ const nx=Math.round(w/.26),nz=Math.round(d/.26),dents=[[-2.8,.35,.8],[-.7,.35,.8],[3.4,2.15,.75]],tones=[0xceae77,0xcbaa73,0xd2b27c,0xc8a76f];
+ const y=(i,j)=>{
+  const a=(i/nx-.5)*w,b=(j/nz-.5)*d,edge=Math.min(i,j,nx-i,nz-j)/3;
+  let h=.07+.09*terrainNoise(a,b,1.3,4)+.05*terrainNoise(a,b,.6,7);
+  for(const [u,v,r] of dents)h-=.09*Math.max(0,1-Math.hypot(a-u,b-v)/r);
+  return .03+Math.max(0,h)*Math.min(1,.4+edge*.6)
+ };
+ const at=(i,j)=>new T.Vector3(x+(i/nx-.5)*w,y(i,j),z+(j/nz-.5)*d);
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+  const a=((i+.5)/nx-.5)*w,b=((j+.5)/nz-.5)*d,worn=dents.some(([u,v,r])=>Math.hypot(a-u,b-v)<r*.8);
+  s.quad(at(i,j),at(i,j+1),at(i+1,j+1),at(i+1,j),worn?0xb99863:tones[Math.floor(4*terrainNoise(a,b,.8,11))%4],.97+.05*s.roll())
+ }
+ for(let i=0;i<150;i++){const a=(s.roll()-.5)*(w-.5),b=(s.roll()-.5)*(d-.5),k=.03+.04*s.roll();s.box(x+a,.13,z+b,k,k*.7,k,i%3?0xa98853:0xe6cf9f,0,a*9)}
+ // Rake marks curve round one end.
+ for(let r=.7;r<2.1;r+=.22)for(let i=0;i<9;i++){const a=2.6+i*.17,b=a+.17,p=q=>[x+4.2+r*Math.sin(q),.135,z-1.9-r*Math.cos(q)];s.bar(p(a),p(b),.035,0xb8965f)}
+ for(const f of [-1,1]){
+  for(let i=0;i<4;i++)s.box(x-w/2+(i+.5)*w/4,.13,z+f*d/2,w/4-.03,.26,.2,i%2?0x7d5b3a:0x8a6642);
+  for(let i=0;i<2;i++)s.box(x+f*w/2,.13,z-d/4+i*d/2,.2,.26,d/2-.03,i?0x7d5b3a:0x8a6642);
+  for(const q of [-1,1])s.box(x+f*w/2,.18,z+q*d/2,.3,.36,.3,0x6a4c30)
+ }
+ // Castle, bucket and spade, and a dump truck.
+ const c=[x+1.9,z+1.5];s.turned(...c,[[.1,.62],[.3,.5],[.31,.3],[.62,.24],[.66,.28],[.72,.28],[.721,.001]],0xdcc08b,12);
+ for(const [a,b] of [[-.42,-.3],[.42,-.3],[-.42,.34],[.42,.34]])s.turned(c[0]+a,c[1]+b,[[.1,.2],[.38,.16],[.42,.19],[.48,.19],[.481,.001]],0xd2b27a,9);
+ s.bar([c[0],.7,c[1]],[c[0],1.02,c[1]],.025,0x6b4933);s.box(c[0]+.11,.95,c[1],.2,.13,.02,0xb5352a);
+ s.turned(c[0]+1.15,c[1]+.3,[[.1,.13],[.4,.19],[.43,.21],[.431,.17,0x8d2a22],[.2,.12,0x8d2a22],[.2,.001,0xcaa66b]],0xc8402f,12);
+ s.bar([c[0]+.9,.16,c[1]+.75],[c[0]+1.35,.2,c[1]+.95],.04,0x2f7f86);s.box(c[0]+1.45,.19,c[1]+1,.2,.03,.16,0x2f7f86,0,.4);
+ const [u,v]=[x-4.2,z+1.7];s.box(u,.3,v,.62,.1,.3,0x3a3f40);s.box(u-.1,.44,v,.4,.2,.32,0xe0a52f);s.box(u+.24,.42,v,.18,.24,.3,0xc8402f);for(const a of [-.2,.2])for(const b of [-.17,.17])s.bar([u+a,.2,v+b-.03],[u+a,.2,v+b+.03],.17,0x1d1f20)
+}
 function porchMission(){
  // Main stays straight for the ambulance. The side streets wander off it.
  const routes=[
@@ -530,6 +592,16 @@ function porchMission(){
    const along=(r,o,w,c,skip)=>{dc.strokeStyle=c;dc.lineWidth=w;dc.beginPath();let on=false;r.list.forEach((p,i)=>{const a=r.list[Math.max(0,i-1)],b=r.list[Math.min(r.list.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,x=p.x+o*(b.z-a.z)/l,z=p.z-o*(b.x-a.x)/l;if(Math.max(Math.abs(p.x),Math.abs(p.z))>fieldLimit-1.3||routes.some(q=>q!==r&&nearRoute([q],x,z)<.7)){on=false;return}if(on)dc.lineTo(x,z);else dc.moveTo(x,z);on=true});dc.stroke()};
    for(const r of routes)for(const q of [-1,1]){along(r,q*(r.width/2+.95),1.02,'#b3a58c');along(r,q*(r.width/2+.95),.86,'#c4b7a0');along(r,q*(r.width/2+.3),.14,'#8f8674')}
    for(const r of routes)for(const q of [-1,1])for(let i=0;i<r.list.length;i++){const p=r.list[i];if(Math.max(Math.abs(p.x),Math.abs(p.z))>fieldLimit-1.3)continue;const a=r.list[Math.max(0,i-1)],b=r.list[Math.min(r.list.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,n=[(b.z-a.z)/l,-(b.x-a.x)/l],k=q*(r.width/2+.95);dc.strokeStyle='#9a8d78';dc.lineWidth=.05;dc.beginPath();dc.moveTo(p.x+n[0]*(k-.42),p.z+n[1]*(k-.42));dc.lineTo(p.x+n[0]*(k+.42),p.z+n[1]*(k+.42));dc.stroke()}
+   // Round every corner: tarmac out to the bend, a curb, then the walk swinging from
+   // one street into the other with its joints fanned out.
+   for(const [z0,q] of [[16,-1],[-10,-1],[14,1],[-13,1]])for(const e of [-1,1]){
+    const R=1.6,cx=q*(3.75+R),cz=z0+e*(3.45+R),a0=Math.atan2(0,-q),a1=Math.atan2(-e,0),swing=Math.atan2(Math.sin(a1-a0),Math.cos(a1-a0)),turn=swing<0;
+    const arc=(r,w,c)=>{dc.strokeStyle=c;dc.lineWidth=w;dc.beginPath();dc.moveTo(cx-q*r,cz+e*1.6);dc.lineTo(cx-q*r,cz);dc.arc(cx,cz,r,a0,a1,turn);dc.lineTo(cx+q*.7,cz-e*r);dc.stroke()};
+    dc.fillStyle='#595857';dc.beginPath();dc.moveTo(q*2.8,cz);dc.lineTo(q*2.8,z0+e*2.5);dc.lineTo(cx,z0+e*2.5);dc.arc(cx,cz,R+.95,a1,a0,!turn);dc.fill();
+    arc(R+.77,.36,'#ae9877');arc(R,1.02,'#b3a58c');arc(R,.86,'#c4b7a0');arc(R+.65,.14,'#8f8674');
+    dc.strokeStyle='#9a8d78';dc.lineWidth=.05;
+    for(let i=0;i<=4;i++){const a=a0+swing*i/4;dc.beginPath();dc.moveTo(cx+(R-.42)*Math.cos(a),cz+(R-.42)*Math.sin(a));dc.lineTo(cx+(R+.42)*Math.cos(a),cz+(R+.42)*Math.sin(a));dc.stroke()}
+   }
    dc.fillStyle='#e6dcc0';
    for(const [z,side] of [[16,-1],[-10,-1],[14,1],[-13,1]])for(let j=0;j<7;j++)dc.fillRect(side*3.94-.64,z-2.2+j*.7,1.28,.3);
    for(const z of [19.8,-16.8])for(let j=0;j<7;j++)dc.fillRect(-2.5+j*.78,z,.34,1.3);
@@ -727,12 +799,12 @@ function porchMission(){
   for(const [x,c] of [[-14.2,0xc5542f],[-13,0xd9a441],[-9,0x6f8f3f]]){s.box(x,.42,-34.6,1,.5,.7,0x8c6238);for(let i=0;i<9;i++)s.geo(ball,x-.36+i%3*.36,.72,-34.82+Math.floor(i/3)*.22,.24,.22,.24,c)}
   clinic=holdSite(6,-19,2.4,'Clinic');clinic.circle.visible=false;
   // Playground behind the market.
-  s.box(-25,.02,-36.4,11,.04,6.4,0xc3a26e);
+  sandPit(s,-25,-36.4,11,6.4);
   for(const x of [-29,-24.4]){for(const q of [-1,1])s.bar([x,0,-36.4+q*1.1],[x,2.6,-36.4],.1,0xb5352a)}s.bar([-29,2.6,-36.4],[-24.4,2.6,-36.4],.1,0xb5352a);
   for(const x of [-27.8,-25.7]){for(const q of [-.25,.25])s.bar([x+q,2.55,-36.4],[x+q,.55,-36.2],.03,0x7d8486);s.box(x,.53,-36.2,.6,.06,.26,0x26292b)}
   s.box(-21.6,1.6,-37.6,1.2,.1,1.2,0x3f6d8a);for(const a of [-.5,.5])for(const b of [-.5,.5])s.bar([-21.6+a,0,-37.6+b],[-21.6+a,2.4,-37.6+b],.08,0xd6a63d);s.bar([-21.6,1.6,-37],[-21.6,.1,-34.4],.62,0xd6a63d);for(const a of [-.33,.33])s.bar([-21.6+a,1.8,-37],[-21.6+a,.3,-34.4],.09,0xb88a2c);
   blocks.push({x:-26.7,z:-36.4,w:5,d:.5,h:2.6},{x:-21.6,z:-36.6,w:1.3,d:3.4,h:1.8});
-  for(const [x,z] of [[-18.2,-36],[-32,-36],[-17.4,-31.4]]){s.box(x,.44,z,1.7,.07,.5,0x8c6238);s.box(x,.8,z-.24,1.7,.34,.06,0x8c6238,-.14);for(const q of [-.7,.7])s.box(x+q,.22,z,.08,.44,.44,0x3c4247)}
+  for(const [x,z] of [[-18.2,-36],[-32,-36],[-17.4,-31.4]]){s.box(x,.44,z,1.7,.07,.5,0x8c6238);for(const [y,o] of [[.68,.24],[.88,.27],[1.05,.3]])s.box(x,y,z-o,1.7,.14,.05,y>.8&&y<1?0x9a6d3f:0x8c6238,-.14);for(const q of [-.66,.66]){s.box(x+q,.22,z,.08,.44,.44,0x3c4247);s.bar([x+q,.3,z-.2],[x+q,1.14,z-.34],.08,0x3c4247);s.bar([x+q,.44,z+.18],[x+q,.68,z+.16],.05,0x3c4247);s.bar([x+q,.68,z+.2],[x+q,.72,z-.27],.06,0x3c4247)}}
   // Hydrants, drains and yard clutter.
   for(const [x,z] of [[-4.7,11.3],[4.7,-8.2],[-4.7,-35]]){s.turned(x,z,[[0,.2],[.12,.2],[.14,.13],[.58,.13],[.62,.17],[.76,.1],[.84,.001]],0xb5352a,10);s.bar([x-.2,.44,z],[x+.2,.44,z],.12,0xb5352a)}
   for(const [x,z] of [[25,34],[-36,38],[33,-.8]]){s.box(x,.32,z,1.6,.07,.8,0x8c6238);s.box(x,.62,z,1.7,.06,1,0x9c7347);for(const q of [-.6,.6])s.bar([x+q,0,z-.4],[x+q,.62,z+.3],.08,0x6b4933)}

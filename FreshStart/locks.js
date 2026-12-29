@@ -9,13 +9,13 @@ function locksMission(){
  const north=routeLine([[0,-15],[0,-22],[3,-33],[7,-46],[10,-70],[-4,-95],[-8,-118]],6,'asphalt');north.open=true;
  const water=twinFallsWater(bend,[north]),routes=[
   routeLine([[8,118],[2,84],[-5,62],[-3,45],[0,32],[0,15]],6,'asphalt'),north,
-  routeLine([[-23,11.6],[-17,12.4],[-9,17.4],[0,20.6],[13,21],[25,21.4],[34,27.6],[42,37],[52,50],[74,72],[112,98]],4.4,'gravel'),
+  routeLine([[-19,4.4],[-19,8],[-18.7,11.6],[-15.6,15.4],[-9,18.4],[0,20.6],[13,21],[25,21.4],[34,27.6],[42,37],[52,50],[74,72],[112,98]],4.4,'gravel'),
   routeLine([[1,-24],[12,-21.6],[24,-19.6],[35,-20.6],[46,-24],[72,-18],[118,-26]],4.6,'gravel'),
   // Service road, with a yard at the office door.
   routeLine([[-2,-20.6],[-8,-21.4],[-13.6,-23.4],[-14.4,-27.4]],3.8,'gravel'),
   ...water.routes
  ];
- let controls,exit,cache,span,gate,escort,hinted=0,opened=0,passed=false,leaving=0;
+ let controls,exit,cache,span,gate,escort,opened=0,passed=false,leaving=0;
  const valves=[],weights=[],cables=[],pits=[];
  function yards(){
   onGround(()=>{
@@ -30,9 +30,8 @@ function locksMission(){
     dc.fillStyle='#a29a86';dc.beginPath();dc.ellipse(x,z,w/2,d/2,0,0,7);dc.fill();
     for(let i=0;i<500;i++){dc.fillStyle=i%2?'#fff0c422':'#29221b26';dc.fillRect(x+(rand()-.5)*w*.8,z+(rand()-.5)*d*.8,.3*rand(),.09)}
    }
-   // A gravel turnaround where the south road ends at the west pump.
-   for(const [c,k] of [['#b58b59',1],['#a8784f',.9]]){dc.fillStyle=c;dc.beginPath();dc.ellipse(-23.4,12.4,4.6*k,3.2*k,0,0,7);dc.fill()}
-   for(let i=0;i<600;i++){const a=rand()*7,k=Math.sqrt(rand());dc.fillStyle=i%2?'#ffe9c12c':'#3b281c30';dc.fillRect(-23.4+4.2*k*Math.cos(a),12.4+2.9*k*Math.sin(a),.08+.2*rand(),.07)}
+   // The service track turns in and stops at the concrete by the west pump.
+   for(let i=0;i<600;i++){const a=rand()*7,k=Math.sqrt(rand());dc.fillStyle=i%2?'#ffe9c12c':'#3b281c30';dc.fillRect(-19+2.6*k*Math.cos(a),pumps[0].z+1.3+1.5*k*Math.sin(a),.08+.2*rand(),.07)}
    // Paved lot for the water office: a drive off the north road, a curb, five
    // bays facing the building and a walk to the door.
    const lot={x:15.4,z:-27.6,w:11,d:5.6},tar='#5b5a57';
@@ -163,7 +162,7 @@ function locksMission(){
   pipeRun(s,[[24.8,.5,-28.8],[24.8,.5,-27.4],[30.4,.5,-27.4],[30.4,.5,-31.7]],.15,0x4d7f86);
   s.mesh(g);blocks.push({x:24.8,z:-31.6,w:4.8,d:4.8,h:4.6},{x:30.4,z:-34,w:4,d:4,h:3.6},{x:27.6,z:-27.4,w:6,d:.5,h:.7});
   for(const [x,z,turn] of [[-10,9.6,0],[-24.6,9.8,0],[16,15,0],[31,19.4,0],[-4.8,-17.4,0],[8.4,-15,0],[-10,-12.6,1],[13.6,-15.4,1],[5.8,-20.4,0],[-3.4,-28.4,0],[20.6,-23.4,0],[5.6,27,0],[-6.6,33,0],[-33,1.8,0]])fieldProp('sand',x,z,turn);
-  fieldProp('wreck',-9.4,-17.2);fieldProp('sedan',10.6,24.8);fieldProp('van',-11.3,-29,1);fieldProp('pickup',-10,25,1);fieldProp('suv',17.7,-28.8,1);
+  fieldProp('wreck',-9.4,-17.2);fieldProp('van',10.6,24.8);fieldProp('van',-11.3,-29,1);fieldProp('van',-10,25,1);fieldProp('suv',17.7,-28.8,1);
   for(const [x,z] of [[-12.4,-15],[13.5,-7],[10.8,-34.6],[19,18.4],[-22,-19]]){fieldProp('fuel',x,z);fieldProp('drum',x-.86,z+.2)}
   for(const [x,z] of [[-9,-34.6],[-20.8,-11.6],[20.4,-35.6],[-14.6,6.4],[27.6,-15.6]])fieldProp('crate',x,z);
   for(const [x,z] of [[-30,11.2],[-25,22],[-32.6,28],[-22,30],[-28,37],[-14,31],[-15,38],[-38,11],[-38,34],[13,30],[20,27],[17,36],[24,33],[29,37],[26.5,28.6],[33,39],[9,39],[37,18],[-38,-14],[-37,-20],[-22.6,-29],[-5.6,-38],[21,-37],[23,-14],[27.6,-9],[34.6,-13.4],[40.4,-28.6],[30,-40],[12.6,-38.6],[-23,-40],[-10,21.6],[32.6,-29]])fieldProp('tree',x,z);
@@ -193,10 +192,10 @@ function locksMission(){
   for(const [i,c] of controls.entries())if(operatePanel(c,dt)){
    c.drained=clock;report('surge',V(i?6.35:-6.35,7));
    if(controls.every(o=>o.done)){
-    opened=clock;glance(V(0,1),23,.3,4.2);say('All four pits are draining. The bridge is on its way down.');speak(ridge.hero,'Counterweights are clear. Bring that span down!',3)
+    opened=clock;say('All four pits are draining. The bridge is on its way down.');speak(ridge.hero,'Counterweights are clear. Bring that span down!',3)
    }else{
     const side=i?'East':'West',other=i?'west':'east';
-    glance(V(i?4:-4,3),21,.3);say(side+' pits are draining. The '+other+' pair is still flooded.');speak(ridge.hero,'One side is dry. Get the '+other+' pump running!',3)
+    say(side+' pits are draining. The '+other+' pair is still flooded.');speak(ridge.hero,'One side is dry. Get the '+other+' pump running!',3)
    }
   }
   // Hands take hold of the rim first. Only then does the wheel move, and it
@@ -219,11 +218,6 @@ function locksMission(){
   }
   if(!passed&&team().some(u=>u.p.z< -8)){
    passed=true;raidFrom(40.4,-21.6,[[5,-14.5,'tank']]);say('SSF armor is coming down the east road!')
-  }
-  // The clue for the fishing spot.
-  if(!hinted&&!water.fishing.found()){
-   const u=team().find(v=>!v.tank&&alive(v)&&v.p.z<-7);
-   if(u){hinted=clock;speak(u,'Locals say the salmon bite at the far east end of this bank.',5)}
   }
  },
  life(dt){water.tick(dt)},

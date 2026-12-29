@@ -88,6 +88,10 @@ function check(){
    const [u,e,t]=d.units,name=d.name;
    assert(u!==original&&alive(u)&&!d.started,'retry '+name);
    assert(!passed,'locked '+name);
+   tick(2);assert(!chosen().length,'nobody is picked for the player '+name);
+   const ask=nextClick();assert(ask?.text==='CLICK'&&d.units.some(v=>!v.enemy&&D(v.p,ask.p)<.1),'arrow on a soldier '+name);
+   assert(name==='Breach'?ask.also&&D(ask.also.p,ask.p)>1:!ask.also,'two choices only for the breach');
+   if(!['Flanking','Suppression','Armor'].includes(name))select([u]);
    if(name==='Cover'){
     assert(d.props.length===2&&d.props[0].h<1.25&&d.props[1].h>1.35,'split cover');
     order(e.p,e,false);assert(!d.started,'must take cover first');
@@ -130,7 +134,8 @@ function check(){
     assert(u.protecting===3&&u.protectSpeed===infantrySpeed(e)&&u.protectSpeed<tankTopSpeed,'protection speed cap');
     select([u]);order(V(d.x,d.z-18),null,false)
    }
-   for(let i=0;!passed&&i<450;i++)tick(1);
+   for(let i=0;!passed&&i<1200;i++){tick(1);if(d.mopUp&&i%30===0){const men=d.units.filter(v=>!v.enemy&&!v.tank&&alive(v)&&v.role!=='medic'),foe=d.units.find(v=>v.enemy&&alive(v));select(men);if(foe){const go=nextClick();assert(!go||go.text==='RIGHT-CLICK','finish them '+name);order(foe.p,foe,false)}}}
+   assert(d.units.every(v=>!v.enemy||!alive(v)),'nobody left standing '+name);
    console.log(name,passed,d.units.map(v=>v.hp));
    if(name==='Armor')assert(d.units.slice(4).every(v=>v.firstShot!=null)&&u.hp<u.max&&!u.guns.some(g=>g.userData.ventUntil>0),'live MGs and silent tank');
    assert(passed&&d.passed&&log().filter(r=>r[1]).length===n+1,'lesson '+name)

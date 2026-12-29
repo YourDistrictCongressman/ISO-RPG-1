@@ -603,15 +603,23 @@ const nearRoute=(routes,x,z)=>{let d=99;for(const r of routes)for(const p of r.l
 function onGround(draw,middle=0,depth=groundSpan){
  dc.save();dc.scale(2048/groundSpan,2048/depth);dc.translate(groundSpan/2,depth/2-middle);draw(dc);dc.restore()
 }
+// Loose stone and dry weeds along a railway, thick between the rails and thin outside.
+function ballastSpeck(g,x,z,i,roll){
+ const o=(roll()+roll()+roll()-1.5)*2.5,a=roll()*1.5,far=Math.abs(o)>1.7,w=far&&i%9===0?.16+.2*roll():.06+.12*roll();
+ g.fillStyle=far&&i%9===0?['#a3984a70','#8b8a4870'][i%2]:['#b3a78fb0','#6a6153a0','#cabd9fa0','#544d4290'][i%4];
+ g.fillRect(x(o,a),z(o,a),w,w*(.6+.4*roll()))
+}
 // The brushwork for every kind of road, on any canvas. The ground and the strips
 // that carry each road out of the map share it, so they look the same.
 function roadBrush(g){
  const path=(r,o=0)=>{g.beginPath();r.list.forEach((p,i)=>{const a=r.list[Math.max(0,i-1)],b=r.list[Math.min(r.list.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1;g.lineTo(p.x+o*(b.z-a.z)/l,p.z-o*(b.x-a.x)/l)})};
  const line=(r,w,c,o=0,dash=[])=>{path(r,o);g.setLineDash(dash);g.lineWidth=w;g.strokeStyle=c;g.stroke();g.setLineDash([])};
+ // Ballast fades into the dirt in thin coats, with no edge of its own.
+ const bed=r=>{for(const [w,a] of [[6.2,'14'],[5.5,'1c'],[4.9,'26'],[4.3,'30'],[3.8,'3c'],[3.3,'48']])line(r,w,'#83786a'+a)};
  return [
-  r=>r.kind==='asphalt'?line(r,r.width+.72,'#ae9877'):r.kind==='runway'||r.kind==='taxi'?line(r,r.width+1,'#9a8a6c'):line(r,r.width+.7,r.kind==='gravel'?'#b58b5988':'#a87b4c77'),
-  r=>line(r,r.width,{asphalt:'#595857',taxi:'#68665f',runway:'#5f5e59',gravel:'#ad7950d8',dirt:'#b58554c8'}[r.kind]),
-  r=>{for(const q of [-1,1])if(r.kind==='asphalt')line(r,.2,'#514e4a',q*r.width*.29);else if(r.kind!=='runway'&&r.kind!=='taxi')for(let j=0;j<4;j++)line(r,.09,j%2?'#8a5f3a77':'#92683f88',q*(r.width*.22+j*.12))},
+  r=>r.kind==='rail'?bed(r):r.kind==='asphalt'?line(r,r.width+.72,'#ae9877'):r.kind==='runway'||r.kind==='taxi'?line(r,r.width+1,'#9a8a6c'):line(r,r.width+.7,r.kind==='gravel'?'#b58b5988':'#a87b4c77'),
+  r=>r.kind!=='rail'&&line(r,r.width,{asphalt:'#595857',taxi:'#68665f',runway:'#5f5e59',gravel:'#ad7950d8',dirt:'#b58554c8'}[r.kind]),
+  r=>{if(r.kind!=='rail')for(const q of [-1,1])if(r.kind==='asphalt')line(r,.2,'#514e4a',q*r.width*.29);else if(r.kind!=='runway'&&r.kind!=='taxi')for(let j=0;j<4;j++)line(r,.09,j%2?'#8a5f3a77':'#92683f88',q*(r.width*.22+j*.12))},
   r=>{if(r.kind==='asphalt'&&r.width>4)line(r,.1,'#efda92',0,[1.25,1.25]);if(r.kind==='taxi')line(r,.16,'#e8b53f');if(r.kind==='runway'){line(r,.24,'#f0e6c8',0,[3,3]);for(const q of [-1,1])line(r,.2,'#f0e6c8',q*(r.width/2-.5))}}
  ]
 }
@@ -642,7 +650,10 @@ function paintRoutes(routes){
     const w=.05+.16*roll();dc.fillStyle=j%3?'#ad7950b0':'#8f623fa0';dc.fillRect(x,z,w,w*.7)
    }
   }
-  for(const r of routes)if(r.inside)for(const p of r.list)for(let j=0;j<16;j++){
+  for(const r of routes)if(r.inside&&r.kind==='rail')r.list.forEach((p,i)=>{
+   const q=r.list[Math.min(i+1,r.list.length-1)],l=Math.hypot(q.x-p.x,q.z-p.z)||1,u=(q.x-p.x)/l,v=(q.z-p.z)/l;
+   if(Math.max(Math.abs(p.x),Math.abs(p.z))<groundSpan/2+3)for(let j=0;j<150;j++)ballastSpeck(dc,(o,a)=>p.x+u*a-v*o,(o,a)=>p.z+v*a+u*o,j,roll)
+  });else if(r.inside)for(const p of r.list)for(let j=0;j<16;j++){
    dc.fillStyle=j%2?'#ffe9c11c':'#1d15102a';dc.fillRect(p.x+(roll()-.5)*r.width,p.z+(roll()-.5)*r.width,.1+roll()*.5,.06+roll()*.14)
   }
  })
@@ -753,6 +764,7 @@ function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach
  for(const r of [...routes].sort((a,b)=>/asphalt|county/.test(a.kind)-/asphalt|county/.test(b.kind))){
   if(r.hidden)continue;
   if(/asphalt|gravel|dirt|taxi|runway|county/.test(r.kind)){roadOut(r,outside,reach);continue}
+  if(r.kind==='rail')roadOut(r,outside,reach);
   // Start one step inside the edge so the painted and draped halves overlap.
   let run=[];const flush=()=>{if(run.length>1)layRoute(lines,{...r,list:run},horizon.surface);run=[]};
   r.list.forEach((p,i)=>{
@@ -771,7 +783,7 @@ function horizon({limitX=fieldLimit+.4,limitZ=limitX,height,tone,routes=[],reach
 // long tile is painted with the same brush at the same scale, then laid over the
 // hills. It fades in where the painted ground ends, so there is no join to see.
 function roadOut(r,outside,reach){
- const L=r.kind==='runway'||r.kind==='taxi'?24:25,W=r.width+2.4,dense=dirtSize/(creek?creekLand.wide:groundSpan),c=document.createElement('canvas');
+ const L=r.kind==='runway'||r.kind==='taxi'?24:25,W=r.width+(r.kind==='rail'?4.6:2.4),dense=dirtSize/(creek?creekLand.wide:groundSpan),c=document.createElement('canvas');
  const across=c.width=Math.round(W*dense),along=c.height=Math.round(L*dense);
  const g=c.getContext('2d'),roll=sceneryRandom(r.width*9+7);
  g.scale(across/W,along/L);g.translate(W/2,0);g.lineCap='butt';
@@ -780,7 +792,8 @@ function roadOut(r,outside,reach){
  else{
   const straight={...r,list:[-L,0,L,2*L].map(z=>V(0,z))};
   for(const layer of roadBrush(g))layer(straight);
-  grit(Math.round(L/1.5*16),r.width,i=>{g.fillStyle=i%2?'#ffe9c11c':'#1d15102a';return [.1+roll()*.5,.06+roll()*.14]})
+  if(r.kind==='rail')for(let i=0;i<L*100;i++){const z=roll()*(L-1.6);ballastSpeck(g,o=>o,(o,a)=>z+a,i,roll)}
+  else grit(Math.round(L/1.5*16),r.width,i=>{g.fillStyle=i%2?'#ffe9c11c':'#1d15102a';return [.1+roll()*.5,.06+roll()*.14]})
  }
  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.wrapT=T.RepeatWrapping;map.anisotropy=8;
  const pos=[],uv=[],shade=[],ids=[],n=Math.max(2,Math.round(W/.8)),lift=/asphalt|county/.test(r.kind)?.05:.025;
@@ -837,14 +850,7 @@ function layRoute(s,{list,width,kind},ground){
    for(let k=0;k<6;k++)cell(i,j=>bank(j)*(k/3-1),j=>bank(j)*((k+1)/3-1),.035,s.roll()<.3?0xcf9a65:0xd7a16c)
   }
  }else if(kind==='rail'){
-  // The same sleepers, gauge and rail as the line inside the yard. The yard's wide
-  // cinder bed narrows to a single ballast shoulder over the first stretch out.
-  const beyond=p=>Math.max(0,(horizon.outside?.(p.x,p.z)??0)),flare=i=>.35+1.9*(1-smooth(beyond(list[i])/26));
-  for(let i=0;i<list.length-1;i++)for(const q of [-1,1]){
-   const a=flare(i)*(.85+.3*s.roll()),b=flare(i+1);
-   for(const [u,v,c] of [[0,.5,0x625c4e],[.5,1,0x716855]])s.quad(...(q>0?[at(i,1.9+a*u,.012),at(i,1.9+a*v,.012-.01*v),at(i+1,1.9+b*v,.012-.01*v),at(i+1,1.9+b*u,.012)]:[at(i,-1.9-a*v,.012-.01*v),at(i,-1.9-a*u,.012),at(i+1,-1.9-b*u,.012),at(i+1,-1.9-b*v,.012-.01*v)]),c,.95+.1*s.roll())
-  }
-  band(-1.95,1.95,.02,0x565045);band(-1.6,1.6,.045,0x4d4b42);
+  // Sleepers and rail only. The ballast under them is brushed on like a road.
   let run=0;
   for(let i=0;i<list.length-1;i++){
    const a=at(i,0,0),b=at(i+1,0,0),l=a.distanceTo(b),v=b.clone().sub(a),turn=-Math.atan2(v.z,v.x),tip=Math.asin(clamp(v.y/(l||1),-1,1));
@@ -859,7 +865,7 @@ function wild(list,seed=1){
  const roll=sceneryRandom(seed),rocks=sculpt(seed+5);let stones=0;
  for(const {kind,count,near=5,far=62,size=[1,2],spread=1,gap=1.4,color,where} of list)for(let i=0,tries=0;i<count&&tries<count*6;tries++){
   const reach=(horizon.reach||fieldLimit)+far,x=(horizon.across||0)+(roll()*2-1)*reach,z=(horizon.middle||0)+(roll()*2-1)*reach,d=horizon.outside(x,z);
-  if(d<near||d>far||horizon.clearance(x,z)<gap+size[1]*(kind==='stone'?.6:.22)||where&&!where(x,z,d))continue;
+  if(d<near||d>far||horizon.clearance(x,z)<gap+size[1]*(kind==='stone'?.6:.22)||where&&!where(x,z,d)||operation?.inField?.(x,z))continue;
   // Keep the first rows short so they cannot cover the edge of play.
   const h=(size[0]+(size[1]-size[0])*roll())*(kind==='stone'?1:Math.min(1,.45+d/22));i++;
   const y=horizon.ground(x,z);
@@ -875,7 +881,7 @@ function softenEdge(kinds,count,seed=4,inner=3.4){
  for(let i=0;i<count;i++){
   const a=roll()*4,side=Math.floor(a),t=(a-side)*2-1,depth=roll()**1.6*inner,l=fieldLimit+.8;
   const [x,z]=[[t*l,l-depth],[t*l,depth-l],[l-depth,t*l],[depth-l,t*l]][side];
-  if(horizon.clearance(x,z)<.9||operation?.paved?.(x,z)||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.4&&Math.abs(b.z-z)<b.d/2+.4))continue;
+  if(horizon.clearance(x,z)<.9||operation?.paved?.(x,z)||operation?.inField?.(x,z)||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.4&&Math.abs(b.z-z)<b.d/2+.4))continue;
   const [kind,lo,hi]=kinds[Math.floor(roll()*kinds.length)];plant(kind,x,z,lo+(hi-lo)*roll())
  }
 }

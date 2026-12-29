@@ -5,9 +5,23 @@ function check(){
  phase=1;clearFog=true;
  for(const u of units){u.patrol=null;if(u.enemy)u.home=u.p.clone();else if(u!==scout)u.lost=true}
  scout.hp=scout.max=1e6;scout.watch=scout.holdFire=true;let shot=0;
+ // With --blast, a grenade lands beside every post. Everybody close has to get down or get moving.
+ if(process.argv.includes('--blast')){
+  const lines={};let near=0;
+  for(const e of foes){
+   if(!alive(e)||e.tower)continue;
+   for(const v of foes){v.p.copy(v.home);v.hp=v.max=1000;Object.assign(v,{react:null,investigate:null,path:[],slot:null,aware:null,fleeing:false,holdBack:false,hunker:0,prone:false,reactAt:0,rattled:0,warned:null,contact:null,flat:0,kneel:0,threat:null})}
+   const p=groundV(e.home.x+1.7,e.home.z);scout.p.copy(groundV(e.home.x,Math.min(fieldLimit-2,e.home.z+30)));
+   update(1/30);const group=foes.filter(v=>alive(v)&&!v.absorbed&&!v.tower&&D(v.p,p)<2.6).map(v=>[v,v.p.clone(),0]);
+   detonate(p);
+   for(let i=0;i<75;i++){update(1/30);for(const g of group){g[2]=Math.max(g[2],D(g[0].p,g[1]),g[0].kneel>.8||g[0].flat>.5||g[0].sheltered?9:0);const l=g[0].line;if(l?.until>clock)lines[l.text]=(lines[l.text]||0)+1/75}}
+   for(const [v,at,moved] of group){near++;assert(moved>1.5,'stood in the open after a grenade '+[v.role,at.x|0,at.z|0,moved])}
+  }
+  console.log(near,'near a blast',Object.keys(lines).join(' '));return
+ }
  for(const [i,e] of foes.entries())for(let n=0;n<2;n++){
   if(e.absorbed||e.hp<=0)continue;
-  for(const v of units)if(v.enemy){v.lost=v!==e&&D(v.home,e.home)>12;v.p.copy(v.home);v.hp=v.max=1000;Object.assign(v,{react:null,investigate:null,path:[],slot:null,aware:null,fleeing:false,holdBack:false,hunker:0,prone:false,reactAt:0,rattled:0,warned:null,alertUntil:0,flat:0,kneel:0,threat:null})}
+  for(const v of units)if(v.enemy){v.lost=v!==e&&D(v.home,e.home)>12;v.p.copy(v.home);v.hp=v.max=1000;Object.assign(v,{react:null,investigate:null,path:[],slot:null,aware:null,fleeing:false,holdBack:false,hunker:0,prone:false,reactAt:0,rattled:0,warned:null,contact:null,shotsNear:0,alertUntil:0,flat:0,kneel:0,threat:null})}
   let from;
   for(let k=0;k<48&&!from;k++){const a=k*.79+n,r=17+k%3,p=groundV(e.p.x+r*Math.cos(a),e.p.z+r*Math.sin(a));if(!hit(p.x,p.z,.3)&&clear(p,e.p,0,true)&&(ambush?insideMap(p.x,p.z,1):Math.abs(p.x)<fieldLimit&&Math.abs(p.z)<fieldLimit))from=p}
   if(!from)continue;

@@ -24,6 +24,34 @@ None.
 
 Newest first.
 
+### 2026-12-29 01:56 -08:00 | Claude | 0.96.0: Matt's second Monday playtest
+- Files: README.md, CHANGES.md, airfield.js, ambush.js, animals.js, arcade.js (new), base.js, campaign.js, creek.js, game.js, harbor.js, interaction.js, locks.js, menu.js, missions.js, radar.js, rail.js, ranch.js, reactions.js, scenery.js, soundrange.js, towers.js, training.js, tools/airfield-test.js, tools/ambush.js, tools/base-test.js, tools/combat.js, tools/mission-shell.html, tools/queue-test.js, tools/radar-test.js, tools/ranch-test.js, tools/range.js, tools/reaction-test.js, tools/sim.cjs, mission.html, splash.html
+- What and why: Matt's notes from the 0.94.1 playthrough, one map at a time.
+  - Enemy contact: a grenade or repeated near misses always put enemies in contact. They take cover, then form up, push, search, hold or fall back together, and one of them calls the plan. At most one man on Easy, two on Medium and five on Hard leave cover to come at the squad at once. Attack waves keep going for their target.
+  - Tutorial: "range target" wording, every drill ends only when its enemies are dead, the player always picks the unit, and the last drill points at both the tank and the rifleman.
+  - Dry Creekbed: no rattlesnake line. The squad is huddled and talking, without a map.
+  - Ambush: two new ramps, a three-leg switchback road and a goat track, next to a straighter waterfall path. The fire watch tower has no name or sign.
+  - Copper Ranch: short opening line, a larger wheat field in the northeast with the crop circle deeper inside, and a tree moved out of the stand. On all maps the hood and trunk of sedans, pickups and SUVs are half cover and the cabin is full cover.
+  - Dead Freight: track beds are soft gravel painted like the roads, with coal dust that fades out.
+  - Fort Switchback: Humvees are larger, on Dry Creekbed too. The Sasquatch shows only within 10 metres with a clear view, behind more trees.
+  - Twin Falls: the dirt road ends at the west pump's concrete. The camera never leaves the player.
+  - Porch Lights: a real sand pit, bench backs, shingles on the egg house, porch and breezeway, rounded sidewalk corners.
+  - Last Flight Out: the blue sill under the door is gone. The pilot lowers himself into the seat and his hat stays under the glass.
+  - Dead Air: the flyover is six metres higher. Hangar S-4 at the north end of the runway opens from a button on its far side and holds a half-covered saucer. It counts as the map's Easter egg.
+  - Last Tide: no guards in the corners, and the last five come looking for the squad. The finale pans for 3.6 seconds, waits about three, then the ships come in at half the old speed with the recorded boat horn.
+  - Tanks swing round before they drive off and ease in and out of a turn, instead of sliding sideways.
+  - Roofs clear as soon as someone can see in through a door, stands beside the building, or spots an enemy inside.
+  - Only the crop circle still has a spoken Easter egg hint.
+  - Test Range: an arcade cabinet that plays a tiny Dry Creekbed, as a preview for a possible second Dead Air egg.
+- Tested: full build with route scans (0 failed on ten maps), menu and quality checks, all ten maps loaded in Chrome with no page errors, `--reactions` on the campaign maps, tutorial and drill runs, and varied-roll walkthroughs. The 108 scripted tests fail only where 0.95.0 also fails, except rail 43, which loses the Commander on that one seed and passes on six varied rolls. ambush --reactions has no attack post to test and stops with an error. Dead Air won 10 of 14 varied rolls, against 10 of 12 on 0.95.0.
+- Good to know: the camera's near plane is now 60 metres behind it, so tall buildings are no longer cut open in low shots. `rangeView` takes a duration. New enterable buildings should use `roofView`. Matt asked for the lack of risk to the cows on Copper Ranch to be noted, not fixed.
+
+### 2026-12-29 00:58 -08:00 | Claude | 0.95.1: Rifleman straps, hands and forearms
+- Files: gun.js, menu.js, README.md, tools/rifleman.py, tools/arm_paint.py (new), tools/hand_shape.py (new), models/rifleman.glb, models/field.png, models/Rifleman.blend, models/embedded.js, mission.html
+- What and why: Matt approved new chest straps with square buckles, and new hands, wrists and forearms, for the Rifleman. Other roles are unchanged. The new head and helmet are still being worked on.
+- Tested: `range 43 --uniform` with and without `--kids`, `dry 43` gives the same result as 0.95.0, menu checks, close-ups of standing, walking and aiming for red and blue, and Test Range and Fort Switchback loaded in Chrome with no page errors. mission.html was made by replacing only gun.js and models/embedded.js inside the 0.95.0 page. The route scans were not run again, since no map or movement code changed.
+- Good to know: rifleman.py now runs arm_paint.py and hand_shape.py, so keep the three together. The range test caps an equipped Rifleman at 7,560 triangles.
+
 ### 2026-12-29 00:50 -08:00 | Claude | 0.95.0: missions start out of sight
 - Files: README.md, airfield.js, game.js, harbor.js, locks.js, menu.js, radar.js, rail.js, ranch.js, vision.js, tools/airfield-test.js, tools/opening.js, tools/ranch-test.js, mission.html, splash.html
 - What and why: Matt did not want the short-range start from 0.92.0. It is gone. Squads now start farther back, a few guards moved, and Last Flight Out begins at the southeast corner, so nobody is in sight or range at the start on any map except Ambush and Fort Switchback's first wave.
