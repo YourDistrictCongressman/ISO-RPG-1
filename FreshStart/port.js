@@ -19,6 +19,26 @@ function strikeVat(b,p,s){
  b.integrity-=bulletDamage(s.u)*.55*(s.pelletOrigin?.5:1);vatHurt(b,p);
  if(b.integrity<=0)setBroken(b,true)
 }
+// Stop a shell where it meets the plates between two points, and leave a mark there.
+function vatSkin(a,p){
+ for(const b of vats){
+  if(b.destroyed)continue;
+  const n=Math.max(1,Math.ceil(a.distanceTo(p)/.12)),q=new T.Vector3();
+  for(let i=0;i<=n;i++){
+   q.lerpVectors(a,p,i/n);const d=D(q,b);if(d>b.r+.08||q.y>b.h+heightAt(b.x,b.z)+.1)continue;
+   // A steep shell can come in through the roof. Otherwise push it back out to the wall.
+   const wall=D(a,b)>=b.r?b.r+.1:null;p.copy(q);
+   if(wall&&d<wall){const from=d>.3?q:a,k=wall/Math.max(.01,D(from,b));p.x=b.x+(from.x-b.x)*k;p.z=b.z+(from.z-b.z)*k}
+   p.y=Math.max(p.y,heightAt(p.x,p.z)+.5);
+   const out=V(p.x-b.x,p.z-b.z).normalize();
+   sparks(p,16,0xffc76b);report('metal',p,'',3);
+   if(!kids)for(let k=0;k<7;k++)billow(p,out.clone().multiplyScalar(3+k).add(V((Math.random()-.5)*3,(Math.random()-.5)*3,1+Math.random()*2)),k%3?'flame':'soot',1.5+.2*k,k%3?.4:1.8,.92,null,k*.012);
+   b.leaks.length<2&&b.leaks.push({a:Math.atan2(out.x,out.z),y:Math.min(p.y,b.h*.8)});
+   return true
+  }
+ }
+ return false
+}
 function vatHurt(b,p){
  const limit=[.75,.5,.25].filter(k=>b.integrity<b.durability*k).length;
  while(b.leaks.length<limit*2){
@@ -80,15 +100,39 @@ function burstVat(b){
  const roof=sculpt(b.r*7),r=b.r,dark=shadeHex(b.color,.5);
  roof.turned(0,0,[[-.12,r*.96],[.03,r],[.1,r],[.16*r*.55,r*.6],[.16*r,.001]],dark,20);roof.turned(0,0,[[-.12,r*.96],[-.05,.001]],0x4a3429,20);for(let i=0;i<10;i++){const a=i*.628;roof.bar([0,-.12,0],[r*.94*Math.sin(a),-.16,r*.94*Math.cos(a)],.12,0x6b4a35)}
  const g=new T.Group();roof.mesh(g);g.position.copy(p).y+=b.h;
- const rim=[];for(let i=0;i<8;i++)rim.push(new T.Vector3(r*Math.sin(i*.785),0,r*Math.cos(i*.785)));
  const a=Math.random()*6.28;
- scene.add(g);fogObject(g);effects.push({m:g,contact:rim,debris:true,v:V(Math.sin(a)*4.4,Math.cos(a)*4.4,b.water?5:15.5),spin:V(1.9,.8,1.4),ttl:9});
+ scene.add(g);fogObject(g);flyRoof(g,r,a,b.water?5:15.5,b);
  for(let i=0;i<9;i++){
   const q=i*.7+Math.random()*.4,w=.9+Math.random()*1.4,d=1+Math.random()*1.5,plate=sculpt(i+9),m=new T.Group();
   for(let j=0;j<4;j++)plate.box((j-1.5)*w/4,.05*Math.cos(j*1.3),0,w/4+.02,.05,d,j%2?dark:shadeHex(b.color,.36),0,0,.2*(j-1.5));plate.mesh(m);
   m.position.set(b.x+Math.sin(q)*r,b.h*(.3+.6*Math.random()),b.z+Math.cos(q)*r);m.rotation.y=q;
   throwPart(m,b,[-1,1].flatMap(u=>[-1,1].map(v=>new T.Vector3(u*w/2,0,v*d/2))),V(Math.sin(q)*(5+6*Math.random()),Math.cos(q)*(5+6*Math.random()),5+8*Math.random()),8);fogObject(m)
  }
+}
+// The roof turns over in the air, comes down on one edge, slaps flat, rocks once and lies still.
+function flyRoof(m,r,a,lift,from){
+ const g=9.8,start=m.position.clone(),land=lift>9?.5:.3;
+ // Look for open ground first, so it does not come down through another tank or a building.
+ let dir,pace,best=1e9;
+ for(let i=0;i<48&&best>0;i++){
+  const q=a+i*2.4,v=(4.4+i%4*1.1)*(lift>9?1:1.6),n=(lift+Math.sqrt(lift*lift+2*g*start.y))/g*v+.25*v,x=start.x+Math.sin(q)*n,z=start.z+Math.cos(q)*n;
+  let bad=harbor&&z<-88?4:0;for(const o of blocks)if(o!==from&&!o.destroyed&&o.h>1){const k=r-Math.hypot(Math.max(0,Math.abs(o.x-x)-o.w/2),Math.max(0,Math.abs(o.z-z)-o.d/2));if(k>0)bad+=k}
+  if(bad<best){best=bad;dir=V(Math.sin(q),Math.cos(q));pace=v}
+ }
+ const axis=new T.Vector3(dir.z,0,-dir.x),turn=new T.Quaternion(),spun=new T.Quaternion();
+ let air=1;for(let i=0;i<6;i++){const x=start.x+dir.x*pace*air,z=start.z+dir.z*pace*air,drop=start.y-heightAt(x,z)-r*Math.sin(land)-.1;air=(lift+Math.sqrt(lift*lift+2*g*Math.max(0,drop)))/g}
+ const turns=lift>9?Math.PI*2:0,yaw=1.1;let struck=0,time=0;
+ const seat=(tilt,x,z)=>{turn.setFromAxisAngle(axis,tilt);m.quaternion.copy(turn).multiply(spun.setFromAxisAngle(Y,yaw*Math.min(1,time/air)));m.position.x=x;m.position.z=z};
+ const slap=(k)=>{const p=m.position.clone();report('metal',p,'',2.4*k);if(k===1)report('impact',p,'',3);for(let i=0;i<14*k;i++){const a=i*6.283/14;billow(V(p.x+r*Math.sin(a),p.z+r*Math.cos(a),heightAt(p.x,p.z)+.2),V(Math.sin(a)*4,Math.cos(a)*4,.5),'dust',2*k+.6,.9,.6)}};
+ effects.push({m,ttl:air+1.6,step(e,dt,done){
+  time=done?air+1.6:Math.min(air+1.6,time+dt);
+  if(time<air){const t=time;seat((turns+land)*t/air,start.x+dir.x*pace*t,start.z+dir.z*pace*t);m.position.y=start.y+lift*t-g*t*t/2;return}
+  const t=time-air,slide=.25*pace*(1-Math.exp(-t*3.2)),x=start.x+dir.x*(pace*air+slide),z=start.z+dir.z*(pace*air+slide),fall=.34;
+  // Down onto the far edge, a small rebound off the near one, then flat.
+  const tilt=t<fall?land*(1-(t/fall)**2):t<fall+.42?-.09*Math.sin((t-fall)/.42*Math.PI):t<fall+.7?.03*Math.sin((t-fall-.42)/.28*Math.PI):0;
+  seat(tilt,x,z);m.position.y=heightAt(x,z)+.17+r*Math.abs(Math.sin(tilt));
+  if(!struck){struck=1;slap(.5)}else if(struck===1&&t>=fall){struck=2;slap(1);for(const o of scenery)if(!o.destroyed&&o.h<1.6&&!o.vat&&Math.hypot(o.x-x,o.z-z)<r)setBroken(o,true)}else if(struck===2&&t>=fall+.42){struck=3;slap(.3)}
+ }})
 }
 function shockRing(p,size){
  const m=new T.Mesh(new T.RingGeometry(.86,1,60),new T.MeshBasicMaterial({color:0xffe7bd,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.7}));
@@ -147,7 +191,7 @@ function coastGrass(routes,edge){
  });
  for(let i=0,n=0;i<26000&&n<5200;i++){
   const lee=i%5===0,x=(roll()-.5)*181,z=lee?edge(x)+.35+roll()**2*2.4:edge(x)+roll()*(90-edge(x));
-  if(z>90||!lee&&terrainNoise(x,z,13,8)<.3+.3*roll()||nearRoute(routes,x,z)<.35||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.12&&Math.abs(b.z-z)<b.d/2+.12))continue;
+  if(z>90||!lee&&terrainNoise(x,z,13,8)<.3+.3*roll()||nearRoute(routes,x,z)<.35||operation?.paved?.(x,z)&&z>edge(x)+3||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.12&&Math.abs(b.z-z)<b.d/2+.12))continue;
   spots.push([x,z,.7+.75*roll(),roll()*6.3]);n++
  }
  const m=new T.InstancedMesh(s.build(),plantPaint(),spots.length),o=new T.Object3D(),c=new T.Color();
@@ -397,10 +441,13 @@ function shipWake(length,beam,at,half,ashore){
  }}
 }
 // Sailors at work along a deck. Spots are [x, y, z, heading, job, reach].
-const deckLooks=[[0xe0c22f,0xe0c22f],[0x3f8f57,0x3f8f57],[0x3568a8,0x3568a8],[0xc3473a,0xe9e6db],[0x7a5a3c,0x7a5a3c]].map(([vest,hatColor],i)=>({kind:'deck',hat:'hard',vest,hatColor,shirt:0x34476a,pants:0x2b3850,sleeve:'long',build:['lean','stout','tidy','lean','stout'][i],hair:[0x302523,0x655239,0x241d1a,0x7a5a3a,0x302523][i],beard:i===1?.6:0,skin:[0xffffff,0xb98a70,0xffffff,0x8f6d5a,0xffffff][i],boots:0x5a5450}));
+// Dungarees and life jackets handle the lines, whites wave from the rail, and
+// an officer walks the beat.
+const stations={haul:[0,2,3],stand:[2,3,0,5],wave:[1,4],walk:[5]};
 function deckCrew(ship,spots){
+ const turns={},station=job=>{const list=stations[job]||[0];turns[job]=(turns[job]??-1)+1;return list[turns[job]%list.length]};
  const crew=new T.Group();crew.name='Deck crew';ship.add(crew);
- const hands=spots.map(([x,y,z,yaw,job,reach=0],i)=>{const p=person(0,0,deckLooks[i%deckLooks.length]);crew.add(p.root);p.root.position.set(x,y,z);p.root.rotation.y=yaw;return {p,x,z,yaw,job,reach,phase:i*1.7}});
+ const hands=spots.map(([x,y,z,yaw,job,reach=0],i)=>{const p=sailor(0,0,station(job));crew.add(p.root);p.root.position.set(x,y,z);p.root.rotation.y=yaw;return {p,x,z,yaw,job,reach,phase:i*1.7}});
  return {crew,update(){
   for(const h of hands){
    const t=clock+h.phase;

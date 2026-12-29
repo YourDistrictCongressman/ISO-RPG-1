@@ -147,7 +147,7 @@ function buildLayoutProp(o){
   layout.ticks.push(fieldCache(x,z,'Field supplies',false,yaw));return
  }
  if(['cabin','barn','barracks','fence','container','stack'].includes(type)){
-  const root=type==='fence'?picket(x,z,4):type==='barracks'?baseMission().barracks(x,z):
+  const root=type==='fence'?picket(x,z,4,false,true):type==='barracks'?baseMission().barracks(x,z):
    type==='container'||type==='stack'?harborMission().container(x,z,0x944b30,type==='stack'?2:1):
    type==='barn'?cabin(x,z,7,5,0x9e4731,'',0x4a4c48):cabin(x,z,5,4,0xb99a71);
   root.position.copy(groundV(x,z));root.rotation.y=yaw;

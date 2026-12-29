@@ -343,7 +343,7 @@ function check(){
  select([h]);order(last.p.clone().add(V(2.1,1)),null,false);tick(10);
 
  go(0,-33,52);
- assert(ridge.radio&&team().length===19,'gunner');
+ assert(ridge.radio&&team().length===19+!!ridge.butler,'gunner '+[!!ridge.radio,team().length,!!ridge.butler,team().map(u=>u.role)]);
  assert(h.hp>108,'healing '+h.hp);
  console.log('Ambush',ridge.seed,'recruited',team().length);
  if(process.argv.includes('--short'))return;

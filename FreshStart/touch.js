@@ -19,7 +19,7 @@ function underFinger(list,x,y){
  }
  return best&&{u:best,d}
 }
-const press=(x,y,more)=>canvas.onpointerdown({button:2,clientX:x,clientY:y,ctrlKey:false,shiftKey:false,...more});
+const press=(x,y,more)=>canvas.onpointerdown({finger:true,button:2,clientX:x,clientY:y,ctrlKey:false,shiftKey:false,...more});
 const canAct=()=>!(paused||insert||operation?.cinematic||ridge.flight||!ready||ended||ambush&&!phase);
 function arm(what,on){
  boxArmed=what==='box'&&on;forceArmed=what==='force'&&on;touchTools()
@@ -128,7 +128,7 @@ onFinger('pointerup',e=>{
   tapSkips=null;return
  }
  if(!canAct()||spent){drag=null;return}
- if(drag){drag.a=x;drag.b=y;arm();window.onpointerup({shiftKey:false});return}
+ if(drag){drag.a=x;drag.b=y;arm();window.onpointerup({shiftKey:false,finger:true});return}
  if(aimed)release(x,y);else if(!f.moved)tap(x,y)
 });
 onFinger('pointercancel',e=>{
@@ -173,7 +173,7 @@ const wording=[
  [/Ctrl \+ right-click cover/g,'Tap Force fire, then cover,'],[/Ctrl \+ (?:right-)?click/gi,m=>m==='CTRL + RIGHT-CLICK'?'FORCE FIRE, THEN TAP':'tap Force fire, then'],[/hold Ctrl and right-click/g,'tap Force fire, then'],
  [/\bPRESS ([A-Z])\b/g,(m,k)=>'TAP '+ability(k).toUpperCase()],[/\b([Pp])ress ([A-Z])\b(?! again)/g,(m,p,k)=>(p==='P'?'Tap ':'tap ')+ability(k)],[/press Z again/g,'tap Prone again'],
  [/\bC heals\b/g,()=>ability('C')+' heals'],[/\bB deploys\b/g,'Sandbags deploys'],[/\bC activates\b/g,()=>ability('C')+' activates'],[/1-5 inspect units\. /g,''],
- [/ Space centers the camera[^.]*\./g,' Tap a soldier’s button on the left to center on him.'],[/Esc opens the field manual/g,'The pause button opens the field manual'],
+ [/ Space centers the camera[^.]*\.(?: Tab switches[^.]*\.)?/g,' Tap a soldier’s button on the left to center on him.'],[/Esc opens the field manual/g,'The pause button opens the field manual'],
  [/Esc cancels/g,'Tap the button again to cancel'],
  [/RIGHT-CLICK|LEFT-CLICK|\bCLICK\b/g,'TAP'],[/\b(?:Right|Left)-click\b|\bClick\b/g,'Tap'],[/\b(?:right|left)-click\b|\bclick\b/g,'tap']
 ];

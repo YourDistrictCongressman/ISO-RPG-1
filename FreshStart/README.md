@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.96.4
+# Orange Alarm / Texans campaign v0.97.0
 
 ## Campaign route checks
 
@@ -187,7 +187,7 @@ Blue has cut the relay ahead of the Commander's convoy. Follow the road north th
 On group moves with other infantry, medics prefer the back row relative to the direction of travel. Explicit cover, attack and solo orders take precedence. They can still move forward to treat a casualty.
 
 - Left click or drag to select, Shift to add, F for the full section. Double-click a unit to select every unit of its type on screen.
-- With a soldier selected, hover over a visible opponent to see the targeting brackets. Right click to move or target an opponent. Hold Shift to add waypoints to a move already under way.
+- With a soldier selected, hover over a visible opponent to see the targeting brackets. Right click to move or target an opponent. Settings has Left-click orders for players who prefer the left button: with a unit selected, left click moves or attacks, and right click clears the selection. Hold Shift to add waypoints to a move already under way.
 - Riflemen choose targets, reload and seek nearby cover automatically. A low wall helps when it is between you and the shooter.
 - Right-click on cover to reserve positions along the same edge. Click the middle of a wall to hold there, or click a corner to peek. Ground orders near tall cover stay put until a threat appears. Riflemen crouch behind low walls and stand with their backs to buildings. The half-filled amber shield marks crouching cover and the full mint shield marks standing cover. Corner positions allow soldiers to lean out. Hover to preview the exact surface. Bullets can pass over low walls and around corners.
 - Press O or click Overwatch to cancel movement and hold the exact position. Look for OW above the health bar. A target order keeps the hold. Toggle O again or issue a ground move to release.
@@ -195,7 +195,7 @@ On group moves with other infantry, medics prefer the back row relative to the d
 - Moving infantry can fire up to 95 degrees either side of their direction of travel. Their hips and upper body turn while their feet follow the move order. Retreating soldiers still prioritize escape.
 - Both teams take 0.38 seconds to react to a new target while stationary or 0.58 seconds on the move. Any full crouch reduces base spread by about 16 percent relative to standing. Moving increases it by about 71 percent. These initial values are in the handling object in game.js.
 - Press G to ready a grenade or balloon. Riflemen carry two each and the Commander carries five. Medics and machine gunners carry none. One is spent at release. A fallen carrier with ammunition left has a one-in-three chance of dropping a single pickup. Walk over its small gold ring to collect it. A close blast can break apart a fallen soldier in standard mode. If the thrower drops below 20 HP, automatic retreat waits until the throw or cancellation finishes. A new order or recovery to 20 HP clears that retreat. The soldier continues along the current route while the range circle and arc update. Clicking a valid target pauses movement for the throw, then the soldier resumes the route unless retreating. Among available carriers, a soldier in range takes priority, then the one nearest the cursor. Click inside the dashed line (12.5 m for the Commander, 8.75 m for riflemen) to throw or cancel with Esc. The inner 1.2 m circle has maximum effect, falling to zero at the 3.3 m edge. Friends can also be hit. Full walls block the blast. Red previews indicate a blocked throw. Click an amber target to move the thrower into range and throw at that point automatically. Esc cancels the approach.
-- WASD or arrows pan, Q and E smoothly rotate in 45° steps, wheel zooms, Space centers, Esc pauses. Click the minimap to jump. Drag the speed slider to 0.25x, 0.5x, 1x, 2x, 3x or 4x. Terrain outside friendly sight is shaded.
+- WASD or arrows pan, Q and E smoothly rotate in 45° steps, wheel zooms, Space centers, Tab selects the next soldier (Shift + Tab the previous one), Esc pauses. Click the minimap to jump. Drag the speed slider to 0.25x, 0.5x, 1x, 2x, 3x or 4x. Terrain outside friendly sight is shaded.
 
 Run `node tools/sim.cjs range --compare 100` for 100 open and 100 covered duels. Run `node tools/sim.cjs ambush 43 --intro 60` to verify the live opening at 60 simulation steps per second. The opening protects the Commander at 50% HP until control returns.
 

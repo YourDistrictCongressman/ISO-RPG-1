@@ -51,25 +51,64 @@ function harborMission(){
   batteries.push(Object.assign(b,{block:blocks.find(v=>v.x===x&&v.w===6.3),drums,s,active:true,stage:0,mount:b.turret.position.clone()}))
  }
  // Port security files out of its office one at a time, then joins the squad.
- const leaving=[];let porch;
+ const leaving=[];let office,knocks=0;
+ // Port Security: three guards wait behind a real door, in a room with a roof that clears once it opens.
+ function securityOffice(x,z){
+  const w=10.4,d=7,h=2.72,c=0xb08a59,trim=0x7c3b2c,g=site(x,z),roof=site(x,z),s=sculpt(311),lid=sculpt(312),lite=shadeHex(c,1.1);
+  g.name='Port Security';roof.name='Port Security roof';
+  const solid=(a,b,p,q,t)=>{const o={x:x+a,z:z+b,w:p,d:q,h:t,house:g};blocks.push(o);return o};
+  const wall=(a,b,l,k)=>{
+   solid(a,b,l,k,h+.2);s.box(a,h/2,b,l,h,k,c);s.box(a,.17,b,l+.05,.34,k+.05,0x70685c);
+   for(let y=.5;y<h-.1;y+=.22)for(const f of [-1,1])s.box(a+(l>k?0:f*l/2),y,b+(l>k?f*k/2:0),l>k?l:.03,.03,l>k?.03:k,lite)
+  };
+  s.box(0,.02,0,w,.06,d,0x7d7a70);for(let i=-5;i<=5;i++)s.box(i*.95,.052,0,.02,.01,d-.2,0x67645b);for(let i=-3;i<=3;i++)s.box(0,.052,i*.95,w-.2,.01,.02,0x67645b);
+  wall(0,-d/2,w,.18);wall(-w/2,0,.18,d);wall(w/2,0,.18,d);for(const q of [-1,1])wall(q*3.06,d/2,4.28,.18);
+  for(const q of [-1,1])s.box(q*.88,1.16,d/2,.12,2.32,.32,ivory);s.box(0,2.54,d/2,1.86,.4,.18,c);s.box(0,2.36,d/2,1.88,.12,.32,ivory);
+  s.box(0,2.72,d/2+.6,2.5,.1,1.1,trim,.12);for(const q of [-1,1])s.bar([q*1.1,2.2,d/2+.1],[q*1.1,2.66,d/2+.95],.06,0x4b463e);s.box(0,.05,d/2+.6,2.4,.1,1.1,0x9b9384);
+  for(const q of [-3.1,3.1])windowUnit(s,q,1.6,d/2+.09,1.7,.86,0,{});for(const q of [-3,0,3])windowUnit(s,q,1.7,-d/2-.09,1.1,.64,Math.PI,{bars:3});for(const f of [-1,1])windowUnit(s,f*(w/2+.09),1.6,-.2,1.4,.86,f*Math.PI/2,{});
+  // Duty desk with a radio and a lamp, gun rack, lockers, the port chart and a bench.
+  s.box(2.7,.5,-.5,2.6,.96,.8,0x6d4b30);s.box(2.7,1,-.5,2.75,.07,.95,0x8a633f);for(let i=0;i<3;i++)s.box(1.85+i*.85,.52,-.08,.72,.74,.03,0x7d5838);solid(2.7,-.5,2.75,.95,1.05);
+  s.box(3.45,1.2,-.6,.7,.36,.4,0x47533e);for(let i=0;i<3;i++)s.rod(3.24+i*.2,1.18,-.39,.09,.04,0xd9cfb4,Math.PI/2);s.bar([3.72,1.34,-.7],[3.86,2.25,-.75],.02,0x22282a);s.box(2.5,1.05,-.45,.46,.03,.34,0xeee3c9);
+  s.rod(1.75,1.07,-.68,.2,.06,0x2f3a3c);s.bar([1.75,1.07,-.68],[1.83,1.42,-.58],.03,0x2f3a3c);s.geo(sceneryBall,1.88,1.44,-.52,.22,.14,.22,0x3f6b52);
+  s.box(2.7,.5,-1.6,.52,.07,.52,0x5b6260);s.box(2.7,.84,-1.84,.5,.6,.06,0x5b6260);s.rod(2.7,.25,-1.6,.09,.5,0x33393b);
+  s.box(-4.2,1.1,-3.32,1.5,.1,.16,0x5e4630);s.box(-4.2,.4,-3.3,1.5,.12,.24,0x5e4630);for(let i=0;i<4;i++){const a=-4.75+i*.37;s.bar([a,.46,-3.24],[a,1.62,-3.3],.05,0x2b2e2f);s.box(a,.66,-3.24,.07,.42,.1,0x6d4b30)}
+  for(let i=0;i<4;i++){s.box(-2.5+i*.62,1,-3.12,.58,1.9,.5,i%2?0x5d6f68:0x66776f);for(let k=0;k<3;k++)s.box(-2.5+i*.62,1.62-k*.07,-2.86,.34,.025,.02,0x36423f);s.box(-2.3+i*.62,1.05,-2.85,.04,.14,.03,0xc7bf9f)}solid(-1.57,-3.12,2.5,.5,2);
+  s.box(2.9,1.68,-3.38,2.1,1.2,.05,0x6d4b30);s.box(2.9,1.68,-3.35,1.96,1.06,.03,0x7fa8a4);s.box(2.7,1.42,-3.33,1.5,.42,.02,0xd9c792);s.box(3.1,1.7,-3.325,.12,.7,.02,0x5f8a90);for(const [a,b] of [[2.4,1.5],[3.4,1.52],[3.1,2]])s.box(a,b,-3.31,.07,.07,.02,0xd62f22);
+  s.box(-4.75,.44,.9,.5,.08,2.2,0x8a633f);for(const b of [.1,1.7])s.box(-4.75,.2,b,.44,.4,.08,0x5e4630);solid(-4.75,.9,.5,2.2,.5);
+  s.box(4.75,.42,2.5,.6,.84,.8,0x4b5559);s.rod(4.7,1,2.4,.2,.3,0x2b2e2f);s.rod(4.75,.9,2.72,.09,.12,ivory);solid(4.75,2.5,.6,.8,1);
+  s.mesh(g);
+  lid.box(0,h+.12,0,w+.4,.2,d+.4,0x8d8576);for(const f of [-1,1]){lid.box(0,h+.34,f*(d/2+.12),w+.5,.44,.2,trim);lid.box(f*(w/2+.12),h+.34,0,.2,.44,d+.4,trim)}
+  rooftopUnit(lid,-2.4,h+.22,-1,1);roofVent(lid,2.4,h+.22,-.8,1);roofVent(lid,3.4,h+.22,1,.9);lid.mesh(roof);signBoard(roof,'PORT SECURITY',0,d/2+.25,h+.36,3.6);
+  const leaf=new T.Group(),k=sculpt(313);leaf.name='Port Security door';g.add(leaf);leaf.position.set(-.8,0,d/2);
+  k.box(.8,1.16,0,1.58,2.26,.08,0x3c4b50);k.box(.8,1.66,.05,.8,.5,.02,0x587687);k.box(.8,.6,.05,1.1,.7,.02,0x33424a);for(const q of [-1,1])k.geo(sceneryBall,1.45,1.05,q*.09,.08,.08,.08,0xe4ab49);k.mesh(leaf);
+  const shut=solid(0,d/2,1.6,.18,2.3),skins=[];roof.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;skins.push(m)}});
+  const view=roofView(x,z,w,d,[V(x,z+d/2-.4,1.2)]);
+  return {x,z:z+d/2,leaf,open(){shut.destroyed=true;sceneryVersion++},sync(allies,dt){
+   const see=shut.destroyed&&view(allies);
+   for(const m of skins){m.material.opacity+=((see?.07:1)-m.material.opacity)*Math.min(1,dt*10);m.material.depthWrite=!see;m.castShadow=!see}
+  }}
+ }
+ // Three raps with the free hand.
+ function knock(u,remember){
+  const e=u.stationJob.elapsed,t=e*2.1,k=smooth(t/.4)*smooth((2.1-t)/.3),raps=[.62,.86,1.1],near=Math.max(...raps.map(r=>1-Math.abs(t-r)/.11),0);
+  const p=V(office.x+.16,office.z+.17+.14*(1-smooth(near)),1.5);
+  reachLeft(u,remember,p,k,V(.8,.2,-1))
+ }
  function sally(){
-  const from=clock;report('gate',V(30,35));porch.visible=porch.shade.visible=true;
-  [['gunner',31.7,39.9],['medic',28.4,40.1],['bazooka',27.2,38.4]].forEach(([role,x,z],i)=>{
-   let u,way=[V(30,36.3),V(x,z)];
+  const from=clock;office.open();report('gate',V(office.x,office.z));
+  [['gunner',31.6,39.4,-1.2,-1.2],['medic',28,39.8,.2,-.6],['bazooka',26.6,38.2,-2.9,.4]].forEach(([role,x,z,a,b],i)=>{
+   const u=fieldUnit(role,office.x+a,office.z+b-.9),way=[V(office.x,office.z-.8),V(office.x,office.z+1.2),V(x,z)];
+   u.p.set(office.x+a,0,office.z+b-.9);u.actor=true;u.root.rotation.y=0;
    leaving.push(dt=>{
-    if(!u){
-     if(clock<from+.55+i*.85)return;
-     u=fieldUnit(role,30,37);u.p.set(30,0,34.3);u.actor=true;u.root.rotation.y=0;refresh()
-    }
     if(!way.length)return;
-    if(!alive(u)){way=[];return}
-    u.root.visible=u.p.z>34.7;
-    if(stepTo(u,way[0],dt,0)||way.length>1&&D(u.p,way[0])<.35)way.shift();
+    if(!alive(u)){way.length=0;return}
+    if(clock>from+.7+i*.9&&(stepTo(u,way[0],dt,0)||way.length>1&&D(u.p,way[0])<.35))way.shift();else if(clock<=from+.7+i*.9)u.moving=false;
     pose(u,null,u.moving,dt);u.circle.position.copy(u.p);u.circle.position.y+=.048;
     if(!way.length)u.actor=false
    })
   });
-  leaving.push(()=>{porch.rotation.y=-1.75*smooth((clock-from)/.5)*(1-smooth((clock-from-4.2)/.6))})
+  refresh();
+  leaving.push(()=>{office.leaf.rotation.y=2.05*smooth((clock-from)/.55)})
  }
  function cookoff(b){
   const {g,block,turret,tube,shields,s,mount}=b,p=g.position;
@@ -168,7 +207,7 @@ function harborMission(){
   routeLine([[44,23],[41,8],[47,-10],[44,-28],[47,-46]],5.6,'asphalt'),
   routeLine([[4,64],[26,57],[48,60],[74,55],[92,58],[124,68]],4.6,'asphalt')
  ];
- const paved=(x,z)=>z<apronEdge(x)+.3;
+ const paved=(x,z)=>x>23.6&&x<34.8&&z>27.6&&z<36.4||z<apronEdge(x)+.3;
  function paintPort(){
   onGround(()=>{
    // Poured apron with a worn landward edge, joints, stains and traffic marks.
@@ -189,7 +228,7 @@ function harborMission(){
    const patch=(x,z,w,d,c,n=5)=>{for(let i=0;i<n;i++){dc.fillStyle=c;dc.beginPath();dc.ellipse(x+(rand()-.5)*2,z+(rand()-.5)*2,w*(1-.09*i),d*(1-.09*i),.06*i,0,7);dc.fill()}};
    patch(-29,-8,17,27,'#6b5c4630');patch(27,-8,15,25,'#77695530');patch(-73,-10,16,24,'#7c6e5930');patch(71,-12,17,24,'#7c6e5930');
    patch(70,68,17,9,'#6a665e66',2);patch(27,75,9,9,'#76803f55');patch(-56,76,24,7,'#8a7a4c30');
-   dc.fillStyle='#cdbb92';dc.beginPath();dc.arc(27,75,4.6,0,7);dc.fill();dc.lineWidth=1.4;dc.strokeStyle='#cdbb92';dc.beginPath();dc.moveTo(27,75);dc.quadraticCurveTo(24,66,25,58);dc.stroke();
+   dc.fillStyle='#cdbb92';dc.beginPath();dc.arc(27,75,4.6,0,7);dc.fill();dc.lineWidth=1.4;dc.strokeStyle='#cdbb92';dc.beginPath();dc.moveTo(27,75);dc.quadraticCurveTo(24.4,68,24.8,(()=>{const p=routes[5].list.reduce((a,b)=>Math.abs(a.x-24.8)<Math.abs(b.x-24.8)?a:b);return p.z+routes[5].width/2+.5})());dc.stroke();
    dc.strokeStyle='#ece2c6';dc.lineWidth=.12;for(let i=0;i<8;i++){dc.beginPath();dc.moveTo(60+i*3,73);dc.lineTo(60+i*3,78);dc.stroke()}
   })
  }
@@ -398,11 +437,11 @@ function harborMission(){
   for(const [x,z] of [[20,73],[33,78],[23,83],[34,69],[19,80],[50,66],[56,82],[85,82],[-30,79],[-43,77],[-58.6,72.6],[-70,76],[-86,79],[-20,65],[-38,56],[-54,45],[-77,52],[-16,48],[14,42],[36,47],[54,48],[88,46],[-88,24.4],[61,30],[45,38],[82,34],[-24,84],[46,84]])plantCover('palm',x,z,5.4+1.8*Math.abs(Math.sin(x)),1.1,.55,.55,2.4);
   for(const [x,z] of [[-28,66],[-42,68],[-55,66.6],[-71,65],[-83,67],[-35,51],[-52,55],[-64,50],[24,71],[30,80],[60,60.6],[79,61]])plantCover('bush',x,z,1.1,1.1,1.2,1.2,.8);
   cabin(-23,35.2,6.4,4.4,0xc7b394,'FIRST AID',0x7a4436);supplies.push(fieldCache(-23,39.2,'Clinic supplies'));
-  cabin(30,33,6.4,4.2,0xb08a59,'PORT SECURITY');cabin(20,43,7,4.6,0xc2a578,'GULF FREIGHT',0x536367);cabin(44,46,8,5,0x8fa0a0,'CHANDLERY',0x4c5a5e,1,'metal');cabin(66,42,9,5.6,0xba9564,'CANNERY',0x6b4a3a,1,'metal');
+  office=securityOffice(29.2,31.5);cabin(20,43,7,4.6,0xc2a578,'GULF FREIGHT',0x536367);cabin(44,46,8,5,0x8fa0a0,'CHANDLERY',0x4c5a5e,1,'metal');cabin(66,42,9,5.6,0xba9564,'CANNERY',0x6b4a3a,1,'metal');
   cabin(72,67,13,6.4,0xdac091,'PORT ADMINISTRATION',0x374d62);
   for(const [k,x,z,t] of [['sedan',61.5,75.6,1],['suv',64.5,75.6,1],['pickup',70.5,75.6,1],['van',79.5,75.6,1],['pickup',-31,70.4+13,0],['suv',-56,62.4+10,1],['sedan',-20.4,53.6,0],['pickup',-78,42,0],['truck',56,38,1],['van',35.6,40.8,1],['truck',82,40,0],['suv',14.8,60.4+8,1],['sedan',40,69,0]])fieldProp(k,x,z,t);
   for(const [x,z,c,h,t] of [[54,72,0x8a4931,1,1],[-86,41,0x766744,2,1],[74,48.4,0x48677a,1],[86,70,0x966333,2,1]])container(x,z,c,h,t);
-  for(const [x,z] of [[-52,38],[-64.6,45],[35,30],[59,44],[24,47],[49,51],[-36,43],[60,52],[-10,42],[16,36]])fieldProp('crate',x,z);
+  for(const [x,z] of [[-52,38],[-64.6,45],[36.4,30],[59,44],[24,47],[49,51],[-36,43],[60,52],[-10,42],[16,36]])fieldProp('crate',x,z);
   for(const [x,z] of [[13,48],[-12,56],[40,41],[73,37],[-49,46]])fieldProp('fuel',x,z);
   for(const [i,[x,z]] of [[69,71.6],[70.3,72.1],[-73,-47],[-74.7,-47.1]].entries()){
    const w=ranchHand(x,z,0x374459,i%2?0x302523:0x655239,'dock');
@@ -562,7 +601,7 @@ function harborMission(){
   if(!launch&&clock>last+14&&(!left||clock>last+80&&!attackers().some(u=>D(u.p,quay)<9)))relieve()
  }
  function relieve(){
-  operation.cinematic=true;launch=clock;rangeView(V(4,-101),46,.26,24,sweep);report('boat')
+  operation.cinematic=true;launch=clock;rangeView(V(4,-101),46,.26,24,sweep)
  }
  // The last few sentries quit their corners and come looking for the squad.
  let hunting=0,nextHunt=0;
@@ -588,7 +627,7 @@ function harborMission(){
   star.m.position.copy(p);star.m.scale.setScalar(.42+.12*Math.sin(clock*31));
   if(clock>star.trail){star.trail=clock+.09;illuminate(p,0xff4b2e,4.5,30,.2);if(!kids)billow(p,V(.4,0,.3),'soot',.8,1.7,.42)}
  }
- return {battery,cutter,container,title:'Last Tide',impact:()=>warning.visible,brief:'Port Isabel, Texas. The SSF has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
+ return {battery,cutter,container,title:'Last Tide',work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),impact:()=>warning.visible,brief:'Port Isabel, Texas. The SSF has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
  country:{limitX:90.4,limitZ:88.4,where:(x,z)=>z>coast(x)+4},coast,
  build(){
   paintPort();seaAndShore();
@@ -599,11 +638,7 @@ function harborMission(){
   // Two hands hide by the port offices and two at the western gate.
   crews=[dockCrew(workers.slice(0,2),[[89,56.4],[106,61.5]],'God bless you. We’re gone!','Then we stay put. They still hold the road east of here.'),
    dockCrew(workers.slice(2),[[-89,32.6],[-108,37]],'About time. Good luck out there!','No chance. They’re still in the lots between us and the road.')];
-  aid=fieldCache(30,38,'Port security');
-  // The office door opens for real once somebody knocks.
-  porch=new T.Group();porch.position.set(29.53,0,35.19);scene.add(porch);porch.visible=false;
-  prop(30,35.15,1.08,.96,.07,2.1,0x14181a,box);porch.shade=scene.children.at(-1);porch.shade.visible=false;
-  prop(.47,0,1.08,.92,.06,2.06,0x3c4b50,box,porch);prop(.47,.035,1.52,.5,.03,.6,0x2f4650,box,porch);prop(.82,.06,1.02,.06,.07,.06,0xc2a14e,box,porch);
+  aid=Object.assign(holdSite(office.x,office.z+1.5,1.7,'Port security'),{dock:V(office.x+.1,office.z+.62),yaw:Math.PI,seconds:2.1,pose:knock});
   quay=holdSite(0,-82,2.3,'Signal pier');quay.circle.visible=false;
   warning=fieldZone(0,0,weapons.shellRadius,0xff2929);warning.visible=false;
   coastGrass(routes,apronEdge);
@@ -630,10 +665,15 @@ function harborMission(){
  tick(dt){
   this.life(dt);
   if(!cleared&&!arrival&&!units.some(u=>u.enemy&&alive(u))){cleared=true;say('Port Isabel is clear. Not one of them left between here and the water.')}
-  aid();supplies.forEach(f=>f());if(!arrival)lastFew();
-  if(!rescued&&team().some(u=>!u.tank&&D(u.p,V(30,38))<1.4)){
-   rescued=true;
-   sally();say('Port security reporting for duty!')
+  office.sync(team(),dt);supplies.forEach(f=>f());if(!arrival)lastFew();
+  if(!rescued){
+   const before=aid.elapsed*2.1,host=aid.worker,open=operatePanel(aid,dt);
+   if([.62,.86,1.1].some(r=>before<r&&aid.elapsed*2.1>=r))report('impact',V(office.x,office.z,1.4),'',2.6);
+   if(open){
+    rescued=true;sally();
+    // Whoever knocked steps back from the doorway.
+    if(host&&!host.path.length)host.path=route(host.p,V(office.x+2.3,office.z+1.5));
+    say('Port security reporting for duty!')}
   }
   for(const f of leaving)f(dt);
   for(const b of batteries){if(b.stage<2)gunTick(b,dt);cookoff(b)}
@@ -681,7 +721,7 @@ function harborMission(){
   const pins=batteries.filter(b=>b.active).map(b=>[b.drums[0].x,b.drums[0].z,b.s<0?'West gun • Fuel':'East gun • Fuel','#ff7355']);
   if(warning.visible)pins.unshift([warning.position.x,warning.position.z,'MOVE OUT • '+Math.ceil(next-clock)+' s','#ff6555']);
   if(!pins.length)pins.push(quay.marker());
-  if(!rescued&&!arrival)pins.push([30,38,'Port security','#92ffbf']);
+  if(!rescued&&!arrival)pins.push([aid.x,aid.z,'Port security','#92ffbf']);
   return pins
  }
  }

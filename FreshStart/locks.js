@@ -37,7 +37,8 @@ function locksMission(){
    const lot={x:15.4,z:-27.6,w:11,d:5.6},tar='#5b5a57';
    dc.fillStyle='#b3a58c';dc.fillRect(lot.x-lot.w/2-.25,lot.z-lot.d/2-.25,lot.w+.5,lot.d+.5);
    dc.fillStyle=tar;dc.fillRect(lot.x-lot.w/2,lot.z-lot.d/2,lot.w,lot.d);
-   dc.fillRect(lot.x-1.9,lot.z+lot.d/2-.1,3.8,-22.7-(lot.z+lot.d/2));
+   // The drive stops at the slanting edge of the gravel road.
+   dc.beginPath();dc.moveTo(lot.x-1.9,lot.z+lot.d/2-.1);dc.lineTo(lot.x+1.9,lot.z+lot.d/2-.1);dc.lineTo(lot.x+1.9,-22.7);dc.lineTo(lot.x-1.9,-23.5);dc.fill();
    for(let i=0;i<900;i++){dc.fillStyle=i%2?'#ffffff12':'#1a181618';dc.fillRect(lot.x+(rand()-.5)*(lot.w-.3),lot.z+(rand()-.5)*(lot.d-.2),.06+.16*rand(),.06)}
    dc.fillStyle='#efe6cc';for(let i=0;i<=5;i++)dc.fillRect(lot.x-lot.w/2+.35+i*(lot.w-.8)/5,lot.z-lot.d/2+.2,.1,2.9);
    dc.fillStyle='#c4b7a0';dc.fillRect(lot.x-4.6,lot.z-lot.d/2-1.35,9.2,1.1);

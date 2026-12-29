@@ -41,8 +41,8 @@ details{background:#060c0a60;border-left:4px solid #94967855;padding:0 14px}summ
 .kids #art:after{content:"";position:absolute;inset:0;box-shadow:inset -15px 0 100px #56260055}
 body:not(.kids) #art{box-shadow:none}
 @media(max-width:700px){body:not(.kids) #art{left:0}}
-#prologue{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6vh;padding:8vh 8vw;cursor:pointer;animation:dark .7s}
-#prologue p{margin:0;max-width:30em;font:400 clamp(20px,3.1vh,34px)/1.55 Georgia,"Times New Roman",serif;color:#f3e6cb;text-align:center;opacity:0;transition:opacity 1.8s ease-in}
+#prologue{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6vh;padding:8vh 8vw;cursor:pointer;-webkit-user-select:none;user-select:none;animation:dark .7s}
+#prologue p{margin:0;max-width:30em;font:400 clamp(20px,3.1vh,34px)/1.55 Georgia,"Times New Roman",serif;color:#f3e6cb;text-align:center;opacity:0;transition:opacity 1.8s ease-in;cursor:pointer}
 #prologue p.shown{opacity:1}
 #prologue small{position:absolute;bottom:4vh;color:#8d836f;font-size:11px;white-space:pre;margin:0}
 #prologue:after{content:"";position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .85s}

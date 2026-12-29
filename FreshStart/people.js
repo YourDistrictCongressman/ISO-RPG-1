@@ -66,8 +66,8 @@ const civilianHeads=[
  [950,850,98,55,975,1059,1203]
 ];
 function civilianPortrait(look){
- return look.longBeard||look.kind==='conductor'?0:look.kind==='pilot'?1:
-  look.kind==='dock'?(look.build==='lean'?3:2):look.kind==='driver'||look.build==='stout'?2:look.hair===0x574438?1:3
+ return look.portrait??(look.longBeard||look.kind==='conductor'?0:look.kind==='pilot'?1:
+  look.kind==='dock'?(look.build==='lean'?3:2):look.kind==='driver'||look.build==='stout'?2:look.hair===0x574438?1:3)
 }
 function faceSections(id){
  const [cx,eye,,,nose,mouth,chin]=civilianHeads[id];
@@ -170,7 +170,7 @@ function personShape(build,id,longBeard){
   }
  }
  // Civilian tailoring. Each strip shares its elbow rings across the bend.
- const strip=(rows,n,vertex,omit)=>{
+ const strip=(rows,n,vertex,omit,down)=>{
   const start=pos.length/3;
   rows.forEach((row,i)=>{
    for(let j=0;j<=n;j++){
@@ -180,7 +180,8 @@ function personShape(build,id,longBeard){
     skins.push(b,next,0,0);weights.push(1-mix,mix,0,0);
     if(i&&j&&!omit?.(i,j)){
      const k=start+i*(n+1)+j;
-     faces.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
+     // Rows that run downward wind the other way, or the cloth shades itself.
+     if(down)faces.push(k-n-2,k,k-n-1,k-n-2,k-1,k);else faces.push(k-n-2,k-n-1,k,k-n-2,k,k-1)
     }
    }
   })
@@ -228,7 +229,7 @@ function personShape(build,id,longBeard){
     return [side*(across-.011*seam)+s*k*(1-.25*seam),
      J.shoulder[1]-h+outer*.064*seam,c*k*(1.05+.27*seam),
      u,v,arm,anchor>0?1:arm+1,anchor||bend]
-   });
+   },undefined,true);
   easyHand({pos,normal,uv,skins,weights,faces},arm+2,side,new T.Vector3(side*across,J.shoulder[1]-J.upper-J.fore,0))
  }
  // Keep each portrait's eyes, nostrils and lips attached to its own planes.
@@ -389,9 +390,10 @@ function personCloth(look){
  const pants=look.pants||0x3f4a5c;
  const cloth=(x,y,w,h,color,shape,zoom=1)=>{
   c.save();c.beginPath();if(shape)shape();else c.rect(x,y,w,h);c.clip();
-  const k=new T.Color(color).multiplyScalar(1.34);
+  const k=new T.Color(color).multiplyScalar(1.34),over=look.portrait===undefined?1:Math.max(1,k.r,k.g,k.b);
+  k.multiplyScalar(1/over);
   c.fillStyle='rgb('+[k.r,k.g,k.b].map(v=>Math.min(255,Math.round(v*255))).join()+')';c.fillRect(x,y,w,h);
-  c.globalCompositeOperation='multiply';
+  c.globalCompositeOperation='multiply';c.globalAlpha=1-Math.min(.45,(over-1)*1.3);
   for(let j=0;j<h;j+=300*zoom)for(let i=0;i<w;i+=344*zoom)c.drawImage(personFolds[color===pants?'deep':'soft'],x+i,y+j,344*zoom,300*zoom);
   c.restore()
  };
@@ -449,6 +451,26 @@ function personCloth(look){
   line([[front+38,82],[front+88,76]],'#000a',8);line([[front+38,80],[front+88,74]],hex(gold),6);button(front+63,77,6,gold);
   cloth(0,waist,558,102,shirt);line([[0,waist+12],[558,waist+12]],'#0007',4);
   line([[front,waist],[front+5,328]],'#0009',4);line([[back,60],[back,328]],'#0006',3)
+ }else if(look.jumper){
+  // Pullover jumper: a deep V, a square flap down the back and white piping.
+  const flap=hex(look.jumper),white='#f6f3e8';
+  const front2=s=>{c.moveTo(front+s*70,0);c.lineTo(front+s*17,0);c.lineTo(front,96);c.lineTo(front+s*6,104);c.quadraticCurveTo(front+s*62,62,front+s*70,0)};
+  c.fillStyle='#f3efe4';c.beginPath();c.moveTo(front-18,0);c.lineTo(front+18,0);c.lineTo(front,94);c.fill();
+  line([[front-15,20],[front+15,20]],flap,5);
+  for(const s of [-1,1]){
+   cloth(0,0,300,120,look.jumper,()=>{front2(s);c.closePath()},.5);
+   for(const k of [6,12])line([[front+s*(68-k),0],[front+s*(60-k),44],[front+s*(14-k*.4),92-k*.4]],white,1.8);
+   line([[front+s*70,0],[front+s*62,48],[front+s*6,105]],'#0007',3)
+  }
+  cloth(0,0,558,100,look.jumper,()=>{c.rect(back-70,0,140,82)},.5);
+  line([[back-71,0],[back-71,84],[back+71,84],[back+71,0]],'#0008',4);
+  for(const k of [7,14])line([[back-70+k,0],[back-70+k,82-k],[back+70-k,82-k],[back+70-k,0]],white,2);
+  // Black silk, knotted below the V.
+  strap([[front-20,84],[front,101],[front+20,84]],0x1b1a20,11);
+  strap([[front-3,104],[front-12,152]],0x1b1a20,12);strap([[front+3,104],[front+13,148]],0x1b1a20,12);
+  c.fillStyle='#2a2932';c.beginPath();c.ellipse(front,103,10,8,0,0,7);c.fill();
+  seam([[front+38,120],[front+78,120],[front+78,124]]);
+  line([[0,waist-6],[558,waist-6]],'#0006',4)
  }else{
   // Placket, collar points, chest pockets and yoke.
   if(look.check)for(let i=0;i<558;i+=17){
@@ -482,7 +504,7 @@ function personCloth(look){
   }
   if(look.waistcoat)for(let y=112;y<waist;y+=27)button(front+7,y,4,0xe0b45c)
  }
- if(look.kind!=='pilot'){
+ if(look.kind!=='pilot'&&!look.jumper){
   // Belt, loops and buckle above the trouser seams.
   strap([[0,waist+3],[558,waist+3]],look.belt||0x4a2f1f,17);
   for(const x of [front-62,front+62,back-50,back+50])strap([[x,waist-8],[x,waist+15]],pants,8);
@@ -501,10 +523,18 @@ function personCloth(look){
    c.closePath()
   },.7);
   const gradient=c.createLinearGradient(x,0,x+328,0);
-  for(const [k,a] of [[0,.05],[.25,.02],[.55,.27],[.8,.16],[1,.05]])gradient.addColorStop(k,'rgba(20,12,6,'+a+')');
+  for(const [k,a] of [[0,.05],[.25,.02],[.55,.27],[.8,.16],[1,.05]])gradient.addColorStop(k,'rgba(20,12,6,'+a*.6+')');
   c.fillStyle=gradient;c.fillRect(x,328,328,end-334);
   if(look.check)for(let i=0;i<328;i+=17){c.fillStyle=hex(look.check)+'55';c.fillRect(x+i,328,7,end-340);if(i<end-340)c.fillRect(x,328+i,328,7)}
   line([[x,352],[x+328,352]],'#0002',2);
+  if(look.rate){
+   // Petty officer's crow and chevrons, facing out on each upper arm.
+   const at=x+(x?82:246),y=404,ink=look.jumper?'#1f2f55':'#20304f',red='#c23a2a';
+   c.fillStyle=ink;c.beginPath();c.moveTo(at-22,y-26);c.lineTo(at+22,y-26);c.lineTo(at+22,y+18);c.lineTo(at,y+31);c.lineTo(at-22,y+18);c.closePath();c.fill();
+   c.fillStyle='#f4f0e2';c.beginPath();c.moveTo(at-18,y-20);c.quadraticCurveTo(at-6,y-20,at,y-13);c.quadraticCurveTo(at+6,y-20,at+18,y-20);c.quadraticCurveTo(at+12,y-8,at+3,y-7);c.lineTo(at,y-2);c.lineTo(at-3,y-7);c.quadraticCurveTo(at-12,y-8,at-18,y-20);c.fill();
+   for(let i=0;i<look.rate;i++)line([[at-16,y+1+i*8],[at,y+10+i*8],[at+16,y+1+i*8]],red,4.5)
+  }
+  if(look.jumper&&long)for(const y of [598,610,622])line([[x,y],[x+328,y]],hex(look.jumper),4);
   if(long){strap([[x,end-14],[x+328,end-14]],shirt,24);if(look.kind==='pilot')for(const y of [592,608,624])line([[x,y],[x+328,y]],'#f0b948',6)}
   else for(const y of [end-26,end-8])strap([[x,y],[x+82,y+5],[x+164,y-3],[x+246,y+5],[x+328,y]],shirt,17);
 
@@ -631,6 +661,8 @@ function personCloth(look){
   c.restore();
   for(const x of [0,329])line([[x,543],[x+326,543]],'#7b391d88',4)
  }
+ // Bare wrist under a long cuff.
+ else{c.fillStyle=tone(.86);c.fillRect(0,656,656,22)}
  const map=new T.CanvasTexture(canvas);map.encoding=source.encoding;map.flipY=source.flipY;map.anisotropy=4;
  personPaint.set(key,map);return map
 }
@@ -722,13 +754,36 @@ function headgear(p){
   const c=look.hatColor||0x3c4853;
   turned([[b-.034,.111,.12,-.004,dark(c,.8)],[b-.028,.118,.127,-.004],[b+.004,.119,.128,-.004],[b+.01,.112,.121,-.004,dark(c,.8)],[b+.056,.108,.116,-.006],[b+.094,.082,.09,-.012],[b+.114,.04,.046,-.018],[b+.118,.001,.001,-.02]],c,20);
   for(let i=0;i<20;i++){const a=i*Math.PI/10;prop(.119*Math.sin(a),.128*Math.cos(a)-.004,b-.012,.012,.012,.034,dark(c,1.12),box,g).rotation.y=a}
+ }else if(look.hat==='dixie'){
+  // White canvas cup, its brim turned straight up around the crown.
+  const c=0xf4f1e6,shade=0xc9c6bb;
+  const cup=turned([[b-.018,.108,.118,-.004,shade],[b-.022,.117,.128,-.004,0xdedbd0],[b+.006,.123,.135,-.004],[b+.036,.128,.140,-.004],[b+.040,.125,.137,-.004],[b+.037,.119,.130,-.004,shade],[b+.018,.110,.121,-.004,0xa7a49a],
+   [b+.026,.108,.119,-.004,shade],[b+.050,.097,.108,-.004],[b+.062,.070,.080,-.004],[b+.066,.001,.001,-.004]],c,24);
+  const rows=turned([[b+.012,.1255,.1375,-.004],[b+.0145,.1262,.1382,-.004]],shade,24);
+  turned([[b+.024,.1275,.1395,-.004],[b+.0265,.128,.140,-.004]],shade,24);
+  // Worn a little forward and to one side.
+  for(const m of g.children)if(m!==g.children[0]){m.rotation.x=.10;m.rotation.z=-.08;m.position.set(.018,.003,-.020)}
+ }else if(look.hat==='steel'){
+  // Grey battle helmet with a rolled rim and chin strap.
+  const c=look.hatColor,rim=dark(c,.6);
+  const shell=turned([[b-.036,.118,.13,-.004,rim],[b-.040,.136,.155,.002,rim],[b-.034,.138,.158,.002],[b-.016,.127,.144,0],[b+.030,.122,.136,-.002],[b+.075,.103,.116,-.004],[b+.105,.066,.076,-.004],[b+.116,.001,.001,-.004]],c,24);
+  const v=shell.geometry.attributes.position;
+  for(let i=0;i<v.count;i++){const back=clamp((-v.getZ(i)-.02)/.12,0,1),low=clamp((b+.02-v.getY(i))/.05,0,1);v.setY(i,v.getY(i)-.020*back*low)}
+  shell.geometry.computeVertexNormals();
+  const web=sculpt(9);
+  for(const s of [-1,1]){
+   web.bar([s*.112,b-.03,.02],[s*.094,.075,.052],.010,0x5a4a30);web.bar([s*.094,.075,.052],[s*.05,.012,.088],.010,0x5a4a30);
+   web.geo(sceneryBall,s*.112,b-.026,.022,.012,.012,.012,0xb8b09a)
+  }
+  web.bar([-.05,.012,.088],[.05,.012,.088],.010,0x5a4a30);
+  web.mesh(g)
  }else if(look.hat==='flat'){
   const c=look.hatColor||0x6a5a48;
   turned([[b-.01,.109,.119],[b+.014,.113,.126,.002],[b+.04,.127,.15,.014],[b+.062,.118,.142,.016],[b+.076,.07,.09,.012],[b+.079,.001,.001,.01]],c,22);
   const peak=prop(0,.142,b+.004,.17,.1,.018,dark(c,.8),ball,g);peak.rotation.x=.22
  }
  if(!look.scarf){
-  const pilot=look.kind==='pilot',cloth=pilot?0xf1eee1:look.shirt;
+  const pilot=look.kind==='pilot',cloth=pilot?0xf1eee1:look.jumper||look.shirt;
   // Two mirrored folds, with a shadow hem and an inside facing.
   const join=pilot?.008:.016;
   const leaf=[[join,.39,.133],[.06,.357,.143],[.084,.385,.123],[.108,.413,.084],
@@ -755,6 +810,33 @@ function headgear(p){
    const tie=prop(0,.129,.391,.032,.02,.035,0x243255,box,torso);
    tie.rotation.x=-.4;tie.rotation.z=Math.PI/4
   }
+ }
+ if(look.kapok){
+  // Padded life jacket: four stitched cells a side, tied at the front.
+  const vest=sculpt(41),c=look.kapok,trim=dark(c,.7),quilt=[];
+  // Full rows wrap the ribs. The two top rows leave the armholes open.
+  for(let i=0;i<5;i++)for(const [f,out] of [[.04,-.012],[.25,.006],[.5,.012],[.75,.006],[.96,-.012]])quilt.push([.035+(i+f)*.055,.204-i*.004+out,.172+out-(i===4?.004:0),.006,f<.1||f>.9?trim:i%2?dark(c,.95):c]);
+  turned([[.035,.18,.155,.006,trim],...quilt,[.31,.17,.142,.004,trim]],c,20,torso).name='Life jacket';
+  for(const s of [-1,1]){
+   for(const [y,z,w,h] of [[.335,.125,.10,.062],[.385,.098,.085,.056],[.335,-.128,.12,.062],[.385,-.108,.10,.056]])vest.box(s*(z>0?.092:.068),y,z,w,h,.044,y>.36?dark(c,.95):c,z>0?-.45:.32,s*.2);
+   vest.box(s*.102,.424,-.005,.07,.036,.185,c,0,0,-s*.3)
+  }
+  vest.geo(sceneryBall,0,.437,-.098,.21,.066,.066,dark(c,.95));
+  for(const y of [.09,.20,.30]){
+   vest.box(0,y,.192,.07,.018,.012,0xe9e2cc);vest.geo(sceneryBall,0,y,.200,.024,.024,.016,0xe9e2cc);
+   for(const s of [-1,1])vest.bar([0,y,.202],[s*.020,y-.042,.198],.007,0xe9e2cc)
+  }
+  vest.mesh(torso)
+ }
+ if(look.boards){
+  // Officer's shoulder boards, collar pins and a row of ribbons.
+  const rank=sculpt(59),gold=0xe8b64a;
+  for(const s of [-1,1]){
+   rank.box(s*.152,.418,.006,.112,.02,.066,0x1c2234,0,0,-s*.36);
+   for(let i=0;i<look.boards;i++)rank.box(s*(.176-.016*i),.421+.006*i,.006,.009,.004,.066,gold,0,0,-s*.36)
+  }
+  for(let i=0;i<3;i++)rank.box(.062+i*.024,.262,.150-i*.006,.022,.013,.008,[0xc23a2a,0x2f58a0,0xe8b64a][i],0,.26);
+  rank.mesh(torso).position.y=.008
  }
  if(look.kind==='dock'){
   const radio=sculpt(85),caseColor=0x222832;
@@ -890,6 +972,17 @@ const tradeLooks={
  hopper:{kind:'hopper',shirt:0x71808a,check:0x33404a,pants:0x5a4b3b,sleeve:'long',hat:'knit',hatColor:0x51603f,scarf:0xa94127,beard:1,longBeard:true,boots:0xb49a80},
  driver:{kind:'driver',shirt:0x91a7ac,pants:0x4a4238,hat:'flat',hatColor:0x5d6870,build:'portly',beard:.85,waistcoat:0x6f5237}
 };
+// Ship's company. Dungarees and whites for the deck, a helmet and life jacket for
+// the guns, khaki for the officer.
+const navyLooks=[
+ {kind:'sailor',hat:'dixie',shirt:0x7f9dbb,pants:0x2c3a58,belt:0x23262c,build:'lean',hair:0x302523,boots:0x4c4a4c,buttons:0xe9e6db,under:0xf3f0e6,rate:1,portrait:3},
+ {kind:'whites',hat:'dixie',shirt:0xeeeade,pants:0xeeeade,jumper:0x27396b,sleeve:'long',build:'tidy',hair:0x574438,boots:0x3c3a3c,rate:2,portrait:1},
+ {kind:'guncrew',hat:'steel',hatColor:0x6f7f8c,shirt:0x34476a,pants:0x2b3850,sleeve:'long',kapok:0xb5a67e,build:'lean',hair:0x241d1a,boots:0x4c4a4c,skin:0xb98a70,pockets:false,portrait:3},
+ {kind:'sailor',hat:'dixie',shirt:0x7f9dbb,pants:0x2c3a58,belt:0x23262c,build:'stout',hair:0x7a5a3a,boots:0x4c4a4c,buttons:0xe9e6db,under:0xf3f0e6,rate:3,portrait:2},
+ {kind:'whites',hat:'dixie',shirt:0xeeeade,pants:0xeeeade,jumper:0x27396b,sleeve:'long',build:'tidy',hair:0x241d1a,skin:0x8f6d5a,boots:0x3c3a3c,rate:1,portrait:3},
+ {kind:'officer',hat:'conductor',hatColor:0xb59a68,shirt:0xb59a68,pants:0xa88d5c,belt:0x1f1d1c,sleeve:'long',build:'portly',hair:0x9a948a,boots:0x4c3a30,buttons:0x6a5633,under:0x23222a,boards:3,portrait:1}
+];
+function sailor(x,z,i=0){return person(x,z,navyLooks[i%navyLooks.length])}
 // Ranch hands differ in hat, build and whiskers as well as shirt color.
 const ranchLooks=[
  {hat:'straw',braces:0x5a3524,beard:1,longBeard:true,pants:0x3f4e69},

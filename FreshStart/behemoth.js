@@ -225,6 +225,64 @@ function setTrack(track){
  }
  track.instanceMatrix.needsUpdate=true
 }
+// ---- Tanks flatten what they drive over: sandbags and low fences at once, tall wire once it has bent far enough,
+// and enemy soldiers. The hull rides up over each of them.
+const crushLength=1.62,crushWidth=1.02;
+function crushAhead(u,dt){
+ u.strain=1;u.bumps=(u.bumps||[]).filter(b=>D(b,u.p)<4.2);
+ const yaw=u.root.rotation.y,x=Math.sin(yaw),z=Math.cos(yaw),turning=Math.abs(u.yawSpeed||0)>.2;
+ if((u.pace||0)<.12&&!turning||!alive(u))return;
+ const seen=new Set();
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const b of cells.get((Math.floor(u.p.x/5)+i)*100+Math.floor(u.p.z/5)+j)||[]){
+  if(b.destroyed||seen.has(b)||!crushable(b))continue;seen.add(b);
+  if(Math.abs(b.x-u.p.x)>b.w/2+2.4||Math.abs(b.z-u.p.z)>b.d/2+2.4)continue;
+  // Walk the length of the obstacle and find how deep the hull has gone into it.
+  const long=b.w>b.d,n=Math.ceil(Math.max(b.w,b.d)/.2);let depth=0;
+  for(let k=0;k<=n;k++){
+   const o=k/n-.5,dx=b.x+(long?o*b.w:0)-u.p.x,dz=b.z+(long?0:o*b.d)-u.p.z,ahead=dx*x+dz*z,side=Math.abs(dx*z-dz*x);
+   if(side<crushWidth&&Math.abs(ahead)<crushLength)depth=Math.max(depth,Math.min(crushLength-Math.abs(ahead),(crushWidth-side)*2+.2))
+  }
+  if(!depth)continue;
+  const sign=(long?b.z-u.p.z:b.x-u.p.x)<0?-1:1;
+  if(b.crush?.tall){
+   const k=depth/1.05;u.strain=Math.min(u.strain,.3);
+   let bump=u.bumps.find(v=>v.b===b);if(!bump)u.bumps.push(bump={b,x:b.x,z:b.z,h:0});
+   // Take the point straight ahead, not the middle of the panel.
+   bump.x=u.p.x+x*(crushLength-depth);bump.z=u.p.z+z*(crushLength-depth);bump.h=.44*Math.min(1,k);
+   if(k<1)b.crush.push(sign,1.02*k);
+   else{b.crush.fell(sign);bump.h=.44;if(!u.enemy||u.root.visible)report('gate',u.p,'',.9)}
+  }else{
+   u.strain=Math.min(u.strain,.62);
+   if(depth<.12)continue;
+   const sand=b.kind==='sand';u.bumps.push({x:u.p.x+x*(crushLength-depth),z:u.p.z+z*(crushLength-depth),h:sand?.24:.1,b});
+   if(b.crush)b.crush.fell(sign);else{setBroken(b,true);report('impact',u.p,'',1.8)}
+  }
+ }
+ // The hull stays slow until the wire has gone under its middle.
+ for(const b of u.bumps)if(b.h>.3&&(b.x-u.p.x)*x+(b.z-u.p.z)*z>-.6)u.strain=Math.min(u.strain,.42);
+ if(u.pace<1.2)return;
+ for(const v of units){
+  if(v.enemy===u.enemy||v.tank||v.tower||v.dummy||v.actor||v.climb||!alive(v)||v.station!==u.station||Math.abs(v.p.y-u.p.y)>.8)continue;
+  const dx=v.p.x-u.p.x,dz=v.p.z-u.p.z,ahead=dx*x+dz*z;
+  if(ahead<.2||ahead>crushLength+.12||Math.abs(dx*z-dz*x)>.92)continue;
+  damage(v,9999,u.p.clone(),true);
+  if(!kids)spray(v.p.clone().add(V(0,0,.4)),false,1.05,u.p,u.station);
+  report(kids?'splash':'splat',v.p,'',1.3);u.bumps.push({x:v.p.x,z:v.p.z,h:.11})
+ }
+}
+// Friends hurry out of the way of a tank that is coming at them.
+function stepClear(u,dt){
+ for(const a of units){
+  if(!a.tank||a.enemy!==u.enemy||!alive(a)||!(a.pace>.8)||a.station!==u.station)continue;
+  const yaw=a.root.rotation.y,x=Math.sin(yaw),z=Math.cos(yaw),dx=u.p.x-a.p.x,dz=u.p.z-a.p.z,ahead=dx*x+dz*z,side=dx*z-dz*x;
+  if(ahead<-.6||ahead>1.7+a.pace*.62||Math.abs(side)>1.5)continue;
+  const way=side<0?-1:1;
+  for(const s of [way,-way]){
+   const p=u.p.clone();p.x+=z*s*dt*3.1;p.z-=x*s*dt*3.1;
+   if(!hit(p.x,p.z,.28)&&(!(ambush||harbor)||insideMap(p.x,p.z,.28))){u.p.copy(p);return}
+  }
+ }
+}
 function driveTank(u,dt,travel){
  const angle=u.root.rotation.y,delta=wrap(angle-u.lastYaw);
  u.lastYaw=angle;
@@ -236,6 +294,12 @@ function driveTank(u,dt,travel){
  const h=(a,b)=>heightAt(u.p.x+x*a+z*b,u.p.z+z*a-x*b);
  u.model.rotation.x=Math.atan2(h(-1.25,0)-h(1.25,0),2.5);
  u.model.rotation.z=Math.atan2(h(0,.8)-h(0,-.8),1.6);
+ let rise=0;
+ for(const b of u.bumps||[]){
+  const s=(b.x-u.p.x)*x+(b.z-u.p.z)*z,k=b.h*Math.exp(-((s/1.15)**2));
+  rise=Math.max(rise,k*(s>0?.62:1));u.model.rotation.x-=k*s*.92
+ }
+ u.model.position.y=rise;
  const v=travel/Math.max(dt,.0001),accel=clamp((v-u.velocity)/Math.max(dt,.0001),-5,5);
  u.velocity=v;
  const pitch=u.body.rotation.x;

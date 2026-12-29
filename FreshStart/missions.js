@@ -227,12 +227,28 @@ function mainStreet(crossings,gravel=false){
  for(let i=-37;i<=37;i+=2.5)if(crossings.every(z=>Math.abs(z-i-.6)>3.3))dc.fillRect(-.05,i,.1,1.22);
  dc.restore()
 }
-function picket(x,z,w){
- const g=site(x,z,w,.19,.91);
- const rail=blocks.at(-1);rail.rail=true;rails.push(rail);
- for(let i=0;i<w/.32;i++)prop(-w*.5+i*.32,0,.53,.17,.12,1.06,ivory,box,g);
- for(const h of [.23,.79])prop(0,-.08,h,w,.11,.12,0xc69f66,box,g);
- batchParts(g);return g
+// Fences come in short lengths, so a tank only flattens what it drives over.
+function fenceLength(parent,offset,w,h,build){
+ const part=new T.Group();part.position.x=offset;parent.add(part);build(part);batchParts(part);
+ return {fell(sign){
+  this.block.destroyed=true;sceneryVersion++;
+  const at=part.getWorldPosition(new T.Vector3()),turn=(Math.sin(at.x*7+at.z*3))*.16;
+  effects.push({m:new T.Object3D(),ttl:.36,step(e,dt,done){const k=done?1:clamp(1-e.ttl/.36,0,1);part.rotation.set(sign*1.5*k*k,turn*k,turn*.4*k,'YXZ');part.position.y=.03*k}});
+  at.y+=.5;sparks(at,9,0xe9dcc0);report('impact',at,'',1.7)
+ }}
+}
+function picket(x,z,w,upright=false,whole=false){
+ const g=site(x,z),n=whole?1:Math.max(1,Math.round(w/1.6)),l=w/n;g.rotation.y=upright?Math.PI/2:0;
+ for(let k=0;k<n;k++){
+  const o=(k+.5)*l-w/2,first=Math.ceil((k*l-.001)/.32),last=Math.ceil(((k+1)*l-.001)/.32);
+  const crush=fenceLength(g,o,l,1.06,part=>{
+   for(let i=first;i<last;i++)prop(-w*.5+i*.32-o,0,.53,.17,.12,1.06,ivory,box,part);
+   for(const h of [.23,.79])prop(0,-.08,h,l,.11,.12,0xc69f66,box,part)
+  });
+  const rail={x:x+(upright?0:o),z:z-(upright?o:0),w:upright?.19:l,d:upright?l:.19,h:.91,rail:true,crush};
+  crush.block=rail;blocks.push(rail);rails.push(rail)
+ }
+ return g
 }
 // The Maple Street garage uses the same right-click interaction as the ranch gate.
 // A roof clears as soon as anyone on the squad can see in through a way in, stands close by,
@@ -550,6 +566,51 @@ function sandPit(s,x,z,w,d){
  s.bar([c[0]+.9,.16,c[1]+.75],[c[0]+1.35,.2,c[1]+.95],.04,0x2f7f86);s.box(c[0]+1.45,.19,c[1]+1,.2,.03,.16,0x2f7f86,0,.4);
  const [u,v]=[x-4.2,z+1.7];s.box(u,.3,v,.62,.1,.3,0x3a3f40);s.box(u-.1,.44,v,.4,.2,.32,0xe0a52f);s.box(u+.24,.42,v,.18,.24,.3,0xc8402f);for(const a of [-.2,.2])for(const b of [-.17,.17])s.bar([u+a,.2,v+b-.03],[u+a,.2,v+b+.03],.17,0x1d1f20)
 }
+// Two paramedics bring the injured mechanic out of the clinic on a stretcher, load
+// him through the back doors and climb in after him. Times are seconds from `start`.
+function clinicPickup(van,start,points){
+ const walk=new T.CatmullRomCurve3(points.map(p=>V(...p)),false,'centripetal'),span=walk.getLength(),pace=2.35,there=span/pace,done=there+4;
+ const cast=new T.Group(),cot=new T.Group();cast.name='Clinic pickup';cast.visible=false;scene.add(cast);cast.add(cot);
+ const s=sculpt(23),steel=0xaab2b4;
+ s.box(0,.7,0,.6,.06,1.94,steel);s.box(0,.78,0,.56,.12,1.86,0xe9e6da);s.box(0,.87,-.74,.46,.09,.34,0xf7f4ea);
+ for(const q of [-1,1]){s.bar([q*.32,.7,-.95],[q*.32,.7,.95],.05,steel);s.bar([q*.33,.92,-.3],[q*.33,.92,.55],.035,steel);for(const v of [-.3,.12,.55])s.bar([q*.33,.7,v],[q*.33,.92,v],.03,steel)}
+ s.bar([-.28,.98,-1.02],[.28,.98,-1.02],.045,0x2f3437);for(const q of [-.28,.28])s.bar([q,.7,-.95],[q,.98,-1.02],.04,steel);
+ s.bar([.3,.7,-.6],[.3,1.72,-.6],.03,steel);s.box(.3,1.6,-.53,.13,.22,.05,0xdfeef0);s.bar([.3,1.5,-.53],[.12,.95,-.3],.012,0xdfeef0);
+ // A folded blanket covers him to the chest.
+ s.geo(sceneryBall,0,.86,.34,.31,.17,.68,0x9c3b32);s.box(0,.96,-.2,.5,.05,.16,0xe9e6da);
+ s.mesh(cot);
+ const under=new T.Group(),w=sculpt(24);cot.add(under);
+ for(const v of [-.62,.62])for(const q of [-1,1]){w.bar([q*.26,.7,v],[q*.26,.14,-v*.86],.04,steel);w.rod(q*.26,.09,v*.94,.17,.06,0x24282a,Math.PI/2,Math.PI/2)}w.mesh(under);
+ const hurt=person(0,0,{kind:'mechanic',shirt:0x56697a,pants:0x56697a,sleeve:'long',build:'lean',beard:.4,hair:0x5a4332,boots:0x4a4648});
+ cot.add(hurt.root);hurt.root.position.set(0,.93,.8);hurt.root.rotation.x=-Math.PI/2;
+ prop(0,.004,.155,.19,.21,.05,0xf4efe2,pole,hurt.head);
+ const crew=[0,1].map(i=>{const p=person(0,0,{kind:'paramedic'+i,shirt:0xf1eee2,pants:0x2c3a55,sleeve:'short',build:i?'lean':'tidy',hair:i?0x3a2a20:0x7a5a3c,boots:0x33363a});cast.add(p.root);prop(0,.125,.24,.13,.02,.04,red,box,p.torso);prop(0,.125,.24,.04,.02,.13,red,box,p.torso);return p});
+ // Hinged leaves over a dark doorway, at the clinic and on the ambulance.
+ const inside=prop(points[0][0],-21.985,1.03,1.05,.02,2.04,0x171a1b,box),leaf=new T.Group();leaf.position.set(points[0][0]-.52,0,-21.96);scene.add(leaf);inside.visible=leaf.visible=false;
+ prop(.52,0,1.03,1.04,.05,2.02,0x4b5f66,box,leaf);prop(.52,.03,1.56,.52,.03,.5,0x2f4750,box,leaf);prop(.92,.05,1,.06,.08,.06,0xe4ab49,box,leaf);
+ const hold=prop(-2.375,0,1.27,.02,1.44,1.3,0x1a1d1f,box,van),doors=[-1,1].map(q=>{const g=new T.Group();van.add(g);g.position.set(-2.39,.0,q*.76);prop(0,-q*.38,1.27,.05,.74,1.32,0xe9e2cb,box,g);prop(-.03,-q*.38,1.62,.02,.46,.4,0x314558,box,g);prop(-.035,-q*.38,1.12,.015,.2,.06,red,box,g);return g});
+ hold.visible=false;
+ const lead=t=>walk.getPointAt(clamp(t*pace/span,0,1));
+ return {span:done+.5,near:p=>{let d=99;for(let i=0;i<=30;i++)d=Math.min(d,D(p,walk.getPointAt(i/30)));return d},
+  update(t){
+   t-=start;const open=smooth((t+.5)/.45)*(1-smooth((t-2.2)/.6)),back=smooth((t-there+1.6)/.6)*(1-smooth((t-done+.5)/.45));
+   inside.visible=leaf.visible=open>.001;leaf.rotation.y=-1.8*open;
+   hold.visible=back>.001;doors.forEach((g,i)=>g.rotation.y=(i?-1:1)*1.95*back);
+   cast.visible=t>0&&t<done;if(!cast.visible)return;
+   const p=lead(t),q=lead(t+.3),r=lead(t-.3),yaw=t>there-.35?0:Math.atan2(q.x-r.x,q.z-r.z),push=smooth((t-there)/1.1),k=Math.min(1,.12+(t-(cot.at??t))*7);cot.at=t;
+   cot.position.set(p.x,.12*push,p.z+2.3*push);cot.rotation.y+=wrap(yaw-cot.rotation.y)*k;
+   under.scale.y=1-.8*push;under.position.y=.56*push;cot.visible=push<1;
+   hurt.pose(clock*.6,false,'safe');hurt.head.rotation.y=.25*Math.sin(clock*.7);for(const [i,{arm,elbow}] of hurt.arms.entries()){arm.rotation.set(.06,0,(i?1:-1)*.12);elbow.rotation.set(i?-1.25:-.12,0,i?-.5:0)}
+   const c=Math.cos(cot.rotation.y),n=Math.sin(cot.rotation.y),put=(o,a)=>V(p.x+o*c+a*n,p.z-o*n+a*c);
+   // One pushes at the head. The other walks beside the rail, then climbs in first.
+   for(const [i,m] of crew.entries()){
+    const board=smooth((t-there-(i?.9:1.7))/1.1),from=i?put(.78,.15-1.1*push):put(0,-1.52+.9*push),to=V(p.x,p.z+2.1);
+    m.root.position.set(from.x+(to.x-from.x)*board,.62*smooth(board*1.6-.1),from.z+(to.z-from.z)*board);m.root.rotation.y=cot.rotation.y+(i&&!push?-.18:0);m.root.visible=board<.92;
+    m.pose(clock,t<there||board>.02);
+    for(const [j,{arm,elbow}] of m.arms.entries())if(!i&&push<.9){arm.rotation.set(-.62,0,(j?1:-1)*.02);elbow.rotation.set(-.62,0,0)}else if(i&&!j&&push<.2){arm.rotation.set(-.35,0,-.34);elbow.rotation.set(-.5,0,0)}
+   }
+  }}
+}
 function porchMission(){
  // Main stays straight for the ambulance. The side streets wander off it.
  const routes=[
@@ -564,14 +625,16 @@ function porchMission(){
  const main=z=>{const l=routes[0].list;for(let i=1;i<l.length;i++)if(l[i].z>=z){const a=l[i-1],b=l[i],k=clamp((z-a.z)/(b.z-a.z),0,1);return a.x+(b.x-a.x)*k}return l.at(-1).x};
  const lamps=[],relays=[],lit=new Set(),bystanders=[],decks=[],lots=[];
  const feeds=[],loafers=[];
- let runDog,aid,clinic,deadline,van,driver,departure;
+ let runDog,aid,clinic,deadline,van,driver,departure,pickup;
  function park(z){
   const x=main(z)+1.2;van.position.set(x,horizon.outside(x,z)>0?horizon.surface(x,z)+.05:0,z);
   van.rotation.y=Math.atan2(main(z+1.5)-main(z-1.5),3)-Math.PI/2;van.visible=true
  }
  // Drive in from the edge of town at a steady speed, brake to a stop at the
  // clinic door, wait a moment, then pull away down Main and out of the map.
- const stop=-19,speed=15,brake=5,cruise=(76+stop-speed*speed/2/brake)/speed,pulled=cruise+speed/brake,leaves=pulled+1.9;
+ const stop=-16.2,speed=15,brake=5,cruise=(76+stop-speed*speed/2/brake)/speed,pulled=cruise+speed/brake;
+ // The way from the clinic door round to the back of the ambulance.
+ const carry=[[9,-24.2],[9,-21.4],[6.6,-20.3],[4,-21],[2,-22.4],[1.2,-21.7],[1.2,-20.3]];let leaves=pulled+8;
  const vanAt=t=>{const b=clamp(t-cruise,0,speed/brake),u=Math.max(0,t-leaves);return -76+speed*Math.min(t,cruise)+speed*b-brake*b*b/2+(u<2.4?2.9*u*u:16.7+13.9*(u-2.4))};
  return {inField:(x,z)=>Math.abs(x+26)<4.3&&z>-3&&z<12||lots.some(l=>Math.abs(x-l.x)<l.w/2&&Math.abs(z-l.z)<l.d/2),
  // Porch decks stand a step above the lawn.
@@ -594,7 +657,9 @@ function porchMission(){
    for(const r of routes)for(const q of [-1,1])for(let i=0;i<r.list.length;i++){const p=r.list[i];if(Math.max(Math.abs(p.x),Math.abs(p.z))>fieldLimit-1.3)continue;const a=r.list[Math.max(0,i-1)],b=r.list[Math.min(r.list.length-1,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,n=[(b.z-a.z)/l,-(b.x-a.x)/l],k=q*(r.width/2+.95);dc.strokeStyle='#9a8d78';dc.lineWidth=.05;dc.beginPath();dc.moveTo(p.x+n[0]*(k-.42),p.z+n[1]*(k-.42));dc.lineTo(p.x+n[0]*(k+.42),p.z+n[1]*(k+.42));dc.stroke()}
    // Round every corner: tarmac out to the bend, a curb, then the walk swinging from
    // one street into the other with its joints fanned out.
-   for(const [z0,q] of [[16,-1],[-10,-1],[14,1],[-13,1]])for(const e of [-1,1]){
+   for(const [z1,q] of [[16,-1],[-10,-1],[14,1],[-13,1]])for(const e of [-1,1]){
+    // The side street has already begun to bend where the corner hands over to its walk.
+    const z0=routes.slice(1).flatMap(r=>r.list).filter(p=>Math.abs(p.z-z1)<4&&p.x*q>0).reduce((a,b)=>Math.abs(b.x-q*6.05)<Math.abs(a.x-q*6.05)?b:a).z;
     const R=1.6,cx=q*(3.75+R),cz=z0+e*(3.45+R),a0=Math.atan2(0,-q),a1=Math.atan2(-e,0),swing=Math.atan2(Math.sin(a1-a0),Math.cos(a1-a0)),turn=swing<0;
     const arc=(r,w,c)=>{dc.strokeStyle=c;dc.lineWidth=w;dc.beginPath();dc.moveTo(cx-q*r,cz+e*1.6);dc.lineTo(cx-q*r,cz);dc.arc(cx,cz,r,a0,a1,turn);dc.lineTo(cx+q*.7,cz-e*r);dc.stroke()};
     dc.fillStyle='#595857';dc.beginPath();dc.moveTo(q*2.8,cz);dc.lineTo(q*2.8,z0+e*2.5);dc.lineTo(cx,z0+e*2.5);dc.arc(cx,cz,R+.95,a1,a0,!turn);dc.fill();
@@ -782,10 +847,10 @@ function porchMission(){
   }
   powerLines(s,feeds);
   // Biscuit's back yard, with a gate in the south fence.
-  const upright=(x,z,w)=>{picket(x,z,w).rotation.y=Math.PI/2;const b=blocks.at(-1);[b.w,b.d]=[b.d,b.w]};
+  const upright=(x,z,w)=>picket(x,z,w,true);
   upright(5.9,31.2,8);upright(16.1,33,4.3);picket(7.9,35.2,4.1);picket(14.1,35.2,4.1);
   picket(-24.5,33.6,9);picket(29,-28.6,8.4);
-  const kennel=site(13.9,32.6),k=sculpt(6);
+  const kennel=site(13.9,32.6,1.3,1.3,1.3),k=sculpt(6);
   k.box(0,.5,0,1.06,.96,1,0xa85937);for(let i=0;i<5;i++)k.box(0,.12+i*.2,.51,1.08,.03,.03,0x7d3f27);k.box(0,.42,.52,.52,.7,.06,0x1f1814);k.geo(ball,0,.77,.52,.52,.5,.06,0x1f1814);
   for(const a of [-1,1])for(let i=0;i<4;i++)k.box(.12*a+a*i*.17,1.26-i*.085,0,.2,.07,1.3,i%2?0x4a4644:0x5a5553,0,0,-a*.46);
   k.rod(1.1,.07,.5,.4,.12,0x5a7f9a);k.rod(1.1,.12,.5,.32,.05,0x7ab0c0);k.mesh(kennel);
@@ -793,7 +858,7 @@ function porchMission(){
   runDog=yardDog(9.6,32);aid=fieldCache(21.4,30.4,'Good neighbor');
   // Main Street clinic and the corner market.
   cabin(9,-24.6,9,5,0xabb9b8,'CLINIC',0x3a454f);
-  s.box(9,1.7,-21.96,.24,.84,.1,0xb5352a);s.box(9,1.7,-21.96,.84,.24,.1,0xb5352a);
+  s.box(10.52,1.62,-21.96,.2,.7,.1,0xb5352a);s.box(10.52,1.62,-21.96,.7,.2,.1,0xb5352a);
   cabin(-11,-38,8.4,5,0xb98a5c,'MAPLE MARKET',0x6b3a2e);
   s.box(-11,2.15,-34.6,8,.07,1.6,0xb5533c,.22);for(let i=0;i<10;i++)if(i%2)s.box(-14.6+i*.8,2.19,-34.6,.8,.06,1.62,ivory,.22);
   for(const [x,c] of [[-14.2,0xc5542f],[-13,0xd9a441],[-9,0x6f8f3f]]){s.box(x,.42,-34.6,1,.5,.7,0x8c6238);for(let i=0;i<9;i++)s.geo(ball,x-.36+i%3*.36,.72,-34.82+Math.floor(i/3)*.22,.24,.22,.24,c)}
@@ -826,6 +891,7 @@ function porchMission(){
   }
   driver=prop(.9,0,2.2,.34,1.27,.17,red,box,van);
   driver.material=new T.MeshBasicMaterial({color:0xff3621});
+  pickup=clinicPickup(van,pulled-1.6,carry);leaves=pulled-1.6+pickup.span;
   van.visible=false
  },
  deploy(){
@@ -857,11 +923,11 @@ function porchMission(){
    }
    park(vanAt(t));
    // The camera waits at the clinic and only follows once the ambulance leaves.
-   if(t>leaves)focus.z=Math.min(32,-20.5+van.position.z-stop);camera();
+   if(t>leaves)focus.z=Math.min(32,-20.5+van.position.z-stop);camera();pickup.update(t);
    driver.material.color.setHex(Math.floor(t*6)%2?0xff3427:0xfff8ec);
    // The report waits until the ambulance is out of frame.
    const [px,py]=at(van.position);
-   if(t>20||t>leaves+1&&(px<-150||px>width+150||py<-150||py>height+150))fieldWin('Ambulance clear');
+   if(t>leaves+12||t>leaves+1&&(px<-150||px>width+150||py<-150||py>height+150))fieldWin('Ambulance clear');
    return
   }
   for(const c of relays){
@@ -892,7 +958,7 @@ function porchMission(){
    speak(ridge.hero,'Both sides! Keep them out of the clinic!',4)
   }
   if(!deadline)return;
-  if(clock>=deadline-5&&!van.userData.called){van.userData.called=true;speak(ridge.hero,'I can hear the siren. Hold that door!',4)}
+  if(clock>=deadline-5&&!van.userData.called){van.userData.called=true;speak(ridge.hero,'I can hear the siren. Get the mechanic ready to move!',4)}
   if(clock>=deadline&&team().some(u=>D(u.p,clinic)<3.5)&&!units.some(u=>u.enemy&&alive(u)&&D(u.p,clinic)<6)){
    this.cinematic=true;departure=clock;park(vanAt(0));
    for(const u of units){
@@ -902,6 +968,15 @@ function porchMission(){
      const goal=V(2.85*side,u.p.z+(i%2?1:-1)*Math.ceil(i/2));
      if(Math.abs(goal.z)>fieldLimit||!clear(u.p,goal)||bystanders.some(b=>D(b.goal,goal)<.81)||
         units.some(v=>alive(v)&&Math.abs(v.p.x)>2.85&&D(v.p,goal)<.8))continue;
+     bystanders.push({u,goal});break
+    }
+   }
+   // The way to the clinic door has to be clear for the stretcher too.
+   for(const u of units){
+    if(!alive(u)||u.tank||bystanders.some(b=>b.u===u)||pickup.near(u.p)>1.5)continue;
+    for(let i=1;i<160;i++){
+     const goal=u.p.clone().add(V(Math.sin(i*2.4),Math.cos(i*2.4)).multiplyScalar(.34*Math.sqrt(i)));
+     if(pickup.near(goal)<1.6||Math.abs(goal.x)<2.85||hit(goal.x,goal.z,.35)||!clear(u.p,goal)||bystanders.some(b=>D(b.goal,goal)<.81)||units.some(v=>v!==u&&alive(v)&&D(v.p,goal)<.8))continue;
      bystanders.push({u,goal});break
     }
    }

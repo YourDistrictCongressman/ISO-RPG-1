@@ -1,5 +1,5 @@
 'use strict';
-// An arcade cabinet on the test range that plays a tiny Dry Creekbed.
+// An arcade cabinet on the test range and in the Dead Air barracks that plays a tiny Dry Creekbed.
 // To remove it, delete this file, its script tag, its entry in tools/sim.cjs and the lines that mention arcade.
 const tinySize=[160,208];
 // The whole game on one low resolution canvas. With demo set it plays itself.
@@ -183,7 +183,7 @@ function tinyCreek(canvas,demo=false){
 }
 // The cabinet stands by the neighbors. Its screen plays the demo until somebody takes a turn.
 let arcade=null;
-function creekCabinet(x,z){
+function creekCabinet(x,z,shown=()=>true){
  const root=new T.Group(),s=sculpt(91),side=0x7a2f22,trim=0xf2a33c,dark=0x1d1a19;root.name='Arcade cabinet';root.position.set(x,0,z);scene.add(root);
  // Side panels follow the cabinet's profile, front toward the south.
  const shape=[[-.42,0],[.36,0],[.36,.78],[.5,.9],[.46,1.02],[.12,1.12],[.02,1.62],[.2,1.72],[.2,1.98],[-.42,1.98]];
@@ -202,7 +202,7 @@ function creekCabinet(x,z){
  pane(sign,.7,.24,1.85,.205,0);
  const glass=document.createElement('canvas'),demo=tinyCreek(glass,true),screen=pane(glass,.62,.52,1.37,.082,-.2);
  let next=0;
- const close=()=>focus.x>x-14&&focus.x<x+14&&Math.abs(focus.z-z)<14&&zoom<40;
+ const close=()=>shown()&&focus.x>x-14&&focus.x<x+14&&Math.abs(focus.z-z)<14&&zoom<40;
  return arcade={root,
   show(){activeDrill=null;select([]);rangeView(V(x,z,1.1),Math.max(4.4,5*height/width),0,26)},
   tick(){if(clock<next||!close())return;const dt=Math.min(.1,clock-next+.05);next=clock+.05;demo.step(dt);demo.draw();screen.needsUpdate=true},
@@ -219,7 +219,9 @@ function playArcade(){
  document.body.appendChild(box);
  const view=box.querySelector('canvas'),game=tinyCreek(view),held={};let last=0,waiting=true,goal=null,down=false,live=true;
  const start=()=>{if(waiting||game.over){waiting=false;goal=null;game.start()}};
- const leave=()=>{live=false;box.remove();removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);for(const k in keys)keys[k]=false};
+ // A mission waits while somebody plays.
+ const held0=!practice&&!paused;if(held0)paused=true;
+ const leave=()=>{live=false;if(held0)paused=false;box.remove();removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);for(const k in keys)keys[k]=false};
  // The range must not hear these keys.
  function key(e){
   const k=e.key.toLowerCase(),on=e.type==='keydown';e.stopImmediatePropagation();

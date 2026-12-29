@@ -216,6 +216,8 @@ function burnVehicle(b){
   const copy=root.clone();copy.position.set(0,0,0);copy.quaternion.identity();if(!kids)copy.traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(char):char(m.material)});hull.add(copy)
  }
  scorch(b,g);root.visible=false;scene.add(g);
+ // Taken out of the scene, not only hidden, so nothing can show it over the hull again.
+ for(const m of b.meshes){m.userData.home=m.parent;m.parent?.remove(m)}
  b.burnt={meshes:b.meshes,h:b.h};b.meshes=[g];b.h=light?Math.min(b.h,1.3):b.h*.92;b.integrity=b.durability*.85;sceneryVersion++;
  // The body kicks up on the blast, then drops onto its rims.
  const lean=(Math.random()<.5?-1:1)*(light?.055:.03),drop=light?-.1:-.05,power=light?1:.45;
@@ -248,9 +250,9 @@ function strippedFrame(b){
 function setBroken(b,broken,silent=false){
  if(broken&&!silent&&b.kind==='wreck'&&!b.burnt&&!b.destroyed&&!carOf(b)?.wreck&&!layout?.editing)return burnVehicle(b);
  if(!broken&&b.burnt){
-  scene.remove(b.meshes[0]);b.meshes=b.burnt.meshes;b.h=b.burnt.h;b.burnt=null;
+  scene.remove(b.meshes[0]);b.meshes=b.burnt.meshes;for(const m of b.meshes)(m.userData.home||scene).add(m);b.h=b.burnt.h;b.burnt=null;
   if(burningCars.includes(b))burningCars.splice(burningCars.indexOf(b),1)
- }
+ }else if(!broken&&b.kind==='wreck')for(const m of b.meshes)if(!m.parent)(m.userData.home||scene).add(m);
  b.destroyed=broken;b.integrity=broken?0:b.durability;
  for(const m of b.meshes)m.visible=!broken;
  for(const {m,i,matrix} of b.instances){
@@ -258,6 +260,7 @@ function setBroken(b,broken,silent=false){
   m.instanceMatrix.needsUpdate=true
  }
  if(broken&&!silent&&!b.rubble){b.rubble=remains(b);fogObject(b.rubble)}
+ if(broken&&!silent&&b.kind==='wreck')for(const m of b.meshes){m.userData.home=m.parent;m.parent?.remove(m)}
  if(b.rubble){b.rubble.visible=broken&&!silent;for(const m of b.rubble.userData.loose||[])m.visible=b.rubble.visible}
  sceneryVersion++;
  if(!broken)return;

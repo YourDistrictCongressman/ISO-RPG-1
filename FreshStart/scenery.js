@@ -54,6 +54,7 @@ function sculpt(seed=1){
    }
    return s
   },
+  get count(){return pos.length/3},
   build(){
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
@@ -796,7 +797,7 @@ function roadOut(r,outside,reach){
   else grit(Math.round(L/1.5*16),r.width,i=>{g.fillStyle=i%2?'#ffe9c11c':'#1d15102a';return [.1+roll()*.5,.06+roll()*.14]})
  }
  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.wrapT=T.RepeatWrapping;map.anisotropy=8;
- const pos=[],uv=[],shade=[],ids=[],n=Math.max(2,Math.round(W/.8)),lift=/asphalt|county/.test(r.kind)?.05:.025;
+ const pos=[],uv=[],shade=[],ids=[],n=Math.max(2,Math.round(W/(r.kind==='rail'?.34:.8))),lift=/asphalt|county/.test(r.kind)?.05:.025;
  let run=0,last=null;
  for(let i=1;i<r.list.length;i++){
   const a=r.list[i-1],b=r.list[i],l=a.distanceTo(b),near=[a,b].some(p=>outside(p.x,p.z)>-r.width)&&outside(a.x,a.z)<reach+12;
@@ -805,8 +806,10 @@ function roadOut(r,outside,reach){
    for(let k=last===i-1?1:0;k<=steps;k++){
     const t=k/steps,p=a.clone().lerp(b,t),s=sa.clone().lerp(sb,t);
     for(let j=0;j<=n;j++){
-     const o=(j/n-.5)*W,x=p.x+s.x*o,z=p.z+s.z*o,d=outside(x,z);
-     pos.push(x,horizon.surface(x,z)+(d>0?lift*smooth(d/2)+.012:.012),z);uv.push(j/n,1-(run+l*t)/L);shade.push(1,1,1,smooth((d+.5)/.45))
+     const o=(j/n-.5)*W,x=p.x+s.x*o,z=p.z+s.z*o,d=outside(x,z),y=horizon.surface(x,z);
+     // Loose stone lies in the bed of a cutting. It does not climb the walls.
+     const lie=r.kind==='rail'?1-smooth((Math.abs(y-horizon.surface(p.x,p.z))-.1)/.28):1;
+     pos.push(x,y+(d>0?lift*smooth(d/2)+.012:.012),z);uv.push(j/n,1-(run+l*t)/L);shade.push(1,1,1,smooth((d+.5)/.45)*lie)
     }
     const e=pos.length/3-n-1;
     if(k||last===i-1)for(let j=0;j<n;j++){const u=e+j,v=u-n-1;ids.push(v,u,v+1,v+1,u,u+1)}

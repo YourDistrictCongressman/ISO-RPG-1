@@ -58,7 +58,7 @@ function changeMode(enabled){
  if(!practice&&!operation)$('brief').querySelector('small').textContent=(kids?'SPLASH TEAM':ambush?'TEXANS CAMPAIGN':'ORANGE ALARM')+(ambush?' / 02':battle?' / SKIRMISH':' / 01')
 }
 function currentPrefs(){
- return {kids,volume:Math.round(100*volume),...graphics,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,difficulty}
+ return {kids,volume:Math.round(100*volume),...graphics,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,difficulty,leftOrders}
 }
 function savePrefs(){
  const prefs=currentPrefs();
@@ -74,6 +74,7 @@ function gameSettings(){
  <label>Kid's Mode<input id="setKids" type="checkbox"></label>
  <label>Difficulty <output id="setLevelRead"></output><input id="setLevel" type="range" min="0" max="2" step="1"></label>
  <label>Sound volume<input id="setVolume" type="range" min="0" max="100"></label>
+ ${onPhone?'':'<label>Left-click orders<input id="setLeft" type="checkbox"></label><p>Left-click a unit to pick it, then left-click to move or attack. Right-click clears the selection.</p>'}
  ${qualityPanel()}
  <label>Show all units above mini-map<input id="setRoster" type="checkbox"></label>
  <label>FPS counter<input id="setFps" type="checkbox"></label>
@@ -99,6 +100,7 @@ function gameSettings(){
   $('setReach').checked=oldReach;$('setReach').onchange=e=>{oldReach=e.target.checked;savePrefs()};
   $('hideCheats').onclick=()=>{cheats=godMode=oldReach=showVision=clearFog=autoContact=false;syncEnemyVisibility();savePrefs();gameSettings()}
  }
+ if(!onPhone){$('setLeft').checked=leftOrders;$('setLeft').onchange=e=>{leftOrders=e.target.checked;savePrefs()}}
  let flips=0;
  $('setFps').checked=showFPS;$('setFps').onchange=e=>{showFPS=e.target.checked;resetMeter();if(++flips===5&&!cheats){cheats=true;savePrefs();gameSettings()}else savePrefs()};
  wireQuality(graphics,()=>{applyGraphics();savePrefs()});
@@ -107,3 +109,22 @@ function gameSettings(){
  $('continueGame').onclick=()=>pause(false);$('backPause').onclick=()=>pause(true)
 }
 let resetMeter;
+// Left-click orders. The left button picks and gives orders, and the right button
+// clears the selection. On a friend it heals, repairs or forms up behind the tank.
+function mouseWords(t){
+ if(!leftOrders||onPhone||!/right.click|Drag to select/i.test(t))return t;
+ return t.replace(/<b>Left click \/ drag<\/b> select/,'<b>Left click</b> a unit to select it · <b>Drag</b> select several')
+  .replace(/<b>Right click<\/b> move or target/,'<b>Left click</b> anywhere else to move or target · <b>Right click</b> clear the selection')
+  .replace(/right-click(?! (?:the tank to (?:follow|rejoin)|a damaged tank|to heal|to queue patients|a green-marked ally))/gi,m=>m[0]==='r'?'left-click':m==='RIGHT-CLICK'?'LEFT-CLICK':'Left-click')
+}
+// Everything the game writes on screen passes through here, as it is written.
+function watchWords(){
+ if(onPhone||typeof MutationObserver==='undefined'||options.get('portrait')!=null)return;
+ const fix=n=>{if(n.nodeType===3){const t=mouseWords(n.data);if(t!==n.data)n.data=t}else for(const c of n.childNodes)fix(c)};
+ const watch=new MutationObserver(list=>{if(!leftOrders)return;for(const c of list)if(c.type==='characterData')fix(c.target);else for(const n of c.addedNodes)if(n.isConnected)fix(n)});
+ for(const id of ['dialog','hint','brief','commands','actions','sergeant'])watch.observe($(id),{childList:true,characterData:true,subtree:true});
+ const fill=ctx.fillText,measure=ctx.measureText;
+ ctx.fillText=(t,...rest)=>fill.call(ctx,mouseWords(String(t)),...rest);
+ ctx.measureText=t=>measure.call(ctx,mouseWords(String(t)));
+ if(leftOrders)fix($('hint'))
+}

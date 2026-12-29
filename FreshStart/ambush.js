@@ -625,13 +625,15 @@ function ridgeDeploy(template,clips){
    ridge.hideout=groundV(x,z);ridge.glint=glint(x,ridge.hideout.y+1.1,z,3);
    const west=ridge.groups.reduce((a,b)=>a.p.x<b.p.x?a:b);
    const trail=new T.Group();scene.add(trail);
-   for(let k=1;k<12;k++){
-    const p=west.p.clone().lerp(ridge.hideout,k/12);
-    p.z+=Math.sin(k*2.3);
-    if(hit(p.x,p.z,.38))continue;
+   // It starts well before the western squad and thins out to one every few steps.
+   for(let k=0;k<9;k++){
+    const p=west.p.clone().lerp(ridge.hideout,-.3+1.22*k/8);
+    p.z+=1.2*Math.sin(k*2.3);
+    for(let n=1;n<12&&hit(p.x,p.z,.38);n++){p.x+=.5*Math.sin(n*2.4);p.z+=.5*Math.cos(n*2.4)}
+    if(hit(p.x,p.z,.38)||!insideMap(p.x,p.z,1))continue;
     prop(p.x,p.z,.14,.31,.29,.29,0xff7608,rock,trail);
     prop(p.x+.07,p.z,.29,.17,.09,.05,0x617535,rock,trail);
-    if(k===2||k===9){
+    if(k===1||k===6){
      const crate=new T.Group();trail.add(crate);crate.position.copy(p);crate.rotation.set(.1,k,.43);
      prop(0,0,.17,1,.7,.09,0x764020,box,crate);
      for(const side of [-1,1]){
@@ -640,7 +642,7 @@ function ridgeDeploy(template,clips){
       prop(.23*side,0,.5,.41,.41,.4,0xff7906,rock,crate)
      }
     }
-    for(let j=0;j<3;j++){
+    for(let j=0;j<2;j++){
      const peel=prop(p.x+.19*Math.cos(j*1.6+k),p.z+.17*Math.sin(j*1.6+k),.055,.22,.11,.08,0xff8114,rock,trail);
      peel.rotation.set(.32,j*1.6+k,.32)
     }
@@ -1337,7 +1339,7 @@ function ridgeTick(dt){
  if(!phase){opening(dt);return}
  const allies=team();
  // Wait for actual exploration, even with automatic squad contact enabled.
- if(ridge.hideout&&!ridge.butler&&allies.some(u=>D(u.p,ridge.hideout)<6*Math.sqrt(3)&&canSee(u,ridge.hideout))){
+ if(ridge.hideout&&!ridge.butler&&allies.some(u=>D(u.p,ridge.hideout)<9*Math.sqrt(3)&&canSee(u,ridge.hideout))){
   const p=ridge.hideout;
   const guest=ridge.butler=kit(spawn(soldierAsset.scene,soldierAsset.animations,p.x,p.z),'butler');
   ridge.glint.visible=false;guest.p.y=heightAt(p.x,p.z);guest.max=100;guest.selected=false;
@@ -1348,7 +1350,7 @@ function ridgeTick(dt){
  for(const g of ridge.groups)if(!g.found&&allies.some(u=>D(u.p,g.p)<9.5)){
   g.found=true;
   for(const v of g.members){v.lost=false;v.selected=true}
-  speak(g.members.find(v=>v.role==='medic'),['Just in time, Commander. He was fading, but he can walk now.','They came out of the trees and we sent them back. Ready to move, Commander.','Radio has been dead since the road blew. We are with you, Commander.','Behemoth is fueled and running. Medic aboard, ready to roll.'][g.members[0].squad-1]+(ridge.hideout&&g===ridge.groups.reduce((a,b)=>a.p.x<b.p.x?a:b)?' Odd thing, somebody left a trail of tangerines going west.':''),7);sound(600,.05,.21);refresh()
+  speak(g.members.find(v=>v.role==='medic'),['Just in time, Commander. He was fading, but he can walk now.','They came out of the trees and we sent them back. Ready to move, Commander.','Radio has been dead since the road blew. We are with you, Commander.','Behemoth is fueled and running. Medic aboard, ready to roll.'][g.members[0].squad-1],7);sound(600,.05,.21);refresh()
  }
  // Leaving the woods draws three riflemen out of the trees to the east.
  if(!ridge.flankers&&!layout&&allies.some(u=>u.p.z<34)){
@@ -1965,7 +1967,7 @@ function buildNeighbors(){
   add('Freight hopper',(x,z)=>ranchHand(x,z,0x71808a,0xb3aba1,'hopper')),
   add('Dock lime',(x,z)=>ranchHand(x,z,0x374459,0x655239,'dock')),
   add('Dock orange',(x,z)=>ranchHand(x,z,0x374459,0x302523,'dock')),
-  ...deckLooks.map((look,i)=>add('Deck '+['yellow','green','blue','red','brown'][i],(x,z)=>person(x,z,look)))
+  ...navyLooks.map((look,i)=>add(['Seaman','Signalman','Gun crew','Boatswain','Quartermaster','Navy officer'][i],(x,z)=>sailor(x,z,i)))
  ];
  const cow=ranchCow(51,-3.6,.9,0x7c3520),dog=yardDog(57,-3.6);
  neighbors.push({name:'Cow',root:cow.root},{name:'Dog',root:dog.root});

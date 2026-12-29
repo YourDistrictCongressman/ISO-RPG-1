@@ -398,13 +398,13 @@ function sasquatch(x,z,trail,home){
  }
  const spark=glint(x+.2,1.5,z+.5,2),yaw=.75,turnTo=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;root.rotation.y=yaw;
  // Turning on the spot takes real steps: one foot lifts and replants, then the
- // other, and the body comes round between them.
- const STEP=.15,strides=(a,b)=>Math.max(1,Math.ceil(Math.abs(wrap(b-a))/.72)),pivot=(a,b,time)=>{
+ // other. The body comes round in one sweep over a few long steps.
+ const STEP=.16,strides=(a,b)=>Math.max(1,Math.ceil(Math.abs(wrap(b-a))/1.3)),pivot=(a,b,time)=>{
   const n=strides(a,b),way=wrap(b-a),first=way>0?1:0;
   return [0,1].map(i=>{
    const k=clamp((time/STEP-(i===first?0:1))/2,0,n),m=Math.min(n-1,Math.floor(k)),swing=clamp((k-m)*2,0,1);
    return {turn:a+way*(m+smooth(swing))/n,lift:.13*Math.sin(Math.PI*swing)}
-  })
+  }).concat(a+way*smooth(clamp(time/(2*STEP*n+STEP*.5),0,1)))
  };
  let pace=0,height=.7;
  const facingHim=u=>Math.abs(wrap(Math.atan2(u.p.x-x,u.p.z-z)-yaw))<1.15;
@@ -430,14 +430,15 @@ function sasquatch(x,z,trail,home){
    const last=plants.length-1,now=Math.floor(pace);
    if(walk>s.leave){
     const here=plants[Math.min(now,last)],stepLong=now<last?Math.hypot(plants[now+1].x-here.x,plants[now+1].z-here.z):1;
-    pace+=dt*smooth(clamp((walk-s.leave)/1.2,0,1))*(2.1-.75*clamp(here.slope,0,1))/stepLong;
+    pace+=dt*(.6+.4*smooth(clamp((walk-s.leave)/.6,0,1)))*(2.1-.75*clamp(here.slope,0,1))/stepLong;
     for(let k=now+1;k<=Math.floor(pace)&&k<=last;k++)print(k,k%2);
     if(pace>=last-1){s.gone=true;root.visible=false;return}
    }
-   const b=Math.max(0,pace-.5),k=Math.floor(b),A=plants[k],B=plants[Math.min(last,k+1)],w=b-k;
+   // The weight goes over the first step as the foot leaves, with no pause.
+   const b=pace<1?pace*pace/2:pace-.5,k=Math.floor(b),A=plants[k],B=plants[Math.min(last,k+1)],w=b-k;
    root.position.set(A.x+(B.x-A.x)*w,0,A.z+(B.z-A.z)*w);root.position.y=land(root.position.x,root.position.z);
    const shuffle=!s.found||pace>0?null:walk?pivot(s.face,plants[0].turn,walk):pivot(yaw,s.face,t-.25);
-   root.rotation.y=!s.found?yaw+.05*Math.sin(clock*.7):shuffle?(shuffle[0].turn+shuffle[1].turn)/2:turnTo(plants[0].turn,turnTo(A.turn,B.turn,w),smooth(clamp(pace,0,1)));
+   root.rotation.y=!s.found?yaw+.05*Math.sin(clock*.7):shuffle?shuffle[2]:turnTo(plants[0].turn,turnTo(A.turn,B.turn,w),smooth(clamp(pace,0,1)));
    const facing=root.rotation.y,hold=!s.given,squat=1-rise,feet=[0,1].map(i=>{
     // Foot 1 leaves first: it lands on every odd count, foot 0 on every even one.
     const land0=Math.floor((pace-i)/2)*2+i,u=pace-land0,from=Math.max(0,land0),to=Math.min(last,land0+2),swing=clamp(u-1,0,1),e=smooth(swing);

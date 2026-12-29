@@ -396,7 +396,7 @@ function ranchMission(){
  const amber=0xf3ab29,ink=0x302b29,cream=0xffecc7,pine=0x8a5432;
  const fields=[[23,-45,38,23],[-45,-45,39,23],[16,23],[25,0]];
  const inField=(x,z)=>fields.some(([a,b,w=20,d=21])=>x>=a-.6&&x<=a+w+.6&&z>=b-.6&&z<=b+d+.6);
- const circle={x:46,z:-36.6},pads=[[circle.x,circle.z,1.25]];
+ const circle={x:53.2,z:-37.2},pads=[[circle.x,circle.z,1.25]];
  const pattern=new T.Group(),standingWheat=new T.Group();
  pattern.name='Crop circle';standingWheat.name='Unflattened wheat';
  const holdSeconds=21;
@@ -548,10 +548,14 @@ function ranchMission(){
   homestead();
   // Split rail corral and cattle. Rails use the existing infantry step-over routes.
   function fence(x,z,w,d){
-   const b={x,z,w,d,h:.95,rail:true};rails.push(b);blocks.push(b);
-   const n=Math.ceil(Math.max(w,d)/2.2);
-   for(let i=0;i<=n;i++)put(x+(w>d?w*(i/n-.5):0),z+(d>w?d*(i/n-.5):0),.55,.16,.16,1.1,pine);
-   for(const y of [.35,.84])put(x,z,y,w,d,.16,0xb88045)
+   const long=w>d,l=Math.max(w,d),n=Math.ceil(l/2.2),k=l/n,g=site(x,z);g.rotation.y=long?0:Math.PI/2;
+   for(let i=0;i<n;i++){
+    const o=(i+.5)*k-l/2,crush=fenceLength(g,o,k,1.1,part=>{
+     for(const q of i===n-1?[-.5,.5]:[-.5])prop(q*k,0,.55,.16,.16,1.1,pine,box,part);
+     for(const y of [.35,.84])prop(0,0,y,k,.13,.16,0xb88045,box,part)
+    }),b={x:x+(long?o:0),z:z-(long?0:o),w:long?k:w,d:long?d:k,h:.95,rail:true,crush};
+    crush.block=b;rails.push(b);blocks.push(b)
+   }
   }
   fence(-44,24,.13,40);fence(-11,7,.13,6);fence(-11,29,.13,30);
   for(const z of [4,44])fence(-27.5,z,33,.13);

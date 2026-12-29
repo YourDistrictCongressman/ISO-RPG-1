@@ -57,19 +57,75 @@ function chainlink(points,h=2.15){
   const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;
   wovenWire=new T.MeshStandardMaterial({map,transparent:true,alphaTest:.12,side:T.DoubleSide,roughness:.7,depthWrite:false})
  }
- const s=sculpt(points.length*7),steel=0x8d948f,pos=[],uv=[],nor=[];
+ // One mesh holds the posts and rails, another the wire. Each panel keeps its share of both, so a tank can bend it.
+ const s=sculpt(points.length*7),steel=0x8d948f,pos=[],uv=[],nor=[],panels=[],up=6,over=6;
  for(let i=1;i<points.length;i++){
-  const [ax,az]=points[i-1],[bx,bz]=points[i],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/2.5)),along=Math.abs(bx-ax)>Math.abs(bz-az);
-  blocks.push({x:(ax+bx)/2,z:(az+bz)/2,w:along?l:.16,d:along?.16:l,h,wire:true});
-  for(let j=0;j<=n;j++){const x=ax+(bx-ax)*j/n,z=az+(bz-az)*j/n;s.rod(x,h/2,z,j&&j<n?.075:.12,h+.06,steel);s.rod(x,.05,z,.3,.12,0x9d9585);
-   s.bar([x,h,z],[x+(along?0:.24),h+.3,z+(along?.24:0)],.04,steel)}
-  s.bar([ax,h,az],[bx,h,bz],.055,steel);s.bar([ax,.1,az],[bx,.1,bz],.03,steel);
-  for(const o of [.1,.2,.3])s.bar([ax+(along?0:o*.8),h+o,az+(along?o*.8:0)],[bx+(along?0:o*.8),h+o,bz+(along?o*.8:0)],.018,0x6e756f);
-  const q=[[ax,0,az,0,0],[bx,0,bz,l/.62,0],[bx,h,bz,l/.62,h/.62],[ax,h,az,0,h/.62]];
-  for(const k of [0,1,2,0,2,3]){pos.push(q[k][0],q[k][1],q[k][2]);uv.push(q[k][3],q[k][4]);nor.push(along?0:1,0,along?1:0)}
+  const [ax,az]=points[i-1],[bx,bz]=points[i],l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/2.5)),along=Math.abs(bx-ax)>Math.abs(bz-az),ux=(bx-ax)/l,uz=(bz-az)/l,row=[];
+  const post=j=>{
+   const x=ax+(bx-ax)*j/n,z=az+(bz-az)*j/n;s.rod(x,.05,z,.3,.12,0x9d9585);const from=s.count;
+   for(let k=0;k<4;k++)s.rod(x,(k+.5)*(h+.06)/4,z,j&&j<n?.075:.12,(h+.06)/4,steel);s.bar([x,h,z],[x+(along?0:.24),h+.3,z+(along?.24:0)],.04,steel);return [from,s.count]
+  };
+  for(let j=0;j<n;j++){
+   const a={x:ax+(bx-ax)*j/n,z:az+(bz-az)*j/n},len=l/n,steelParts=[post(j)],from=s.count,wire=pos.length/3;
+   const strip=(y,o,t,color,cuts)=>{for(let k=0;k<cuts;k++){const c=(k+.5)*len/cuts,x=a.x+ux*c+(along?0:o),z=a.z+uz*c+(along?o:0);s.box(x,y,z,along?len/cuts:t,t,along?t:len/cuts,color)}};
+   strip(h,0,.055,steel,5);strip(.1,0,.03,steel,2);for(const o of [.1,.2,.3])strip(h+o,o*.8,.02,0x6e756f,3);
+   steelParts.push([from,s.count]);if(j===n-1)steelParts.push(post(n));
+   for(let p=0;p<over;p++)for(let q=0;q<up;q++)for(const [c,d] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+    const t=(p+c)/over*len,y=(q+d)/up*h;pos.push(a.x+ux*t,y,a.z+uz*t);uv.push((j*len+t)/.62,y/.62);nor.push(along?0:1,0,along?1:0)
+   }
+   const block={x:a.x+ux*len/2,z:a.z+uz*len/2,w:along?len:.16,d:along?.16:len,h,wire:true};
+   const panel={block,a,ux,uz,len,h,angle:0,left:0,right:0,sign:1,steel:steelParts,wire:[[wire,pos.length/3]]};
+   block.crush={tall:true,push:(sign,k)=>bendPanel(panel,sign*(along?ux:-uz),k),fell:sign=>fellPanel(panel,sign*(along?ux:-uz))};
+   blocks.push(block);row.push(panel);panels.push(panel)
+  }
+  row.forEach((p,k)=>{p.before=row[k-1];p.after=row[k+1]})
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
- const m=new T.Mesh(g,wovenWire);m.name='Chainlink';scene.add(m);s.mesh(scene)
+ const m=new T.Mesh(g,wovenWire),frame=s.mesh(scene);m.name='Chainlink';scene.add(m);
+ for(const p of panels){p.meshes=[[m,p.wire],[frame,p.steel]];p.rest=p.meshes.map(([o,parts])=>parts.map(([from,to])=>[from,o.geometry.attributes.position.array.slice(from*3,to*3),o.geometry.attributes.normal.array.slice(from*3,to*3)]))}
+}
+// Lean every point of a panel by its height: the wire curls over from the ground, and a neighbour only
+// gives way near the post it shares.
+function shapePanel(p){
+ const lean=(t,y)=>{
+  const near=k=>Math.max(0,1-k/(p.len*.62))**2,own=p.angle*(.9+.1*Math.sin(Math.PI*clamp(t/p.len,0,1)));
+  return Math.max(own,p.left*near(t),p.right*near(p.len-t))
+ };
+ p.meshes.forEach(([mesh],i)=>{
+  const {position,normal}=mesh.geometry.attributes;
+  for(const [from,at,facing] of p.rest[i])for(let k=0;k<at.length;k+=3){
+   const x=at[k]-p.a.x,z=at[k+2]-p.a.z,t=x*p.ux+z*p.uz,o=x*-p.uz+z*p.ux,y=at[k+1],full=lean(t,y);
+   // Integrate the curl up from the foot. The angle grows with height until the panel lies flat.
+   let out=0,high=0,a=0;const steps=4,flat=clamp((full-1.1)/.4,0,1);
+   for(let j=0;j<steps;j++){const v=(j+.5)/steps*y/p.h;a=full*(flat+(1-flat)*(.35+.65*Math.min(1,v*1.25)));out+=Math.sin(a)*y/steps;high+=Math.cos(a)*y/steps}
+   const crumple=flat*(.05+.05*Math.sin(t*5+y*3)+.035*Math.sin(y*9+t*2));
+   const side=p.sign*(out+o*p.sign*Math.cos(a)),px=p.a.x+p.ux*t-p.uz*side,pz=p.a.z+p.uz*t+p.ux*side,index=(from*3+k);
+   position.array[index]=px;position.array[index+1]=Math.max(.02,high-o*p.sign*Math.sin(a)+crumple);position.array[index+2]=pz;
+   const nx=facing[k],ny=facing[k+1],nz=facing[k+2],no=(-p.uz*nx+p.ux*nz)*p.sign,nt=p.ux*nx+p.uz*nz,ro=no*Math.cos(a)+ny*Math.sin(a),ry=ny*Math.cos(a)-no*Math.sin(a);
+   normal.array[index]=p.ux*nt-p.uz*ro*p.sign;normal.array[index+1]=ry;normal.array[index+2]=p.uz*nt+p.ux*ro*p.sign
+  }
+  position.needsUpdate=normal.needsUpdate=true;mesh.frustumCulled=false
+ })
+}
+function bendPanel(p,sign,k){
+ if(p.block.destroyed||k<=p.angle)return;
+ if(!p.angle)p.sign=sign;
+ p.angle=k;shapePanel(p);
+ const tug=.42*k;
+ if(p.before&&!p.before.block.destroyed&&p.before.right<tug){if(!p.before.angle)p.before.sign=p.sign;p.before.right=tug;shapePanel(p.before)}
+ if(p.after&&!p.after.block.destroyed&&p.after.left<tug){if(!p.after.angle)p.after.sign=p.sign;p.after.left=tug;shapePanel(p.after)}
+}
+function fellPanel(p,sign){
+ if(p.block.destroyed)return;
+ if(!p.angle)p.sign=sign;
+ p.block.destroyed=true;sceneryVersion++;
+ const from=p.angle;let time=0;
+ // The wire snaps free and slaps down. The panels beside it spring back a little.
+ effects.push({m:new T.Object3D(),ttl:.42,step(e,dt,done){
+  time=done?1:clamp(1-e.ttl/.42,0,1);p.angle=from+(1.52-from)*time*time;shapePanel(p);
+  for(const [q,edge] of [[p.before,'right'],[p.after,'left']])if(q&&!q.block.destroyed){q[edge]=Math.max(q[edge],.4)*(1-.012*Math.sin(time*9));shapePanel(q)}
+ }});
+ const at=groundV(p.block.x,p.block.z);at.y+=.6;sparks(at,7,0xc3c7c1);report('metal',at,'',2)
 }
 // Arched hangar with sliding doors. Face 0 opens south, 1 east, 2 north, 3 west.
 function hangar(x,z,w,d,face,label,color=0x8d9a91){
@@ -150,9 +206,26 @@ function holdingHouse(x,z,label){
    for(const {material:m} of skins){m.opacity+=((see?.07:1)-m.opacity)*Math.min(1,dt*12);m.depthWrite=!see}
   }}
 }
+// The sleeve hangs from a ring on the mast in five hoops, and every hoop follows the one before it.
+const windsocks=[];
 function windsock(x,z){
- const s=sculpt(5),g=site(x,z,.4,.4,3);s.bar([0,0,0],[0,4.6,0],.12,0xeedfc5);s.rod(0,.1,0,.8,.2,0x9d9585);
- for(let i=0;i<5;i++)s.bar([.1+i*.42,4.5-i*.07,0],[.52+i*.42,4.43-i*.07,0],.56-i*.07,i%2?0xeedfc5:0xd8622d);s.mesh(g)
+ const s=sculpt(5),g=site(x,z,.4,.4,3),hoops=[];s.bar([0,0,0],[0,4.7,0],.12,0xeedfc5);s.rod(0,.1,0,.8,.2,0x9d9585);s.mesh(g);
+ for(let i=0,parent=g;i<5;i++){
+  const hoop=new T.Group(),r=.28-.035*i,p=sculpt(6+i);parent.add(hoop);hoop.position.set(i?.42:.07,i?0:4.5,0);
+  p.geo(new T.CylinderGeometry(r-.03,r,.44,12,1,true),.21,0,0,1,1,1,i%2?0xeedfc5:0xd8622d,0,0,-Math.PI/2);
+  p.geo(new T.CylinderGeometry(r,r-.03,.43,12,1,true).scale(-1,1,1),.21,0,0,.97,1,.97,i%2?0xc4b79f:0xa5481f,0,0,Math.PI/2);
+  p.mesh(hoop);hoops.push(hoop);parent=hoop
+ }
+ windsocks.push({hoops,phase:x*.7+z})
+}
+function blowSocks(){
+ for(const {hoops,phase} of windsocks){
+  const t=clock+phase,gust=.55+.3*Math.sin(t*.43)+.15*Math.sin(t*1.1+2);
+  hoops.forEach((h,i)=>{
+   h.rotation.y=i?.075*Math.sin(t*4.2-i*1.15)*(1.3-gust*.5):.3*Math.sin(t*.37)+.12*Math.sin(t*1.3);
+   h.rotation.z=(i?-.16:-.1)*(1.15-gust)-.03*Math.sin(t*5.1-i*1.3)
+  })
+ }
 }
 // Concrete slabs with joints, oil and tyre marks.
 function slab(points,color='#9c9482',step=3.4){
@@ -312,7 +385,7 @@ function airfieldMission(){
  }
  function build(){
   // The strip runs on past the playable edge for the takeoff camera.
-  slab([[17,3],[39,3],[39,31],[22,31],[17,26]]);slab([[29,-29],[44,-29],[44,-15],[24,-15],[24,-20]],'#958b77');slab([[-38,9],[-25,9],[-25,13.6],[-38,13.6]],'#a1957b',2.6);slab([[-31,-30],[-20,-30],[-20,-26],[-31,-26]],'#9c9482',2.8);
+  slab([[17,3],[39,3],[39,31],[22,31],[17,26]]);slab([[29,-29],[44,-29],[44,-15],[24,-15],[24,-20]],'#958b77');slab([[-38,9],[-25,9],[-25,13.6],[-38,13.6]],'#a1957b',2.6);slab([[-31,-30],[-20,-30],[-20,-26],[-27.6,-26],[-31,-28.4]],'#9c9482',2.8);
   onGround(()=>{
    dc.fillStyle='#eedfc5';for(const s of [-1,1])for(let i=1;i<=5;i++)dc.fillRect(i*s-.32+.02,30,.62,4);
    dc.save();dc.translate(0,27.4);dc.font='bold 3px Arial';dc.textAlign='center';dc.fillText('36',0,0);dc.restore();

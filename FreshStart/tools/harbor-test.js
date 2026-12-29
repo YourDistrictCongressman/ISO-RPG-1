@@ -18,6 +18,8 @@ function check(){
  }
  const assert=(v,msg)=>{if(!v)throw Error(msg)};
  for(const [i,a] of blocks.entries())for(const b of blocks.slice(i+1)){
+  // Walls and furniture of one building, and the corners of one fence, may touch.
+  if(a.house&&a.house===b.house||a.crush&&b.crush)continue;
   assert(Math.abs(a.x-b.x)>=(a.w+b.w)/2-.02||Math.abs(a.z-b.z)>=(a.d+b.d)/2-.02,'overlapping port props at '+[a.x,a.z,b.x,b.z])
  }
  const side=process.argv.includes('--west')?-1:1;
@@ -54,12 +56,12 @@ function check(){
  // The scripted squad wins about two runs in three. The seed shifts its first move,
  // so a different seed gives a different battle.
  const start=(Number(process.argv[3]||43)-43)*.3;
- if(side>0){go(24+start,50,14);go(30,38,8);go(42,24,9);go(42,2,12);useCigar();go(45,-26,13);go(50,-48,11);go(46,-64,8)}
+ if(side>0){go(24+start,50,14);go(29.2,37,9);go(42,24,9);go(42,2,12);useCigar();go(45,-26,13);go(50,-48,11);go(46,-64,8)}
  else{go(-14+start,54,14);go(-10,38,9);go(-48,27,18);go(-50,2,13);useCigar();go(-50,-28,13);go(-54,-46,10);go(-54,-61,8)}
  ignite(side);
  if(side>0){go(34,-70,10);mend();go(4,-70,13);useCigar();mend();go(-14,-65,10);mend();go(-44,-68,14);ignite(-1)}
  else{go(-44,-67,8);go(-14,-65,13);useCigar();mend();go(4,-70,10);mend();go(34,-70,14);ignite(1)}
- if(side<0){go(48,-46,10);go(42,22,27);go(30,38,11);go(42,14,14);go(45,-43,23);go(34,-70,13)}
+ if(side<0){go(48,-46,10);go(42,22,27);go(29.2,37,12);go(42,14,14);go(45,-43,23);go(34,-70,13)}
  go(side>0?-14:14,-72,12);useCigar();go(0,-82,12);
  if(side<0){select([ridge.hero]);order(V(13,-82),null,false)}
  // Spend the setup time on positions: commander at the back, guns either side.

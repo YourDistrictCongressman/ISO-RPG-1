@@ -15,6 +15,34 @@ function check(){
   for(const v of team())v.p.copy(V(0,40));step(120);see=0;roof.traverse(m=>{if(m.material?.transparent&&m.material.opacity>.9)see++});if(!see)throw Error('Roof never comes back');
   return console.log('hangar opens, egg found, roof clears and returns')
  }
+ // Tanks flatten wire, sandbags and enemy soldiers. Friends step aside. Radar doors only fit soldiers.
+ if(process.argv.includes('--crush')){
+  const quarters=units.filter(u=>u.enemy&&u.p.x<-43.4);if(quarters.length!==3)throw Error('Medium should put three men in the west base, found '+quarters.length);
+  const foe=units.find(u=>u.enemy&&D(u.p,V(-22,8))<1.5),tank=units.find(u=>u.tank),pal=team().find(u=>u.role==='rifle');
+  for(let i=units.length;i--;)if(units[i].enemy&&units[i]!==foe){scene.remove(units[i].root);units.splice(i,1)}
+  for(const u of team())if(u!==tank){u.p.copy(V(50,40));u.path=[]}
+  const run=(x,z,yaw,to,secs=8)=>{tank.p.copy(V(x,z));tank.root.rotation.y=tank.lastYaw=yaw;tank.pace=0;tank.path=route(tank.p,to,1.18);let nose=0;for(let i=0;i<secs*30&&!ended;i++){update(1/30);nose=Math.min(nose,tank.model.rotation.x)}return nose};
+  foe.p.copy(V(50,-50));foe.path=[];foe.cd=1e9;
+  const wire=blocks.filter(b=>b.crush?.tall),down=()=>wire.filter(b=>b.destroyed).length;
+  const lurch=run(-12,-12,-Math.PI/2,V(-26,-12));
+  if(D(tank.p,V(-26,-12))>.6||!down()||down()>2)throw Error('Fence run failed, '+down()+' panels down');
+  if(lurch>-.2)throw Error('No lurch over the fence '+lurch);
+  if(!Number.isFinite(tank.model.position.y)||tank.model.position.y>.02)throw Error('Hull never settles');
+  const bags=scenery.filter(b=>b.kind==='sand'&&Math.abs(b.x-9)<2.4&&Math.abs(b.z-17)<1);
+  const hop=run(9,24,Math.PI,V(9,11));if(!bags.some(b=>b.destroyed))throw Error('Sandbags survive');if(hop>-.02||hop<lurch)throw Error('Sandbags should be a small bump '+hop);
+  // Somebody asleep on his feet in the road, and a friend standing further on.
+  foe.p.copy(V(0,20));foe.path=[];foe.watch=true;foe.hp=foe.max=100;pal.p.copy(V(.2,12));pal.path=[];pal.slot=null;
+  let near=9;const real=D;tank.cd=1e9;tank.p.copy(V(0,28));tank.root.rotation.y=tank.lastYaw=Math.PI;tank.path=route(tank.p,V(0,4),1.18);
+  for(let i=0;i<240;i++){tank.cd=1e9;update(1/30);near=Math.min(near,real(pal.p,tank.p))}
+  if(alive(foe))throw Error('Enemy not run over '+foe.p.toArray()+' tank '+tank.p.toArray()+' '+tank.path.length);if(!alive(pal)||near<1.05)throw Error('Friend does not step aside '+near);
+  for(const [name,x,z,out] of [['LARK',-37,-1,V(-30,-1)],['KITE',23,-7,V(23,0)]]){
+   const inside=V(x,z).lerp(out,.22),big=route(out,inside,1.18).at(-1)||out,small=route(out,inside).at(-1)||out;
+   if(D(big,inside)<1)throw Error('A tank fits into '+name);if(D(small,inside)>.5)throw Error('A soldier cannot enter '+name)
+  }
+  const cabinet=V(-48.1,-28.4),way=route(V(-46,11),cabinet);if(!way.length||D(way.at(-1),cabinet)>.6)throw Error('No way to the arcade');
+  if(route(V(-46,11),V(-46,-10),1.18).length>1)throw Error('South gate is not a clear run');
+  return console.log('fence, sandbags and soldiers crushed, doors too small for a tank, barracks reachable')
+ }
  const s=process.argv.includes('--west')?-1:1;
  if(process.argv.includes('--loss')){
   team().find(u=>u.role==='engineer').hp=0;

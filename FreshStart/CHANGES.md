@@ -24,6 +24,22 @@ None.
 
 Newest first.
 
+### 2026-12-29 12:47 -08:00 | Claude | 0.97.0: Matt's 12/29 playtest
+- Files: README.md, CHANGES.md, airfield.js, ambush.js, animals.js, arcade.js, base.js, behemoth.js, editor.js, game.js, harbor.js, index.html, interaction.js, locks.js, menu.js, missions.js, people.js, port.js, radar.js, ranch.js, scenery.js, settings.js, touch.js, tools/ambush.js, tools/harbor-test.js, tools/radar-test.js, tools/range.js, mission.html
+- What and why: Matt's notes from the 0.96 playthrough, one map at a time.
+  - General: no text cursor on the opening slides. "Enemy spotted!" on every map. Settings has Left-click orders: left click selects, then moves or attacks, and right click clears the selection. Tab and Shift + Tab step through the squad.
+  - Tanks: they drive over sandbags, fences and opposing infantry. Small fences go down at once; tall ones slow the tank and lift its nose. Chain-link leans, falls, and leaves the panels beside it bent. Soldiers of the tank's own side step out of the way.
+  - Ambush: no tangerine line. A longer, thinner trail that starts before the western squad. Mr. Bell comes out from half again as far away.
+  - Copper Ranch: crop circle in the far northeast corner of its field. Dead Freight: gravel no longer climbs the sides of the cutting.
+  - Fort Switchback: the convoy shot has a clear view. The Sasquatch turns faster with fewer steps and walks off sooner.
+  - Porch Lights: the wounded VIP is carried from the clinic to the ambulance and driven off.
+  - Last Flight Out: a burned or stripped vehicle's old model leaves the scene, so it cannot come back over its rubble.
+  - Dead Air: larger, fenced quarters to the west with three gates, a barracks to walk into with the arcade cabinet, 1, 2 or 3 more enemies, normal doorways on the radar control rooms, moving windsocks, smokers who bend the elbow, no car in the hangar wall, and a line for whoever finds the saucer.
+  - Last Tide: shells burst on a storage tank's wall and its lid lands without bouncing. Port Security is larger, with an interior and one real door that the finder knocks on. No crate there. One horn fewer at the end. The ships carry sailors in six outfits.
+  - Ground: overhead pictures of every map. Walks, slabs and gravel no longer run over roads on Last Tide, Dead Air, Last Flight Out and Twin Falls, and the corners meet on Porch Lights.
+- Tested: full build with route scans (0 failed on ten maps), menu checks, the scripted tests for every map, a new `radar 43 --crush` test, left-click orders and Tab with real clicks and keys, and all ten maps, the range and Last Tide with kids mode running 20 seconds in Chrome with no page errors.
+- Good to know: the doubled truck on Last Flight Out never appeared in 120 scripted blasts, so the fix removes the likely cause. `ranch 43`, `ranch 43 --lane` and `field 43 --barrels` or `--den` stop at the same checks as 0.96.0. `harbor 43 --west` can lose its Commander; seeds 44 and 45 pass. sailor(x,z,i) in people.js makes any of the six sailors.
+
 ### 2026-12-29 11:20 -08:00 | Claude | 0.96.4: Rifleman sleeve clipping
 - Files: README.md, CHANGES.md, menu.js, tools/rifleman.py, models/rifleman.glb, models/Rifleman.blend, models/embedded.js, mission.html
 - What and why: Matt approved the last Rifleman change. The sleeve's hem rises over the inside of the elbow so the bent forearm no longer cuts a jagged edge through it.

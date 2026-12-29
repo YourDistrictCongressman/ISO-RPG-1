@@ -399,7 +399,7 @@ function baseMission(){
    signal+=dt;dish.rotation.y=0;zone.material.color.setHex(0x62fff0);
    if(signal>=3){
     operation.cinematic=true;departed=clock;
-    rangeView(V(0,19,1.25),12,-.37,21);
+    rangeView(V(0,20,1.25),15,-.37,44);
     convoy=site(0,0);wheels.length=0;
     for(let i=0;i<3;i++){
      const car=new T.Group();convoy.add(car);car.position.set(-23-i*8.4,0,convoyLine(-23-i*8.4));
