@@ -39,7 +39,7 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.96.3'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.96.4'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
 function link(dest,title,lead=''){return '<a href="#'+dest+'">'+lead+title+'</a>'}

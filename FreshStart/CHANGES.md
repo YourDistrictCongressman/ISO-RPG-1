@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 11:20 -08:00 | Claude | 0.96.4: Rifleman sleeve clipping
+- Files: README.md, CHANGES.md, menu.js, tools/rifleman.py, models/rifleman.glb, models/Rifleman.blend, models/embedded.js, mission.html
+- What and why: Matt approved the last Rifleman change. The sleeve's hem rises over the inside of the elbow so the bent forearm no longer cuts a jagged edge through it.
+- Tested: `range 43 --uniform` with and without `--kids` pass, `dry 43` and `combat 43` give the same output as 0.96.3, menu checks, and the Test Range, Ambush and Fort Switchback pages loaded in Chrome with no page errors. mission.html was made by replacing only models/embedded.js inside the 0.96.3 page. The route scans were not run again, since no map or movement code changed.
+- Good to know: this finishes the Rifleman. The same body for the Gunner, Medic, Scout, Engineer and Commander is waiting for Matt to approve pictures and is not in the game.
+
 ### 2026-12-29 10:07 -08:00 | Claude | 0.96.3: lighter graphics on phones
 - Files: graphics-guard.js, quality.js, menu.js, README.md, tools/mission-shell.html, mission.html, splash.html
 - What and why: 0.94.1 did not fix Matt's phone. Dry Creekbed stops, Twin Falls loaded once, and later maps were refused 3D. A phone check that waits for the graphics chip after every part and frame got through Dry Creekbed on the same phone. Phones now do the same while loading and playing, send large pictures at half size and keep painted pictures out of graphics memory. A closed map clears its pictures. The No 3D graphics screen now shows the browser's own reason.

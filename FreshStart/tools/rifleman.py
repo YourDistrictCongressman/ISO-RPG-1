@@ -196,6 +196,10 @@ def trace(rows,chain,n=16,flip=False,red=False,backOnly=False,custom=None):
    if section in (9,14) and 288<=h<=344:
     # Cuff cuts across the hanging arm at an angle.
     lift=-u*14-(3 if h==322 else 0)
+   if section in (9,14) and w>0:
+    # The hem rises over the inside of the elbow, clear of the bent forearm.
+    lift+=w*float(np.interp(h,[281,295,299,305,330,333,344],[2,15,18,20,25,25,10]))
+    d+=w*float(np.interp(h,[295,299,330,333],[0,3,3,0]))
    if section in (11,16) and h==938 and w>.4:lift=2*w
    if flip:x=766-x
    if section in (11,16) and i==len(rows)-1:soleRing.setdefault(bool(flip),[]).append((x,d))
