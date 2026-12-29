@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.96.2
+# Orange Alarm / Texans campaign v0.96.3
 
 ## Campaign route checks
 
@@ -26,7 +26,7 @@ Finger controls are in `touch.js`, loaded after `game.js`. It turns touches into
 
 The phone layout, larger buttons, Box select, Force fire and Deselect, and the reworded instructions only exist when `onPhone` in `quality.js` is true: the browser says a finger is the main pointer. A touchscreen laptop gets the gestures and no visible change. The mission text is reworded as it is drawn by the `wording` list in `touch.js`, so write new instructions for the mouse as usual and check that list still fits. The menu shows the still art/menu-phone.jpg instead of the live scene, and leaves out Level Editor and Quit. Box select, or tapping a squad's number in Ambush, replaces control groups. There is no Shift waypoint on a phone. Queue orders does that job.
 
-On a phone a map is prepared in small steps behind the loading screen, because sending everything at once can make the browser drop the 3D view. If the view drops anyway, the game pauses, gets it back and carries on (`graphics-guard.js`).
+On a phone a map is prepared in small steps behind the loading screen, because sending everything at once can make the browser drop the 3D view. If the view drops anyway, the game pauses, gets it back and carries on (`graphics-guard.js`). Phones also send pictures to the graphics chip at half size, keep painted pictures out of graphics memory (`quality.js`) and never start a frame before the chip has finished the last one.
 
 ## Playing the campaign
 

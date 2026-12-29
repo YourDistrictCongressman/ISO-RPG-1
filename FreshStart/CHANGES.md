@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 10:07 -08:00 | Claude | 0.96.3: lighter graphics on phones
+- Files: graphics-guard.js, quality.js, menu.js, README.md, tools/mission-shell.html, mission.html, splash.html
+- What and why: 0.94.1 did not fix Matt's phone. Dry Creekbed stops, Twin Falls loaded once, and later maps were refused 3D. A phone check that waits for the graphics chip after every part and frame got through Dry Creekbed on the same phone. Phones now do the same while loading and playing, send large pictures at half size and keep painted pictures out of graphics memory. A closed map clears its pictures. The No 3D graphics screen now shows the browser's own reason.
+- Tested: full build with route scans (0 failed on ten maps), menu and quality checks. In Chrome's phone simulation, all ten maps, the range and the tutorial ran one after another, upright and sideways, with no page errors; Dry Creekbed, Twin Falls, Ambush, Fort Switchback and the range again after merging with 0.96.2. Graphics memory per map fell from about 270 MB to about 120 MB. Recovery still works when the view is dropped. Desktop does not use any of it. Not yet confirmed on the phone.
+- Good to know: Dry Creekbed uses no shader, picture format or graphics command that Twin Falls or the range does not. On Android with this chip, Chrome restarts its whole graphics process after one loss, and blocks the page for 2 minutes after two.
+
 ### 2026-12-29 10:05 -08:00 | Claude | 0.96.2: Rifleman boots
 - Files: README.md, CHANGES.md, menu.js, tools/rifleman.py, tools/hand_shape.py, models/rifleman.glb, models/field.png, models/Rifleman.blend, models/embedded.js, mission.html
 - What and why: Matt approved the Rifleman's new boots: flared cuff, rounder toe over a brown welt, and a black sole whose ridges are cut from the boot's own outline. Other roles are unchanged. A new arm and sleeve shape is still being worked on and is not in the game.

@@ -85,6 +85,7 @@ i{height:4px;display:block;background:#89b96b;margin-top:6px}.active i{backgroun
 <div id="sergeant" role="log"></div><div id="commands"><div id="hint">Drag to select • Right-click to move or target • Scroll to zoom</div><div class="panel" id="rangeTools"></div></div><div id="actions"><div class="panel" id="plan"><button id="planMode" title="While this is on, orders and abilities are written down instead of carried out (V)">V  Queue orders</button><button id="planRun" hidden title="Carry out everything queued, all together (Enter)"></button><button id="planSome" hidden title="Carry out only the selected units' orders (Shift + Enter)">Execute selected</button><div id="planEdit" hidden><button id="planUndo" title="Remove the last order (Backspace)">Undo</button><button id="planClear" title="Remove every queued order">Clear</button></div><div id="planNote" hidden></div></div><div class="panel" id="abilities"></div></div><div class="panel" id="roster"></div>
 <div class="panel" id="dialog" hidden></div>
 <script>
+document.getElementById('world').addEventListener('webglcontextcreationerror',e=>{reportFailure.why=e.statusMessage||''});
 function reportFailure(reason){
  // Later errors only follow from the first.
  if(reportFailure.told)return;reportFailure.told=true;
@@ -92,7 +93,7 @@ function reportFailure(reason){
  const msg=reason&&reason.message||String(reason);
  if(/WebGL context/i.test(msg)){
   const box=document.getElementById('dialog');box.hidden=false;
-  box.innerHTML='<small>GRAPHICS UNAVAILABLE</small><h2>No 3D graphics</h2>The browser is not letting this page draw in 3D right now. This can happen after its graphics have stopped once.<p>Wait a minute and try again. If that fails, reload the page or restart the browser.</p><button class="active" onclick="location.reload()">Try again</button><button onclick="document.getElementById(\'escapeGame\').click()">Main menu</button>'
+  box.innerHTML='<small>GRAPHICS UNAVAILABLE</small><h2>No 3D graphics</h2>The browser is not letting this page draw in 3D right now. This can happen after its graphics have stopped once.<p>Wait a minute and try again. If that fails, restart the phone.</p><small>'+String(reportFailure.why||msg).replace(/[<>&]/g,'')+'</small><p><button class="active" onclick="location.reload()">Try again</button><button onclick="document.getElementById(\'escapeGame\').click()">Main menu</button>'
  }
  document.getElementById('goal').textContent='Game stopped. '+msg;
  document.getElementById('hint').textContent='Use Main menu to return or reload this page to retry.';

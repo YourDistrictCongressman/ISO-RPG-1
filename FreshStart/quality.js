@@ -5,6 +5,17 @@
 // A phone draws several real pixels for each layout pixel, so 100% is already light there
 // and lower would blur. It also starts on Ultra Low until the player picks something.
 const onPhone=!!globalThis.matchMedia?.('(pointer: coarse)').matches,phoneResolution=[100,100,150,200,200];
+// Pictures painted in a mission stay in ordinary memory on phones. By default Android keeps
+// every one of them in graphics memory as well, over 100 MB on each map.
+const painted=[];
+if(onPhone&&globalThis.document?.getElementById?.('world')){
+ const paint=HTMLCanvasElement.prototype.getContext;
+ HTMLCanvasElement.prototype.getContext=function(kind,options){
+  if(kind!=='2d'||this.id)return paint.call(this,kind,options);
+  if(!this.painted){this.painted=true;painted.push(new WeakRef(this))}
+  return paint.call(this,kind,{...options,willReadFrequently:true})
+ }
+}
 const qualityNames=['Ultra Low','Low','Medium','High','Ultra'],standardQuality=onPhone?0:3;
 // Per control: its label, its choices, and the choice each level makes.
 const qualityControls={

@@ -6,7 +6,26 @@
 // prepared a few parts at a time, and the view is rebuilt if the graphics drop anyway.
 let graphicsDown=false,graphicsLosses=0,guardStep='starting',preparing=false;
 // The browser reports a loss a moment after it happens, so ask it as well.
-viewGone=()=>graphicsDown||renderer.getContext().isContextLost();
+const viewLost=()=>graphicsDown||renderer.getContext().isContextLost();
+viewGone=viewLost;
+if(onPhone){
+ const gl=renderer.getContext(),upload=gl.texImage2D,small=document.createElement('canvas'),brush=small.getContext('2d');
+ // Phones get pictures at half size, a quarter of the memory. The originals are kept,
+ // because uniforms and wounds are painted from them during play.
+ gl.texImage2D=function(...a){
+  const s=a[5];
+  if(a.length===6&&s?.width*s?.height>262144&&(s instanceof HTMLCanvasElement||s instanceof HTMLImageElement||s instanceof ImageBitmap)){
+   small.width=s.width>>1;small.height=s.height>>1;brush.imageSmoothingQuality='high';brush.drawImage(s,0,0,small.width,small.height);a[5]=small
+  }
+  return upload.apply(gl,a)
+ };
+ // One frame at a time: never hand the chip a new one before it has finished the last.
+ if(gl.fenceSync){
+  let sent=null,since=0;const draw=renderView;
+  renderView=function(){draw();if(sent)gl.deleteSync(sent);sent=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);since=performance.now();gl.flush()};
+  viewGone=()=>viewLost()||!!sent&&performance.now()-since<1000&&gl.getSyncParameter(sent,gl.SYNC_STATUS)!==gl.SIGNALED
+ }
+}
 const nextFrame=()=>new Promise(go=>requestAnimationFrame(go));
 // Draw `roots` over several frames into one picture. Each step is small enough to finish
 // at once, and leaves its shapes, textures and shaders ready for play.
@@ -15,48 +34,31 @@ async function drawInSteps(roots,eye,target,name){
  const drawn=o=>o.isMesh||o.isSprite||o.isPoints||o.isLine;
  scene.traverse(o=>{if(drawn(o)&&o.layers.mask)every.push(o,o.layers.mask)});
  for(const r of roots)r.traverseVisible(o=>{if(drawn(o)&&o.layers.mask&&!wanted.has(o)){wanted.add(o);parts.push(o)}});
- // A new kind of surface needs a shader built, and a new picture is slow to send.
- const kinds=new Set(),sent=new Set();
- const fresh=o=>{
-  let n=0;
-  for(const m of [].concat(o.material)){
-   const kind=[m.type,!!m.map,!!m.vertexColors,!!m.bumpMap,!!m.normalMap,!!m.transparent,m.side,o.isInstancedMesh,o.isSkinnedMesh,m.flatShading,m.alphaTest>0,m.fog,m.onBeforeCompile&&m.customProgramCacheKey?.()].join();
-   if(!kinds.has(kind)){kinds.add(kind);n=1e6}
-   for(const k of ['map','bumpMap','normalMap','roughnessMap','emissiveMap','alphaMap']){const i=m[k];if(i?.image&&!sent.has(i)){sent.add(i);n+=(i.image.width*i.image.height||0)/60000}}
-  }
-  return n
- };
- const clear=o=>[].concat(o.material).some(m=>m.transparent),cost=o=>1+(o.geometry?.attributes.position?.count||0)*(o.isInstancedMesh?o.count:1)/8000;
+ const clear=o=>[].concat(o.material).some(m=>m.transparent);
  // See-through parts go over the finished ground.
  parts.sort((a,b)=>clear(a)-clear(b)||a.renderOrder-b.renderOrder);
- // At most about 120 frames, however slow each one is.
- const least=parts.reduce((n,o)=>n+cost(o),0)/120,back=scene.background,auto=renderer.autoClear;
+ const back=scene.background,auto=renderer.autoClear;
  for(let i=0;i<every.length;i+=2)every[i].layers.mask=0;
  const masks=new Map();for(let i=0;i<every.length;i+=2)masks.set(every[i],every[i+1]);
- let size=Math.max(4,least),at=0,first=true;
+ let at=0,first=true;
  try{
-  while(at<parts.length&&!viewGone()){
-   const now=[];let sum=0;
-   while(at<parts.length&&(!now.length||sum<size)){
-    const o=parts[at],n=cost(o);if(now.length&&sum+n>size)break;
-    sum+=n+fresh(o);now.push(o);at++
-   }
-   guardStep=name+' '+at+'/'+parts.length;
-   for(const o of now)o.layers.mask=masks.get(o);
+  while(at<parts.length&&!viewLost()){
    const began=performance.now();
-   if(!first){scene.background=null;renderer.autoClear=false}
-   renderer.setRenderTarget(target);renderer.render(scene,eye);
-   // Wait for the graphics chip, so work never piles up behind this step.
-   gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
-   scene.background=back;renderer.autoClear=auto;renderer.setRenderTarget(null);first=false;
-   for(const o of now)o.layers.mask=0;
-   const took=performance.now()-began;size=took<10?size*1.6:took>30?Math.max(least,size/2):size;
+   // One part, then wait for the graphics chip, so work never piles up behind a step.
+   do{
+    const o=parts[at++];guardStep=name+' '+at+'/'+parts.length;
+    o.layers.mask=masks.get(o);
+    if(!first){scene.background=null;renderer.autoClear=false}
+    renderer.setRenderTarget(target);renderer.render(scene,eye);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+    scene.background=back;renderer.autoClear=auto;first=false;o.layers.mask=0
+   }while(at<parts.length&&performance.now()-began<10);
+   renderer.setRenderTarget(null);
    const text=$('loading')?.querySelector('b');if(text&&name==='map')text.textContent='LOADING '+Math.round(at/parts.length*100)+'%';
    await nextFrame()
   }
  }catch(e){
   // Half-built shaders fail when the graphics drop. prepareGraphics starts over.
-  if(!viewGone())throw e
+  if(!viewLost())throw e
  }finally{
   scene.background=back;renderer.autoClear=auto;renderer.setRenderTarget(null);
   for(let i=0;i<every.length;i+=2)every[i].layers.mask=every[i+1]
@@ -72,7 +74,7 @@ async function prepareGraphics(chartToo){
  for(const u of shown)u.root.visible=true;
  try{await fromAbove(units.map(u=>u.root),'units')}finally{for(const u of shown)u.root.visible=false}
  // Dropped while loading: wait for the graphics to return, then prepare them again.
- if(preparing&&(viewGone()||losses!==graphicsLosses)){while(viewGone())await nextFrame();return prepareGraphics(true)}
+ if(preparing&&(viewLost()||losses!==graphicsLosses)){while(viewLost())await nextFrame();return prepareGraphics(true)}
  preparing=false;
  guardStep='playing'
 }
@@ -110,5 +112,11 @@ canvas.addEventListener('webglcontextrestored',async()=>{
  if(loss!==graphicsLosses)return;
  graphicsDown=false;graphicsNotice()
 });
-// Hand the graphics back as soon as a mission is closed, so the next one has them all.
-if(onPhone)addEventListener('pagehide',e=>{if(!e.persisted){leaving=true;renderer.forceContextLoss()}});
+// Hand everything back as soon as a mission is closed, so the next one has the phone to itself.
+if(onPhone)addEventListener('pagehide',e=>{
+ if(e.persisted)return;
+ leaving=true;renderer.forceContextLoss();
+ for(const r of painted){const c=r.deref();if(c)c.width=c.height=0}
+ scene.clear();units.length=0;for(const el of document.querySelectorAll('canvas'))el.width=el.height=0;
+ window.INFANTRY=window.RIFLE=window.FRAG=null
+});
