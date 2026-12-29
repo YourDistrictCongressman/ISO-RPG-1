@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-28 18:50 -08:00 | Claude | 0.92.0: missions open quietly
+- Files: README.md, airfield.js, game.js, menu.js, vision.js, tools/opening.js (new), tools/sim.cjs, mission.html, splash.html
+- What and why: Matt found that the longer range started fights the moment a mission loaded. calmStart in vision.js keeps both sides to the plain firing distance until the first shot, the player's first attack order or grenade, or a soldier is 16 m from his start. Sight and range values are unchanged. The west patrol on Last Flight Out turns back 9 m sooner instead of walking into the squad.
+- Tested: full build with route scans (0 failed), menu and quality checks, `--opening` on nine maps idle and on seven with a first move, walkthroughs of radar, airfield, rail and porch, ranch --alert, harbor --repair, base --armor, combat --wreck, dry --queue and the tutorial.
+- Good to know: `node tools/sim.cjs <map> 43 --opening` fails if a fight starts within 20 seconds with no orders. Add `--walk x,z` for a first move or `--old` for the old ranges. Fort Switchback's first attack still arrives at about 20 seconds by design.
+
 ### 2026-12-28 18:48 -08:00 | Claude | 0.91.0: order queue and ability buttons bottom right
 - Files: README.md, ambush.js, campaign.js, game.js, gun.js, interaction.js, menu.js, queue.js, training.js, tools/mission-shell.html, tools/queue-test.js, tools/sim.cjs, mission.html, splash.html
 - What and why: Matt asked for abilities in the bottom right and a queue for orders. V records orders, Enter runs them all together, 10 m start limit, dropped past 30 m (queue.js). First training pen spells out move, attack and Shift. Destroying the bullseye now counts even if the Commander stopped short of the gold square.

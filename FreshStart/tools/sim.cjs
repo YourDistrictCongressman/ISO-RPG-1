@@ -2,6 +2,7 @@
 const fs=require("fs"), THREE=require("../vendor/three.min.js");
 const field=["ranch","rail","base","locks","porch","airfield","radar","harbor"].includes(process.argv[2]);
 global.THREE=THREE;global.location={search:'?kids='+process.argv.includes('--kids')+'&mission='+(field?process.argv[2]:process.argv[2]==='range'?'range':['ambush','probe'].includes(process.argv[2])?'ambush':'dry')+'&seed='+(process.argv[3]||43)+(process.argv.includes('--easy')?'&difficulty=0':process.argv.includes('--hard')?'&difficulty=2':'')+(process.argv.includes('--debug')?'&autoContact=true&clearFog=true':'')};
+if(process.argv.includes('--old'))location.search+='&oldReach=true';
 if(process.argv.includes('--tutorial'))location.search+='&tutorial=1';
 const inert=new Proxy(()=>{}, {get:()=>inert,apply:()=>inert});
 const world={style:{}},hint={};global.document={body:inert,getElementById:id=>id==='world'?world:id==='hint'?hint:inert,createElement:()=>inert};
@@ -27,7 +28,7 @@ for(const mesh of data.meshes)for(const p of mesh.primitives)delete p.material;
 data.buffers[0].uri='data:application/octet-stream;base64,'+blob.subarray(end+8).toString('base64');
 return JSON.stringify(data)
 }
-const logic=fs.readFileSync(process.argv.includes('--paths')?'tools/paths.js':process.argv.includes('--roads')?'tools/road-scan.js':process.argv.includes('--reactions')?'tools/reaction-test.js':process.argv.includes('--queue')?'tools/queue-test.js':process.argv.includes('--traps')?'tools/traps.js':field?'tools/'+process.argv[2]+'-test.js':process.argv.includes('--vision')?'tools/vision-check.js':process.argv[2]==='range'&&process.argv.includes('--audit')?'tools/drill-audit.js':['ambush','probe','range','motion','combat'].includes(process.argv[2])?'tools/'+process.argv[2]+'.js':process.argv[2]==='corners'?'tools/corners.js':process.argv[2]==='field'?'tools/field.js':process.argv[2]==='tactics'?'tools/tactics.js':'tools/check.js','utf8').replace("document.body.innerHTML='<pre>'+JSON.stringify(result)+'</pre>'","console.log(JSON.stringify(result));if(hold<6)process.exitCode=1");
+const logic=fs.readFileSync(process.argv.includes('--opening')?'tools/opening.js':process.argv.includes('--paths')?'tools/paths.js':process.argv.includes('--roads')?'tools/road-scan.js':process.argv.includes('--reactions')?'tools/reaction-test.js':process.argv.includes('--queue')?'tools/queue-test.js':process.argv.includes('--traps')?'tools/traps.js':field?'tools/'+process.argv[2]+'-test.js':process.argv.includes('--vision')?'tools/vision-check.js':process.argv[2]==='range'&&process.argv.includes('--audit')?'tools/drill-audit.js':['ambush','probe','range','motion','combat'].includes(process.argv[2])?'tools/'+process.argv[2]+'.js':process.argv[2]==='corners'?'tools/corners.js':process.argv[2]==='field'?'tools/field.js':process.argv[2]==='tactics'?'tools/tactics.js':'tools/check.js','utf8').replace("document.body.innerHTML='<pre>'+JSON.stringify(result)+'</pre>'","console.log(JSON.stringify(result));if(hold<6)process.exitCode=1");
 const bytes=fs.readFileSync('models/frag.glb');
 new THREE.GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'',frag=>{
 new THREE.GLTFLoader().parse(bodyData('models/rifleman.glb'),'',rifle=>{

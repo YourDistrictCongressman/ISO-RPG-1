@@ -2,7 +2,15 @@
 const groundRange=u=>u.role==='butler'?1.26:u.tank?16:u.role==='bazooka'?15:u.role==='scout'?(u.watch&&u.prone?19.5:15):u.role==='engineer'?10:machineGun(u)?13.4:u.role==='medic'?7:10.7;
 // Everyone sees half again as far and shoots 40% farther than the figures above.
 // The drills are laid out for the plain figures, and a cheat brings those back.
-const farSight=()=>practice||oldReach?1:1.5,farFire=()=>practice||oldReach?1:1.4;
+const farSight=()=>practice||oldReach?1:1.5,farFire=()=>practice||oldReach||calmStart?1:1.4;
+// Missions open quietly. Both sides hold to the plain firing distance until someone
+// shoots, the player picks a target, or a soldier is well clear of where he started.
+let calmStart=true,startSpots=null;
+function calmTick(){
+ if(battle||layout||ambush||practice){calmStart=false;return}
+ const squad=team();startSpots??=new Map(squad.map(u=>[u,u.p.clone()]));
+ if(squad.some(u=>u.focus||u.forced||u.toss||startSpots.has(u)&&D(u.p,startSpots.get(u))>16))calmStart=false
+}
 // A tower sees and shoots farther. Both are measured along the ground.
 function unitRange(u){return groundRange(u)*(u.role==='butler'?1:farFire())*(aloft(u)?towerRange:1)}
 function visionRange(u){return (u.role==='scout'?26:u.tank?22.5:17.5)*farSight()*(aloft(u)?towerSight:1)}
