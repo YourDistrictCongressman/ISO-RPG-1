@@ -987,7 +987,7 @@ function opening(dt){
   if(!alive(u))continue;
   // The last attacker has the initiative until the Commander takes a hit.
   const targets=u.enemy?(escorts.length?escorts:[hero]):
-   foes.length===1&&(escorts.length||hero.hp===hero.max)?[]:foes;
+   foes.length===1&&ridge.intro<8&&(escorts.length||hero.hp===hero.max)?[]:foes;
   const t=targets.slice().sort((a,b)=>D(u.p,a.p)-D(u.p,b.p))[0];
   u.cd-=dt;
   if(t)face(u,Math.atan2(t.p.x-u.p.x,t.p.z-u.p.z)-.59,dt);
@@ -997,7 +997,7 @@ function opening(dt){
  if(!foes.length){
   ridge.quietSince??=ridge.intro;
   if(ridge.intro-ridge.quietSince<.83)return;
-  phase=1;hero.actor=false;hero.selected=true;hero.focus=null;
+  phase=1;for(const u of [hero,...escorts])u.actor=false;hero.selected=true;hero.focus=null;
   contactSeparatedUnits();
   speak(hero,"We've been ambushed! I need to regroup with surrounding squads...",7);
   say(kids?'Press C to heal with bubble pipe ability':'Press C to heal with cigar ability');

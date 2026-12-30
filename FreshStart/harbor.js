@@ -582,7 +582,9 @@ function harborMission(){
    const goal=(i)=>[clamp((side==='west'?-4.5:side==='east'?4.5:0)+(i%3-1)*2,-6,6),-79.6+(i%2)*2];
    for(const [i,[,role]] of [...tanks,...foot].entries()){
     const out=side==='south'?[x+(i%3-1)*1.9,z+Math.floor(i/3)*2.2]:[x+(side==='west'?-1:1)*Math.floor(i/2)*2.2,z+(i%2)*1.9];
-    raidFrom(...openSpot(...out,role==='tank'?tkSide(1.7):.5),[[...goal(i),role]])
+    const [gx,gz]=goal(i);
+    // Two sides share the pier, so a tank stops short of where the riflemen go.
+    raidFrom(...openSpot(...out,role==='tank'?tkSide(1.7):.5),[[gx,role==='tank'?gz+5:gz,role]])
    }
    for(const u of units.slice(before)){u.scan=1;raiders.push(u)}
   }

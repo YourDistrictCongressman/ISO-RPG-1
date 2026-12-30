@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.15
+# Orange Alarm / Texans campaign v0.98.16
 
 ## Campaign route checks
 
@@ -224,7 +224,7 @@ On group moves with other infantry, medics prefer the back row relative to the d
 - Press G to ready a grenade or balloon. Riflemen carry two each and the Commander carries five. Medics and machine gunners carry none. One is spent at release. A fallen carrier with ammunition left has a one-in-three chance of dropping a single pickup. Walk over its small gold ring to collect it. A close blast can break apart a fallen soldier in standard mode. If the thrower drops below 20 HP, automatic retreat waits until the throw or cancellation finishes. A new order or recovery to 20 HP clears that retreat. The soldier continues along the current route while the range circle and arc update. Clicking a valid target pauses movement for the throw, then the soldier resumes the route unless retreating. Among available carriers, a soldier in range takes priority, then the one nearest the cursor. Click inside the dashed line (12.5 m for the Commander, 8.75 m for riflemen) to throw or cancel with Esc. The inner 1.2 m circle has maximum effect, falling to zero at the 3.3 m edge. Friends can also be hit. Full walls block the blast. Red previews indicate a blocked throw. Click an amber target to move the thrower into range and throw at that point automatically. Esc cancels the approach.
 - WASD, arrows or holding the middle mouse button pan, Q and E smoothly rotate in 45° steps, wheel zooms, Space centers, Tab selects the next soldier (Shift + Tab the previous one) and slides the view only far enough to bring him into the middle half of the screen, Esc pauses. Click the minimap to jump. Drag the speed slider to 0.25x, 0.5x, 1x, 2x, 3x or 4x. Terrain outside friendly sight is shaded.
 
-Run `node tools/sim.cjs range --compare 100` for 100 open and 100 covered duels. Run `node tools/sim.cjs ambush 43 --intro 60` to verify the live opening at 60 simulation steps per second. The opening protects the Commander at 50% HP until control returns. Add --god to check that the opening also ends in god mode.
+Run `node tools/sim.cjs range --compare 100` for 100 open and 100 covered duels. Run `node tools/sim.cjs ambush 43 --intro 60` to verify the live opening at 60 simulation steps per second. The opening protects the Commander at 50% HP until control returns. Add --god to check that the opening also ends in god mode. If one enemy is left after 8 seconds, the squad may shoot him, and anyone in the convoy who survives joins the player.
 
 ## Shared visual effects
 The loading screen turns `art/loading-snake.webp`, a top-down picture of the in-game rattlesnake, while a map builds. CSS turns it, so it keeps moving while the page is busy. The markup is in `tools/mission-shell.html`, and `tools/build.cjs` puts the picture inside mission.html. Running and prone poses are in `motion.js`.
