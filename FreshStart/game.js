@@ -65,7 +65,8 @@ function camera(){
  if(ambush){
   const extent=Math.abs(focus.x)/ridge.width+Math.abs(focus.z)/ridge.depth;
   if(!ridge.flight&&extent>1){focus.x/=extent;focus.z/=extent}
-  focus.y=heightAt(focus.x,focus.z)+(ridge.flight?.lift||0)
+  // One long ramp over the slope. The real ground has ledges and ruts, and following them shook the view.
+  focus.y=ridge.rise*smooth((-30-focus.z)/30)+(ridge.flight?.lift||0)
  }
  let a=zoom*width/height/2;Object.assign(cam,{left:-a,right:a,top:zoom/2,bottom:-zoom/2});
  const yaw=angle+cameraOffset;

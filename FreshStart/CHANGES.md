@@ -24,6 +24,11 @@ None.
 
 Newest first.
 
+### 2026-12-30 06:21 -08:00 | Claude | 0.98.20: smooth camera on the Ambush hill
+- Files: README.md, CHANGES.md, game.js, menu.js, mission.html
+- What and why: Matt said the camera jitters when it moves up the hill. `camera()` put it at the exact height of the ground under it, so it rode every ledge and rut. It now follows one smooth ramp from z -30 to -60, whatever the ground does, so moving sideways never changes its height.
+- Good to know: `focus.y` on Ambush is no longer the ground height on the slope. Use `heightAt` for that.
+
 ### 2026-12-30 06:40 -08:00 | Claude | 0.98.19: pelicans and crabs on Last Tide
 - Files: shore.js (new), ranch.js, creek.js, game.js, interaction.js, port.js, harbor.js, tools/mission-shell.html, tools/sim.cjs, tools/harbor-test.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt picked pelicans and crabs as flavor animals and asked for them fully animated, reacting to the world, and killable and explodable. Pelicans perch, preen, yawn, stretch, waddle, fly, dive for fish and swim. Crabs forage, walk sideways, raise their claws, and run for a burrow or over the quay. Gunfire, blasts and people nearby scare both. Bullets kill them, blasts tear them apart, and tanks crush crabs. Kids mode has no gore.
