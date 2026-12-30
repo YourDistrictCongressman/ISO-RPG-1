@@ -195,60 +195,90 @@ function uncoveredHead(source){
 let crewGeometry,crewMaterial;
 // The Rifleman's skull is narrower and sits higher than the shared one.
 let rifleCrew;
-function crewCut(rifle=false){
+function crewCut(rifle=false,capped=false){
  if(!crewGeometry){
-  // Follow the skull's taper below the ears. The front edge rises at
-  // the temples, leaving the forehead clear beneath the longer top.
-  const p=[],c=[],uv=[],ids=[],n=64;
-  const hairline=new T.Color(0x2e1b12).convertSRGBToLinear();
+  const p=[],c=[],uv=[],ids=[],n=48;
+  // A field barber's cut: clipped close round the sides, short and choppy on top.
   const layers=[
-   // half width, depth, back height, front height, fade colour (mm)
-   [78,81,48,137,0xba7246],[91,94,65,142,0x955938],
-   [96,99,88,146,0x633b29],[99,104,111,151,0x40271e],
-   [99,105,133,161,0x291a15],[93,100,152,177,0x342118],
-   [83,91,168,190,0x452b1d],[70,77,181,199,0x5a3b28],
-   [53,59,189,203,0x482e21],[31,35,194,201,0x583929],
-   [0,0,197,197,0x503322]
+   // half width, depth, back height, front height, colour (mm)
+   [81,85,46,138,0x8a5233],[93,95,63,142,0x5a3726],
+   [97.5,100,88,146,0x35211a],[100,104,111,150,0x291913],
+   [99.5,106,133,158,0x261812],[95,102,153,174,0x261812],
+   [85,93,170,187,0x2a1b14],[70,77,183,196,0x2c1d15],
+   [48,54,191,200,0x2c1d15],[24,28,195,201,0x2c1d15],
+   [0,0,197,199,0x2c1d15]
   ];
-  layers.forEach(([w,d,back,front,color],row)=>{
+  // A point on the clipped hair, `r` rows up and `a` round from the brow.
+  const at=(r,a,out)=>{
+   const row=Math.min(layers.length-2,Math.floor(r)),k=r-row,[A,B]=[layers[row],layers[row+1]],m=q=>A[q]+(B[q]-A[q])*k,x=Math.sin(a),z=Math.cos(a);
+   const rise=(q,b)=>q<5?smooth((z+.68)/1.43):(1+z)/2,y=q=>layers[q][2]+(layers[q][3]-layers[q][2])*rise(q);
+   return out.set(x*m(0),y(row)+(y(row+1)-y(row))*k,z*m(1)+3)
+  };
+  const v=new T.Vector3(),col=new T.Color(),random=sceneryRandom(17);
+  layers.forEach((layer,row)=>{
    for(let i=0;i<n;i++){
-    const a=i*Math.PI*2/n,x=Math.sin(a),z=Math.cos(a);
-    const temple=smooth((z+.68)/1.43);
-    const k=row<5?temple:(1+z)/2;
-    // Roll the fringe up and to one side, breaking the edge into small locks.
-    const curl=[0,0,.2,.65,1,1,.75,.38,.12,0,0][row]*Math.max(0,z)**3;
-    const lock=Math.cos(23*a+row*.53)+.55*Math.sin(14*a-row*.32);
-    const y=back+(front-back)*k+curl*(9-7*x+2.2*lock);
-    const px=x*w+curl*7,pz=z*d+3+curl*(9+2*lock);
-    p.push(px*.001,y*.001,pz*.001);
-    const col=new T.Color(color).convertSRGBToLinear();
-    if(row<4)col.lerp(hairline,smooth((z-.32)/.49));
-    col.multiplyScalar(1.12+curl*(.42+.35*lock));
-    c.push(col.r,col.g,col.b);
-    uv.push(.5+(px-curl*9)/224,.5+(pz-(y-130)*.35)/282);
+    const a=i*Math.PI*2/n;at(row,a,v);
+    p.push(v.x*.001,v.y*.001,v.z*.001);
+    col.setHex(layer[4]).convertSRGBToLinear().multiplyScalar(.93+.14*random());
+    c.push(col.r,col.g,col.b);uv.push(i/n*3,row/5);
     const j=row*n+i,b=row*n+(i+1)%n;
     if(row)ids.push(j-n,b-n,j,j,b-n,b)
    }
   });
-  crewGeometry=new T.BufferGeometry();
-  crewGeometry.setAttribute('position',new T.Float32BufferAttribute(p,3));
-  crewGeometry.setAttribute('color',new T.Float32BufferAttribute(c,3));
-  crewGeometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-  crewGeometry.setIndex(ids);crewGeometry.computeVertexNormals();
-  // Shared combed strands run front to back rather than converging at the crown.
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
-  const g=canvas.getContext('2d');g.fillStyle='#dedede';g.fillRect(0,0,256,256);
-  for(let i=-30;i<300;i++){
-   g.strokeStyle=i%4?'#24150877':'#fff4dbea';g.lineWidth=1.06+Math.cos(i*73)*.52;
-   g.beginPath();g.moveTo(i,0);
-   g.bezierCurveTo(i-18,84,i+4*Math.sin(i*2),171,i+9,256);g.stroke()
+  // Short locks lie over the top. They fall forward from the crown, no two alike,
+  // and break up the line at the brow. A cap covers these.
+  const base=ids.length,tone=[0x2b1b13,0x3a271b,0x4a3122,0x33221a,0x553a27];
+  const root=new T.Vector3(),tip=new T.Vector3(),mid=new T.Vector3(),up=new T.Vector3(),way=new T.Vector3(),side=new T.Vector3();
+  const lock=(r,a,long,wide,lift,sweep,down)=>{
+   at(r,a,root);at(Math.min(r+.35,9.9),a,up);
+   up.set(root.x/95,(root.y-95)/95,root.z/100).normalize();
+   // Hair turns about a whorl at the back of the crown and is brushed forward from there.
+   way.set(root.x*.011+sweep,Math.min(0,(root.y-168)*.012),(root.z+42)*.012+.55);if(down)way.set(sweep,-1,-.55);
+   way.addScaledVector(up,-up.dot(way)).normalize();side.crossVectors(up,way);
+   root.addScaledVector(up,-2.5).addScaledVector(way,-long*.4);
+   mid.copy(root).addScaledVector(way,long*.5).addScaledVector(up,lift);
+   tip.copy(root).addScaledVector(way,long).addScaledVector(up,lift*.35);
+   const from=p.length/3,shade=.86+.28*random();col.setHex(tone[Math.floor(random()*tone.length)]).convertSRGBToLinear();
+   const add=(q,out,rise,k)=>{p.push((q.x+side.x*out+up.x*rise)*.001,(q.y+side.y*out+up.y*rise)*.001,(q.z+side.z*out+up.z*rise)*.001);c.push(col.r*k*shade,col.g*k*shade,col.b*k*shade);uv.push(q.x*.01,q.z*.01)};
+   add(root,-wide*.7,0,.6);add(root,0,2.6,.8);add(root,wide*.7,0,.6);
+   add(mid,-wide,-2.4,.78);add(mid,wide*.15,1.8,1.12);add(mid,wide,-2.4,.86);
+   add(tip,0,-1.5,.98);
+   for(const [x,y,z] of [[0,1,3],[3,1,4],[1,2,4],[4,2,5],[3,4,6],[4,5,6]])ids.push(from+x,from+y,from+z)
+  };
+  // Cropped sides for the men in caps.
+  for(let k=0;k<110;k++){const a=1.02+(k*.61803%1)*4.24;lock(.5+3.9*((k+.5)/110),a,17+7*random(),3.6+1.6*random(),1.5+1.3*random(),.25*Math.sin(k*2.1),true)}
+  const under=ids.length;
+  for(let k=0;k<190;k++){
+   // Spread evenly from the crown out to where the clipped sides begin.
+   const t=Math.sqrt((k+.5)/190),a=k*2.39996,z=Math.cos(a);
+   lock(9.7-5.9*t+.4*(random()-.5),a,31+13*random(),5.2+2.4*random(),(3.4+3.6*random())*(1-.35*t*(1-z)*.5),.22*Math.sin(k*1.7)+.10)
   }
-  crewMaterial=new T.MeshStandardMaterial({map:new T.CanvasTexture(canvas),vertexColors:true,roughness:.94,side:T.DoubleSide})
+  // The fringe: a ragged row, a finger's width long.
+  for(let k=0;k<15;k++){const a=(k-7)*.125;lock(4.75+.35*random(),a,20+8*random(),6.6+2*random(),4.4+3*random(),.35*Math.sin(k*2.3)+.6*a)}
+  const flat=new T.BufferGeometry();
+  flat.setAttribute('position',new T.Float32BufferAttribute(p,3));flat.setAttribute('color',new T.Float32BufferAttribute(c,3));flat.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  flat.setIndex(ids);flat.computeVertexNormals();
+  // A cap presses the front flat: no hair stands ahead of its band.
+  const tucked=[];for(let i=0;i<under;i+=3){const z=Math.max(...[0,1,2].map(k=>p[ids[i+k]*3+2])),y=Math.max(...[0,1,2].map(k=>p[ids[i+k]*3+1]));if(z<.052&&y<(z>-.03?.118:.150))tucked.push(ids[i],ids[i+1],ids[i+2])}
+  cappedCrew=flat.clone();cappedCrew.setIndex(tucked);
+  crewGeometry=flat;flat.setIndex(ids.slice(0,base).concat(ids.slice(under)));
+  // Clipped hair is stubble, not combed strands: fine flecks that hold no shine.
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const g=canvas.getContext('2d');g.fillStyle='#d6d6d6';g.fillRect(0,0,256,256);
+  for(let i=0;i<5200;i++){g.fillStyle=['#00000040','#ffffff4d','#2a180c55'][i%3];g.fillRect(256*random(),256*random(),1.3,2.2+3*random())}
+  const map=new T.CanvasTexture(canvas);map.wrapS=map.wrapT=T.RepeatWrapping;
+  crewMaterial=new T.MeshStandardMaterial({map,vertexColors:true,roughness:1,side:T.DoubleSide})
  }
- if(rifle&&!rifleCrew)rifleCrew=crewGeometry.clone().scale(.85,1.0,1.03).translate(0,.010,.008);
- const hair=new T.Mesh(rifle?rifleCrew:crewGeometry,crewMaterial);
+ if(rifle&&!rifleCrew){
+  rifleCrew=crewGeometry.clone().scale(.875,1.0,1.045).translate(0,.010,.007);
+  // His painted sides are dark to the nape, so the clipped rows match them.
+  const tint=rifleCrew.attributes.color,dark=new T.Color(0x20140e).convertSRGBToLinear();
+  for(let i=0;i<48*4;i++)tint.setXYZ(i,dark.r,dark.g,dark.b)
+ }
+ const hair=new T.Mesh(capped?cappedCrew:rifle?rifleCrew:crewGeometry,crewMaterial);
  hair.name='Crew cut';hair.castShadow=true;return hair
 }
+let cappedCrew;
 const detachHelmets=true;
 const fixedHelmet=u=>['scout','commander','instructor','butler','bazooka'].includes(u.role);
 function flopStraps(e,dt){

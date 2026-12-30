@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 00:59 -08:00 | Claude | 0.98.12: short hair for the soldiers
+- Files: README.md, CHANGES.md, effects.js, gun.js, menu.js, mission.html
+- What and why: Matt said the soldiers' hair looked like plastic. The smooth swoop is now a short, choppy cut with a rough, dull surface. Under the Engineer's cap only the sides and back are drawn, so no hair pokes through the front. Matt approved the cut. The Commander's hair and the Medic's and Demolitions Expert's faces are unchanged, as Matt asked.
+- Tested: all soldiers rendered from mission.html in Chrome from four sides with helmets off, and the Engineer and Commander in their hats. `range 43`, `ambush 43`, base and menu checks. The Test Range and Ambush load with no page errors.
+- Good to know: `crewCut(rifle,capped)` in effects.js builds all of it. Use `capped` for anyone wearing a soft cap.
+
 ### 2026-12-30 00:53 -08:00 | Claude | 0.98.11: squad control pens in the Test Range
 - Files: README.md, CHANGES.md, pens.js (new), ambush.js, bounds.js, game.js, menu.js, touch.js, training.js, tools/mission-shell.html, tools/sim.cjs, tools/pens-test.js (new), mission.html, splash.html
 - What and why: Matt wanted a row of pens that teaches the newer controls. Seven new ones on the south side: Tab + camera, Group cover, Line up, Spread out, Hold fire, Auto watch and Order queue. Each goes step by step with an arrow and has its own finish. Overview now shows both rows.

@@ -560,7 +560,7 @@ function fieldHelmetCloth(ground='#858256',blots=['#585736','#a59869','#454832',
 // Headgear for the Engineer: 'helmet', 'cap' or 'band'.
 const engineerLook='cap';
 function softHat(u,hat,look){
- const hair=crewCut(false);hair.scale.set(1.02,1,1.05);u.bones.head.add(hair);if(look==='cap')hat.rotation.x=-.085;
+ const hair=crewCut(false,true);hair.scale.set(1.02,1,1.05);u.bones.head.add(hair);if(look==='cap')hat.rotation.x=-.085;
  const cap=look==='cap',steel=0x2b2d2a,canvas=0x77765b,taper=new T.CylinderGeometry(.47,.5,1,20);
  const goggles=(y,z,tilt)=>{
   for(const s of [-1,1]){
