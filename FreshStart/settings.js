@@ -3,8 +3,8 @@ let soldierAsset;
 // Swap a tank's model where it stands, live or burnt out.
 function refitTank(u){
  const copy=behemoth(u.p.x,u.p.z,u.enemy);units.pop();
- scene.remove(copy.circle,copy.root);u.root.remove(u.model);u.root.add(copy.model);
- u.body=copy.body;u.tracks=copy.tracks;u.lastYaw=u.root.rotation.y;u.model=copy.model;copy.cradle.rotation.copy(u.cradle.rotation);copy.turret.rotation.copy(u.turret.rotation);u.cradle=copy.cradle;u.turret=copy.turret;u.guns=copy.guns;u.rise=copy.rise;
+ copy.model.position.y=u.model.position.y;copy.model.rotation.copy(u.model.rotation);scene.remove(copy.circle,copy.root);u.root.remove(u.model);u.root.add(copy.model);
+ u.body=copy.body;u.tracks=copy.tracks;u.lastYaw=u.root.rotation.y;u.model=copy.model;copy.cradle.rotation.copy(u.cradle.rotation);copy.turret.rotation.copy(u.turret.rotation);u.cradle=copy.cradle;u.turret=copy.turret;u.guns=copy.guns;u.rise=copy.rise;u.base=copy.base;u.rest=null;
  if(u.wreckState){dressWreck(u);updateWreck(u)}
  for(const t of u.oldTracks||[])t.dispose?.();
  u.circle.geometry=copy.circle.geometry;

@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 2026-12-29 23:25 -08:00 | Claude | 0.98.5: Behemoth sits on the hills, old tracks on the new model
+- Files: README.md, CHANGES.md, behemoth.js, menu.js, settings.js, mission.html
+- What and why:
+  - The hull took its height from one spot and its tilt from four, so the ledges between them cut through it. `restHull` in behemoth.js now rests it on 55 spots under the tracks and belly, with the ones that stick up counting most. On the Ambush roads the ground cut 0.73 m into the old model, 0.85 m into the new one and 0.57 m at the original size. Now it is 0.16 m at most, about the depth of a track pressed into sand.
+  - The new Behemoth model uses the older tank's track shoes, sized so each meets the next (`shape.shoe` in `kitTank`). `linkA` and `linkB` in models/behemoth-kit.js are no longer drawn.
+  - Swapping the model or size keeps a wreck at the tilt and height where it burned (`refitTank`).
+- Tested: both models on the Ambush roads in Chrome, a wreck on the hill, Twin Falls, Dead Air and Last Tide loaded with the new model and no page errors, 14 scripted tank and mission cases, and menu checks. `ambush 43 --systems` stops at "other infantry use bags", as on plain 0.98.4. Of Ambush seeds 44, 45, 50 and 51, one is lost with and without this change. The route scans were not run again, since nothing about movement changed.
+- Good to know: only how the tank is drawn changed. Routes, clearance and speed are the same. Low spots under the tracks show daylight on the roughest ledges, since the hull is stiff.
+
 ### 2026-12-29 22:57 -08:00 | Claude | 0.98.4: first-shot stutter fixed, fog back to 0.97.5
 - Files: README.md, CHANGES.md, base.js, effects.js, game.js, menu.js, quality.js, vision.js, mission.html
 - What and why:

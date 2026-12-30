@@ -303,6 +303,34 @@ function stepClear(u,dt){
   }
  }
 }
+// Rest the hull on the high ground under it, so no ledge or berm cuts through. A plane is fitted to
+// spots under both tracks, with the ones that stick up through it counting far more than the ones
+// below. The ends of the tracks curve up and the belly hangs clear, so those have some room to spare.
+const footing=[];
+for(let i=-5;i<=5;i++){
+ for(const side of [-1.1,-.72,.72,1.1])footing.push([i*.31,side,Math.abs(i)===5?.11:0]);
+ footing.push([i*.31,0,.2])
+}
+function restHull(u,x,z){
+ const old=u.rest;
+ if(old&&old.x===u.p.x&&old.z===u.p.z&&old.yaw===z&&old.size===tankSize)return old;
+ const floor=heightAt(u.p.x,u.p.z),spots=footing.map(([a,b,spare])=>{
+  a=tk(a);b=tk(b);return [a,b,heightAt(u.p.x+x*a+z*b,u.p.z+z*a-x*b)-floor-tk(spare)]
+ });
+ let c=0,p=0,r=0,lift=-9;
+ for(let k=0;k<9;k++){
+  let n=0,A=0,B=0,H=0,AA=0,AB=0,BB=0,AH=0,BH=0;
+  for(const [a,b,h] of spots){
+   const w=!k||h>c+p*a+r*b?1:.12;
+   n+=w;A+=w*a;B+=w*b;H+=w*h;AA+=w*a*a;AB+=w*a*b;BB+=w*b*b;AH+=w*a*h;BH+=w*b*h
+  }
+  AA-=A*A/n;AB-=A*B/n;BB-=B*B/n;AH-=A*H/n;BH-=B*H/n;
+  const det=AA*BB-AB*AB;
+  p=clamp((AH*BB-BH*AB)/det,-.8,.8);r=clamp((BH*AA-AH*AB)/det,-.5,.5);c=(H-p*A-r*B)/n
+ }
+ for(const [a,b,h] of spots)lift=Math.max(lift,h-p*a-r*b);
+ return u.rest={x:u.p.x,z:u.p.z,yaw:z,size:tankSize,pitch:-Math.atan(p),roll:Math.atan(r),lift:Math.max(c,Math.min(lift-tk(.12),c+tk(.2)))+(u.base||0)}
+}
 function driveTank(u,dt,travel){
  const angle=u.root.rotation.y,delta=wrap(angle-u.lastYaw);
  u.lastYaw=angle;
@@ -310,16 +338,14 @@ function driveTank(u,dt,travel){
   track.distance+=travel-track.position.x*u.model.scale.x*delta;
   setTrack(track)
  }
- const x=Math.sin(angle),z=Math.cos(angle);
- const h=(a,b)=>heightAt(u.p.x+x*a+z*b,u.p.z+z*a-x*b);
- u.model.rotation.x=Math.atan2(h(-tk(1.25),0)-h(tk(1.25),0),tk(2.5));
- u.model.rotation.z=Math.atan2(h(0,tk(.8))-h(0,-tk(.8)),tk(1.6));
+ const x=Math.sin(angle),z=Math.cos(angle),rest=restHull(u,x,z);
+ u.model.rotation.x=rest.pitch;u.model.rotation.z=rest.roll;
  let rise=0;
  for(const b of u.bumps||[]){
   const s=(b.x-u.p.x)*x+(b.z-u.p.z)*z,k=b.h*Math.exp(-((s/tk(1.15))**2));
   rise=Math.max(rise,k*(s>0?.62:1));u.model.rotation.x-=k*s*.92/tankSize**2
  }
- u.model.position.y=rise;
+ u.model.position.y=rest.lift+rise;
  const v=travel/Math.max(dt,.0001),accel=clamp((v-u.velocity)/Math.max(dt,.0001),-5,5);
  u.velocity=v;
  const pitch=u.body.rotation.x;
@@ -514,11 +540,14 @@ function kitTank(x,z,enemy,root,model,turret,guns,teamColor){
  const wheels=many(shape.wheel,12),sprockets=many(shape.sprocket,2);
  wheels.scale.setScalar(fit);sprockets.scale.setScalar(fit);model.add(wheels,sprockets,body);
  add(shape.hull,body);body.add(turret);scene.add(root);
+ // The older tank's track shoes, sized to this loop so each one meets the next.
+ const link=makeArmor(teamColor,kids).link;
+ shape.shoe||=link.geometry.clone().scale(1.283,1.05,kit.spacing/.185);
  for(const sign of [-1,1]){
-  const track=many(shape.linkA,kit.loop.length/2),odd=many(shape.linkB,kit.loop.length/2);
-  track.scale.setScalar(fit);track.position.x=sign*kit.track*fit;track.add(odd);
-  Object.assign(track,{distance:0,unit:tk(kitFit),sign,odd,wheels,sprockets});
-  track.addEventListener('dispose',()=>{odd.dispose();if(sign>0){wheels.dispose();sprockets.dispose()}});
+  const track=many(shape.shoe,kit.loop.length);track.material=link.material;
+  track.scale.setScalar(fit);track.position.x=sign*kit.track*fit;
+  Object.assign(track,{distance:0,unit:tk(kitFit),sign,wheels,sprockets});
+  track.addEventListener('dispose',()=>{if(sign>0){wheels.dispose();sprockets.dispose()}});
   setTrack(track);tracks.push(track);model.add(track)
  }
  root.position.copy(groundV(x,z));root.rotation.y=enemy?0:Math.PI;
@@ -531,7 +560,7 @@ function kitTank(x,z,enemy,root,model,turret,guns,teamColor){
   const gun=new T.Group();gun.position.z=-.09;cradle.add(gun);add(s<0?shape.gunR:shape.gunL,gun).position.z=.09;
   const tip=new T.Object3D();tip.position.set(s*kit.muzzle[0]*fit,0,kit.muzzle[1]*fit+.09);gun.add(tip);guns.push(tip)
  }
- return tankUnit({root,model,body,tracks,turret,cradle,guns,rise},enemy,teamColor)
+ return tankUnit({root,model,body,tracks,turret,cradle,guns,rise,base:tk(.045)},enemy,teamColor)
 }
 // Links run round the loop and every wheel turns with them, each side on its own.
 let kitPose;
@@ -543,7 +572,7 @@ function rollKit(track){
   const at=(i+shift)%n,j=Math.floor(at),k=at-j,a=loop[j],b=loop[(j+1)%n];
   o.position.set(0,a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k);
   o.rotation.set(a[2]+Math.atan2(Math.sin(b[2]-a[2]),Math.cos(b[2]-a[2]))*k,0,0);o.updateMatrix();
-  (i%2?track.odd:track).setMatrixAt(i>>1,o.matrix)
+  track.setMatrixAt(i,o.matrix)
  }
  wheels.forEach(([x,y,z,r],i)=>{
   // The same wheel serves both sides, turned about to face outward.
@@ -551,5 +580,5 @@ function rollKit(track){
   if(i<6)track.wheels.setMatrixAt(i+(track.sign>0?6:0),o.matrix);else track.sprockets.setMatrixAt(track.sign>0?1:0,o.matrix)
  });
  o.rotation.order='XYZ';
- for(const m of [track,track.odd,track.wheels,track.sprockets])m.instanceMatrix.needsUpdate=true
+ for(const m of [track,track.wheels,track.sprockets])m.instanceMatrix.needsUpdate=true
 }
