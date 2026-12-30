@@ -699,8 +699,8 @@ function ranchMission(){
    }
   }
   fieldProp('sedan',-8,-3.4,1);fieldProp('pickup',20,-4.6);fieldProp('suv',8.4,-20.6,1);fieldProp('fuel',28,-15);fieldProp('drum',28.9,-15.4);fieldProp('fuel',-18.4,-13);
-  fieldProp('sand',-5,1.3);fieldProp('sand',5,.4);
-  fieldProp('sand',-3,-9);fieldProp('sand',24.9,-7.6,1);lookout(7.6,18.4,'Hunting stand');radioPost(5.9,-13.8);fieldProp('sand',8,-4);fieldProp('sand',-15,-7.4);fieldProp('sand',16,-1.6);
+  fieldProp('sand',-5,1.3);fieldProp('sand',9.4,-.6);
+  fieldProp('sand',-3,-9);fieldProp('sand',24.9,-7.6,1);lookout(7.6,18.4,'Hunting stand');radioPost(5.9,-13.8);fieldProp('sand',12.6,-4);fieldProp('sand',-15,-7.4);fieldProp('sand',16,-1.6);
   pump=holdSite(6.6,-31.4,2.2,'Fill the fuel can',false,'fill the fuel can');fuelStop(7,-34);
   pump.dock=V(6.35,-32.5);pump.yaw=Math.PI-.45;pump.grip=pump.crank;
   filler=holdSite(2.9,4.4,1.9,'Fuel the bus',false,'fuel the bus');Object.assign(filler,{who:u=>u===carrier,need:'the soldier with the fuel can',seconds:4,only:u=>u===carrier,dock:V(2.12,4.72),yaw:-Math.PI/2-.3});filler.circle.visible=false;
@@ -912,7 +912,7 @@ function ranchMission(){
  function deploy(){
   fieldUnit('commander',-1.7,38);fieldUnit('rifle',-3.5,38);
   fieldUnit('rifle',-.2,38);fieldUnit('gunner',-2.95,40);fieldUnit('medic',-1.2,40);fieldUnit('scout',.6,40);
-  for(const [x,z] of [[-29.4,-7.3],[5.2,-2.6],[-23.6,-7.6],[9.6,-30.4]]){
+  for(const [x,z] of [[-29.4,-7.3],[9.4,-2.6],[-23.6,-7.6],[9.6,-30.4]]){
    const guard=fieldUnit('rifle',x,z,true);guard.post=true;
    if(Math.abs(x)>10)guard.watch=true
   }
@@ -940,7 +940,7 @@ function ranchMission(){
  function call(allies){
   for(const u of lying)u.holdFire=u.hp===u.max&&!allies.some(v=>D(u.p,v.p)<10);
   if(called||!caller)return;
-  if(!alive(caller)){called='cut';const u=allies.find(v=>v.role==='scout')||ridge.hero;speak(u,'Radio man is down. Nobody heard a thing.',4);return}
+  if(!alive(caller)){called='cut';const u=allies.find(v=>v.role==='scout')||ridge.hero;speak(u,alarm?'Radio man is down. He never got the call out.':'Radio man is down. Nobody heard a thing.',4);return}
   if(!alarm&&units.some(u=>u.enemy&&!u.staged&&u.hp<u.max)){alarm=clock;caller.calling=true;say('Their radio man is calling for help! Drop him within '+callTime+' s.',4)}
   if(!alarm||clock-alarm<callTime)return;
   called='sent';report('signal',caller.p,'',.8);say('The call went out. Two more riflemen are coming down the north road.',5);
@@ -1036,7 +1036,8 @@ function ranchMission(){
   }
   if(!told&&clock>6+late){told=1;driverSays('I need fuel before we can go! There is a diesel tank up north, behind the farmhouse.')}
   call(allies);
-  if(told===1&&clock>13+late){told=2;const u=allies.find(v=>v.role==='scout');if(u&&!called)speak(u,'Radio man by the farmhouse. Lay me down with Z and I can reach him before he calls.',6)}
+  // The Scout speaks up once he is somewhere Z would really do it.
+  if(told===1&&clock>13+late){const u=allies.find(v=>v.role==='scout');if(called||!u)told=2;else if(D(u.p,caller.p)<19&&sightline(u.p,caller.p,0)&&scoutLane(u,caller,.3)){told=2;speak(u,'Radio man by the farmhouse. Lay me down with Z and I can reach him before he calls.',6)}}
   carry(dt,hostile,allies);
   if(!wave&&fueled&&sites.every(s=>s.when)){wave=clock;busZone.visible=true;waveIn()}
   for(const [i,w] of workers.entries()){

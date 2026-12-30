@@ -320,7 +320,8 @@ function railMission(){
     const down=V(0,0,-1),upper=new T.Quaternion().setFromUnitVectors(down,new T.Vector3(-.76,.4,.23).normalize());
     const lower=new T.Quaternion().setFromUnitVectors(down,new T.Vector3(.83,.55,.06).normalize());
     arm.quaternion.slerp(upper,salute);
-    elbow.quaternion.slerp(upper.invert().multiply(lower),salute)
+    elbow.quaternion.slerp(upper.invert().multiply(lower),salute);
+    hand.rotation.y=Math.PI*salute // Palm down, so the fingers curl the right way.
    }
   }
  }

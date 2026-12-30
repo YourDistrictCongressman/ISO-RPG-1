@@ -15,7 +15,7 @@ function locksMission(){
   routeLine([[-2,-20.6],[-8,-21.4],[-13.6,-23.4],[-14.4,-27.4]],3.8,'gravel'),
   ...water.routes
  ];
- let controls,exit,cache,span,gate,escort,opened=0,passed=false,leaving=0,mended=false,puff=0;
+ let controls,exit,cache,span,gate,escort,opened=0,passed=false,leaving=0,working=false,mended=false,puff=0;
  const valves=[],weights=[],cables=[],pits=[];
  function yards(){
   onGround(()=>{
@@ -226,6 +226,8 @@ function locksMission(){
    passed=true;raidFrom(40.4,-21.6,[[5,-14.5,'tank']]);say('SSF armor is coming down the east road!')
   }
  },
+ // Said once, as the wrench comes out.
+ repairing(u,v){if(v===escort&&!mended&&!working){working=true;speak(u,'Doing some quick engine repairs.',3)}},
  repaired:v=>v===escort&&!mended&&'Armor is holding. Now let’s get her over that bridge and out the north road!',
  life(dt){water.tick(dt)},
  epilogue(dt){if(leaving&&escort.root.visible)roll(dt)},

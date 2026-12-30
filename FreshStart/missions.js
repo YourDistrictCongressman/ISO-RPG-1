@@ -586,8 +586,10 @@ function clinicPickup(van,start,points){
  for(const q of [-1,1]){s.bar([q*.32,.7,-.95],[q*.32,.7,.95],.05,steel);s.bar([q*.33,.92,-.3],[q*.33,.92,.55],.035,steel);for(const v of [-.3,.12,.55])s.bar([q*.33,.7,v],[q*.33,.92,v],.03,steel)}
  s.bar([-.28,.98,-1.02],[.28,.98,-1.02],.045,0x2f3437);for(const q of [-.28,.28])s.bar([q,.7,-.95],[q,.98,-1.02],.04,steel);
  s.bar([.3,.7,-.6],[.3,1.72,-.6],.03,steel);s.box(.3,1.6,-.53,.13,.22,.05,0xdfeef0);s.bar([.3,1.5,-.53],[.12,.95,-.3],.012,0xdfeef0);
- // A folded blanket covers him to the chest.
- s.geo(sceneryBall,0,.86,.34,.31,.17,.68,0x9c3b32);s.box(0,.96,-.2,.5,.05,.16,0xe9e6da);
+ // A blanket covers him to the chest: over both legs, up at the toes, down past the mattress.
+ const ridge=[[-.3,1.09],[-.12,1.1],[.1,1.07],[.32,1.05],[.5,1.02],[.64,1.05],[.74,1.16],[.84,1.15],[.94,.93],[.97,.72]],drape=[[-.335,0],[-.31,.42],[-.23,.72],[-.12,1],[0,.86],[.12,1],[.23,.72],[.31,.42],[.335,0]];
+ const cloth=(i,j)=>{const [z,top]=ridge[i],[x,k]=drape[j];return new T.Vector3(x,.72+(top-.72)*k+(k?.008*Math.sin(i*2.3+j*1.7):0),z)};
+ for(let i=0;i<ridge.length-1;i++)for(let j=0;j<drape.length-1;j++)s.quad(cloth(i,j),cloth(i+1,j),cloth(i+1,j+1),cloth(i,j+1),i?0x9c3b32:0xe9e6da);
  s.mesh(cot);
  const under=new T.Group(),w=sculpt(24);cot.add(under);
  for(const v of [-.62,.62])for(const q of [-1,1]){w.bar([q*.26,.7,v],[q*.26,.14,-v*.86],.04,steel);w.rod(q*.26,.09,v*.94,.17,.06,0x24282a,Math.PI/2,Math.PI/2)}w.mesh(under);
@@ -605,12 +607,12 @@ function clinicPickup(van,start,points){
   update(t){
    t-=start;const open=smooth((t+.5)/.45)*(1-smooth((t-2.2)/.6)),back=smooth((t-there+1.6)/.6)*(1-smooth((t-done+.5)/.45));
    inside.visible=leaf.visible=open>.001;leaf.rotation.y=-1.8*open;
-   hold.visible=back>.001;doors.forEach((g,i)=>g.rotation.y=(i?-1:1)*1.95*back);
+   hold.visible=back>.001;doors.forEach((g,i)=>g.rotation.y=(i?1:-1)*1.95*back);
    cast.visible=t>0&&t<done;if(!cast.visible)return;
    const p=lead(t),q=lead(t+.3),r=lead(t-.3),yaw=t>there-.35?0:Math.atan2(q.x-r.x,q.z-r.z),push=smooth((t-there)/1.1),k=Math.min(1,.12+(t-(cot.at??t))*7);cot.at=t;
    cot.position.set(p.x,.12*push,p.z+2.3*push);cot.rotation.y+=wrap(yaw-cot.rotation.y)*k;
    under.scale.y=1-.8*push;under.position.y=.56*push;cot.visible=push<1;
-   hurt.pose(clock*.6,false,'safe');hurt.head.rotation.y=.25*Math.sin(clock*.7);for(const [i,{arm,elbow}] of hurt.arms.entries()){arm.rotation.set(.06,0,(i?1:-1)*.12);elbow.rotation.set(i?-1.25:-.12,0,i?-.5:0)}
+   hurt.pose(clock*.6,false,'safe');for(const l of hurt.legs)for(const j of [l.thigh,l.knee,l.ankle])j.rotation.set(0,0,0);hurt.head.rotation.y=.25*Math.sin(clock*.7);for(const [i,{arm,elbow}] of hurt.arms.entries()){arm.rotation.set(.06,0,(i?1:-1)*.12);elbow.rotation.set(i?-1.25:-.12,0,i?-.5:0)}
    const c=Math.cos(cot.rotation.y),n=Math.sin(cot.rotation.y),put=(o,a)=>V(p.x+o*c+a*n,p.z-o*n+a*c);
    // One pushes at the head. The other walks beside the rail, then climbs in first.
    for(const [i,m] of crew.entries()){

@@ -56,13 +56,13 @@ function extra(role,x,z,yaw=0){
  // A post keeps him from running for cover when he is nearly done for.
  u.staged=u.post=true;u.defender=false;return u
 }
-// Ambush. Blue comes down the wash at the dug-in Machine Gunner and he stops them all.
-function gunnerScene(mg){
+// Ambush. Blue comes down the wash at the dug-in Machine Gunner and he stops them all. Then he joins.
+function gunnerScene(mg,done){
  const foes=[[-1.4,-51],[.9,-51.6],[-.4,-53],[1.8,-53.4],[.4,-54.6]].map(([dx,z],i)=>{
   const u=extra('rifle',passX(0,z)+dx*.6,z);
   u.hp=u.max=60;u.path=[-47,-42,-37].map(z=>groundV(passX(0,z)+dx*.6,z));return u
  });
- stage({cast:[mg,...foes],view:()=>({p:V(.6,-39),size:19}),limit:6.5,done(){mg.root.visible=clearFog}})
+ stage({cast:[mg,...foes],view:()=>({p:V(.6,-39),size:19}),limit:6.5,done})
 }
 // Last Bus. The Scout lies down and drops a sentry nobody else could reach.
 function scoutScene(done){
@@ -73,18 +73,21 @@ function scoutScene(done){
   view:t=>({p:scout.p.clone().lerp(V(0,14.6),smooth((t-1.3)/.9)),size:15}),
   done(t){scout.prone=scout.watch=false;done(t)}})
 }
-// Fort Switchback. A damaged Blue tank shells the yard and misses. An AT soldier runs up from
-// the barracks and finishes it. He stays with the squad.
+// Fort Switchback. A damaged Blue tank puts one volley past a rifleman's shoulder and into the
+// drum behind him. He drops flat. An AT soldier runs up from the barracks, finishes the tank
+// and stays with the squad.
 function armorScene(done){
  const tank=extra('tank',...armorSpot,Math.atan2(-armorSpot[0],6-armorSpot[1]));
- tank.hp=.3*tank.max;tank.cd=.9;
- const at=fieldUnit('bazooka',0,12);at.path=route(at.p,V(1.6,8));
- const miss={ground:true,p:V(3.5,-1.5),aimHeight:0};let puff=0;
- stage({cast:[at,tank],limit:9,view:()=>({p:V(armorSpot[0]*.45,(armorSpot[1]+8)/2),size:25}),
+ tank.hp=.3*tank.max;tank.cd=1.3;
+ const at=fieldUnit('bazooka',0,12);at.path=route(at.p,V(1.6,9.2));
+ const drum=hit(6.7,12,0),miss={ground:true,b:drum,p:V(6.7,12),aimHeight:.6};let puff=0;
+ const close=team().filter(u=>u.role==='rifle').sort((a,b)=>a.p.x-b.p.x)[0];
+ stage({cast:[at,tank,close],limit:9,view:()=>({p:V(-1,2.4),size:25}),
   aim(u,t){
-   if(u===at)return at.path.length||t<2.6?null:tank;
+   if(u===at)return at.path.length||t<3?null:tank;
+   if(u===close){if(tank.cd>5&&!(u.hunker>clock)){u.prone=true;u.hunker=clock+1.6}return null}
    if(clock>=puff){puff=clock+.12;billow(localPoint(tank.body,V(.26,-1.65,1.48)),V(.4,.1,2),'soot',2.2,3.2,.85)}
-   tank.cd=Math.min(tank.cd,2.2);return miss
+   return miss
   },
   done(t){speak(at,'One rocket left its mark. Train more of us in the barracks!',5);done(t)}})
 }

@@ -166,7 +166,7 @@ function lookout(x,z,name='Road overlook'){
 }
 // The switchyard is the only defensible patch of level ground between three passes.
 function baseMission(){
- const hub=V(0,6),radius=3.8,caches=[],drops=[],wheels=[];
+ const hub=V(0,4.7),radius=3.3,caches=[],drops=[],wheels=[];
  let deadline=112,shown=false,late=0;
  const waves=[
   [16,'North road',{N:'rrrrr'}],
@@ -276,11 +276,21 @@ function baseMission(){
   s.bar([1.9,1.6,.3],[3.1,2.5,.3],.24,0xb5813a);s.bar([3.1,2.5,.3],[3.6,.7,.3],.2,0xb5813a);s.box(3.6,.5,.3,.7,.5,.9,0x6b675c,0,0,.4);
   for(let i=0;i<5;i++)s.box(-1.9,1+i*.12,0,.03,.05,1,0x2b2a26);s.mesh(works);
   zone=fieldZone(hub.x,hub.z,radius);
+  // The uplink itself: a field set, a lamp and a map on a folding table in the middle of the ring.
+  const desk=site(hub.x,hub.z,1.3,.7,.95),t=sculpt(29);
+  for(const x of [-.56,.56])for(const z of [-.27,.27])t.bar([x,0,z],[x*.94,.72,z*.94],.045,0x3b3a30);
+  t.box(0,.75,0,1.3,.06,.7,0x86683f);t.box(0,.7,0,1.2,.06,.6,0x5b4a31);
+  t.box(-.3,.97,.08,.56,.38,.36,0x4f5a3a);t.box(-.3,.97,-.11,.5,.32,.02,0x2b3127);
+  for(const [x,y] of [[-.44,1.03],[-.3,1.03],[-.44,.91]])t.rod(x,y,-.13,.075,.04,0xc9c3ae,Math.PI/2);
+  t.box(-.17,.92,-.125,.14,.1,.02,0xd7b04a);t.bar([-.5,1.15,.18],[-.62,2.9,.24],.024,0x23271f);
+  t.box(.32,.785,-.02,.52,.012,.46,0xe6dcb8);t.box(.32,.793,-.05,.05,.01,.38,0xb5352a,0,.5);t.rod(.55,.83,.22,.09,.1,0xc9d2cc);
+  t.bar([-.02,.8,.12],[.13,.8,.24],.05,0x1f231c);t.mesh(desk);desk.name='Uplink radio';
+  prop(-.17,-.13,1.06,.07,.03,.07,ivory,ball,desk).material=beacon.material;
   // Something from the timber line has been at the stores.
   hermit=sasquatch(-27.4,-23.6,[[-19.6,-6.6],[-21.6,-9.6],[-20.4,-13],[-22.4,-16.4],[-25.4,-19],[-26.8,-21.6]],[[-30,-24.2],[-34,-23.6],[-38.4,-26],[-44,-32],[-51,-36.4],[-59,-38],[-68,-40.5],[-84,-43]])
  }
  function deploy(){
-  speak(fieldUnit('commander',0,6),'Our trucks are crossing the pass blind. This uplink is their eyes. Nobody touches it.',6);
+  speak(fieldUnit('commander',0,6.2),'Our trucks are crossing the pass blind. This uplink is their eyes. Nobody touches it.',6);
   fieldUnit('rifle',-1.3,2.27);
   fieldUnit('scout',2,4);
   fieldUnit('rifle',4.9,5.3,false,Math.PI/2)
@@ -308,7 +318,7 @@ function baseMission(){
   const u=fieldUnit(order.role,x,12);
   if(armor){u.hp+=30;u.max+=30}
   queue.shift();
-  u.path=route(u.p,V((units.length%5-2)*1.25,8.5));
+  u.path=route(u.p,V((units.length%5-2)*1.25,9.4));
   speak(u,'Ready for orders!',2);refresh()
  }
  function attack([,name,lanes]){
@@ -319,7 +329,7 @@ function baseMission(){
     const offset=(i-(roster.length-1)*.5)*1.25;
     const [ex,ez]=gates[lane];
     const u=fieldUnit(type==='t'?'tank':type==='g'?'gunner':'rifle',side?ex:ex+(type==='t'?0:offset),side?ez+offset:ez+(type==='t'?2:0),true,-side*Math.PI/2);
-    const target=[side*1.8+offset*.4,6+offset*.35];
+    const target=[side*1.8+offset*.4,hub.z+offset*.35-(side?0:1.4)];
     const approach=side?[side*9,5+offset]:[offset+.8,-6];
     const flank=side?[side*6,offset<0?1.7:9.25]:[offset<0?-3.65:3.65,.5];
     patrolUnit(u,type==='t'?[[2,-17],[.8,-4]]:type==='g'?[approach]:[approach,flank,target],false)
@@ -417,7 +427,7 @@ function baseMission(){
   return alert
  }
  function markers(){
-  const list=[[0,6,losing?'STOP CAPTURE':'UPLINK']];
+  const list=[[hub.x,hub.z,losing?'STOP CAPTURE':'UPLINK']];
   for(const item of caches)if(item.mark.visible)list.push([item.p.x,item.p.z,'+3 SUPPLIES','#56e2ce']);
   if(wave<waves.length&&waves[wave][0]-clock<9)for(const lane in waves[wave][2]){
    const [x,z]=gates[lane];

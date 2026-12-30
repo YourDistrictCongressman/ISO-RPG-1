@@ -484,6 +484,7 @@ function kit(u,role){
  if(role==='butler')butlerKit(u);
  if(role==='bazooka'){bombSuit(u);if(!kids)bazookaKit(u)}
  if(role==='scout'||role==='engineer')specialistKit(u);
+ if(role==='engineer')giveWrench(u);
  if(role==='commander'){commanderKit(u);if(!kids)equipWeapon(u,'M249')}
  if(role==='medic'){
   replacePack(u,'Field pack');
@@ -934,6 +935,7 @@ function support(u,dt){
  }
  if(a.route===u.path)u.path=[];
  if(Math.abs(wrap(a.yaw-u.root.rotation.y))>.29)return;
+ if(wrench&&!a.elapsed)operation?.repairing?.(u,v);
  a.elapsed+=dt;
  if(a.elapsed+1e-7<duration||clock+1e-7<u.nextAid)return;
  if(wrench){
@@ -950,6 +952,14 @@ function support(u,dt){
  for(const [w,h] of [[.42,.126],[.126,.42]])prop(0,0,0,w,.075,h,0x4dff99,box,mark);
  effects.push({m:mark,ttl:.84,aid:true,station:u.station});refresh()
 }
+// A real wrench rides on the bag. fieldPose puts it in his hand for work on armor.
+function giveWrench(u){
+ const w=sculpt(16),steel=0xb4bcc0,g=u.wrench=new T.Group();g.name='Wrench';
+ w.box(0,0,0,.034,.3,.018,steel);w.box(0,-.09,0,.042,.13,.026,0xc1361f);
+ w.box(0,.165,0,.092,.05,.026,steel);for(const s of [-1,1])w.box(s*.034,.205,0,.024,.06,.026,steel);
+ w.mesh(g);g.scale.setScalar(1.2);stowWrench(u)
+}
+function stowWrench(u){u.bones.chest.add(u.wrench);u.wrench.position.set(-.21,.14,-.27);u.wrench.rotation.set(0,Math.PI/2,.12)}
 // Where an engineer's hands meet the hull.
 function hullSide(u,tank){
  const way=u.p.clone().sub(tank.p).setY(0).normalize();
@@ -959,10 +969,21 @@ function fieldPose(u,remember){
  if(u.aid?.elapsed&&u.aid.patient.tank){
   const a=u.aid,k=smooth(a.elapsed/.26),p=hullSide(u,a.patient),turn=.13*Math.sin(clock*7),axis=X.clone().applyQuaternion(u.root.quaternion),side=axis.clone();
   u.carbine.visible=k<.5;swivel(remember(u.bones.chest),new T.Quaternion().setFromAxisAngle(axis,.34*k));
-  reachLeft(u,remember,p.clone().addScaledVector(side,-.12+turn*.4).add(V(0,0,turn)),k,V(-.8,0,-1),'R');
-  reachLeft(u,remember,p.clone().addScaledVector(side,.16),k);u.wrenching=true;return
+  // Back to the bag for the wrench, then forward to a bolt on the hull.
+  u.wrenching||=clock;
+  const t=clock-u.wrenching,out=smooth((t-.4)/.4),bag=worldPos(u.wrench.parent===u.bones.chest?u.wrench:u.bones.chest),hand=u.bones['hand.R'];
+  const grip=p.clone().addScaledVector(side,-.12+turn*.4).add(V(0,0,.34+turn*.5)).add(u.p.clone().sub(a.patient.p).setY(0).setLength(.1));
+  reachLeft(u,remember,bag.lerp(grip,out),smooth(t/.3),V(-.8,0,-1),'R');
+  reachLeft(u,remember,p.clone().addScaledVector(side,.16),k);
+  if(t>.4){
+   const w=u.wrench,palm=worldPos(hand).lerp(worldPos(u.bones['forearm.R']),-.35),bolt=p.clone().addScaledVector(side,-.12).add(a.patient.p.clone().sub(u.p).setY(0).setLength(.3)).setY(p.y+.24),way=bolt.sub(palm).normalize();
+   if(w.parent!==hand)hand.add(w);
+   w.position.copy(hand.worldToLocal(palm.addScaledVector(way,.09)));
+   w.quaternion.copy(hand.getWorldQuaternion(new T.Quaternion()).invert().multiply(new T.Quaternion().setFromUnitVectors(Y,way)))
+  }
+  return
  }
- if(u.wrenching){u.wrenching=false;u.carbine.visible=true}
+ if(u.wrenching){u.wrenching=0;u.carbine.visible=true;stowWrench(u)}
  if(u.aid?.elapsed){
   const a=u.aid,k=smooth(a.elapsed/.26)*smooth((.95-a.elapsed)/.24);
   const axis=X.clone().applyQuaternion(u.root.quaternion);
@@ -1298,12 +1319,13 @@ function ridgeTick(dt){
   })
  }
  const mg=ridge.sentry;
- if(sceneOn('gunner')&&!mg.shown&&mg.lost&&allies.some(u=>D(u.p,mg.p)<26)){mg.shown=true;return gunnerScene(mg)}
- if(mg.lost&&allies.some(u=>D(u.p,mg.p)<9.5)){
+ const join=()=>{
   mg.lost=false;mg.selected=true;ridge.radio=true;
   speak(mg,'The SSF took the LZ! Take a flank and watch for armor.',9);
   refresh();sound(710,.06,.18)
- }
+ };
+ if(mg.lost&&sceneOn('gunner')){if(allies.some(u=>D(u.p,mg.p)<26))return gunnerScene(mg,join)}
+ else if(mg.lost&&allies.some(u=>D(u.p,mg.p)<9.5))join();
  if(!alive(ridge.hero))return;
  const remaining=units.filter(u=>u.enemy&&alive(u)).length;
  if(!remaining&&!ridge.cleared){
@@ -1322,16 +1344,16 @@ function ridgeTick(dt){
 function ridgeObjectives(){
  const count=ridge.groups.filter(g=>g.found).length;
  return {main:[['Survive the ambush',phase],
-  (ridge.lzKnown||ridge.flight)&&['Hold the LZ with the Commander · 2 s',ridge.flight]],
+  (ridge.lzKnown||ridge.flight)&&['Get the Commander to the LZ for extraction',ridge.flight]],
   optional:[phase&&['Find the plateau gunner',ridge.radio],phase&&['Regroup with squads · '+count+'/'+ridge.groups.length,count===ridge.groups.length],
    phase&&['Clear all enemies'+(ridge.cleared?'':' · '+(ridge.remaining??units.filter(u=>u.enemy&&alive(u)).length)+' left'),ridge.cleared]]}
 }
 function ridgeBrief(){
- $('repair').hidden=!phase||!ridge.radio&&!ridge.progress;
+ // The short stop on the pad needs no words, only what is in its way.
+ $('repair').hidden=!phase||!ridge.contested;
  $('repairLabel').textContent='Landing zone';
- $('percent').textContent=Math.floor(Math.min(1,ridge.progress/2)*100)+'%';
- $('progress').max=2;$('progress').value=ridge.progress;
- $('detail').textContent=ridge.contested?'Contested! Clear nearby enemies.':ridge.progress?'Keep the Commander in the ring.':'Move the Commander into the ring.'
+ $('percent').textContent='';$('progress').value=0;
+ $('detail').textContent='Contested! Clear nearby enemies.'
 }
 function ridgeMap(){
  const pos=x=>150+x*ridge.scale;

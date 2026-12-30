@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.30
+# Orange Alarm / Texans campaign v0.98.31
 
 ## Campaign route checks
 
@@ -261,9 +261,9 @@ Point at a place where standing somebody finishes an objective or works an objec
 
 ## Unit introductions
 
-A new kind of soldier is shown at work on the mission where he first appears. `scenes.js` holds the scenes: the Machine Gunner on Ambush, the Scout on Last Bus and Demolitions on Fort Switchback. Each has a switch in `unitScenes` at the top of the file, so set one to `false` and rebuild to drop it. scenes=0 in a mission address turns them all off. During a scene only its cast moves, your units stop, nobody on your side can be hurt, and Space or a tap skips it. The attacks and the convoy on Fort Switchback wait for the scene. Its Demolitions soldier stays with the squad.
+A new kind of soldier is shown at work on the mission where he first appears. `scenes.js` holds the scenes: the Machine Gunner on Ambush, the Scout on Last Bus and Demolitions on Fort Switchback. Each has a switch in `unitScenes` at the top of the file, so set one to `false` and rebuild to drop it. scenes=0 in a mission address turns them all off. During a scene only its cast moves, your units stop, nobody on your side can be hurt, and Space or a tap skips it. The attacks and the convoy on Fort Switchback wait for the scene. Its Demolitions soldier stays with the squad. The Machine Gunner on Ambush joins and says his line as soon as his scene ends.
 
-On Twin Falls the Behemoth starts at 80% HP and the Engineer repairs it. On Ambush the Commander still lights his cigar only when you press C, and the button blinks until then or for 9 seconds.
+On Twin Falls the Behemoth starts at 80% HP and the Engineer takes the wrench off his bag and repairs it. Every Engineer uses it on armor (`giveWrench`). On Ambush the Commander still lights his cigar only when you press C, and the button blinks until then or for 9 seconds.
 
 `node tools/sim.cjs ambush 43 --scenes` plays and checks a scene. It also works with ranch, base and locks, and with --skip and --kids. Every other scripted run leaves the scenes out.
 

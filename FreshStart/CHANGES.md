@@ -12,11 +12,6 @@ Entry format:
 
 ## In progress
 
-### 2026-12-30 15:22 -08:00 | Claude | 0.98.31, being saved now: unit scenes after Matt's playthrough
-- Files: scenes.js, ranch.js, rail.js, base.js, locks.js, missions.js, tools/scenes-test.js
-- What and why: Matt's notes Ambush 1, 3 and 4, Last Bus 1, Dead Freight 5, Fort Switchback 1 and 2, Twin Falls 1 and Porch Lights 1.
-- Good to know: small edits in ambush.js, game.js and people.js too. I merge those into whatever is newest when I save, so go ahead with your own. I take the next free version number then.
-
 ### 2026-12-30 15:35 -08:00 | Claude | Twin Falls opening fight and walking patrols
 - Files: locks.js, campaign.js, motion.js, creek.js, bounds.js, vision.js, radar.js, tools/paths.js, tools/locks-test.js
 - What and why: Matt's notes Twin Falls 3, 5 and 6. The west pump house turns to the river wall, the map grows south, the enemy gets an engineer's planning tent, and patrols walk and stop instead of running.
@@ -36,6 +31,18 @@ None.
 ## Done
 
 Newest first.
+
+### 2026-12-30 15:40 -08:00 | Claude | 0.98.31: scenes and introductions from Matt's playthrough
+- Files: scenes.js, ambush.js, game.js, base.js, ranch.js, rail.js, locks.js, missions.js, menu.js, tools/scenes-test.js, README.md, CHANGES.md, mission.html
+- What and why: Matt's notes Ambush 1, 3 and 4, Last Bus 1, Dead Freight 5, Fort Switchback 1 and 2, Twin Falls 1 and Porch Lights 1.
+  - Ambush: the objective is to get the Commander to the LZ, and the two second stop is no longer mentioned. The Machine Gunner joins and says his line as his scene ends. Bodies tilt to the slope they fall on (`fallSlope`), on every map.
+  - Last Bus: two sandbag lines and one guard moved east, so the yard beside the bus has a prone lane to the radio man. The Scout gives the Z hint only from a spot where it works. He no longer claims that nobody heard once the alarm is up.
+  - Dead Freight: the hobo salutes palm down.
+  - Fort Switchback: the tank fires one volley past a rifleman, who drops flat, and hits the drum by the barracks. A radio table marks the uplink. The ring is a little smaller and further north (`hub`, `radius`), and recruits stop outside it.
+  - Twin Falls: "Doing some quick engine repairs." as the Engineer takes a wrench off his bag (`giveWrench`, for every Engineer).
+  - Porch Lights: the ambulance doors swing outward. The patient's legs are straight under a real blanket.
+- Tested: 48 scripted runs over every mission before merging, then the changed missions, `--scenes` and `--squad` again on top of 0.98.30, full build with route scans, menu checks. Each fix looked at in close-up pictures, and Fort Switchback and Last Bus run live in Chrome with no page errors.
+- Good to know: a spawned recruit no longer holds the uplink by himself, so somebody has to be sent into the ring for the convoy.
 
 ### 2026-12-30 15:39 -08:00 | Claude | 0.98.30: faster Ambush plateau
 - Files: README.md, CHANGES.md, game.js, vision.js, ambush.js, menu.js, mission.html

@@ -21,16 +21,16 @@ function check(){
   const mg=ridge.sentry,hp=mg.hp,h=ridge.hero;
   h.p.copy(V(0,-5));h.path=[V(0,-12)];tick(1,()=>insert);
   assert(!h.path.length,'move order not stopped');play();
-  assert(mg.hp===hp&&mg.lost&&!mg.root.visible,'gunner still waits to be found');
-  h.p.copy(V(0,-26));tick(.2);assert(!insert&&!mg.lost&&mg.line,'his usual line');return
+  assert(mg.hp===hp&&!mg.lost&&mg.selected&&ridge.radio&&/LZ/.test(mg.line?.text),'he joins and says his line right after the scene');return
  }
  if(operation.repaired){
   const tank=units.find(u=>u.tank&&!u.enemy);assert(tank.hp<tank.max,'starts damaged');
-  const s=tick(20,()=>tank.hp>=tank.max);assert(tank.hp===tank.max,'not repaired '+tank.hp);
-  const e=team().find(u=>u.role==='engineer');console.log('locks repaired in '+s.toFixed(1)+' s:',e.line.text);
+  const e=team().find(u=>u.role==='engineer');let took=false,said=false;
+  const s=tick(20,()=>{took||=e.wrench.parent===e.bones['hand.R'];said||=/engine repairs/.test(e.line?.text);return tank.hp>=tank.max});assert(tank.hp===tank.max,'not repaired '+tank.hp);
+  assert(took&&said,'wrench '+took+' line '+said);tick(.2);assert(e.wrench.parent===e.bones.chest,'wrench back on the bag');console.log('locks repaired in '+s.toFixed(1)+' s:',e.line.text);
   assert(/bridge/.test(e.line.text),'line');return
  }
  tick(1,()=>insert);play();
  if(process.argv[2]==='ranch'){const s=team().find(u=>u.role==='scout');assert(!s.prone&&!s.watch,'back on his feet');tick(2);assert(!units.some(u=>u.calling),'radio man was alerted')}
- else assert(team().filter(u=>u.role==='bazooka').length===1&&clock<15,'AT joins')
+ else assert(team().filter(u=>u.role==='bazooka').length===1&&clock<15,'AT joins'),assert(skip||hit(6.7,12,0)===undefined||hit(6.7,12,0)===null,'the shell hit nothing')
 }

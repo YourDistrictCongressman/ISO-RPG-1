@@ -2127,14 +2127,15 @@ function investigate(u){
   }
  }
 }
+// Which way each of the falls lays him down.
+const fallWays=[V(0,-1),V(1,.2).normalize(),V(-1,.05).normalize()];
 function chooseFall(u){
  if(kids)return [189,62,2.1];
  const first=casualties++%falls.length;
  // Prefer a fall with room for the torso and head.
- const directions=[V(0,-1),V(1,.2).normalize(),V(-1,.05).normalize()];
  for(const yaw of [0,.52,-.52,1.04,-1.04])for(let j=0;j<3;j++){
   const i=(first+j)%3;
-  const dir=directions[i].clone().applyAxisAngle(Y,u.root.rotation.y+yaw);
+  const dir=fallWays[i].clone().applyAxisAngle(Y,u.root.rotation.y+yaw);
   const end=u.p.clone().addScaledVector(dir,1.56);
   if(!clear(u.p,end,.39)||[.45,.95,1.45].some(d=>bagsAt(u.p.clone().addScaledVector(dir,d),.39)))continue;
   if(yaw)u.fallTurn={start:u.root.rotation.y,yaw};
@@ -3218,8 +3219,22 @@ function settleLimbs(u,start,k){
   point(hand,null,palm.normalize(),weight(.61+.04*sign))
  }
 }
+// The slope under a body, and how far its plane sits above his feet. Null on level ground.
+function fallSlope(u){
+ if(Math.abs(heightAt(u.p.x,u.p.z)-u.p.y)>.3)return null;
+ // The best line from his boots to past his head, then the lean from side to side.
+ const yaw=u.root.rotation.y+(u.fallTurn?.yaw||0),dir=(fallWays[falls.indexOf(u.death)]||V(0,1)).clone().applyAxisAngle(Y,yaw),side=V(dir.z,-dir.x),spots=[-.1,.35,.8,1.25,1.7];
+ const high=(a,b)=>heightAt(u.p.x+dir.x*a+side.x*b,u.p.z+dir.z*a+side.z*b)-u.p.y,h=spots.map(a=>high(a,0));
+ const along=clamp(h.reduce((n,y,i)=>n+y*(spots[i]-.8),0)/2.025,-.9,.9),across=clamp(spots.reduce((n,a)=>n+high(a,.3)-high(a,-.3),0)/3,-.9,.9);
+ if(Math.hypot(along,across)<.02)return null;
+ const foot=h.reduce((n,y)=>n+y,0)/5-.8*along,bump=Math.max(...h.map((y,i)=>y-foot-along*spots[i]));
+ const normal=dir.multiplyScalar(-along).addScaledVector(side,-across).add(Y).normalize().applyAxisAngle(Y,-yaw);
+ return {tilt:new T.Quaternion().setFromUnitVectors(Y,normal),lift:clamp(foot+Math.max(0,bump-.05),-.4,.4)}
+}
 function fall(u,dt){
  const [start,count,duration]=u.death;
+ if(u.slope===undefined)u.slope=fallSlope(u);
+ u.model.quaternion.identity();
  if(!kids&&!u.drop&&u.role!=='butler'){
   u.drop=releaseGun(scene,u.carbine,start===119?-1:1,u.p.y);
   u.carbine.visible=u.root.visible
@@ -3242,6 +3257,10 @@ function fall(u,dt){
  if(k>=.16)closeEyes(u);
  if(k>=.55)relaxGrip(u);
  if(!kids&&k>.33)settleLimbs(u,start,k);
+ if(u.slope){
+  const lie=smooth((k-.15)/.6);
+  u.model.quaternion.slerp(u.slope.tilt,lie);u.model.position.y+=u.slope.lift*lie
+ }
  guardFall(u);
  if(k===1){u.settled=true;u.impact=null}
 }
