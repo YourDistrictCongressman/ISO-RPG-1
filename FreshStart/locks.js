@@ -15,7 +15,7 @@ function locksMission(){
   routeLine([[-2,-20.6],[-8,-21.4],[-13.6,-23.4],[-14.4,-27.4]],3.8,'gravel'),
   ...water.routes
  ];
- let controls,exit,cache,span,gate,escort,opened=0,passed=false,leaving=0;
+ let controls,exit,cache,span,gate,escort,opened=0,passed=false,leaving=0,mended=false,puff=0;
  const valves=[],weights=[],cables=[],pits=[];
  function yards(){
   onGround(()=>{
@@ -175,6 +175,8 @@ function locksMission(){
  },
  deploy(){
   fieldSquad(0,35);escort=fieldUnit('tank',0,31);
+  // It comes in hurt, so the Engineer has something to mend before anyone moves out.
+  escort.hp=.8*escort.max;
   sentries([[-24,4],[22.4,15.6],[-5.6,-20.2],[8.4,-16.6,'gunner'],[13,-13,'rifle',[[8,-12],[-8,-14]]],[-13,-19.4],[15,-17.6],[-4.4,-31.6],[6,-25,'gunner'],[13.6,-28.4,'rifle',[[14,-23],[4,-21]]],[28.6,-17.4]]);
   for(const x of [-33,-35])patrolUnit(fieldUnit('rifle',x,13.4,true),[[x,14],[x+12,12.6]]);
   dugIn(24.6,-6.4)
@@ -182,6 +184,9 @@ function locksMission(){
  tick(dt){
   if(!alive(escort)){fieldLoss('Behemoth destroyed');return}
   water.tick(dt);cache();
+  // A thin trail of smoke until the hull is whole, once.
+  if(escort.hp>=escort.max)mended=true;
+  if(!mended&&clock>=puff){puff=clock+.16;billow(localPoint(escort.body,V(.26,-1.65,1.48)),V(.4,.1,2),'soot',1.8,3.4,.8)}
   if(leaving)return depart(dt);
   for(const {m,k,x,z,on} of spray){
    const running=controls[on].done;
@@ -221,6 +226,7 @@ function locksMission(){
    passed=true;raidFrom(40.4,-21.6,[[5,-14.5,'tank']]);say('SSF armor is coming down the east road!')
   }
  },
+ repaired:v=>v===escort&&!mended&&'Armor is holding. Now let’s get her over that bridge and out the north road!',
  life(dt){water.tick(dt)},
  epilogue(dt){if(leaving&&escort.root.visible)roll(dt)},
  afterMove(){

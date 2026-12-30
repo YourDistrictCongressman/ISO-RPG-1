@@ -940,7 +940,7 @@ function support(u,dt){
   // One turn of the wrench at a time until the armor is whole.
   v.hp=Math.min(v.max,v.hp+.07*v.max);a.elapsed=.3;v.healed=clock+.95;
   const p=hullSide(u,v);sparks(p,4,0xffd27a);report('metal',p);
-  if(v.hp>=v.max){speak(u,'Good as new!',2.4);if(a.manual)line.shift();cancelAid(u)}
+  if(v.hp>=v.max){speak(u,operation?.repaired?.(v)||'Good as new!',operation?4:2.4);if(a.manual)line.shift();cancelAid(u)}
   refresh();return
  }
  v.hp=Math.min(v.max,v.hp+.3*v.max);
@@ -1000,8 +1000,8 @@ function opening(dt){
   phase=1;for(const u of [hero,...escorts])u.actor=false;hero.selected=true;hero.focus=null;
   contactSeparatedUnits();
   speak(hero,"We've been ambushed! I need to regroup with surrounding squads...",7);
-  say(kids?'Press C to heal with bubble pipe ability':'Press C to heal with cigar ability');
-  ridge.healHint=notice=clock+9;refresh()
+  say(kids?'Press C to blow bubbles and heal':'Press C to smoke Cigar and heal');
+  ridge.cigarCue=ridge.healHint=notice=clock+9;refresh()
  }
 }
 // Bake a pair of curled density maps once. Sprites share the maps and
@@ -1144,6 +1144,8 @@ function cigarButton(){
  let label=(kids?'C  Bubbles':'C  Cigar')+(seconds?'  '+seconds+'s':'');if(window.touchLabel)label=touchLabel(label);
  if(b.textContent!==label)b.textContent=label;
  b.disabled=!!seconds||h.hp<=0||!phase;
+ // He never lights up by himself, so the button blinks once until it is used.
+ b.classList.toggle('cue',clock<ridge.cigarCue&&clock%.8<.45);
  b.title='Recover half of maximum HP over 12 seconds. Combat halves the remaining heal. 30 second cooldown.'
 }
 function useCigar(){
@@ -1151,7 +1153,7 @@ function useCigar(){
  if(phase&&!paused&&!ended&&h&&alive(h)&&planAbility(kids?'Bubbles':'Cigar',[h],useCigar,.5))return;
  if(!(operation||ambush||practice||layout)||!phase||paused||ended||!h||!alive(h)||h.recovery||h.toss||h.reload||clock+1e-7<h.readyAt)return;
  if(ambush&&notice===ridge.healHint)notice=0;
- h.readyAt=clock+30;
+ h.readyAt=clock+30;ridge.cigarCue=0;
  h.recovery={start:clock,end:clock+12,last:clock,next:clock,rate:h.max/24};
  if(kids)equipPipe(h);else equipCigar(h);
  if(h.aware)interruptCigar(h);
@@ -1296,6 +1298,7 @@ function ridgeTick(dt){
   })
  }
  const mg=ridge.sentry;
+ if(sceneOn('gunner')&&!mg.shown&&mg.lost&&allies.some(u=>D(u.p,mg.p)<26)){mg.shown=true;return gunnerScene(mg)}
  if(mg.lost&&allies.some(u=>D(u.p,mg.p)<9.5)){
   mg.lost=false;mg.selected=true;ridge.radio=true;
   speak(mg,'The SSF took the LZ! Take a flank and watch for armor.',9);

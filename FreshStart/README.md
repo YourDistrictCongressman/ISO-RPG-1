@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.20
+# Orange Alarm / Texans campaign v0.98.21
 
 ## Campaign route checks
 
@@ -256,6 +256,14 @@ On Dry Creekbed the soldier who takes the fuse from the truck carries it on thei
 Point at a place where standing somebody finishes an objective or works an object and a green double ring marks where he will stand. The label says what the order does, such as "Right-click to turn the west pump valve". The order sends the nearest selected soldier who can do it to that spot, and the Commander last. If nobody selected can do it, the label says who is needed. The ring and label stay at the end of his path until he gets there. The garage button on Porch Lights and the hangar button on Dead Air are pressed by a soldier too.
 
 `cues.js` holds all of it. Every `holdSite` and supply case is a task by itself, and a mission adds others through `tasks()`. `node tools/sim.cjs <mission> 43 --cues` carries out every task on a map.
+
+## Unit introductions
+
+A new kind of soldier is shown at work on the mission where he first appears. `scenes.js` holds the scenes: the Machine Gunner on Ambush, the Scout on Last Bus and Demolitions on Fort Switchback. Each has a switch in `unitScenes` at the top of the file, so set one to `false` and rebuild to drop it. scenes=0 in a mission address turns them all off. During a scene only its cast moves, your units stop, nobody on your side can be hurt, and Space or a tap skips it. The attacks and the convoy on Fort Switchback wait for the scene. Its Demolitions soldier stays with the squad.
+
+On Twin Falls the Behemoth starts at 80% HP and the Engineer repairs it. On Ambush the Commander still lights his cigar only when you press C, and the button blinks until then or for 9 seconds.
+
+`node tools/sim.cjs ambush 43 --scenes` plays and checks a scene. It also works with ranch, base and locks, and with --skip and --kids. Every other scripted run leaves the scenes out.
 
 ## Climbing and towers
 

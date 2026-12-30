@@ -175,7 +175,7 @@ function check(){
   }
   assert(phase&&h.hp>=90&&h.hp<180&&h.ammo<40&&ridge.story.filter(alive).length===1,'live opening');
   assert(spraySeen!==kids,'intro wounds');
-  assert($('hint').textContent===(kids?'Press C to heal with bubble pipe ability':'Press C to heal with cigar ability'),'separate heal hint');
+  assert($('hint').textContent===(kids?'Press C to blow bubbles and heal':'Press C to smoke Cigar and heal'),'separate heal hint');
   assert(h.line.text==="We've been ambushed! I need to regroup with surrounding squads..."&&notice>clock,'regroup line and prompt');
   console.log(fps,ridge.seed,phase,clock.toFixed(2),h.hp,h.ammo,ridge.story.filter(alive).length,spraySeen);
   return

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 06:48 -08:00 | Claude | 0.98.21: units introduced on their first missions
+- Files: scenes.js (new), ambush.js, ranch.js, base.js, locks.js, game.js, tools/scenes-test.js (new), tools/sim.cjs, tools/ambush.js, tools/mission-shell.html, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt asked for short Red Alert 2 style scenes. Ambush: nearing the Machine Gunner stops your units and shows him stopping a Blue push. Last Bus opens with a long shot by the Scout. Fort Switchback opens with a damaged Blue tank that misses, and an AT soldier who finishes it and stays. Twin Falls: the Behemoth starts at 80% HP with light smoke, and the Engineer repairs it with a line about the objective. Ambush also says "Press C to smoke Cigar and heal" and blinks the cigar button.
+- Tested: 55 scripted runs over all maps, including `--scenes` on the four missions with and without --skip and --kids. Full build with route scans, and menu checks. Each scene looked at in Chrome with no page errors. An order given during a scene is ignored.
+- Good to know: Matt wants the Scout and AT scenes easy to undo. Set `scout` or `bazooka` to false in `unitScenes` (scenes.js) and rebuild. Bullets now move in `stepShots` (game.js), taken out of `update` unchanged. Scripted runs leave the scenes out unless they have --scenes.
+
 ### 2026-12-30 06:21 -08:00 | Claude | 0.98.20: smooth camera on the Ambush hill
 - Files: README.md, CHANGES.md, game.js, menu.js, mission.html
 - What and why: Matt said the camera jitters when it moves up the hill. `camera()` put it at the exact height of the ground under it, so it rode every ledge and rut. It now follows one smooth ramp from z -30 to -60, whatever the ground does, so moving sideways never changes its height.

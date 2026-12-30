@@ -166,7 +166,8 @@ function lookout(x,z,name='Road overlook'){
 }
 // The switchyard is the only defensible patch of level ground between three passes.
 function baseMission(){
- const hub=V(0,6),radius=3.8,deadline=112,caches=[],drops=[],wheels=[];
+ const hub=V(0,6),radius=3.8,caches=[],drops=[],wheels=[];
+ let deadline=112,shown=false,late=0;
  const waves=[
   [16,'North road',{N:'rrrrr'}],
   [39,'West pass',{W:'rrgrr',N:'rr'}],
@@ -346,6 +347,8 @@ function baseMission(){
  // The dish keeps turning and whatever lives in the timber goes about its night.
  function life(dt){dish.rotation.y=departed?0:Math.sin(clock*.83)*1.17;hermit.update(dt,ended||operation.cinematic?[]:team())}
  function tick(dt){
+  // The attacks and the convoy wait for the scene.
+  if(!shown){shown=true;if(sceneOn('bazooka'))return armorScene(t=>{for(const row of [...waves,...radio])row[0]+=t;deadline+=t;late=t;speak(ridge.hero,'Our trucks are crossing the pass blind. This uplink is their eyes. Nobody touches it.',6)})}
   if(!board&&typeof Image!=='undefined'){board=musterBoard({roster,waves,deadline,buy:order,recruit:role=>roster.find(r=>r[0]===role)[1]});board.shoot()}
   board?.update({credits,queue,armor,wave});
   if(operation.cinematic){
@@ -358,7 +361,7 @@ function baseMission(){
   const friends=team();
   train(dt);
   if(calls<radio.length&&clock>=radio[calls][0])say(radio[calls++][1],4);
-  if(!spotted&&clock>8){spotted=true;if(!overlook.riders.length){const u=friends.find(v=>v.role==='scout')||friends0();if(u)speak(u,'That overlook has a clear view of the east road. Right-click it and I will climb up.',6)}}
+  if(!spotted&&clock>8+late){spotted=true;if(!overlook.riders.length){const u=friends.find(v=>v.role==='scout')||friends0();if(u)speak(u,'That overlook has a clear view of the east road. Right-click it and I will climb up.',6)}}
   if(hermit.update(dt,team())){credits+=3;say('It left the stolen crate. +3 supplies.',4);refresh()}
   dish.rotation.y=Math.sin(clock*.83)*1.17;
   stash();
@@ -379,7 +382,7 @@ function baseMission(){
    }
   }
   // On Hard, a small group probes from the southwest before the third attack.
-  if(onHard()&&wave===2&&!probed&&clock>51){probed=true;say('Movement on the southwest road!');raidFrom(-32.6,25,[[-5,13],[-2,7],[-6,9]])}
+  if(onHard()&&wave===2&&!probed&&clock>51+late){probed=true;say('Movement on the southwest road!');raidFrom(-32.6,25,[[-5,13],[-2,7],[-6,9]])}
   for(const u of lurkers)if(!u.patrol&&!u.path.length&&!u.watch&&!u.fleeing)u.watch=u.prone=true;
   if(wave<waves.length&&clock>=waves[wave][0]){
    attack(waves[wave++]);credits+=3;

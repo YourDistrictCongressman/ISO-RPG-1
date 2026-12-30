@@ -941,7 +941,7 @@ function ranchMission(){
   for(const u of lying)u.holdFire=u.hp===u.max&&!allies.some(v=>D(u.p,v.p)<10);
   if(called||!caller)return;
   if(!alive(caller)){called='cut';const u=allies.find(v=>v.role==='scout')||ridge.hero;speak(u,'Radio man is down. Nobody heard a thing.',4);return}
-  if(!alarm&&units.some(u=>u.enemy&&u.hp<u.max)){alarm=clock;caller.calling=true;say('Their radio man is calling for help! Drop him within '+callTime+' s.',4)}
+  if(!alarm&&units.some(u=>u.enemy&&!u.staged&&u.hp<u.max)){alarm=clock;caller.calling=true;say('Their radio man is calling for help! Drop him within '+callTime+' s.',4)}
   if(!alarm||clock-alarm<callTime)return;
   called='sent';report('signal',caller.p,'',.8);say('The call went out. Two more riflemen are coming down the north road.',5);
   for(const x of [-1.2,1.2])patrolUnit(fieldUnit('rifle',x,-46,true),[[x,-20],[x*2,-6],[x*2.4,2]],false)
@@ -1014,7 +1014,9 @@ function ranchMission(){
   for(const hub of wheels)hub.rotation.x=(z-6)/.517;
   bus.rotation.x=.012*Math.sin(driving*9)*Math.min(1,driving)-Math.atan2(ahead-y,3)*ease
  }
+ let shown=false,late=0;
  function tick(dt){
+  if(!shown){shown=true;if(sceneOn('scout'))return scoutScene(t=>{late=t;speak(ridge.hero,'Let’s get these ranchers to safety!',4)})}
   latch.step(dt);if(!driving)rustle(team());
   gate.slide=clamp(gate.slide+(gate.open?1:-1)*dt*1.35,0,1);
   gate.panel.position.z=12+4.2*smooth(gate.slide);
@@ -1032,9 +1034,9 @@ function ranchMission(){
     say('Windpump secured. The ranch hand is headed to the bus.')
    }
   }
-  if(!told&&clock>6){told=1;driverSays('I need fuel before we can go! There is a diesel tank up north, behind the farmhouse.')}
+  if(!told&&clock>6+late){told=1;driverSays('I need fuel before we can go! There is a diesel tank up north, behind the farmhouse.')}
   call(allies);
-  if(told===1&&clock>13){told=2;const u=allies.find(v=>v.role==='scout');if(u&&!called)speak(u,'Radio man by the farmhouse. Lay me down with Z and I can reach him before he calls.',6)}
+  if(told===1&&clock>13+late){told=2;const u=allies.find(v=>v.role==='scout');if(u&&!called)speak(u,'Radio man by the farmhouse. Lay me down with Z and I can reach him before he calls.',6)}
   carry(dt,hostile,allies);
   if(!wave&&fueled&&sites.every(s=>s.when)){wave=clock;busZone.visible=true;waveIn()}
   for(const [i,w] of workers.entries()){

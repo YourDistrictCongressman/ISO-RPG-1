@@ -2230,6 +2230,8 @@ function fightingPosition(s,t){
 // Only a blast has no point of impact. It leaves pieces, and so does a second one.
 function tearLivestock(u,p){if(u.torn)return;u.torn=true;u.tear(p||u.p)}
 function damage(u,power,source,heavy=false,forced=false,impact=null){
+ // Nobody on the player's side gets hurt while a scene has the controls.
+ if(insert&&!u.enemy)return;
  if(u.civilian){
   if(u.hp<=0)return;
   if(u.livestock){
@@ -2671,6 +2673,7 @@ function aimPose(u,t,moving,dt){
  }
 }
 function baseSpread(u){
+ if(u.sure)return 0;
  if(u.watch&&u.prone)return .043;
  if(u.moving&&u.role==='engineer')return .09;
  if(u.moving&&u.role==='scout')return .36;
@@ -3413,9 +3416,59 @@ function relaySignal(){
 function stepEffects(dt){
  for(let i=effects.length-1;i>=0;i--){let e=effects[i];if(e.rest||e.dry)continue;if(e.step)e.step(e,dt);else if(e.spill)settleBags(e);else if(e.bubble){floatSoap(e,dt)}else if(e.mag){fallMagazine(e,dt)}else if(e.wisp){drift(e,dt)}else if(e.flare){fadeFlare(e)}else if(e.flash){e.m.scale.setScalar(Math.min(1,e.ttl*10))}else if(e.aid){e.m.position.y+=dt*.77;e.m.rotation.y=angle+cameraOffset;e.m.scale.setScalar(smooth(e.ttl/.32))}else if(e.debris){stepPiece(e,dt);if(e.straps)flopStraps(e,dt)}else if(e.particles)stepSpray(e,dt);else if(e.water!==undefined)stepWater(e,dt);else if(e.billow)stepBillow(e,dt);else if(e.bits)stepGrit(e,dt);else if(e.puff){e.m.position.addScaledVector(e.v,dt);e.m.scale.addScalar(dt*.037)}else if(e.v){e.m.position.addScaledVector(e.v,dt);e.v.y-=10*dt}if((e.ttl-=dt)<=0){retireEffect(e);effects.splice(i,1)}}
 }
+// Live rounds: travel, cover, armor and hits.
+function stepShots(dt){
+ for(let i=shots.length-1;i>=0;i--){
+  let s=shots[i],p=s.m.position;
+  if(s.bomb){
+    const was=s.shell&&vats.length?p.clone():null;
+    s.ttl-=dt;p.copy(s.arc.position(Math.min(1,1-s.ttl/s.arc.time)));
+    // Shells burst on the skin of a storage tank, not in the middle of it.
+    if(was&&vatSkin(was,p))s.ttl=0;
+    if(!s.shell){s.m.rotateX(dt*7);s.m.rotateZ(dt*3)}
+    if(s.ttl<=0){
+     if(s.fruit)fruitImpact(s,p);else detonate(p,s.shell?s.u:null,false,s.u.station,s.origin,s.volley)
+    }
+  }else{
+   const span=Math.min(dt,s.ttl),steps=Math.ceil(span*s.v.length()/.135);
+   const armor=(operation||practice||ambush||layout)&&armorHit(p,p.clone().addScaledVector(s.v,span),s.u);
+   const stride=span*s.v.length()/steps;
+   const from=machineGun(s.u)&&!s.u.actor?p.clone():null;
+   for(let j=0;j<steps;j++){
+    if(armor&&armor.distance<=(j+1)*stride){
+     const {tank,point}=armor;p.copy(point);
+     if(alive(tank)&&!s.pelletOrigin&&(tank.enemy!==s.u.enemy||tank===s.forced))
+      damage(tank,Math.round(bulletDamage(s.u,true)*armorFactor(tank,point.clone().sub(s.v))),s.u.p,false,s.forced===tank,point);
+     sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
+    }
+    p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
+    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
+    if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
+    // Wild animals also stop stray rounds. The rest are only hit on purpose.
+    const prey=awebos.find(t=>(t.wild||t===s.forced)&&t.hp&&D(t.p,p)<.8&&aweboHit(t,p));if(prey){prey.awebo.kill(s.u.p);s.ttl=0;break}
+    let victim=units.find(o=>alive(o)&&(o.enemy!==s.u.enemy||o===s.forced)&&o.station===s.u.station&&!o.tank&&!(o.tower&&p.y<o.p.y-.05)&&(o.exposed&&p.y>o.p.y+1?D(o.exposed,p)<.225:D(o.p,p)<.34-.035*(o.kneel||0)));
+    victim??=operation?.civilians?.find(w=>alive(w)&&D(w.p,p)<(w.livestock?.52:.27)&&p.y>w.p.y);
+    if(victim){
+      if(p.y<victim.p.y+(victim.livestock?1.48:1.79+victim.model.position.y-.5*(victim.flat||0))){
+       const power=Math.round((s.pelletOrigin?pelletDamage(D(s.pelletOrigin,p)):bulletDamage(s.u,false))*(s.rocket?victim.role==='bazooka'?weapons.suit[0]/weapons.suit[1]:1:hitMultiplier(victim,p,s.v)));
+       damage(victim,power,s.u.p,false,s.forced===victim,p)
+      }
+      else continue;
+      s.ttl=0;break
+    }
+   }
+   // Collisions zero the timer. A rocket fading at maximum range has no impact.
+   if(s.rocket&&s.ttl===0)blastCover(p,true);
+   s.ttl-=dt;
+   if(s.rocket&&s.ttl<=0)detonate(p,null,true,s.u.station);
+   if(from)suppressAlong(s,from,p)
+  }
+  if(s.ttl<=0){if(!s.bomb&&!s.u.enemy)nearMiss(p,s.u.p);scene.remove(s.m);shots.splice(i,1)}
+ }
+}
 // Everything that lives without orders: fire, smoke, brass, blood, birds and snakes.
 // It runs through scenes and on behind the report once a mission is over.
-function worldLife(dt){
+function worldLife(dt,live=false){
  for(const f of flashes)if(clock>=f.until)f.light.intensity=0;
  wreckPlumes();barricadeTick();stepCases(dt);updateStains();rotor.rotation.z+=dt*.46;
  rangeWildlife();rangeWildlife(null,farSnake);rattleTick();
@@ -3423,7 +3476,8 @@ function worldLife(dt){
  for(const u of units)if(u.wreckState)updateWreck(u);
  litter(dt);
  // Rounds already in the air finish their flight without hurting anyone.
- for(let i=shots.length-1;i>=0;i--){
+ if(live)stepShots(dt);
+ else for(let i=shots.length-1;i>=0;i--){
   const s=shots[i],p=s.m.position;s.ttl-=dt;
   if(s.bomb){p.copy(s.arc.position(Math.min(1,1-s.ttl/s.arc.time)));if(s.ttl<=0&&!s.fruit)detonate(p,s.shell?s.u:null,true,s.u.station)}
   else p.addScaledVector(s.v,dt);
@@ -3577,53 +3631,7 @@ function update(dt){
  towerTick(dt);if(creek)relayShow();
  operation?.afterMove?.();
  if(ended)return;
- for(let i=shots.length-1;i>=0;i--){
-  let s=shots[i],p=s.m.position;
-  if(s.bomb){
-    const was=s.shell&&vats.length?p.clone():null;
-    s.ttl-=dt;p.copy(s.arc.position(Math.min(1,1-s.ttl/s.arc.time)));
-    // Shells burst on the skin of a storage tank, not in the middle of it.
-    if(was&&vatSkin(was,p))s.ttl=0;
-    if(!s.shell){s.m.rotateX(dt*7);s.m.rotateZ(dt*3)}
-    if(s.ttl<=0){
-     if(s.fruit)fruitImpact(s,p);else detonate(p,s.shell?s.u:null,false,s.u.station,s.origin,s.volley)
-    }
-  }else{
-   const span=Math.min(dt,s.ttl),steps=Math.ceil(span*s.v.length()/.135);
-   const armor=(operation||practice||ambush||layout)&&armorHit(p,p.clone().addScaledVector(s.v,span),s.u);
-   const stride=span*s.v.length()/steps;
-   const from=machineGun(s.u)&&!s.u.actor?p.clone():null;
-   for(let j=0;j<steps;j++){
-    if(armor&&armor.distance<=(j+1)*stride){
-     const {tank,point}=armor;p.copy(point);
-     if(alive(tank)&&!s.pelletOrigin&&(tank.enemy!==s.u.enemy||tank===s.forced))
-      damage(tank,Math.round(bulletDamage(s.u,true)*armorFactor(tank,point.clone().sub(s.v))),s.u.p,false,s.forced===tank,point);
-     sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
-    }
-    p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
-    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
-    if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
-    // Wild animals also stop stray rounds. The rest are only hit on purpose.
-    const prey=awebos.find(t=>(t.wild||t===s.forced)&&t.hp&&D(t.p,p)<.8&&aweboHit(t,p));if(prey){prey.awebo.kill(s.u.p);s.ttl=0;break}
-    let victim=units.find(o=>alive(o)&&(o.enemy!==s.u.enemy||o===s.forced)&&o.station===s.u.station&&!o.tank&&!(o.tower&&p.y<o.p.y-.05)&&(o.exposed&&p.y>o.p.y+1?D(o.exposed,p)<.225:D(o.p,p)<.34-.035*(o.kneel||0)));
-    victim??=operation?.civilians?.find(w=>alive(w)&&D(w.p,p)<(w.livestock?.52:.27)&&p.y>w.p.y);
-    if(victim){
-      if(p.y<victim.p.y+(victim.livestock?1.48:1.79+victim.model.position.y-.5*(victim.flat||0))){
-       const power=Math.round((s.pelletOrigin?pelletDamage(D(s.pelletOrigin,p)):bulletDamage(s.u,false))*(s.rocket?victim.role==='bazooka'?weapons.suit[0]/weapons.suit[1]:1:hitMultiplier(victim,p,s.v)));
-       damage(victim,power,s.u.p,false,s.forced===victim,p)
-      }
-      else continue;
-      s.ttl=0;break
-    }
-   }
-   // Collisions zero the timer. A rocket fading at maximum range has no impact.
-   if(s.rocket&&s.ttl===0)blastCover(p,true);
-   s.ttl-=dt;
-   if(s.rocket&&s.ttl<=0)detonate(p,null,true,s.u.station);
-   if(from)suppressAlong(s,from,p)
-  }
-  if(s.ttl<=0){if(!s.bomb&&!s.u.enemy)nearMiss(p,s.u.p);scene.remove(s.m);shots.splice(i,1)}
- }
+ stepShots(dt);
  stepEffects(dt);
  if(battle){
   if(!units.some(v=>v.enemy&&(alive(v)||!v.settled)))finish(team().length>0)
