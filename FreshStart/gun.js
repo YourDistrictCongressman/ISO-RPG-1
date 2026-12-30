@@ -33,7 +33,8 @@ function infantryHP(role){
 }
 function capacity(u){return u.role==='engineer'?5:u.role==='scout'?5:u.role==='bazooka'?1:machineGun(u)?weapons.box:weapons.capacity}
 function pelletDamage(distance){
- return 1+14*(1-smooth((distance-2)/7))**2
+ // Full force to 5 metres, two shells kill at 7, spent by 11.
+ return 1+14*(1-smooth((distance-5)/6))**2
 }
 function bulletDamage(u,armor){
  if(u.role==='engineer')return armor?.25:pelletDamage(0);

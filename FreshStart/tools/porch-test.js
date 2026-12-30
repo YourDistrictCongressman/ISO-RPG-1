@@ -44,7 +44,7 @@ function check(){
    if(empty&&e.ammo===2)inserted=true;
    if(empty&&e.ammo===5)break
   }
-  if(e.foreEnd.position.z<.36||!pulled||!inserted||e.ammo!==5||t.hp>4700||clock<10||pelletDamage(9)>2||pelletDamage(6)>7)throw Error('shotgun '+[pulled,inserted,e.ammo,t.hp,clock]);
+  if(e.foreEnd.position.z<.36||!pulled||!inserted||e.ammo!==5||t.hp>4700||clock<10||pelletDamage(7)<8||pelletDamage(9)>2)throw Error('shotgun '+[pulled,inserted,e.ammo,t.hp,clock]);
   return
  }
  if(process.argv.includes('--routes')){

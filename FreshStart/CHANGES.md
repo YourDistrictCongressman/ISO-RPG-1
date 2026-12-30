@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 22:30 -08:00 | Claude | 0.98.2: stronger shotgun up close
+- Files: README.md, CHANGES.md, gun.js, menu.js, tools/porch-test.js, mission.html
+- What and why: Matt found the Engineer's shotgun slower to kill than the Medic's pistol at about 20 feet. `pelletDamage` now holds full damage to 5 metres (it used to start fading at 2) and is still spent by 11. Fire rate, pellets, spread and range are unchanged.
+- Tested: 10 simulated trials per distance against 100 damage. At 6 metres the shotgun went from 4.7 to 0.9 seconds, against 2.05 for the pistol. At 7 it takes 1.7 seconds; at 8 it takes 4.4. `porch 43 --shotgun` and `--moving`, `range 43`, menu checks and the build's route checks.
+- Good to know: Engineers on the other side use the same curve.
+
 ### 2026-12-29 22:35 -08:00 | Claude | 0.98.1: brown boots are back
 - Files: README.md, CHANGES.md, campaign.js, game.js, menu.js, mission.html
 - What and why: Matt asked for a mix of boots. The Engineer and the Demolitions Expert (AT) keep black boots. Every other soldier, on both sides, has the original brown leather with a black outsole (`blackBoots` in campaign.js takes `sole`).
