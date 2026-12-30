@@ -1,6 +1,5 @@
 'use strict';
-// Squad-up, a prototype that only runs in the Test Range. U ties the selected units into one
-// squad. A click on anyone then selects all of them, and they move in a shape, facing the way
+// Squad-up, everywhere but the tutorial. U ties the selected units into one squad. A click on anyone then selects all of them, and they move in a shape, facing the way
 // they are going. Double-click, Tab or a roster button still picks one soldier.
 //
 // A squad is {n, shape, together, watch, dir}, shared by its members as u.squadUp. Hold
@@ -8,7 +7,7 @@
 const squadShapes=['Wedge','Line','Column'];
 // A new squad starts with whatever was set last.
 const squadSetup={shape:'Wedge',together:true,watch:false};
-const canSquadUp=()=>practice&&!tutorial;
+const canSquadUp=()=>!tutorial;
 const squadmates=u=>u.squadUp?team().filter(v=>v.squadUp===u.squadUp):[u];
 const withSquad=list=>[...new Set(list.flatMap(squadmates))];
 // The squad, when the list is exactly one whole squad.
@@ -25,15 +24,17 @@ function toggleSquad(){
  }else{
   if(list.length<2)return say('Select two or more units to squad up.');
   const used=new Set(selectableUnits().filter(u=>!list.includes(u)).map(u=>u.squadUp?.n));
-  let n=1;while(used.has(n))n++;
+  // Ambush already has squads 1 to 4. One of them keeps its number, and any other mix counts on from 5.
+  const id=ambush&&list.every(u=>u.squad===list[0].squad)&&list[0].squad;
+  let n=id&&!used.has(id)?id:ambush?5:1;while(used.has(n))n++;
   const squad={n,...squadSetup,dir:null};
   for(const u of list)u.squadUp=squad;
   say('Squad '+n+' formed · '+list.length+' units')
  }
- // One man on his own is not a squad.
- for(const u of team())if(u.squadUp&&squadmates(u).length<2)u.squadUp=null;
  report('click');refresh()
 }
+// One man on his own is not a squad, whether the rest left or fell.
+function endLoneSquads(){for(const u of team())if(u.squadUp&&squadmates(u).length<2)u.squadUp=null}
 function setSquad(key,value){
  const s=wholeSquad();if(!s)return;
  s[key]=squadSetup[key]=value;

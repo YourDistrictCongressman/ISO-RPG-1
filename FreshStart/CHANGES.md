@@ -37,6 +37,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 15:35 -08:00 | Claude | 0.98.29: squads in every mission, range line on by default
+- Files: squads.js, game.js, menu.js, settings.js, tools/squad-test.js, tools/menu-check.cjs, README.md, CHANGES.md, mission.html
+- What and why: Matt liked the squad features in the Test Range and asked for all of them in the game. U, Y, Same speed and Overwatch when stopped now work in every mission, not in the tutorial. The training pens stay in the Test Range. The weapon range line is on by default, and its switch stays under Cheats and debug. Its saved setting is now `reachLine`, so that an old saved "off" does not hide it.
+- Tested: `--squad` on all maps, scripted dry, base and ambush, `range 43 --drills`, squad and control pens, menu checks. Twin Falls played with a mouse in Chrome, and the buttons checked at phone size.
+- Good to know: Ambush keeps the numbers of its four lost squads, so any other squad there starts at 5. A squad ends when one soldier is left. `--squad` on locks and porch stops at the older "other side of cover" check, as it did before this change.
+
 ### 2026-12-30 15:26 -08:00 | Claude | 0.98.28: the new Behemoth's treads
 - Files: behemoth.js, menu.js, README.md, CHANGES.md, mission.html
 - What and why: Twin Falls note 2 from Matt's 12/30 playthrough, both on the new Behemoth model.

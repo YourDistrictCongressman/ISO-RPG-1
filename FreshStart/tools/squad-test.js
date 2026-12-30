@@ -24,7 +24,7 @@ function check(){
  // A few places are walled in by other scenery, and the walk ends at the nearest open ground.
  assert(faces>10&&wrong<=sent*.01,'other side of cover');
  // A line on open ground: everyone on it, evenly spaced. A short one makes ranks behind it.
- let a;for(let i=0;i<4000&&!a;i++){const q=groundV(home.x+20*Math.sin(i)*(i/4000),home.z+20*Math.cos(i*1.7)*(i/4000));if(outOfPlay(q)<-8&&[0,1,2,3,4,5,6].every(x=>[-3,-1.5,0,1.5,3].every(z=>!hit(q.x+x,q.z+z,.5))))a=q}
+ let a;for(let i=0;i<4000&&!a;i++){const q=groundV(home.x+20*Math.sin(i)*(i/4000),home.z+20*Math.cos(i*1.7)*(i/4000));if(outOfPlay(q)<-8&&!(operation?.tasks?.()||[]).some(t=>D(q,t)<t.r+3)&&[0,1,2,3,4,5,6].every(x=>[-3,-1.5,0,1.5,3].every(z=>!hit(q.x+x,q.z+z,.5))))a=q}
  assert(a,'open ground');
  reset(V(a.x+3,a.z+3));
  const b=groundV(a.x+6,a.z),line=(from,to)=>Object.assign(from.clone().lerp(to,.5),{line:{from,to}});
@@ -33,6 +33,13 @@ function check(){
  assert(men.every(u=>Math.abs(u.p.z-a.z)<.5)&&xs.slice(1).every((x,i)=>Math.abs(x-xs[i]-2)<.5),'even line '+xs);
  const spots=[...lineUp(men,{from:a,to:groundV(a.x+1.4,a.z)}).values()];
  assert(new Set(spots.map(p=>p.z.toFixed(1))).size===2,'two ranks');
+ // A squad in a mission: picked, moved and shaped as one, and gone when one man is left.
+ reset(V(a.x,a.z+5));toggleSquad();const tied=wholeSquad(men);assert(tied&&withSquad([men[2]]).length===4,'one brings all');
+ setSquad('shape','Line');order(groundV(a.x+2,a.z-1),null,false);tick(240);
+ const flank=men.filter(u=>!rearRank(u)&&u.role!=='commander').map(u=>u.p.z);assert(men.every(u=>!u.path.length)&&Math.max(...flank)-Math.min(...flank)<.7,'in line '+flank);
+ const hp=men.map(u=>u.hp);for(const u of men.slice(1))u.hp=0;refresh();assert(!men[0].squadUp,'nobody is a squad alone');
+ men.forEach((u,i)=>{u.hp=hp[i];u.squadUp=null});squadSetup.shape='Wedge';
+ console.log('squad '+tied.n+' passed');
  if(!foe)return console.log('Squad orders passed (no enemy here for the stances)');
  // Stances. The enemy stands in the open and never fires.
  foe.lost=false;foe.actor=null;foe.hp=foe.max=1e4;foe.holdFire=foe.watch=foe.post=true;clearFog=true;

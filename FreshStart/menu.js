@@ -1,8 +1,8 @@
 'use strict';
 const page=document.getElementById('page'),foot=document.getElementById('foot');
 const teams={Texans:'#ff5743',Blue:'#50b3ff',Green:'#83cf58'};
-const prefs={showAllUnits:false,enemyVision:false,clearFog:false,autoContact:false,fps:false,kids:false,volume:100,speed:1,difficulty:1,cheats:false,godMode:false,oldReach:false,newTank:false,oldTankSize:false,leftOrders:false,autoWatch:false,rangeLine:false};
-const cheatKeys=['godMode','enemyVision','rangeLine','clearFog','autoContact','oldReach','newTank','oldTankSize'];
+const prefs={showAllUnits:false,enemyVision:false,clearFog:false,autoContact:false,fps:false,kids:false,volume:100,speed:1,difficulty:1,cheats:false,godMode:false,oldReach:false,newTank:false,oldTankSize:false,leftOrders:false,autoWatch:false,reachLine:true};
+const cheatKeys=['godMode','enemyVision','reachLine','clearFog','autoContact','oldReach','newTank','oldTankSize'];
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('orange-prefs')))}catch{}
 Object.assign(prefs,readQuality(k=>prefs[k]));delete prefs.shadows;delete prefs.quality;
 const incoming=new URLSearchParams(location.search||"");
@@ -11,8 +11,8 @@ if(incoming.has('kids')){
  Object.assign(prefs,readQuality(k=>incoming.get(k)));
  try{localStorage.setItem('orange-prefs',JSON.stringify(prefs));history.replaceState(null,'','index.html')}catch{}
 }
-// Hidden cheats are also off, so nothing runs that Settings does not show.
-if(!prefs.cheats)for(const k of cheatKeys)prefs[k]=false;
+// Hidden cheats go back to normal, so nothing runs that Settings does not show. Only the range line is normally on.
+if(!prefs.cheats)for(const k of cheatKeys)prefs[k]=k==='reachLine';
 let flips=0;
 const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
 let portrait,portraitTimer;
@@ -21,7 +21,7 @@ function backdrop(){
  const art=document.getElementById('art');
  // A phone shows a still picture here and keeps its memory for the mission.
  document.body.classList.toggle('phone',onPhone);if(onPhone)return;
- const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09828'+(motion?.matches?'&freeze=1':'');
+ const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09829'+(motion?.matches?'&freeze=1':'');
  if(portrait?.getAttribute('src')===src)return;
  portrait?.remove();portrait=null;
  if(!src)return;
@@ -39,7 +39,7 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.98.28'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.98.29'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
 function link(dest,title,lead=''){return '<a href="#'+dest+'">'+lead+title+'</a>'}
@@ -53,7 +53,7 @@ function menu(){
  let html='';
  const listing=view==='select'||view==='campaign';
  document.body.classList.toggle('listing',listing);
- const start='mission.html?build=09828&'+new URLSearchParams(prefs);
+ const start='mission.html?build=09829&'+new URLSearchParams(prefs);
  if(listing){
   html='<h2>'+(view==='campaign'?'Campaign':'Mission Select')+'</h2>';
   html+='<div class="tabs">'+names.map(t=>'<a aria-current="'+(team===t?'page':'false')+'" style="--team:'+teams[t]+'" href="#'+view+'/'+t+'">'+badge(t)+t+'</a>').join('')+'</div>';
@@ -88,7 +88,7 @@ function menu(){
    <label>God mode<input id="godMode" type="checkbox"></label>
    <p>Your hits kill. Hits on your squad cost 1 HP.</p>
    <label>Enemy vision<input id="enemyVision" type="checkbox"></label>
-   <label>Weapon range line<input id="rangeLine" type="checkbox"></label>
+   <label>Weapon range line<input id="reachLine" type="checkbox"></label>
    <label>Clear fog of war<input id="clearFog" type="checkbox"></label>
    <label>Auto-contact separated units<input id="autoContact" type="checkbox"></label>
    <label>Old sight and weapon range<input id="oldReach" type="checkbox"></label>
@@ -125,7 +125,7 @@ function menu(){
  if(view==='settings')levelText();
  if(view==='settings')wireQuality(prefs,()=>{try{localStorage.setItem('orange-prefs',JSON.stringify(prefs))}catch{}backdrop()});
  if(view==='settings'&&prefs.cheats)document.getElementById('hideCheats').onclick=()=>{
-  flips=0;for(const k of ['cheats',...cheatKeys])prefs[k]=false;
+  flips=0;for(const k of ['cheats',...cheatKeys])prefs[k]=k==='reachLine';
   try{localStorage.setItem('orange-prefs',JSON.stringify(prefs))}catch{}
   menu()
  };
