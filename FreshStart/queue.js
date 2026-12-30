@@ -24,8 +24,25 @@ function planDrift(u){
 const planReady=u=>planDrift(u)<=planRadius;
 // Where the soldier will be after everything queued for him so far.
 function planSpot(u,steps=planSteps(u)){
- for(let i=steps.length-1;i>=0;i--)if(steps[i].kind==='move')return steps[i].p;
+ for(let i=steps.length-1;i>=0;i--)if(steps[i].kind==='move')return steps[i].spots?.get(u)||steps[i].p;
  return u.planStart?.p||u.p
+}
+// Where the next leg of an order starts from.
+function legStart(u,queue){return planning()&&planSteps(u).length?planSpot(u):queue&&u.path.length?u.path.at(-1):u.p}
+// The place each unit will take when a queued move is carried out. Only for showing: the
+// order itself is worked out when it runs, and steps around anything in the way.
+function moveSpots(p,list){
+ if(p.coverTank||p.tower)return new Map(list.map(u=>[u,p]));
+ if(p.line)return lineUp(list,p.line,false);
+ const parts=squadParts(p,null,false,list);
+ if(parts)return new Map(parts.flatMap(g=>[...moveSpots(g.p,g.men)]));
+ const cover=coverPlan(p,list),squad=wholeSquad(list),march=squad?squadFormation(list,p,false,squad):marchFormation(list,p,false);
+ const wide=list.filter(u=>!u.tank&&u.spreadOut),apart=wide.length>1?spreadOffsets(wide):null;
+ return new Map(list.map((u,i)=>{
+  if(cover[i])return [u,cover[i].p];
+  const o=march?.offsets.get(u)||apart?.get(u)||gridOffset(i,list.length),q=p.clone().add(o);
+  return [u,groundV(q.x,q.z)]
+ }))
 }
 function standingSpot(u){
  const move=running.filter(s=>s.units.includes(u)&&s.kind==='move').at(-1);
@@ -65,7 +82,7 @@ function planOrder(p,target){
   return true
  }
  const goal=p.coverTank||p.tower?p:Object.assign(p.clone(),{top:p.top,line:p.line});
- addStep(list,{kind:'move',label:p.tower?'Climb':'Move',p:goal,
+ addStep(list,{kind:'move',label:p.tower?'Climb':'Move',p:goal,spots:moveSpots(goal,list),
   run(){if(goal.coverTank)goal.copy(goal.coverTank.p);order(goal,null,false)},
   done(u){
    if(u.slot?.escort)return D(u.p,u.slot.p)<.9;
@@ -265,17 +282,19 @@ function planOverlay(){
  for(const s of [...running,...planned]){
   if(!s.units.length)continue;
   const waiting=!running.includes(s),live=!!s.state;
-  const from=middle(s.units,u=>spots.get(u)||(waiting?u.planStart.p:u.p)),p=s.p||from;
+  const home=u=>spots.get(u)||(waiting?u.planStart.p:u.p),from=middle(s.units,home),p=s.p||from;
   const n=waiting?1+Math.max(...s.units.map(u=>turns.get(u)||0)):0,off=waiting&&!s.units.some(planReady);
   const color=off?'#b3a48c':s.kind==='attack'||s.kind==='force'||s.kind==='throw'?fire:mint;
   if(waiting)for(const u of s.units)turns.set(u,n);
-  if(s.kind==='move')for(const u of s.units)spots.set(u,p);
+  // Everyone gets a line of their own, to the place they will stand.
+  const legs=s.p?s.units.map(u=>[home(u),s.spots?.get(u)||p]):[];
+  if(s.kind==='move')s.units.forEach((u,i)=>spots.set(u,legs[i][1]));
   if(live)continue;
-  if(s.p&&D(from,p)>.4){
-   ctx.beginPath();ctx.moveTo(...at(from,.05));ctx.lineTo(...at(p,.05));
-   ctx.setLineDash([]);ctx.lineWidth=6;ctx.strokeStyle='#10201dbb';ctx.stroke();
-   ctx.setLineDash([4,9]);ctx.lineWidth=3;ctx.strokeStyle=color;ctx.stroke();ctx.setLineDash([])
-  }
+  ctx.beginPath();
+  for(const [a,b] of legs)if(D(a,b)>.4){ctx.moveTo(...at(a,.05));ctx.lineTo(...at(b,.05))}
+  ctx.setLineDash([]);ctx.lineWidth=5;ctx.strokeStyle='#10201dbb';ctx.stroke();
+  ctx.setLineDash([4,9]);ctx.lineWidth=2.5;ctx.strokeStyle=color;ctx.stroke();ctx.setLineDash([]);
+  if(s.kind==='move')s.units.forEach((u,i)=>spotMark(legs[i][1],u.tank));
   pins.push([p,n,s.label,color])
  }
  // Steps that share a spot stack upward instead of covering each other.

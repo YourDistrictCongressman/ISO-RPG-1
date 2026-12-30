@@ -3699,7 +3699,7 @@ function marchFormation(list,p,queue){
  const foot=list.filter(u=>!u.tank&&!u.slot?.escort);
  const rear=foot.filter(rearRank),line=foot.filter(u=>!rearRank(u));
  if(!rear.length||!line.length)return;
- const start=u=>queue&&u.path.length?u.path.at(-1):u.p;
+ const start=u=>legStart(u,queue);
  const center=foot.reduce((a,u)=>a.add(start(u)),V(0,0)).divideScalar(foot.length);
  const dir=p.clone().sub(center);dir.y=0;
  if(dir.length()<1)return;
@@ -3721,7 +3721,7 @@ const frontage=u=>u.tank?tkSide(1.95):u.spreadOut?2.6:1.28;
 // Places along a line the player has drawn. The front rank fills the whole line, and anyone
 // it has no room for forms up behind it, on the side the group is coming from.
 function lineUp(list,{from,to},queue){
- const start=u=>queue&&u.path.length?u.path.at(-1):u.p;
+ const start=u=>legStart(u,queue);
  const men=list.filter(u=>!(u.slot?.escort&&list.includes(u.slot.b.tank))).sort((a,b)=>rearRank(a)-rearRank(b));
  const spots=new Map(),along=to.clone().sub(from);along.y=0;
  const length=along.length();along.normalize();
@@ -4128,6 +4128,12 @@ function firingRoute(u,from,target,r){
  }
  return []
 }
+// Where the i-th of n units stands around the point of an ordinary group move.
+function gridOffset(i,n){
+ if(n===1)return V(0,0);
+ const cols=n>4?Math.ceil(Math.sqrt(n)):2;
+ return V((i%cols-(cols-1)*.5)*1.25,Math.floor(i/cols)*1.24-(n>4?Math.floor((n-1)/cols)*.62:.4))
+}
 function order(p,target,queue,pendingHero=null){
  if(ridge.flight)return;
  if(ambush&&!phase)return;
@@ -4168,7 +4174,7 @@ function order(p,target,queue,pendingHero=null){
  const anchor=plan.anchor||p,walled=!hit(anchor.x,anchor.z,.01);
  const squad=wholeSquad(list);
  const march=!target&&!resupply&&!plan.some(s=>s?.escort)&&(squad?squadFormation(list,p,queue,squad):!line&&marchFormation(list,p,queue));
- if(squad&&march&&!line)squad.dir=march.dir;
+ if(squad&&march&&!line){squad.dir=march.dir;squad.goal=p.clone()}
 
  const destinations=[];
  if(target&&activeDrill&&target.station===activeDrill){
@@ -4210,8 +4216,7 @@ function order(p,target,queue,pendingHero=null){
   if(target&&(u.watch||u.slot)&&clearArmor(u,target)&&D(u.p,target.p)<unitRange(u)&&(sightline(sight(u),sight(target),0)||corner(u)&&fightingPosition(u.slot,target)))return;
   u.watch=false;u.slot=null;u.coverCheck=0;if(!queue)u.path=[];
   if(u.role==='gunner')u.post=false;
-  const cols=list.length>4?Math.ceil(Math.sqrt(list.length)):2;
-  let q=p.clone().add(V((i%cols-(cols-1)*.5)*1.25,Math.floor(i/cols)*1.24-(list.length>4?Math.floor((list.length-1)/cols)*.62:.4)));if(list.length===1||u.tank&&list.every(v=>v===u||v.slot?.b.tank===u))q=p.clone();
+  let q=p.clone().add(gridOffset(i,list.length));if(list.length===1||u.tank&&list.every(v=>v===u||v.slot?.b.tank===u))q=p.clone();
   if(march?.offsets?.has(u))q=p.clone().add(march.offsets.get(u));
   else if(spacing?.has(u))q=p.clone().add(spacing.get(u));
   if(target){

@@ -43,11 +43,13 @@ function setSquad(key,value){
 function nextShape(){
  const s=wholeSquad();if(s)setSquad('shape',squadShapes[(squadShapes.indexOf(s.shape)+1)%squadShapes.length])
 }
-// A squad standing in the open takes its new shape on the spot. In cover or on the move it
-// waits for the next order.
+// A squad in the open takes its new shape on the spot, or on the way if it is walking.
+// Anyone in cover, on Overwatch or busy keeps his place until the next order.
 function reshape(list){
- if(planning()||list.some(u=>u.slot||u.path.length||u.watch||u.toss||u.aid||u.focus||u.climb||u.tower))return;
- order(list.reduce((a,u)=>a.add(u.p),V(0,0)).divideScalar(list.length),null,false)
+ if(planning())return;
+ const s=list[0].squadUp,walking=list.some(u=>u.path[0]?.march?.squad===s);
+ if(list.some(u=>u.slot||u.watch||u.toss||u.aid||u.focus||u.climb||u.tower||u.path.some(q=>q.march?.squad!==s||q.march!==u.path[0].march)))return say(s.shape+' on the next move.');
+ order(walking?s.goal.clone():list.reduce((a,u)=>a.add(u.p),V(0,0)).divideScalar(list.length),null,false)
 }
 function squadButtons(button,list){
  if(!canSquadUp())return;
@@ -64,7 +66,7 @@ function squadButtons(button,list){
 }
 // Where everyone goes for a move to p, in the form marchFormation uses.
 function squadFormation(list,p,queue,s){
- const start=u=>queue&&u.path.length?u.path.at(-1):u.p;
+ const start=u=>legStart(u,queue);
  const middle=list.reduce((a,u)=>a.add(start(u)),V(0,0)).divideScalar(list.length);
  // A step too short to have a direction keeps the last one.
  let dir=p.clone().sub(middle);dir.y=0;
@@ -100,15 +102,14 @@ function squadPace(u,march,top){
  for(const v of march.offsets.keys())if(alive(v)&&v.path[0]?.march===march)time=Math.max(time,left(v)/(v.tank?tankTopSpeed:infantrySpeed(v)));
  return clamp(left(u)/(time||1),top*.35,top)
 }
-// Several groups sent to open ground at once go side by side, each in its own shape.
-// Returns true when it has given the orders itself.
-function orderSquads(p,target,queue){
- const list=chosen();
- if(target||p.line||p.coverTank||p.tower||wholeSquad(list)||!list.some(u=>u.squadUp)||coverPlan(p,list).length)return false;
+// Several groups sent to open ground at once go side by side, each in its own shape: who goes
+// where, or null when the order is an ordinary one.
+function squadParts(p,target,queue,list){
+ if(target||p.line||p.coverTank||p.tower||wholeSquad(list)||!list.some(u=>u.squadUp)||coverPlan(p,list).length)return null;
  const groups=new Map();
  for(const u of list){const key=u.squadUp||0;groups.set(key,[...groups.get(key)||[],u])}
- if(groups.size<2)return false;
- const middle=men=>men.reduce((a,u)=>a.add(u.p),V(0,0)).divideScalar(men.length);
+ if(groups.size<2)return null;
+ const middle=men=>men.reduce((a,u)=>a.add(legStart(u,queue)),V(0,0)).divideScalar(men.length);
  const dir=p.clone().sub(middle(list));dir.y=0;if(!dir.lengthSq())dir.z=-1;dir.normalize();
  const side=V(dir.z,-dir.x);
  const parts=[...groups].map(([s,men])=>{
@@ -116,8 +117,14 @@ function orderSquads(p,target,queue){
   return {men,at:middle(men).dot(side),wide:Math.max(...xs)-Math.min(...xs)+2.4}
  }).sort((a,b)=>a.at-b.at);
  let x=-parts.reduce((n,g)=>n+g.wide,0)/2;
+ for(const g of parts){const q=p.clone().addScaledVector(side,x+g.wide/2);g.p=groundV(q.x,q.z);x+=g.wide}
+ return parts
+}
+// Returns true when it has given the orders itself.
+function orderSquads(p,target,queue){
+ const parts=squadParts(p,target,queue,chosen());if(!parts)return false;
  const before=acting;
- try{for(const g of parts){acting=g.men;const q=p.clone().addScaledVector(side,x+g.wide/2);order(groundV(q.x,q.z),null,queue);x+=g.wide}}
+ try{for(const g of parts){acting=g.men;order(g.p,null,queue)}}
  finally{acting=before}
  refresh();return true
 }

@@ -24,6 +24,16 @@ None.
 
 Newest first.
 
+### 2026-12-30 13:30 -08:00 | Claude | 0.98.26: squad pen fixes from Matt's playtest
+- Files: squads.js, pens.js, queue.js, game.js, ambush.js, menu.js, tools/pens-test.js, README.md, CHANGES.md, mission.html
+- What and why:
+  - Squad up says how a squad behaves, then teaches double-clicking one soldier, moving him alone, selecting the squad again and splitting it.
+  - Squad shapes explains that one key goes through the shapes, ticks them off and ends once the squad has stood in all three. Matt could not finish it before.
+  - A squad can change shape on the way somewhere. When it has to wait, for example in cover, the hint says so.
+  - A queued move drew one blue line from the middle of the group. Each unit now has its own line to its own place (`moveSpots` in queue.js). Opening or resetting a drill switches queueing off, because an order queued by accident stalled the pen.
+- Tested: squad and control pens, queue, `--squad`, `--drills`, `--tutorial`, ambush, menu and quality checks, full build with route scans. The three changed pens played in Chrome with a mouse and keyboard, no page errors.
+- Good to know: Squad settings is unchanged. Matt found it confusing and has a proposal to answer. `gridOffset` in game.js is the ordinary group layout, taken out of `order` unchanged.
+
 ### 2026-12-30 13:35 -08:00 | Claude | 0.98.25: training pen fixes from Matt's playtest
 - Files: pens.js, training.js, game.js, gun.js, ambush.js, squads.js, touch.js, menu.js, tools/pens-test.js, tools/range.js, tools/squad-test.js, README.md, CHANGES.md, mission.html
 - What and why:

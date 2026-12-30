@@ -118,27 +118,30 @@ const pensZ=36,squadPensZ=56;
  const half=(d,i)=>red(d).filter(u=>d.units.indexOf(u)>>2===i);
  const mine=d=>red(d)[0]?.squadUp,arrived=(d,x,z,r)=>still(red(d))&&near(red(d),spot(d,x,z),r);
  const squadPens=[
-  {name:'Squad up',walls:[],blue:[],red:[[-4.5,5],[-1.5,6.2],[1,4.6],[3.4,6],[5,4.4,'medic']],rings:[[0,-2.5]],
-   tip:'Tie a group together, then select it and move it as one unit.',win:'One click picks the squad. Double-click picks one soldier in it. The same button ties and unties.',
+  {name:'Squad up',walls:[],blue:[],red:[[-4.5,5],[-1.5,6.2],[1,4.6],[3.4,6],[5,4.4,'medic']],rings:[[-1.5,-1.5],[4.8,-4.6]],
+   tip:'Tie a group together, then select it and move it as one unit.',win:'One click takes the squad, a double-click takes one soldier, and U ties and splits it.',
    steps:[everyone(5),
-    {say:'Press U to squad up. A number by the health bar marks everyone in the squad.',at:d=>all(d,press('Squad up','PRESS U')),done:d=>!!wholeSquad(red(d))},
-    {say:'Nobody is selected now. Click any one soldier. The whole squad comes with him.',enter:()=>select([]),at:d=>anyone(d),done:d=>red(d).every(u=>u.selected)},
-    {say:'Point at the gold ring. The small rings show where each man will stand. Right-click it. They arrive together, with the medic at the back.',
-     at:d=>anyone(d,right(spot(d,0,-2.5))),done:d=>arrived(d,0,-2.5,4.5)},
-    {say:'Double-click a soldier to pick only him.'+(onPhone?'':' Tab does the same.'),at:d=>({...click(red(d)[0]),text:'DOUBLE-CLICK'}),done:()=>chosen().length===1},
-    {say:'He is still in the squad. Click any other soldier to take everyone again, then press U to split up.',
-     at:d=>wholeSquad()?press('Split squad','PRESS U'):{...click(red(d).find(u=>!u.selected)||red(d)[0]),text:'CLICK'},done:d=>red(d).every(u=>!u.squadUp)}]},
-  {name:'Squad shapes',walls:[[-4,1.6,5.4],[4,1.6,5.4]],blue:[],red:[[-3,5],[-1,5],[1,5],[3,5],[-1,6.6,'medic'],[1,6.6,'commander']],rings:[[0,-3]],
-   tip:'Choose how the squad stands: wedge, line or column.',win:'Wedge for open ground, column for tight places, line to bring every gun to bear. Your last choice is the default for the next squad.',
+    {say:onPhone?'Tap Squad up to make them a squad.':'Press U, or click Squad up in the bottom right, to make them a squad.',at:d=>all(d,press('Squad up','PRESS U')),done:d=>!!wholeSquad(red(d))},
+    {say:'A squad acts as one. It keeps its shape, arrives together, and its medic stays at the back. Click any one soldier and the whole squad is selected.',enter:()=>select([]),at:d=>anyone(d),done:d=>red(d).every(u=>u.selected)},
+    {say:'Right-click the big gold ring. The small rings show where each soldier will stand. Watch the medic take the back.',
+     at:d=>anyone(d,right(spot(d,-1.5,-1.5))),done:d=>arrived(d,-1.5,-1.5,4.5)},
+    {say:'You can still use one soldier alone without breaking up the squad. Double-click him.',at:d=>({...click(red(d)[0]),text:'DOUBLE-CLICK'}),done:()=>chosen().length===1},
+    {say:'Right-click the far ring. Only he goes, and he is still in the squad.',
+     at:d=>chosen().length===1?right(spot(d,4.8,-4.6)):{...click(red(d)[0]),text:'DOUBLE-CLICK'},
+     done:d=>still(red(d))&&red(d).filter(u=>D(u.p,spot(d,4.8,-4.6))<1.5).length===1},
+    {say:'Click any other soldier. The whole squad is selected again, with him in it.',at:d=>({...click(red(d).find(u=>!u.selected)||red(d)[0]),text:'CLICK'}),done:d=>red(d).every(u=>u.selected)},
+    {say:onPhone?'To break up a squad, select it and tap Split squad.':'To break up a squad, select it and press U again. The button now says Split squad.',at:d=>anyone(d,press('Split squad','PRESS U')),done:d=>red(d).every(u=>!u.squadUp)}]},
+  {name:'Squad shapes',walls:[],blue:[],red:[[0,-1.2],[-1.3,0],[1.3,0],[-2.6,1.3],[-.7,2.8,'medic'],[.7,2.8,'commander']],
+   tip:'Choose how the squad stands: wedge, line or column.',win:'Wedge for open ground, column for tight places, line to bring every gun to bear. They keep the shape when they move.',
    steps:[
-    {say:'These six are already a squad. Click any of them.',enter:d=>formed(d,{shape:'Wedge',together:true,watch:false}),at:d=>anyone(d),done:d=>red(d).every(u=>u.selected)},
-    {say:'Press Y until the button says Column. They line up one behind the other.',at:d=>anyone(d,press('Shape','PRESS Y')),done:d=>mine(d)?.shape==='Column'&&still(red(d))},
-    {say:'Right-click the gold ring. A column fits through the gap. The medic and the Commander go last.',
-     at:d=>anyone(d,right(spot(d,0,-3))),done:d=>still(red(d))&&near(red(d),spot(d,0,-3),4.6)},
-    {say:'Press Y until it says Line. Now all four rifles face front.',at:d=>anyone(d,press('Shape','PRESS Y')),
-     done:d=>{const x=red(d).map(u=>u.p.x);return mine(d)?.shape==='Line'&&still(red(d))&&Math.max(...x)-Math.min(...x)>3}},
-    {say:'Press X. The whole squad opens its gaps and keeps its shape.',at:d=>anyone(d,press('Spread out','PRESS X')),
-     done:d=>red(d).every(u=>u.spreadOut)&&still(red(d))&&closest(red(d))>2}]},
+    {say:'These six are already a squad. Click any of them.',enter:d=>{formed(d,{shape:'Wedge',together:true,watch:false});d.memo.tried=new Set();d.memo.last='Wedge'},at:d=>anyone(d),done:d=>red(d).every(u=>u.selected)},
+    {say:d=>(onPhone?'Tap the Shape button':'Press Y, or click the Shape button in the bottom right')+'. Each press switches to the next shape: line, column, then back to wedge. Try all three. '+squadShapes.map(s=>(d.memo.tried.has(s)?'✓ ':'○ ')+s).join('   '),
+     at:d=>anyone(d,press('Shape','PRESS Y')),
+     done:d=>{
+      const m=d.memo,s=mine(d);
+      // A shape counts once they are standing in it.
+      if(s&&s.shape!==m.last&&still(red(d))){m.last=s.shape;m.tried.add(s.shape)}
+      return m.tried.size===squadShapes.length}}]},
   {name:'Squad settings',walls:[],blue:[[4.6,-6.4],[6,-6.4]],red:[[-5,4.4,'scout'],[-3.8,4.4],[-5,5.8,'gunner'],[-3.8,5.8,'medic']],rings:[[3.6,-3.4],[-3.8,3.8]],
    tip:'Set how the squad walks, when it shoots and what it does when it stops.',win:'Patrol down. A squad keeps its settings until you change them, and the next squad starts with the same ones.',
    steps:[
@@ -155,9 +158,9 @@ const pensZ=36,squadPensZ=56;
   {name:'Two squads',walls:[],blue:[],red:[[-5.4,4.6],[-4.2,4.6],[-5.4,5.8,'gunner'],[-4.2,5.8,'medic'],[4.2,4.6],[5.4,4.6],[4.2,5.8,'gunner'],[5.4,5.8,'medic']],rings:[[0,-2.5]],
    tip:'Run two squads side by side.',win:'Each squad answers to one click, and together they keep their own shapes.',
    steps:[
-    {say:'Select the four on the left with a box or Shift + click, then press U.',at:d=>only(half(d,0),press('Squad up','PRESS U')),done:d=>!!wholeSquad(half(d,0))},
-    {say:'Now the four on the right, and U again. That is squad 2.',at:d=>only(half(d,1),press('Squad up','PRESS U')),done:d=>!!wholeSquad(half(d,0))&&!!wholeSquad(half(d,1))},
-    {say:'Press F for both squads and right-click the gold ring. They go side by side, each in its own shape.',at:d=>all(d,right(spot(d,0,-2.5))),done:d=>arrived(d,0,-2.5,8)}]}
+    {say:'Select the four at the top with a box or Shift + click, then press U.',at:d=>only(half(d,0),press('Squad up','PRESS U')),done:d=>!!wholeSquad(half(d,0))},
+    {say:'Now select the four at the bottom and press U. That is squad 2.',at:d=>only(half(d,1),press('Squad up','PRESS U')),done:d=>!!wholeSquad(half(d,0))&&!!wholeSquad(half(d,1))},
+    {say:()=>planned.length?'That order is queued. Press Enter to carry it out.':'Press F for both squads and right-click the gold ring. They go side by side, each in its own shape.',at:d=>all(d,right(spot(d,0,-2.5))),done:d=>arrived(d,0,-2.5,8)}]}
  ];
  const row=(list,x,z)=>list.forEach((d,i)=>drills.push(Object.assign(d,{x:x+17*i,z,step:0,memo:{}})));
  row(pens,-51,pensZ);row(squadPens,-25.5,squadPensZ);

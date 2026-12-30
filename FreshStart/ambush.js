@@ -1583,6 +1583,8 @@ function drillCamera(d){
  rangeView(V(d.x,d.z-(d.length?d.length/2-3:0)),Math.max(16,(d.length?d.length+17:22)*height/width),Math.PI/2)
 }
 function openDrill(d,reset=false){
+ // Queueing left on from another pen would swallow every order in this one.
+ if(planMode&&(reset||d!==activeDrill))togglePlan();
  if(reset)clearDrill(d);
  activeDrill=d;if(!d.manual)penMenu=!!d.steps;
  populateDrill(d);

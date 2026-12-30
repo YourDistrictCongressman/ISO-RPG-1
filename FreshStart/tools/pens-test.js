@@ -21,12 +21,14 @@ function check(){
    select(men.slice(2));order(spot(d,5.4,-3.6),null,false);until(d,4);order(g.p,g,false);until(d,5);assert(men.every(u=>!u.path.length),'nobody moved yet');runPlan()},
   'Squad up'(d){
    all(d);toggleSquad();until(d,2);tick(1);assert(!chosen().length,'let go');select(withSquad([d.units[2]]));until(d,3);assert(chosen().length===5,'one brings all');
-   order(spot(d,0,-2.5),null,false);until(d,4);const medic=d.units[4];assert(d.units.every(u=>u===medic||u.p.z<medic.p.z-.5),'medic at the back');
-   assert(sameType(d.units[0]).length===1,'type pick leaves squads whole');select([d.units[0]]);until(d,5);select(d.units);toggleSquad()},
+   order(spot(d,-1.5,-1.5),null,false);until(d,4);const medic=d.units[4],{dir}=medic.squadUp;assert(d.units.every(u=>u===medic||u.p.dot(dir)>medic.p.dot(dir)+.8),'medic at the back');
+   assert(sameType(d.units[0]).length===1,'type pick leaves squads whole');select([d.units[0]]);until(d,5);order(spot(d,4.8,-4.6),null,false);until(d,6);assert(wholeSquad(d.units),'still a squad');
+   tick(30);assert(d.step===6,'waits for the squad');select(withSquad([d.units[1]]));until(d,7);toggleSquad()},
   'Squad shapes'(d){
-   tick(1);const s=d.units[0].squadUp,to=shape=>{for(let i=0;i<3&&s.shape!==shape;i++)nextShape();assert(s.shape===shape,shape)};select(d.units);until(d,1);to('Column');until(d,2);
-   order(spot(d,0,-3),null,false);until(d,3);const z=d.units.map(u=>u.p.z);assert(d.units.every(u=>Math.abs(u.p.x-d.x)<.6)&&Math.max(...z)-Math.min(...z)>5.5,'single file');
-   assert(Math.max(...z.slice(0,4))<Math.min(...z.slice(4)),'rear men last');to('Line');until(d,4);toggleSpread()},
+   tick(1);select(d.units);until(d,1);
+   const wide=()=>{const x=d.units.map(u=>u.p.x);return Math.max(...x)-Math.min(...x)},seen=[];
+   for(let i=0;i<3;i++){nextShape();tick(150);seen.push(wide())}
+   console.log('widths',seen.map(n=>n.toFixed(1)).join(' '));assert(seen[0]>3.5&&seen[1]<.7&&seen[2]>2,'really stands in each shape')},
   'Squad settings'(d){
    tick(1);const [scout,,mg]=d.units;select(d.units.filter(u=>!u.enemy));
    const apart=p=>{let most=0;order(p,null,false);for(let i=0;i<60;i++){tick(1);most=Math.max(most,Math.abs(D(scout.p,p)-D(mg.p,p)))}return most};
@@ -69,10 +71,19 @@ function check(){
   toggleReturnFire();assert(men.every(u=>holding(u,{})),'quiet');men[0].shotAt=clock;assert(men.every(u=>!holding(u,{})),'answers as one');men[0].shotAt=-99;toggleReturnFire();
   // A queued move keeps the squad's shape too.
   togglePlan();order(spot(d,0,-2.5),null,false);runPlan();tick(240);assert(men.every(u=>D(u.p,spot(d,0,-2.5))<4.5)&&wholeSquad(men)===s,'queued');
+  // Changing shape on the way: they arrive in the new one, at the same place.
+  select(men);setSquad('shape','Wedge');tick(150);order(spot(d,0,3.5),null,false);tick(10);setSquad('shape','Column');tick(200);
+  assert(men.every(u=>Math.abs(u.p.x-d.x)<.7&&Math.abs(u.p.z-d.z-3.5)<4)&&s.shape==='Column','reshaped on the way '+men.map(u=>[(u.p.x-d.x).toFixed(1),(u.p.z-d.z).toFixed(1)]));
+  // The places drawn for a queued move are where they end up, for a squad, a crowd and two squads.
+  const honest=(list,p,what)=>{select(list);togglePlan();order(p,null,false);const at=new Map([...planned[0].spots]);runPlan();tick(240);for(const [u,q] of at)assert(D(u.p,q)<.6,what+' stands where it was drawn '+D(u.p,q).toFixed(1))};
+  honest(men,spot(d,0,-3),'squad');setSquad('shape','Wedge');tick(120);
   // Taking one out, a fallen man, and a squad of one.
   select([men[0]]);toggleSquad();assert(!men[0].squadUp&&squadmates(men[1]).length===4,'one out');
   men[1].hp=0;assert(squadmates(men[2]).length===3&&wholeSquad(men.slice(2))===s,'fallen');
   select(men.slice(2,4));toggleSquad();assert(men.every(u=>!u.squadUp||!alive(u)),'nobody is a squad alone');men[1].hp=men[1].max;
+  const pair=pen('Two squads');openDrill(pair,true);tick(1);const eight=pair.units;
+  honest(eight,spot(pair,0,-2.5),'crowd');select(eight.slice(0,4));toggleSquad();select(eight.slice(4));toggleSquad();honest(eight,spot(pair,0,3),'two squads');
+  togglePlan();openDrill(d,true);assert(!planMode,'queueing does not follow into another pen');
   // A tank leads and the men keep clear of it.
   const t=drills[8];openDrill(t,true);const crew=t.units.filter(u=>!u.enemy);select(crew);toggleSquad();
   for(const shape of squadShapes){setSquad('shape',shape);const f=squadFormation(crew,V(t.x,t.z-5),false,wholeSquad()),o=[...f.offsets];
