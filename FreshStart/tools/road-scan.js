@@ -1,7 +1,8 @@
 // Nothing solid stands on a road, a track or in a stream bed. Run with --roads.
 function check(){
- // Meant to be there: the bus, the pilot's plane, the Hobo's boxcar on its siding, the barracks drive
- const meant={ranch:[[0,6]],rail:[[-34,23.5]],base:[[0,15]],airfield:[[0,8]]}[operation?.id||location.search.match(/mission=(\w+)/)?.[1]]||[];
+ // Meant to be there: the bus, the pilot's plane, the Hobo's boxcar on its siding, the barracks drive,
+ // the pump house at the end of its own track
+ const meant={ranch:[[0,6]],rail:[[-34,23.5]],base:[[0,15]],locks:[[-19,3.2]],airfield:[[0,8]]}[operation?.id||location.search.match(/mission=(\w+)/)?.[1]]||[];
  const found=[],on=(b,x,z)=>Math.abs(b.x-x)<b.w/2&&Math.abs(b.z-z)<b.d/2;
  const lines=operation?.routes||operation?.lines||[];
  for(const b of blocks){

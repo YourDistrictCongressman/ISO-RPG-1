@@ -47,14 +47,15 @@ function check(){
   for(const u of units){u.holdFire=true;u.patrol=null}
   target.actor=true;target.p.copy(V(0,19));target.hp=target.max=2000;
   group.forEach((u,i)=>u.p.copy(V(i*1.5,28)));
+  target.root.visible=true; // The fog skips an actor, and an order on someone hidden is dropped.
   select(group);order(target.p,target,false);
   for(let i=0;i<195;i++){
    target.p.z=19-Math.min(11,i*.095);update(1/30)
   }
-  if(group.some(u=>u.p.z>19||u.ammo===capacity(u)))throw Error('Pursuit '+group.map(u=>[u.p.z,u.ammo,u.focus===target]));
+  if(group.some(u=>u.p.z>27||D(u.p,target.p)>unitRange(u)||u.focus!==target||u.ammo===capacity(u)))throw Error('Pursuit '+group.map(u=>[u.p.z,u.ammo,u.focus===target]));
   order(V(0,28),null,false);
   for(let i=0;i<90;i++)update(1/30);
-  if(group.some(u=>u.focus||u.p.z<22))throw Error('Cannot break pursuit');
+  if(group.some(u=>u.focus||u.p.z<26))throw Error('Cannot break pursuit');
   return
  }
  if(process.argv.includes('--loss')){
@@ -80,19 +81,31 @@ function check(){
   if(squad.some(u=>u.p.x>-13||u.p.z>-9))throw Error('Soldier stuck on bridge');
   return
  }
- let engaged=false;
- function go(x,z,t){
-  if(ended)return;
-  select(team().filter(u=>!u.tank));order(V(x,z),null,false);
-  // Everyone turns on Blue armor when it shows, as a player would.
+ let engaged=0,at;
+ const men=()=>team().filter(u=>!u.tank),wait=t=>{
+  // Everyone but the Commander turns on Blue armor when it shows, as a player would.
   for(let i=0;i<t*30&&!ended;i++){
    const armor=units.find(u=>u.enemy&&u.tank&&alive(u)&&u.root.visible);
-   if(armor&&!engaged){engaged=true;select(team());order(armor.p,armor,false)}
+   if(armor&&!engaged){engaged=clock;select(team().filter(u=>u!==ridge.hero));order(armor.p,armor,false)}
+   // Do not chase it far: back to where the squad was going.
+   if(engaged>0&&(!armor||clock>engaged+10)){engaged=-1;select(team().filter(u=>u!==ridge.hero));order(at,null,false)}
    update(1/30)
   }
-  console.log(clock.toFixed(1),x,z,operation.goal(),team().map(u=>[Math.round(u.p.x),Math.round(u.p.z),u.hp].join('/')).join(' '),units.filter(u=>u.enemy&&alive(u)).map(u=>(u.tank?'T':'')+u.hp).join())
+ };
+ // The Commander walks at the back. Then everyone stops for the medic and the cigar.
+ function go(x,z,t){
+  if(ended)return;
+  const hero=ridge.hero;at=V(x,z);
+  select(men().filter(u=>u!==hero));order(V(x,z),null,false);wait(1.5);
+  select([hero]);order(V(x,z),null,false);wait(t-1.5);
+  if(hero.hp<130){select([hero]);useCigar()}
+  for(let i=0;i<12&&!ended&&men().some(u=>u.role==='medic')&&men().some(u=>u.hp<.75*u.max);i++)wait(2);
+  console.log(clock.toFixed(1),x,z,operation.goal(),team().map(u=>[Math.round(u.p.x),Math.round(u.p.z),u.hp|0].join('/')).join(' '),units.filter(u=>u.enemy&&alive(u)).map(u=>(u.tank?'T':'')+u.hp).join())
  }
- go(-10,17,5.4);go(-19,5.6,12);go(-2,18,9);go(20,17,9);go(25,13.6,9);go(4,20,9);select(team().filter(u=>u.tank));order(V(0,2),null,false);for(let i=0;i<300&&!ended;i++)update(1/30);go(0,8,8);go(0,-6,14);go(0,-12,6);select(team().filter(u=>u.tank));order(V(0,-9),null,false);go(0,-12,14);go(-4,-19,6);go(6,-21,10);go(6,-28,8);
+ const drive=(x,z)=>{select([tank]);order(V(x,z),null,false)};
+ go(-10,17,5);go(-19,5.6,12);go(-2,18,9);go(20,17,9);go(25,13.6,9);go(4,20,9);
+ // The Behemoth takes the bridge first and the others cross behind it.
+ drive(0,2);wait(10);go(0,8,8);drive(0,-4);wait(8);go(0,3,8);wait(12);go(0,-6,10);drive(0,-9);go(0,-12,14);go(-4,-19,6);go(6,-21,10);go(6,-28,8);
  if(ended)throw Error('Infantry cannot finish alone. '+operation.result);
  select([tank]);order(V(3.6,-34.6),null,false);
  for(let i=0;i<900&&!ended;i++){

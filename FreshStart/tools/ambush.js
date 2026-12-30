@@ -60,7 +60,7 @@ function check(){
   tick(16);const enemies=units.filter(v=>v.enemy&&alive(v));
   assert(enemies.length&&ridge.remaining===enemies.length,'remaining');
   for(const v of enemies)v.lost=true;
-  ridgeTick(.03);ridgeBrief();assert(ridge.cleared&&ridge.log.includes('<s>Clear all enemies'),'logged');
+  ridgeTick(.03);ridgeBrief();assert(ridge.cleared&&ridgeObjectives().optional.some(row=>row[0]==='Clear all enemies'&&row[1]),'logged');
   for(const v of enemies)v.lost=false;
   damage(h,999,h.p);tick(.9);assert(!ended&&!alive(h),'grace');tick(.2);assert(ended,'defeat');return
  }
@@ -90,8 +90,7 @@ function check(){
   console.log('Armor',origin.toArray(),'to',tank.p.toArray());
   assert(tank.p.z<=22,'tank trapped');
   const wall=scenery.find(b=>b.kind==='sand'&&!b.sand);
-  const fabrics=wall.meshes[0].children.map(m=>m.material);
-  assert(ridge.sentry.bags.children.every(m=>fabrics.includes(m.material)),'sandbag materials differ');
+  assert([...wall.meshes[0].children,...ridge.sentry.bags.children].every(m=>sackCloth.includes(m.material)),'sandbag materials differ');
   for(const b of [wall,ridge.works[0]]){
    blastScenery(groundV(b.x,b.z));
    assert(b.destroyed&&b.rubble.visible&&b.row.filter(v=>v.destroyed).length===1,'local breach')
@@ -101,10 +100,10 @@ function check(){
  if(process.argv.includes('--debug')){
   assert(!phase&&ridge.sentry.lost,'opening');
   tick(12);visibility();
-  assert(phase&&team().length===19&&chosen().length===1&&h.selected&&ridge.radio,'handover');
+  assert(phase&&team().length===19+!!ridge.butler&&chosen().length===1&&h.selected&&ridge.radio,'handover');
   assert(units.filter(u=>u.defender).every(u=>u.root.visible),'fog off');
   clearFog=false;autoContact=false;syncEnemyVisibility();visibility();
-  assert(team().length===19&&units.some(u=>u.defender&&!u.root.visible),'restore');
+  assert(team().length===19+!!ridge.butler&&units.some(u=>u.defender&&!u.root.visible),'restore');
   console.log('Ambush debug passed');return
  }
  if(process.argv.includes('--supply')){
@@ -157,12 +156,18 @@ function check(){
   assert(ridge.flight&&!ridge.outline.visible,'pickup starts');
   assert(alive(enemy)&&!enemy.root.visible,'pickup perimeter clear without kill credit');
   tick(6.4);assert(ridge.flight.root.position.y-ridge.pad.y<.1&&!ended,'landed');
-  tick(3);assert(h.seat?.k===1&&h.root.visible&&!ended,'boarded');
+  tick(3.8);assert(h.seat?.k===1&&h.root.visible&&!ended,'boarded');
   tick(6);assert(ended&&ridge.flight.root.position.y>10,'departed');
   console.log('Contested, reset, hold, pickup, boarding and departure passed');return
  }
  if(process.argv.includes('--intro')){
   const fps=+process.argv[5]||30;
+  // With --god nobody in the squad dies, and the opening still has to end.
+  if(process.argv.includes('--god')){
+   godMode=true;for(let f=0;f<fps*40&&!phase;f++)update(1/fps);
+   assert(phase,'the opening never ends, alive: '+ridge.story.filter(alive).map(u=>(u.enemy?'SSF ':'')+u.role));
+   console.log('Opening ends in god mode',clock.toFixed(2));return
+  }
   seed=ridge.seed;let spraySeen=false;
   for(let f=0;f<fps*14&&!phase;f++){
    update(1/fps);if(wounded.size)spraySeen=true;
@@ -276,7 +281,7 @@ function check(){
   order(V(11,21),null,false);tick(2);
   assert(D(anchor,fort.mesh.position)<.001&&g.p.z>19,'walk across and leave bags');
   const r=ridge.groups[0].members[0];r.lost=false;r.p.copy(V(11,13));
-  select([r]);order(V(11,16.5),null,false);tick(1.5);
+  select([r]);order(V(11,16.5),null,false);tick(3); // He climbs over to the covered side.
   assert(r.slot?.b.row===fort.row&&r.sheltered,'other infantry use bags');
   retreat(r,V(11,20));assert(r.fleeing&&team().includes(r),'select retreating soldier');
   select([r]);order(V(17,14),null,false);
@@ -335,7 +340,8 @@ function check(){
   if(!g.found)console.log('debug',h.p.toArray(),g.p.toArray(),h.path.length,h.path[0]?.toArray(),hit(h.p.x,h.p.z,.29)?.kind,h.hp);
   assert(g.found,'could not reach squad '+g.members[0].squad);
  }
- assert(team().length===18&&team().filter(u=>u.role==='medic').length===4,'reinforcements');
+ // On some seeds the way to a squad passes Bell's hideout, and he comes along.
+ assert(team().length===18+!!ridge.butler&&team().filter(u=>u.role==='medic').length===4,'reinforcements');
  const go=(x,z,sec)=>{select(team());order(groundV(x,z),null,false);tick(sec);if(process.argv.includes('--trace'))console.log('go',x,z,h.p.toArray(),h.hp,h.path.length,h.path[0]?.toArray(),h.slot?.b.kind)};
  const last=ridge.groups.at(-1).members[3];
  select([h]);order(last.p.clone().add(V(2.1,1)),null,false);tick(10);

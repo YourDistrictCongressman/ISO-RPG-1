@@ -4,6 +4,7 @@ function check(){
  const parked=blocks.find(b=>b.x===-7.6&&b.z===14.7);
  if(parked){blocks.splice(blocks.indexOf(parked),1);for(const list of cells.values())if(list.includes(parked))list.splice(list.indexOf(parked),1);units[0].p.copy(V(-15,17));[[-10,4],[-8.5,3.6],[-7,4]].forEach(([x,z],i)=>units[i+1].p.copy(V(x,z)));for(const v of units)if(v.role==='medic'&&!v.enemy)v.p.copy(V(-11.4,3.5))}
  const u=units[0],e=units[4],w=units[5];
+ for(const v of units)v.absorbed=null; // Nobody is busy with a map or a radio in these lanes.
  const tick=n=>{while(n--)update(1/30)};
  if(process.argv.includes('--frag-retreat')){
   phase=1;
@@ -33,6 +34,7 @@ function check(){
   console.log('Throw, cancel, heal, manual override and death passed');return
  }
  if(process.argv.includes('--noise')){
+  oldReach=true; // At today's ranges the two would see the shooter from here.
   phase=1;for(const v of units)if(v!==u&&v!==e&&v!==w)v.lost=true;
   u.p.copy(V(0,19));e.p.copy(V(0,-1));w.p.copy(V(1,-1));w.watch=true;
   hearNoise(u.p,19,u);assert(!e.investigate,'outside earshot');
@@ -123,10 +125,13 @@ function check(){
  tick(21);assert(!thrower&&u.carbine.parent===u.bones['hand.R'],'recover');
  phase=1;u.p.copy(V(0,20));
  e.p.copy(V(0,-6));w.p.copy(V(0,-13));
- damage(e,10,u.p);tick(15);
- assert(w.investigate&&D(w.p,e.p)<7,'investigate');
- w.investigate=null;w.path=[];w.p.copy(V(-10,-7));e.p.copy(V(-10,-1));
- damage(e,5,u.p);assert(!w.investigate,'occluded');
+ // A witness hears about it a moment later and answers in his own way.
+ damage(e,10,u.p);assert(w.warned,'witness');tick(33);
+ assert(w.react||w.investigate||w.slot||w.path.length||w.fleeing,'witness reacts');
+ // Nobody sees it through the station.
+ for(const v of [e,w])Object.assign(v,{warned:null,react:null,investigate:null,contact:null,slot:null,path:[],aware:null,fleeing:false,holdBack:false,prone:false,hunker:0});
+ w.p.copy(V(-14,-14));e.p.copy(V(-14,-5));
+ damage(e,5,u.p);assert(!w.warned&&!w.investigate,'occluded');
  u.p.copy(V(-10,5.6));u.watch=true;
  damage(u,80,V(-10,2));assert(!u.fleeing,'20 percent');
  damage(u,1,V(-10,2));assert(u.fleeing&&!u.watch&&u.path.at(-1).z>5.6,'fall back');

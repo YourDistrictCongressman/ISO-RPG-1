@@ -2,11 +2,12 @@ function check(){
  const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
  const tick=n=>{while(n--)update(1/30)};
  const u=units[0],e=units[4];
- const wall=slots.find(s=>s.b.x===-10&&s.full).b;
+ for(const v of units)v.absorbed=null;
+ const wall=slots.find(s=>s.b.x===-14.4&&s.full).b;
  const low=coverPlan(V(-10,7.5),[u])[0];
- const high=coverPlan(V(-10,-6.35),[u])[0];
+ const high=coverPlan(V(-15.9,-7),[u])[0];
  assert(!low.full&&Math.abs(shieldAnchor(low).z-7.235)<.01,'half shield');
- assert(high.full&&!high.out&&Math.abs(shieldAnchor(high).z+6)<.01,'full shield at midpoint');
+ assert(high.full&&!high.out&&Math.abs(shieldAnchor(high).z+7.4)<.01,'full shield at midpoint');
  const edge=slots.find(s=>s.b===wall&&s.out&&s.normal.z===-1);
  assert(coverPlan(edge.p,[u])[0]===edge,'explicit corner');
  const initial=u.root.rotation.y;
@@ -18,13 +19,13 @@ function check(){
   e.hp=100;e.cd=99;e.coverCheck=99;e.path=[];e.watch=true;
   // Inspect the first hit before the faster follow-up shots kill the target.
   for(let n=0;n<60&&e.hp===100;n++)tick(1);
-  // The station icebox now blocks both peeks down the west wall.
-  if(s.p.x < -12 && Math.abs(s.normal.z)>.9){
+  // The station icebox blocks both peeks down the east wall.
+  if(s.p.x > -12 && Math.abs(s.normal.z)>.9){
    assert(!fightingPosition(s,e)&&e.hp===100,'blocked by icebox');
    continue
   }
   assert(u.exposed&&u.aware===e&&e.hp<100,'corner shot');
-  assert(!clear(sight(u),V(-10,-4),0,true),'blocked through building');
+  assert(!clear(sight(u),V(-14.4,-9.9),0,true),'blocked through building');
   const xy=at(e.p,.95+e.model.position.y*.55);
   assert(orderTargetAt(...xy)===e,'mouse target');
   order(e.p,e,false);assert(!u.path.length&&u.slot===s&&u.focus===e,'focus from cover');

@@ -353,7 +353,9 @@ function check(){
   const tank=trainees[4];tank.p.copy(engineer.p).add(V(2,0));tank.hp=300;
   select([engineer]);serviceTeam();serviceTeam();assert(tank.hp===455,'service cooldown');
   for(const u of [scout,engineer]){
-   select([u]);const t=targets[10+u.lane];order(t.p,t,false);tick(55);
+   select([u]);const t=targets[10+u.lane];order(t.p,t,false);
+   // A Scout works the trigger slowly.
+   for(let i=0;i<120&&t.hp;i++)tick(1);
    assert(!t.hp,'live lane '+u.role)
   }
   console.log('Specialists passed');return
@@ -432,10 +434,12 @@ function check(){
    for(let i=0;i<150;i++){tick(1);if(u.climb)lifted=Math.max(lifted,u.model.position.y)}
    console.log('lift',lifted,'remaining',D(u.p,goal));assert(lifted>.1&&D(u.p,goal)<.4,'clamber')
   }
-  cross(d.units[0],V(d.x,d.z-2));
+  // They only climb when it is quicker than walking around, so start close to the wall.
+  d.units[0].p.set(d.x,0,d.z+1.5);cross(d.units[0],V(d.x,d.z-1));
   const f=drills[1];openDrill(f,true);
   assert(!route(V(f.x,f.z+3),V(f.x,f.z-3)).some(p=>p.crossing),'full wall');
-  trainees[0].p.copy(V(-46,6.6));cross(trainees[0],V(-46,2));return
+  // A taller wall, by someone outside any drill.
+  trainees[0].p.copy(V(-17,-29.5));cross(trainees[0],V(-17,-32.4));return
  }
  if(process.argv.includes('--highlight')){
   const d=drills[0];openDrill(d,true);
@@ -515,7 +519,7 @@ function check(){
   const [t]=d.units;
   assert(weapons.tankDelay.every(v=>v===6)&&blastDamage(.65,true)===130&&blastDamage(2.5,true)===0&&blastDamage(2.5)>0,'separate blast radii');
   for(const [x,z,hp] of [[0,-1,111],[1,0,166],[0,1,221]]){
-   const before=t.hp;
+   const before=t.hp=t.max;
    detonate(t.p.clone().add(V(x,z)),null,false,d);
    assert(before-t.hp===hp,'grenade armor '+hp)
   }
@@ -607,13 +611,15 @@ function check(){
   for(const u of trainees.slice(0,5)){
    const tips=u.tank?u.guns:[u.muzzle];
    select([u]);order(targets[u.lane].p,targets[u.lane],false);
+   // The barrel kicks after the shot, so note where the round left it.
+   let left;const shoot=fire;fire=(...a)=>{left=a[2].clone();shoot(...a)};
    for(let j=0;j<160&&!shots.length&&!effects.some(e=>e.flare);j++)update(1/120);
-   const jets=effects.filter(e=>e.flare);
+   fire=shoot;const jets=effects.filter(e=>e.flare);
    assert(shots.length&&jets.length===(kids?0:tips.length),'jets '+u.role);
    if(!u.tank){
     const smoke=effects.filter(e=>e.wisp&&e.ttl>e.duration-.01);
     assert(smoke.length===(kids?0:machineGun(u)?1:2),'smoke '+u.role);
-    assert(smoke.every(e=>e.m.position.distanceTo(worldPos(u.muzzle))<.02),'smoke origin')
+    assert(smoke.every(e=>e.m.position.distanceTo(left)<.02),'smoke origin')
    }
    for(const {m} of jets){
     const tip=m.parent;
@@ -912,17 +918,17 @@ function check(){
   const commands={};
   practiceButtons((label,action)=>{commands[label]=action});
   select(trainees);commands['Fire 10x']();
-  const large=targets.slice(10),reloaded=new Set(),reset=new Set();
+  const lane=n=>targets[laneIndex(n,0)],large=trainees.map(u=>targets[laneIndex(u.lane,10)]),reloaded=new Set(),reset=new Set();
   for(const d of large){
    const u=trainees[d.lane];
-   assert(d.max===10*targets[d.lane].max&&u.focus===d&&D(u.p,d.p)<unitRange(u),'10x target '+d.lane)
+   assert(d.max===10*lane(d.lane).max&&u.focus===d&&D(u.p,d.p)<unitRange(u),'10x target '+d.lane)
   }
-  for(let frame=0;frame<3000&&reset.size<10;frame++){
+  for(let frame=0;frame<4800&&reset.size<large.length;frame++){
    tick(1);
    for(const d of large){
     const u=trainees[d.lane];
     if(u.reload)reloaded.add(u);
-    assert(targets[d.lane].hp===targets[d.lane].max,'unintended hit in '+d.lane);
+    assert(lane(d.lane).hp===lane(d.lane).max,'unintended hit in '+d.lane);
     if(!d.resetAt)continue;
     assert(!u.focus,'firing after kill');
     const current=targets[d.targetSlot];
@@ -930,9 +936,9 @@ function check(){
     else{assert(current.hp===d.max,'failed respawn '+d.lane);reset.add(d)}
    }
   }
-  assert(reset.size===10&&reloaded.size===8,'resets '+reset.size+' reloads '+reloaded.size);
+  assert(reset.size===large.length&&reloaded.size===large.length-2,'resets '+reset.size+' reloads '+reloaded.size);
   tick(130);assert(targets.every(d=>d.hp===d.max)&&!shots.length,'resumed fire');
-  console.log('10 sustained lanes, 8 infantry reloads, all resets and no stray hits. Kids = '+kids);
+  console.log('13 sustained lanes, 11 infantry reloads, all resets and no stray hits. Kids = '+kids);
   return
  }
  if(process.argv.includes('--movement')){

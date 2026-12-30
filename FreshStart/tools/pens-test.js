@@ -72,7 +72,7 @@ function check(){
   // Taking one out, a fallen man, and a squad of one.
   select([men[0]]);toggleSquad();assert(!men[0].squadUp&&squadmates(men[1]).length===4,'one out');
   men[1].hp=0;assert(squadmates(men[2]).length===3&&wholeSquad(men.slice(2))===s,'fallen');
-  select(men.slice(2,4));toggleSquad();assert(men.every(u=>!u.squadUp||!alive(u)),'nobody is a squad alone');
+  select(men.slice(2,4));toggleSquad();assert(men.every(u=>!u.squadUp||!alive(u)),'nobody is a squad alone');men[1].hp=men[1].max;
   // A tank leads and the men keep clear of it.
   const t=drills[8];openDrill(t,true);const crew=t.units.filter(u=>!u.enemy);select(crew);toggleSquad();
   for(const shape of squadShapes){setSquad('shape',shape);const f=squadFormation(crew,V(t.x,t.z-5),false,wholeSquad()),o=[...f.offsets];

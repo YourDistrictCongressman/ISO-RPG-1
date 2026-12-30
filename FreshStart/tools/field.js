@@ -4,7 +4,9 @@ function check(){
  // The boulders beyond the playable edge intentionally form continuous ridges.
  for(const [i,a] of blocks.entries())for(const b of blocks.slice(i+1)){
   if(a===b||a.natural&&b.natural)continue;
-  assert(Math.abs(a.x-b.x)>=(a.w+b.w)/2-.001||Math.abs(a.z-b.z)>=(a.d+b.d)/2-.001,'overlap at '+a.x+','+a.z)
+  // Sandbags may be pressed against a wreck.
+  const gap=a.kind==='sand'&&b.kind==='wreck'||a.kind==='wreck'&&b.kind==='sand'?.1:.001;
+  assert(Math.abs(a.x-b.x)>=(a.w+b.w)/2-gap||Math.abs(a.z-b.z)>=(a.d+b.d)/2-gap,'overlap at '+a.x+','+a.z)
  }
  if(process.argv.includes('--plants')){
   const b=scenery.find(b=>b.plant);
@@ -27,7 +29,7 @@ function check(){
   console.log('Snake den passed');return
  }
  if(process.argv.includes('--barrels')){
-  const u=units[0],fuel=scenery.filter(b=>b.fuel),safe=scenery.find(b=>b.fuel===false);
+  const u=units[0],fuel=scenery.filter(b=>b.fuel&&b.z===-9.2),safe=scenery.find(b=>b.fuel===false);
   assert(fuel.length===2&&safe,'station barrels');
   u.p.copy(V(-6.31,2));select([u]);focus.copy(u.p);camera();
   const b=fuel[0],p=V(b.x,b.z,.6),target=forcePick(...at(p),[u]);
@@ -90,28 +92,45 @@ function check(){
   const mg=units.find(x=>x.role==='gunner');
   assert(mg.enemy&&mg.watch&&mg.slot?.b.sand&&mg.hp===140,'relay emplacement');
   const bags=mg.slot.b;
-  for(const [x,z,x2,z2] of [[-3.2,-15.4,-3.2,-23],[-2.75,-35.4,-2.75,-42],[9,-53,9,-59.5]]){
-   const carrier=z===-53?v:u;carrier.lost=false;carrier.p.copy(V(x,z));select([carrier]);toggleThrow();tick(26);
+  for(const [x,z,x2,z2] of [[-3.2,-15.4,-3.2,-23],[-2.75,-35.4,-2.75,-42],[9,-50.6,9,-59.3]]){
+   const carrier=z===-50.6?v:u;carrier.lost=false;carrier.p.copy(V(x,z));select([carrier]);toggleThrow();tick(26);
    const goal=V(x2,z2);
    assert(!clear(u.p,goal,.01,true),'screen blocks fire');
    const arc=previewThrow(carrier,goal);
    assert(arc.valid,'clear arc from '+z);
    order(goal,null,false);tick(60);
-   if(z!==-53)assert(units.filter(v=>v.enemy&&D(goal,v.p)<2&&v.hp<=0).length===2,'paired targets')
+   if(z!==-50.6)assert(units.filter(v=>v.enemy&&D(goal,v.p)<2&&v.hp<=0).length===2,'paired targets')
   }
   assert(bags.destroyed&&mg.hp===10&&u.frags===0&&v.frags===1,'dislodge gunner');console.log('Three protected throws passed');return
  }
  if(process.argv.includes('--creek')){
   const doc=units.find(x=>x.role==='medic');
-  const go=(p,n)=>{select(team());order(p.clone(),null,false);tick(n);if(process.argv.includes("--trace"))console.log(p.z,team().map(v=>Math.round(v.hp)),units.filter(v=>alive(v)&&v.enemy).map(v=>Math.round(v.p.z)).join(","))};
-  go(rally,270);assert(phase===1&&team().length===5&&doc.nextAid&&v.hp>55,'rally and heal');
+  const go=(p,n)=>{
+   const march=(p,n)=>{select(team());order(p.clone(),null,false);tick(n)};
+   march(p,n);
+   if(relay.dropped){march(relay.dropped.p,240);march(p,n)}
+   // Hold in cover while the medic works, as a player would.
+   if(phase){select(team());if(!chosen().every(u=>u.watch))overwatch();tick(420)}
+   if(process.argv.includes("--trace"))console.log(p.x,p.z,team().map(v=>Math.round(v.hp)),units.filter(v=>alive(v)&&v.enemy).map(v=>Math.round(v.p.z)).join(","))
+  };
+  // Grenades for whoever is dug in around a point.
+  const frag=(x,z,count)=>{
+   while(count--&&!ended){
+    const foe=units.find(u=>u.enemy&&alive(u)&&D(u.p,V(x,z))<4);if(!foe)return;
+    select(team().filter(u=>u.frags));if(!chosen().length)return;
+    toggleThrow();if(!grenading)return;
+    order(foe.p.clone(),null,false);for(let i=0;i<240&&thrower;i++)tick(1)
+   }
+  };
+  // The squad starts unhurt now, so give the medic something to do.
+  v.hp=45;go(rally,270);assert(phase===1&&team().length===5&&doc.nextAid&&v.hp>55,'rally and heal');
   if(process.argv.includes('--wash')){
    go(V(-17,-10),290);go(V(-15,-20),200);go(fuse,260);
-   go(V(-15,-20),160);go(V(-18,-37),265);go(V(-15,-52),240);go(V(-3,-55),230);
+   go(V(-15,-20),160);go(V(-18,-37),265);go(V(-15,-52),240);frag(-3,-41.9,1);go(V(-7,-54),200);frag(2.2,-58.4,2);go(V(-3,-55),230);frag(9,-59.5,2);
    go(V(3,-61),280);go(radio,390);
   }else{
    go(V(-3,2),270);go(V(1,-5),280);go(V(-5,-12),270);go(fuse,300);assert(phase===2,'fuse');
-   go(V(-8,-34),300);go(V(-5,-40),300);go(V(-2,-50),300);go(V(4,-55),300);go(radio,380);
+   go(V(-8,-34),300);frag(3.2,-41.4,2);go(V(-5,-40),300);go(V(-2,-50),300);frag(2.2,-58.4,1);go(V(4,-55),300);frag(9,-59.5,1);go(radio,380);
   }
   if(!ended&&contested){go(V(6,-63),240);go(radio,360)}
   console.log('Relay',hold,'survivors',team().length);
@@ -142,6 +161,12 @@ function check(){
  v.path=[];v.p.copy(radio);work([v],1);assert(hold>half&&v.stationJob,'replacement');
  const now=hold;e.p.copy(radio);work([v],1);assert(contested&&hold===now&&!v.stationJob,'contested');phase=0;v.lost=true;relay.carrier=null;relay.model.visible=false;
  hold=0;units.forEach((x,i)=>x.p.copy(V(...starts[i].slice(0,2))));
+ // Out of everyone's sight, west of the road.
+ u.p.copy(V(-15,17));base.copy(u.p);
+ if(kids){
+  u.nextSmoke=0;tick(210);assert(!u.smoke,'no cigarettes');
+  console.log('Repair passed. Nobody smokes in Kid\'s Mode');return
+ }
  u.nextSmoke=0;tick(210);
  const stick=u.smoke.stick;
  assert(stick.parent===u.bones.head,'mouth attachment');

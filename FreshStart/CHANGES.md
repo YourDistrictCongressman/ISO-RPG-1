@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 04:57 -08:00 | Claude | Scripted mission tests repaired (0.98.15, no new version)
+- Files: README.md, CHANGES.md, tools/sim.cjs, ambush.js, combat.js, corners.js, field.js, tactics.js, range.js, road-scan.js, locks-test.js, harbor-test.js, ranch-test.js, pens-test.js and reaction-test.js in tools
+- What and why: Matt asked for the failing scripts to be brought up to date. Most of them assumed older sight ranges, map positions or squad sizes. `sim.cjs` now seeds `Math.random` too, so a run repeats exactly. On the long missions the Commander walks behind the men and they stop for the medic. No game file changed.
+- Tested: 192 cases on every map and flag, all passed. 60 more battles: Twin Falls 10 of 10, Ambush 10 of 10, Last Bus 8 of 8, Last Tide 29 of 32. The same old Twin Falls script lost 13 of 36 battles on 0.98.13 and 14 of 36 on 0.98.14, so the order cues did not make it harder.
+- Good to know: two game bugs are open and wait for Matt. (1) `ambush 43 --intro 60 --god` (new) fails, because Ambush's opening can hang with one SSF rifleman left. In mission.html in Chrome, stepped by script, that happened in 15 of 48 tries, and 10 of 10 with god mode. (2) `harbor 67` fails: in the last wave of Last Tide a rifleman can end up inside a tank wreck at (-2.6,-79.6), where nobody can hit him, so the wave never ends. A grenade on the wreck clears it. `harbor 71` and `harbor 72` are ordinary losses.
+
 ### 2026-12-30 02:40 -08:00 | Claude | 0.98.15: the SSF go after the cattle
 - Files: README.md, CHANGES.md, ranch.js, game.js, reactions.js, menu.js, tools/ranch-test.js, mission.html
 - What and why: Matt asked for enemies to turn on the cows when they have been in contact and then see no player units for some time. On Last Bus an SSF soldier who sees nobody for 8 seconds shoots at a cow in range, and drops it when he sees a soldier or is hit. Cows have 360 HP instead of 100. A blast still does the same share of damage. A warning, a line from the squad and a marker say which cow is under fire. When the second group comes from the west, one man cuts across the pasture, so he meets the cattle before he can see the bus.

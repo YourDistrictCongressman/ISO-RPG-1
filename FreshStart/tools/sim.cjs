@@ -1,6 +1,10 @@
 // Deterministic walkthrough using the actual mission simulation in Node.
 const fs=require("fs"), THREE=require("../vendor/three.min.js");
 const field=["ranch","rail","base","locks","porch","airfield","radar","harbor"].includes(process.argv[2]);
+// The game rolls its dice with rand() and Math.random. Tie both to the seed, so a run repeats exactly
+// and another seed is another battle. 43 keeps the game's own rand(). Ambush always picks its own,
+// because its opening is staged.
+const number=parseInt(process.argv[3])||43;let dice=number*7919%2147483647;Math.random=()=>(dice=dice*16807%2147483647)/2147483647;
 global.THREE=THREE;global.location={search:'?kids='+process.argv.includes('--kids')+'&mission='+(field?process.argv[2]:process.argv[2]==='range'?'range':['ambush','probe'].includes(process.argv[2])?'ambush':'dry')+'&seed='+(process.argv[3]||43)+(process.argv.includes('--easy')?'&difficulty=0':process.argv.includes('--hard')?'&difficulty=2':'')+(process.argv.includes('--debug')?'&autoContact=true&clearFog=true':'')};
 if(process.argv.includes('--old'))location.search+='&oldReach=true';
 if(process.argv.includes('--tutorial'))location.search+='&tutorial=1';
@@ -33,7 +37,7 @@ const bytes=fs.readFileSync('models/frag.glb');
 new THREE.GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'',frag=>{
 new THREE.GLTFLoader().parse(bodyData('models/rifleman.glb'),'',rifle=>{
  new THREE.GLTFLoader().parse(bodyData('models/infantry.glb'),'',g=>{
- new Function('g','frag','rifle',['gun.js','scenery.js','suit.js','sounds.js','vision.js','motion.js','interaction.js','reactions.js','queue.js','debris.js','bounds.js','effects.js','models/behemoth-kit.js','behemoth.js','ambush.js','training.js','quality.js','settings.js','squads.js','cues.js','pens.js','editor.js','campaign.js','missions.js','falls.js','locks.js','port.js','harbor.js','people.js','animals.js','ranch.js','rail.js','base.js','airfield.js','radar.js','creek.js','huey.js','towers.js','soundrange.js','arcade.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+game+'\nrifleModel=rifle.scene;fragModel=frag.scene;soldierAsset=g;deploy(g.scene,g.animations);\n'+logic+'\ncheck()')(g,frag,rifle);
+ new Function('g','frag','rifle','dice',['gun.js','scenery.js','suit.js','sounds.js','vision.js','motion.js','interaction.js','reactions.js','queue.js','debris.js','bounds.js','effects.js','models/behemoth-kit.js','behemoth.js','ambush.js','training.js','quality.js','settings.js','squads.js','cues.js','pens.js','editor.js','campaign.js','missions.js','falls.js','locks.js','port.js','harbor.js','people.js','animals.js','ranch.js','rail.js','base.js','airfield.js','radar.js','creek.js','huey.js','towers.js','soundrange.js','arcade.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+game+'\nrifleModel=rifle.scene;fragModel=frag.scene;soldierAsset=g;deploy(g.scene,g.animations);if(dice&&!ambush)seed=dice;\n'+logic+'\ncheck()')(g,frag,rifle,number===43?0:dice);
  },err=>{console.error(err);process.exitCode=1});
 },err=>{console.error(err);process.exitCode=1});
 });

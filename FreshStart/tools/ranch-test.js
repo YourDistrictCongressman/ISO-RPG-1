@@ -38,6 +38,11 @@ function check(){
   }
  };
  const march=(x,z,seconds)=>{select(team());order(V(x,z),null,false);tick(30*seconds)};
+ // Stop for the medic and the cigar between fights, as a player would.
+ const mend=()=>{
+  if(ridge.hero.hp<130){select([ridge.hero]);useCigar()}
+  for(let i=0;i<12&&!ended&&team().some(u=>u.role==='medic')&&team().some(u=>u.hp<.75*u.max);i++)tick(60)
+ };
  const points=()=>operation.markers().filter(m=>/Barn|Windpump/i.test(m[2]));
  assert(team().length===6&&points().length===2,'deployment');
  if(process.argv.includes('--alert')){
@@ -128,9 +133,11 @@ function check(){
   global.Audio=class{constructor(src){if(src==='audio/Arrival.wav')calls++}async play(){}};
   h.p.copy(V(32,-11));tick(1);
   assert(!calls&&!pattern.visible,'not from the windpump');
-  h.p.copy(V(46,-18.6));tick(1);
+  // Standing wheat hides it until someone is close.
+  h.p.copy(V(46,-18.6));tick(1);assert(!calls&&!pattern.visible,'not from the edge of the field');
+  h.p.copy(V(48,-25));tick(1);
   assert(calls===1&&eggStatus().includes('1/2'),'sound and credit at first sight');
-  assert(pattern.visible&&!wheat.visible,'outer arm reveals entire circle');
+  assert(pattern.visible&&!wheat.visible,'one look reveals the entire circle');
   h.p.copy(V(46,-28));tick(1);
   assert(pattern.visible&&!wheat.visible&&calls===1,'no duplicate cue');
   h.p.copy(V(46,-31));tick(1);
@@ -182,24 +189,27 @@ function check(){
  tick(60);assert(D(start.p,p)>.5,'enemy patrol advances');
  // The Scout crawls up behind the bales and stops the radio call.
  const dmr=team().find(u=>u.role==='scout'),radioman=units.find(u=>u.enemy&&D(u.p,V(4.8,-13.8))<1.5);
- march(0,22,6);march(1.9,6,8);for(const v of units)if(v.enemy)v.holdFire=true;select([dmr]);order(V(2.4,1.9),null,false);tick(100);dmr.watch=dmr.prone=true;dmr.focus=radioman;
- for(let i=0;i<20&&alive(radioman);i++){if(!dmr.focus)dmr.focus=radioman;tick(30);}
+ march(0,22,6);march(1.9,6,8);for(const v of units)if(v.enemy)v.holdFire=true;select([dmr]);order(V(1.6,1.9),null,false);tick(100);dmr.watch=dmr.prone=true;dmr.focus=radioman;
+ for(let i=0;i<40&&alive(radioman);i++){if(!dmr.focus)dmr.focus=radioman;tick(30);}
  for(const v of units)if(v.enemy)v.holdFire=false;
  assert(!alive(radioman),'radio man in reach '+[radioman.hp,radioman.p.x,radioman.p.z,dmr.hp,dmr.p.x,dmr.p.z]);tick(2);
  assert(operation.objectives().optional.at(-1)[1],'call stopped '+clock);
  dmr.watch=dmr.prone=false;
+ mend();
  if(east){march(6,10,5);march(20,6,7)}else march(-4,6,10);
  for(const sign of (east?[1,-1]:[-1,1])){
   const site=points().find(([x])=>Math.sign(x)===sign);
   if(!site)continue;
+  mend();
   if(!(east&&sign===1))march(sign*12,.6,7);
   for(let i=0;i<8&&!ended&&points().some(m=>m[0]===site[0]);i++)march(site[0],site[1],7)
  }
  assert(!points().length&&!ended,'ranch hands released '+[operation.result,clock,...operation.civilians.map(w=>[w.hp,w.p.toArray()])]);
- march(0,-20,14);
+ mend();march(0,-20,14);
  for(let i=0;i<4&&operation.markers().some(m=>m[2].startsWith('Fill'));i++)march(6.35,-31.8,9);
  const can=scene.getObjectByName('Fuel can');
  assert(can.parent!==scene,'someone carries the can');
+ mend();
  for(let i=0;i<8&&operation.markers().some(m=>m[2].startsWith('Fuel'));i++)march(2.9,4.4,8);
  assert(units.filter(v=>v.enemy).length===(onHard()?19:16),'north counterattack '+units.filter(v=>v.enemy).length+operation.goal());
  march(-4,6,9);
