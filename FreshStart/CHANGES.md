@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 06:40 -08:00 | Claude | 0.98.19: pelicans and crabs on Last Tide
+- Files: shore.js (new), ranch.js, creek.js, game.js, interaction.js, port.js, harbor.js, tools/mission-shell.html, tools/sim.cjs, tools/harbor-test.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt picked pelicans and crabs as flavor animals and asked for them fully animated, reacting to the world, and killable and explodable. Pelicans perch, preen, yawn, stretch, waddle, fly, dive for fish and swim. Crabs forage, walk sideways, raise their claws, and run for a burrow or over the quay. Gunfire, blasts and people nearby scare both. Bullets kill them, blasts tear them apart, and tanks crush crabs. Kids mode has no gore.
+- Tested: `harbor 43 --shore` with and without --kids, plus the runs named in the thread. Looked at in Chrome.
+- Good to know: README has a Shore life section. Seeded Last Tide battles can end differently than in 0.98.18, because splashes roll the shared dice: `harbor 67` now loses its Commander in the last wave. `blastAwebos` now ignores birds well above a blast.
+
 ### 2026-12-30 05:33 -08:00 | Claude | 0.98.18: no hitch on the first kill of each kind of soldier
 - Files: README.md, CHANGES.md, effects.js, game.js, menu.js, mission.html
 - What and why:

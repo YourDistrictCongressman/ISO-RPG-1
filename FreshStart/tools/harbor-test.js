@@ -53,6 +53,36 @@ function check(){
   console.log('repairs, artillery rim, grenade against car ok');return
  }
  const assert=(v,msg)=>{if(!v)throw Error(msg)};
+ if(process.argv.includes('--shore')){
+  // Pelicans and crabs: calm habits, flight from noise and boots, and every way to die.
+  for(const u of units)if(u.enemy)damage(u,9999);
+  const {birds,crabs,perches}=operation.shore,run=(n,until)=>{for(let i=0;i<n*30&&!until?.();i++)update(1/30);return !until||until()};
+  const doing=t=>t.root.userData.action,shells=awebos.filter(t=>t.label==='crab'),finite=()=>{for(const t of awebos)assert([t.p.x,t.p.y,t.p.z,t.root.rotation.y].every(Number.isFinite),'lost '+t.label)};
+  assert(birds.length===11&&crabs.length===18&&shells.length===18,'cast');
+  for(const t of shells)assert(!hit(t.p.x,t.p.z,.1),'crab inside a prop at '+[t.p.x,t.p.z]);
+  for(const q of perches)assert(q.y!==0||!hit(q.x,q.z,.3),'perch inside a prop at '+[q.x,q.z]);
+  const seen=new Set();run(90,()=>{for(const t of awebos)seen.add(doing(t));finite();return false});
+  for(const k of ['look','preen','stretch','yawn','shake','walk','fly','plunge','swim','forage'])assert(seen.has(k),'never saw '+k+': '+[...seen]);
+  // Gunfire empties the quay, and it fills again once it is quiet.
+  const quay=birds.slice(5).map(b=>b.target);startleNear(V(0,-80),200);run(2);
+  assert(quay.every(t=>!['look','preen','stretch','yawn','shake','walk'].includes(doing(t))),'stayed put: '+quay.map(doing));
+  assert(shells.slice(0,10).every(t=>['run','sink','hid'].includes(doing(t))),'crabs stayed: '+shells.slice(0,10).map(doing));
+  assert(run(90,()=>quay.every(t=>t.p.y<4&&doing(t)!=='fly')),'never came back: '+quay.map(t=>doing(t)+t.p.y.toFixed()));
+  const homes=perches.filter(q=>q.bird);assert(new Set(homes.map(q=>q.bird)).size===homes.length,'one bird on two perches');
+  // An order to shoot, a stray round, a grenade and a tank.
+  const man=team().find(u=>u.role==='rifle'),stand=(u,x,z)=>{u.p.set(x,0,z);u.path=[];u.slot=null};
+  assert(run(60,()=>['forage','walk'].includes(doing(shells[4]))),'crab back');
+  stand(man,shells[4].p.x+4.5,shells[4].p.z+4);select([man]);forceOrder([man],shells[4]);run(20,()=>!shells[4].hp||doing(shells[4])==='hid'&&!man.forced);
+  if(shells[4].hp){run(30,()=>['forage','walk'].includes(doing(shells[4])));shells[4].awebo.kill(man.p)}
+  assert(!shells[4].hp,'crab outlived an order');stand(man,12,84);
+  const bird=birds[0].target;assert(run(60,()=>bird.p.y<2),'bench bird');stand(man,bird.p.x-5,bird.p.z+1);forceOrder([man],bird);assert(run(25,()=>!bird.hp),'pelican outlived an order: '+doing(bird));
+  const flier=birds[6].target;flier.awebo.scare(flier.p,9);run(4,()=>flier.p.y>5);assert(flier.p.y>5,'airborne');flier.awebo.kill(flier.p);run(5);assert(flier.p.y<3.2,'hangs in the air at '+flier.p.y);
+  const prey=birds[7].target;run(60,()=>prey.p.y<2&&doing(prey)!=='swim'&&doing(prey)!=='fly');detonate(prey.p.clone().add(V(1,.6)));assert(!prey.hp&&(kids||!prey.root.visible),'grenade');
+  assert(run(60,()=>['forage','walk'].includes(doing(shells[6]))),'crab six');
+  const tank=team().find(u=>u.tank);stand(tank,shells[6].p.x,shells[6].p.z+1.2);tank.root.rotation.y=Math.PI;tank.path=[V(shells[6].p.x,-83)];tank.moving=true;run(1);assert(!shells[6].hp,'tank drove around a crab');
+  run(10);finite();
+  const t0=performance.now();for(let i=0;i<600;i++)operation.shore.tick(1/60);console.log('shore life ok',((performance.now()-t0)/600).toFixed(3)+' ms a frame');return
+ }
  for(const [i,a] of blocks.entries())for(const b of blocks.slice(i+1)){
   // Walls and furniture of one building, and the corners of one fence, may touch.
   if(a.house&&a.house===b.house||a.crush&&b.crush)continue;

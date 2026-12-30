@@ -644,6 +644,9 @@ function harborMission(){
   quay=holdSite(0,-82,2.3,'Signal pier',false,'fire the signal flare');quay.circle.visible=false;
   warning=fieldZone(0,0,weapons.shellRadius,0xff2929);warning.visible=false;
   coastGrass(routes,apronEdge);
+  // Pelicans and crabs. Diving stops once the ships are on their way in.
+  const inSlip=(x,z)=>Math.abs(x-slip.x)<slip.w/2&&z<slip.z+slip.d/2;
+  this.shore=shoreLife({wet:(x,z)=>z<coast(x)||inSlip(x,z),surface:(x,z)=>inSlip(x,z)&&z>-86.4?.022:-.14,busy:()=>launch>0});paintBurrows(this.shore.spots[1]);
   const disc=new T.Mesh(new T.CircleGeometry(weapons.shellRadius,48),new T.MeshBasicMaterial({color:0xff2412,transparent:true,depthWrite:false}));
   warning.add(disc)
  },
@@ -662,7 +665,7 @@ function harborMission(){
    [1,-14,'tank'],[2,-75,'gunner']]);
   total=units.filter(u=>u.enemy).length
  },
- life(dt){for(const c of crews)c.tick(dt);waves.forEach(f=>f());burnStar();vatTick()},
+ life(dt){for(const c of crews)c.tick(dt);this.shore.tick(dt);waves.forEach(f=>f());burnStar();vatTick()},
  epilogue(){if(launch)sail()},
  tick(dt){
   this.life(dt);

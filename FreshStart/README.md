@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.18
+# Orange Alarm / Texans campaign v0.98.19
 
 ## Campaign route checks
 
@@ -264,6 +264,10 @@ Point at a place where standing somebody finishes an objective or works an objec
 ## Roofs that clear
 
 `roofView(x, z, w, d, ways)` in `missions.js` says when a building the squad can enter should lose its roof: someone can see in through one of the `ways` in, stands within 1.6 metres of the walls, or has spotted an enemy inside. It holds for 0.8 seconds after the last look. Use it for any new building people can walk into.
+
+## Shore life
+
+`shore.js` adds eleven brown pelicans and eighteen crabs to Last Tide. They join the `awebos` list, where `wild` means stray rounds count as well as ordered ones. `startleNear` tells them about gunfire and blasts. Perches and crab spots are listed in `shoreLife`. Splashes and deaths use the shared effects and their dice, so a seeded battle can play out differently than before they were added. Check them with `node tools/sim.cjs harbor 43 --shore`. To remove them, delete the file, its script tag in `tools/mission-shell.html`, its name in `tools/sim.cjs`, the `shore` lines in `harbor.js` and the `--shore` block in `tools/harbor-test.js`.
 
 ## Hangar S-4
 

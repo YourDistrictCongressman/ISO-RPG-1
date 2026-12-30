@@ -469,7 +469,7 @@ function forceAim(u){
  return t
 }
 function forceCursor(t,x,y){
- const label=t?.ground?(t.b?.fuel?'Right-click to ignite':t.b?.vat?t.b.label+' • '+Math.ceil(100*t.b.integrity/t.b.durability)+'%':t.b?'Demolish':'Fire salvo'):t?.snake?'Target snake':t?.awebo?'Target awebo':t?.livestock?'Target cow':t?(t.enemy?'Force attack':'Friendly fire'):'No target';
+ const label=t?.ground?(t.b?.fuel?'Right-click to ignite':t.b?.vat?t.b.label+' • '+Math.ceil(100*t.b.integrity/t.b.durability)+'%':t.b?'Demolish':'Fire salvo'):t?.snake?'Target snake':t?.awebo?'Target '+(t.label||'awebo'):t?.livestock?'Target cow':t?(t.enemy?'Force attack':'Friendly fire'):'No target';
  const c=kids?'#89f5ff':'#ff9556';
  ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.stroke();
  for(const i of [-1,1]){

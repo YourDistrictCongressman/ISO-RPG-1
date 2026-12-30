@@ -119,11 +119,11 @@ function sow(form,list,parent){
 const aweboCalls=['audio/Awebo 01 Awebo.wav','audio/Awebo 02 App-app App-app.wav','audio/Awebo 03 Rapid barks.wav','audio/Awebo 04 Accelerating trill.wav','audio/Awebo 05 Ayo-WAY.wav','audio/Awebo 06 Double bark.wav'],arrivalCue='audio/Arrival.wav';
 const awebos=[],roastHeal=35;
 // Hit test and blast test for every bird on the map, pen included.
-function aweboHit(t,p){return t.hp>0&&t.root.visible&&t.awebo.body.getWorldPosition(V(0,0)).distanceTo(p)<.34}
-function blastAwebos(p,radius){for(const t of awebos)if(t.hp&&D(t.p,p)<radius&&clear(p,t.p,0,true))t.awebo.kill(p,true)}
+function aweboHit(t,p){return t.hp>0&&t.root.visible&&t.awebo.body.getWorldPosition(V(0,0)).distanceTo(p)<(t.size||.34)}
+function blastAwebos(p,reach){for(const t of awebos){const radius=t.wild?reach*1.25:reach;if(t.hp&&D(t.p,p)<radius&&Math.abs(t.p.y-p.y)<radius&&(t.p.y>.5||clear(p,t.p,0,true)))t.awebo.kill(p,true)}}
 // Long vanes rock from side to side as they sink.
 let featherShape;
-function feathers(p,n,power){
+function feathers(p,n,power,brown){
  if(!featherShape){
   const s=sculpt(4),P=(x,y,z)=>new T.Vector3(x,y,z);
   for(const q of [-1,1]){s.quad(P(0,0,-.09),P(q*.026,.006,-.03),P(q*.03,.008,.03),P(0,0,.09),0xfffdf6);s.tri(P(0,0,-.09),P(q*.012,.004,-.075),P(q*.026,.006,-.03),0xe4e4ea)}
@@ -134,7 +134,7 @@ function feathers(p,n,power){
  for(let i=0;i<n;i++){
   const a=i*2.4+Math.random(),s=power*(.35+Math.random());
   list.push({p:p.clone(),v:V(s*Math.sin(a),s*Math.cos(a),power*(.8+1.1*Math.random())),k:Math.random()*6.3,size:.65+.8*Math.random(),yaw:a,sink:.42+.4*Math.random()});
-  m.setColorAt(i,i%7===0?tint.setRGB(.42,.27,.19):tint.setRGB(1,1,1))
+  m.setColorAt(i,brown&&i%3?tint.setRGB(.2,.165,.14):i%7===0?tint.setRGB(.42,.27,.19):tint.setRGB(1,1,1))
  }
  m.frustumCulled=false;m.castShadow=true;scene.add(m);
  effects.push({m,ttl:14,step(e,dt,done){

@@ -391,7 +391,7 @@ function startle(u,from){
  }
  callOut(u,'startled','They are right there!',4)
 }
-function startleNear(p,radius){for(const u of units)if(u.absorbed&&u.enemy&&alive(u)&&D(u.p,p)<radius)startle(u,p)}
+function startleNear(p,radius){for(const t of awebos)t.awebo.scare?.(p,radius);for(const u of units)if(u.absorbed&&u.enemy&&alive(u)&&D(u.p,p)<radius)startle(u,p)}
 // Two guards lean over the crate and argue with their free hands.
 function absorbedPose(u,remember){
  const a=u.absorbed;

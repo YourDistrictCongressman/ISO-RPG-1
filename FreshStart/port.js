@@ -79,7 +79,7 @@ function burstVat(b){
    const d=D(u.p,p);if(d>=reach)continue;
    const k=clamp((reach-d)/(reach-b.r-1),0,1);damage(u,Math.ceil((u.tank?230:190)*k),p,true)
   }
-  blastBodies(p,{enemy:null});reactToBlast(p,reach+5);hearNoise(p,40);
+  blastBodies(p,{enemy:null});blastAwebos(p,reach);reactToBlast(p,reach+5);hearNoise(p,40);
   for(const o of scenery)if(o!==b&&!o.destroyed&&!o.vat&&distanceFromProp(p,o)<b.r+4){o.integrity-=170;if(o.integrity<=0)setBroken(o,true)}
   // Heat works on the neighbours. A weakened one follows a moment later.
   for(const o of vats)if(o!==b&&!o.destroyed&&!o.water&&D(o,p)-o.r-b.r<4.5)o.fuse=clock+.7+.5*Math.random();
@@ -134,8 +134,8 @@ function flyRoof(m,r,a,lift,from){
   if(!struck){struck=1;slap(.5)}else if(struck===1&&t>=fall){struck=2;slap(1);for(const o of scenery)if(!o.destroyed&&o.h<1.6&&!o.vat&&Math.hypot(o.x-x,o.z-z)<r)setBroken(o,true)}else if(struck===2&&t>=fall+.42){struck=3;slap(.3)}
  }})
 }
-function shockRing(p,size){
- const m=new T.Mesh(new T.RingGeometry(.86,1,60),new T.MeshBasicMaterial({color:0xffe7bd,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.7}));
+function shockRing(p,size,color=0xffe7bd){
+ const m=new T.Mesh(new T.RingGeometry(.86,1,60),new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,side:T.DoubleSide,opacity:.7}));
  m.rotation.x=-Math.PI/2;m.position.copy(p).y+=.3;scene.add(m);
  effects.push({m,ttl:.7,step(e,dt,done){if(done)return scene.remove(m);const k=1-Math.max(0,e.ttl)/.7;m.scale.setScalar(1+size*(1-(1-k)**2));m.material.opacity=.7*(1-k)}})
 }

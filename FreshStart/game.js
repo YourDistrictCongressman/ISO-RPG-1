@@ -3602,7 +3602,8 @@ function update(dt){
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
     if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
     if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
-    if(s.forced?.awebo&&aweboHit(s.forced,p)){s.forced.awebo.kill(s.u.p);s.ttl=0;break}
+    // Wild animals also stop stray rounds. The rest are only hit on purpose.
+    const prey=awebos.find(t=>(t.wild||t===s.forced)&&t.hp&&D(t.p,p)<.8&&aweboHit(t,p));if(prey){prey.awebo.kill(s.u.p);s.ttl=0;break}
     let victim=units.find(o=>alive(o)&&(o.enemy!==s.u.enemy||o===s.forced)&&o.station===s.u.station&&!o.tank&&!(o.tower&&p.y<o.p.y-.05)&&(o.exposed&&p.y>o.p.y+1?D(o.exposed,p)<.225:D(o.p,p)<.34-.035*(o.kneel||0)));
     victim??=operation?.civilians?.find(w=>alive(w)&&D(w.p,p)<(w.livestock?.52:.27)&&p.y>w.p.y);
     if(victim){
