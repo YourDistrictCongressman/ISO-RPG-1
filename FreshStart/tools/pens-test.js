@@ -8,17 +8,17 @@ function check(){
  const line=(d,a,z,b)=>{const from=spot(d,a,z),to=spot(d,b,z),p=from.clone().lerp(to,.5);p.line={from,to};order(p,null,false)};
  const all=d=>{select(selectableUnits());tick(1)};
  const play={
-  'Tab + camera'(d){for(let i=0;i<4;i++)nextUnit(1);until(d,1);tick(1);grab={x:0,y:0};focus.x+=6;until(d,2);grab=null;tick(5);assert(d.step===2,'waits for Space');focus.copy(chosen()[0].p)},
+  'Tab + camera'(d){for(let i=0;i<4;i++)nextUnit(1);until(d,1);tick(1);assert(d.step===1,'the Tab slide does not count');viewMove=null;focus.x+=6;until(d,2);tick(5);assert(d.step===2,'waits for Space');focus.copy(chosen()[0].p)},
   'Group cover'(d){all(d);order(spot(d,-1,.3),null,false);until(d,2);order(spot(d,-1,1.7),null,false);until(d,3);const f=d.units.find(u=>u.enemy);order(f.p,f,false)},
   'Line up'(d){all(d);line(d,-5,1,5);until(d,2);line(d,-1.4,-4,1.4)},
-  'Spread out'(d){all(d);toggleSpread();until(d,2);until(d,3);assert(d.memo.report.startsWith('Spread out: '),d.memo.report);select(d.units.filter(alive));order(spot(d,-3,-4.4),null,false);until(d,4);toggleSpread();order(spot(d,3.6,-4.4),null,false)},
-  'Hold fire'(d){all(d);toggleReturnFire();until(d,3);assert(d.units.every(u=>u.ammo===capacity(u)),'nobody fired');toggleReturnFire()},
+  'Spread out'(d){all(d);toggleSpread();until(d,2);const armed=d.units.find(u=>u.enemy);assert(armed.toss?.m.visible&&!thrower,'grenade in hand, player free to throw');until(d,3);assert(d.memo.report.startsWith('Spread out: '),d.memo.report);const f=d.units.find(u=>u.enemy);assert(!f.toss,'he threw it');select(d.units.filter(u=>!u.enemy&&alive(u)));order(f.p,f,false)},
+  'Hold Fire'(d){all(d);toggleReturnFire();until(d,3);assert(d.units.every(u=>u.ammo===capacity(u)),'nobody fired');toggleReturnFire()},
   'Auto watch'(d){all(d);assert(d.step===1,'starts off');toggleAutoWatch();until(d,2);order(spot(d,1.5,4),null,false)},
   'Order queue'(d){
    togglePlan();until(d,1);const men=d.units.filter(u=>!u.enemy),f=d.units.find(u=>u.enemy);
-   select(men.slice(0,2));order(spot(d,-5.4,-3.6),null,false);until(d,2);
-   select(men.slice(2));order(spot(d,5.4,-3.6),null,false);until(d,3);
-   select(men);order(f.p,f,false);until(d,4);assert(men.every(u=>!u.path.length),'nobody moved yet');runPlan()},
+   const g=d.units[5];
+   select(men.slice(0,2));order(spot(d,-5.4,-3.6),null,false);until(d,2);order(f.p,f,false);until(d,3);
+   select(men.slice(2));order(spot(d,5.4,-3.6),null,false);until(d,4);order(g.p,g,false);until(d,5);assert(men.every(u=>!u.path.length),'nobody moved yet');runPlan()},
   'Squad up'(d){
    all(d);toggleSquad();until(d,2);tick(1);assert(!chosen().length,'let go');select(withSquad([d.units[2]]));until(d,3);assert(chosen().length===5,'one brings all');
    order(spot(d,0,-2.5),null,false);until(d,4);const medic=d.units[4];assert(d.units.every(u=>u===medic||u.p.z<medic.p.z-.5),'medic at the back');
@@ -52,8 +52,8 @@ function check(){
  if(row.includes(pens[7]))squadRules(pen('Squad up'));
  if(!row.includes(pens[0]))return console.log('Squad pens passed');
  // A pen is not over while an enemy stands, and going too early is a reset.
- let d=start('Hold fire');all(d);const f=d.units.find(u=>u.enemy);order(f.p,f,false);tick(60);assert(d.lost&&penBrief(d).includes('Reset'),'too early');
- d=start('Hold fire');assert(!d.lost&&!d.step,'reset clears it');
+ let d=start('Hold Fire');all(d);const f=d.units.find(u=>u.enemy);order(f.p,f,false);tick(60);assert(d.lost&&penBrief(d).includes('Reset'),'too early');
+ d=start('Hold Fire');assert(!d.lost&&!d.step,'reset clears it');
  // Bunched up loses everyone. Spread out does not.
  d=pen('Spread out');blastTrial(d,false);tick(120);assert(d.lost?.startsWith('Bunched up: 0'),'bunched '+d.memo.report);console.log(d.lost);
  blastTrial(d,true);tick(200);assert(!d.lost&&d.memo.report.startsWith('Spread'),'spread');

@@ -3,8 +3,8 @@
 // squad. A click on anyone then selects all of them, and they move in a shape, facing the way
 // they are going. Double-click, Tab or a roster button still picks one soldier.
 //
-// A squad is {n, shape, together, watch, dir}, shared by its members as u.squadUp. Return
-// fire only and Spread out stay on the soldiers, and their buttons act on the whole squad.
+// A squad is {n, shape, together, watch, dir}, shared by its members as u.squadUp. Hold
+// Fire and Spread out stay on the soldiers, and their buttons act on the whole squad.
 const squadShapes=['Wedge','Line','Column'];
 // A new squad starts with whatever was set last.
 const squadSetup={shape:'Wedge',together:true,watch:false};

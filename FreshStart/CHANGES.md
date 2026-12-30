@@ -24,6 +24,18 @@ None.
 
 Newest first.
 
+### 2026-12-30 13:35 -08:00 | Claude | 0.98.25: training pen fixes from Matt's playtest
+- Files: pens.js, training.js, game.js, gun.js, ambush.js, squads.js, touch.js, menu.js, tools/pens-test.js, tools/range.js, tools/squad-test.js, README.md, CHANGES.md, mission.html
+- What and why:
+  - The instructor in a control or squad pen now says every step out loud and keeps it up until the next one (`penTalk`). Before, he said one general line and the steps were only in the mission panel, so Matt never saw "Press Tab". His words stand beside the pen, off the units.
+  - Tab + camera never finished because only a middle mouse drag counted. Any way of moving the view counts now.
+  - Damage, health and difficulty are the missions' own in every drill. The enemy in the Cover drill used to have the player's rifle, the first tutorial drill had a health floor, and the range ignored the difficulty setting. The tutorial's Suppression drill stays an exception.
+  - Spread out has one ring with an SSF rifleman in it who holds a grenade and throws it (`armed` in pens.js, the same throw the player uses).
+  - "Return fire only" is now "Hold Fire" everywhere. The code still says `passive` and `toggleReturnFire`.
+  - Order queue: the top two get a move and an attack, then the bottom two, then Enter. The arrow over a button grows with the window.
+- Tested: `range 43` with --lessons, --drills, --tutorial, --duel, --pens, --bags, --neighbors, --groups, --smoke and --bounding, `dry 43` with --queue and --squad, menu and quality checks, full build with route scans, and all seven control pens played in Chrome.
+- Good to know: the range keeps its short weapon and sight distances (`farSight`, `farFire`), because the pens are laid out for them. In the default view negative x is the top of the screen, so say top and bottom, not left and right.
+
 ### 2026-12-30 13:05 -08:00 | Claude | 0.98.24: Auto Overwatch per unit, smaller blast marks
 - Files: game.js, settings.js, menu.js, pens.js, effects.js, tools/pens-test.js, tools/squad-test.js, README.md, CHANGES.md, mission.html
 - What and why:

@@ -93,8 +93,6 @@ function coach(d){
 // Nobody in the Suppression drill drops out before the flank is reached.
 function trainingFloor(u,power){
  const d=drills[5];
- // A man who took cover as he was told lives through the first drill.
- if(u.station===drills[0]&&!u.enemy&&drills[0].inCover)return Math.min(power,Math.max(0,u.hp-20));
  if(u.station!==d)return power;
  return u.enemy?d.boundHP==null?Math.min(power,Math.max(0,u.hp-60)):power:Math.min(power,Math.max(0,u.hp-65))
 }
@@ -213,13 +211,14 @@ function clickArrow({p,rise,text,button,top}){
   const cx=width/2,cy=height/2,k=Math.min((width/2-70)/Math.abs(x-cx||1),(height/2-120)/Math.abs(y-cy||1));
   turn=Math.atan2(y-cy,x-cx)-Math.PI/2;x=cx+(x-cx)*k;y=cy+(y-cy)*k
  }
- const hop=7+6*Math.sin(performance.now()*.0065);
- ctx.save();ctx.translate(x,y);ctx.rotate(turn);ctx.translate(0,-hop);
+ // A button sits in a corner, so its arrow grows with the window.
+ const big=button?Math.max(1,height/800):1,hop=7+6*Math.sin(performance.now()*.0065);
+ ctx.save();ctx.translate(x,y);ctx.rotate(turn);ctx.scale(big,big);ctx.translate(0,-hop);
  ctx.beginPath();for(const [a,b] of [[0,0],[17,-20],[7,-20],[7,-42],[-7,-42],[-7,-20],[-17,-20]])ctx.lineTo(a,b);ctx.closePath();
  ctx.fillStyle='#ffc22e';ctx.strokeStyle='#241909';ctx.lineWidth=3;ctx.lineJoin='round';ctx.stroke();ctx.fill();ctx.restore();
- ctx.save();ctx.font='bold 13px Segoe UI';ctx.textAlign='center';
- const w=(ctx.measureText(text).width||80)+16,ty=under?y+hop+58:turn?y:y-hop-56;
- ctx.fillStyle='#241909ee';const lx=clamp(x,w/2+4,width-w/2-4);ctx.fillRect(lx-w/2,ty-12,w,22);ctx.fillStyle='#ffd45e';ctx.fillText(text,lx,ty+4);ctx.restore()
+ ctx.save();ctx.font='bold '+Math.round(13*big)+'px Segoe UI';ctx.textAlign='center';
+ const w=(ctx.measureText(text).width||80)+16,tall=22*big,ty=under?y+hop+58:turn?y:y-(hop+56)*big;
+ ctx.fillStyle='#241909ee';const lx=clamp(x,w/2+4,width-w/2-4);ctx.fillRect(lx-w/2,ty-12*big,w,tall);ctx.fillStyle='#ffd45e';ctx.fillText(text,lx,ty+4*big);ctx.restore()
 }
 // Finished pens go dark until they are reset. The soldiers in them stay on show.
 function trainingFog(){

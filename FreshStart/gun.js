@@ -39,7 +39,7 @@ function pelletDamage(distance){
 function bulletDamage(u,armor){
  if(u.role==='engineer')return armor?.25:pelletDamage(0);
  if(u.role==='bazooka')return armor?155:78;
- const side=Number(!!u.enemy&&!u.station?.matched);
+ const side=Number(!!u.enemy);
  if(u.role==='scout')return 2*(armor?weapons.armor[side]:weapons.rifle[battle?2:side]);
  return armor?weapons.armor[side]:machineGun(u)?weapons.gunner[side]:u.role==='medic'?weapons.medic:weapons.rifle[battle?2:side]
 }

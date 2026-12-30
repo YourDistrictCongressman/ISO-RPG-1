@@ -1,7 +1,7 @@
 'use strict';
 // Squad control pens: a row on the south side of the test range that teaches the newer
 // controls one step at a time. A pen is an ordinary drill with a list of steps.
-//  say    what to do, shown in the mission panel (text, or a function of the drill)
+//  say    what to do. The instructor says it and the mission panel shows it (text, or a function of the drill)
 //  at     where the gold arrow goes. It points at who to select and never selects for you
 //  done   true once the step is finished. The next step starts on the same tick
 //  enter  runs once when the step starts
@@ -26,11 +26,16 @@ const pensZ=36,squadPensZ=56;
  const shotFired=d=>red(d).some(u=>u.ammo<capacity(u)||u.reload);
  const everyone=n=>({say:'Select all '+n+'. Press F, or drag a box around them.',at:d=>all(d),done:d=>red(d).every(u=>u.selected)});
  const strip=(d,x,z,w)=>prop(d.x+x,d.z+z,.03,w,.16,.02,0xffb129);
- const queued=(kind,units,p)=>planned.some(s=>s.kind===kind&&units.every(u=>s.units.includes(u))&&(!p||D(s.p,p)<2));
+ const queued=(kind,units,p)=>running.length>0||planned.some(s=>s.kind===kind&&units.every(u=>s.units.includes(u))&&(!p||D(s.p,p)<2));
  const pair=(d,i)=>red(d).filter(u=>d.units.indexOf(u)>>1===i);
+ // He stands there with the grenade ready. The hands-on part is the player's own G throw,
+ // without the aiming, which stays the player's.
+ const armed=d=>{const u=foes(d)[0];if(!u.toss){equipThrow(u);thrower=null;grenading=false}};
+ const early=d=>shotFired(d)||!foes(d).length?'Too early. Spread out and let him throw first.':null;
  // Leaving queue mode by accident should not leave the player stuck.
+ const pressV=onPhone?'Press V':'Press V or click the button in the bottom right';
  const queueing=(text,at)=>({
-  say:()=>planMode||running.length?text:'Queueing is off. Press V to carry on. Your orders are kept.',
+  say:()=>planMode||running.length?text:'Queueing is off. '+pressV+' to carry on. Your orders are kept.',
   at:d=>running.length?null:planMode?at(d):{button:$('planMode'),text:'PRESS V'}});
  const pens=[
   {name:'Tab + camera',mouse:true,walls:[],blue:[],red:[[-5.5,-5.5],[5.5,-5.5,'gunner'],[5.5,5.5,'medic'],[-5.5,5.5,'scout']],
@@ -38,8 +43,9 @@ const pensZ=36,squadPensZ=56;
    steps:[
     {say:'Press Tab to select a soldier, and again for the next one. Visit all four. Shift + Tab goes backwards.',enter:d=>d.memo.tabs=new Set(),
      at:d=>({p:(chosen()[0]||red(d)[0]).p,rise:2.3,text:'PRESS TAB'}),done:d=>d.memo.tabs.size>3},
-    {say:'Hold the middle mouse button and drag to slide the view away from him. W, A, S and D move it too.',enter:d=>d.memo.from=focus.clone(),
-     at:()=>null,done:d=>!!grab&&D(focus,d.memo.from)>4},
+    {say:'Now slide the view away from him. Hold the middle mouse button and drag, or use W, A, S and D.',enter:d=>d.memo.from=focus.clone(),
+     // Tab slides the view by itself, so it is measured from where that slide ends.
+     at:()=>null,done:d=>{if(viewMove)d.memo.from=viewMove.point.clone();return !viewMove&&D(focus,d.memo.from)>4}},
     {say:'Press Space to center the view on the selected soldier.',
      at:()=>chosen()[0]&&{p:chosen()[0].p,rise:2.3,text:'PRESS SPACE'},done:()=>!grab&&chosen().length>0&&D(focus,chosen()[0].p)<.6}]},
   {name:'Group cover',walls:[[-1,1,4.2],[3.6,1.6,1.7],[-2.4,-5,2.6],[2,-5,2.6]],red:[[-2.4,6],[-1.2,6],[0,6],[1.2,6],[2.4,6]],blue:[[-2.4,-5.64],[2,-5.64]],
@@ -59,37 +65,32 @@ const pensZ=36,squadPensZ=56;
     {say:'Now drag along the short line. There is no room for one row, so they form ranks behind it.',
      at:d=>all(d,{...right(spot(d,-1.4,-4),.3,'HOLD RIGHT, DRAG'),also:right(spot(d,1.4,-4),.3,'LET GO')}),
      done:d=>{const l=red(d);return still(l)&&l.every(u=>Math.abs(u.p.x-d.x)<2.4&&u.p.z>d.z-5&&u.p.z<d.z)&&l.filter(u=>u.p.z<d.z-3.3).length>1}}]},
-  {name:'Spread out',walls:[],blue:[],red:[[-1.2,2.4],[0,2.4],[1.2,2.4],[-1.2,3.6],[0,3.6],[1.2,3.6]],rings:[[-3,-4.4],[3.6,-4.4]],blast:true,
-   tip:'Men standing close together all get hit by one blast. Spread them out when you expect grenades or tanks.',
-   win:'Spread out for grenades and tanks, bunch up for small cover. Try the two Blast buttons to compare.',
-   steps:[everyone(6),
-    {say:'They are bunched up. Press X to open the gaps.',at:d=>all(d,press('Spread out','PRESS X')),done:d=>red(d).every(u=>u.spreadOut)&&still(red(d))&&closest(red(d))>2},
-    {say:d=>d.memo.fell?d.memo.report:'Incoming! Watch how many are inside the ring.',at:()=>null,
-     enter:d=>{d.memo.p=middle(red(d));d.memo.blast=clock+2;d.memo.fell=false},
+  {name:'Spread out',walls:[],blue:[[0,-4.4]],red:[[-1.2,2.4],[0,2.4],[1.2,2.4],[-1.2,3.6],[0,3.6],[1.2,3.6]],rings:[[0,-4.4]],blast:true,
+   tip:'That SSF rifleman has a grenade in his hand. Men standing close together all get hit by one blast.',
+   win:'Spread out for grenades and tanks. Press X once more to bunch up for small cover. Try the two Blast buttons to compare.',
+   steps:[{...everyone(6),enter:armed,fail:early},
+    {say:'Your men are bunched up. Press X to open the gaps before he throws.',at:d=>all(d,press('Spread out','PRESS X')),fail:early,done:d=>red(d).every(u=>u.spreadOut)&&still(red(d))&&closest(red(d))>2},
+    {say:d=>d.memo.fell?d.memo.report:'Grenade! Watch how many are inside the ring.',at:()=>null,
+     enter:d=>{armed(d);d.memo.p=middle(red(d));d.memo.toss=foes(d)[0].toss;d.memo.toss.goal=d.memo.p.clone()},
      draw:d=>{if(!d.memo.fell){groundRing(d.memo.p,outer,'#ff6849',true);groundRing(d.memo.p,inner,'#ff6849')}},
-     fail:d=>d.memo.fell&&!red(d).length?d.memo.report:null,
+     fail:d=>d.memo.fell?!red(d).length&&d.memo.report:early(d),
      done:d=>{
-      const m=d.memo;if(clock<m.blast)return false;
-      if(!m.fell){
-       detonate(m.p.clone(),null,false,d);m.fell=true;
-       const left=red(d);m.report=(d.units[0].spreadOut?'Spread out: ':'Bunched up: ')+left.length+' of 6 still standing.'
+      const m=d.memo;
+      if(!m.fell&&m.toss.launched&&!shots.some(s=>s.m===m.toss.m)){
+       m.fell=clock;m.report=(d.units[0].spreadOut?'Spread out: ':'Bunched up: ')+red(d).length+' of 6 still standing.'
       }
-      return red(d).length>0&&clock>m.blast+4}},
-    {say:d=>d.memo.report+' They keep the wide spacing when they move. Right-click the left gold ring.',
-     at:d=>all(d,right(spot(d,-3,-4.4))),done:d=>still(red(d))&&near(red(d),spot(d,-3,-4.4),4)},
-    {say:'Press X once more to bunch up. It takes effect on the next move, so right-click the right gold ring.',
-     at:d=>all(d,red(d).some(u=>u.spreadOut)?press('Spread out','PRESS X'):right(spot(d,3.6,-4.4))),
-     done:d=>red(d).every(u=>!u.spreadOut)&&still(red(d))&&near(red(d),spot(d,3.6,-4.4),2.6)}]},
-  {name:'Hold fire',rangeLine:true,walls:[[0,2.5,5]],red:[[-1.4,3.14],[0,3.14],[1.4,3.14]],blue:[[-4.2,-4],[-5.4,-4.4],[-6.6,-4]],rings:[[1,-4]],
-   tip:'Return fire only keeps your men quiet until somebody shoots at them. Use it to set an ambush.',win:'Patrol down. Return fire only is for ambushes and for sneaking past. Two amber bars mark anyone holding fire.',
+      return m.fell&&red(d).length>0&&clock>m.fell+3}},
+    {say:d=>d.memo.report+' Now right-click the rifleman who threw it.',at:d=>fight(d),done:d=>!foes(d).length}]},
+  {name:'Hold Fire',rangeLine:true,walls:[[0,2.5,5]],red:[[-1.4,3.14],[0,3.14],[1.4,3.14]],blue:[[-4.2,-4],[-5.4,-4.4],[-6.6,-4]],rings:[[1,-4]],
+   tip:'Hold Fire means your men will only fire if fired upon. Use it to set an ambush.',win:'Patrol down. Hold Fire is for ambushes and for sneaking past. Two amber bars mark anyone on Hold Fire.',
    steps:[everyone(3),
-    {say:'Press H to hold fire. They stay quiet unless they are shot at. The dashed line shows how far they can shoot.',
-     at:d=>all(d,press('Return fire only','PRESS H')),fail:d=>shotFired(d)?'Too early.':null,done:d=>red(d).every(u=>u.passive)},
+    {say:'Press H. With Hold Fire on they keep quiet unless they are shot at. The dashed line shows how far they can shoot.',
+     at:d=>all(d,press('Hold Fire','PRESS H')),fail:d=>shotFired(d)?'Too early.':null,done:d=>red(d).every(u=>u.passive)},
     {say:'A patrol is coming. Let all three walk to the gold ring.',at:()=>null,
      enter:d=>{startDrill(d);foes(d).forEach((u,i)=>{u.holdFire=true;u.path=[spot(d,2-i*1.2,u.p.z-d.z)]})},
      fail:d=>shotFired(d)?'Too early. The patrol was not in the open yet.':null,done:d=>still(foes(d))},
-    {say:'Now! Press H once more and everyone fires at once.',
-     at:d=>red(d).some(u=>u.passive)?all(d,press('Return fire only','PRESS H')):null,
+    {say:'Now! Press H once more to turn Hold Fire off, and everyone fires at once.',
+     at:d=>red(d).some(u=>u.passive)?all(d,press('Hold Fire','PRESS H')):null,
      done:d=>{if(shotFired(d))for(const u of foes(d))u.holdFire=false;return !foes(d).length}}]},
   {name:'Auto watch',walls:[[-4,-1.5,5.6,2.2]],red:[[3.2,6.2],[4.4,6.2],[5.6,6.2]],blue:[[-5.6,-3.4],[-4.2,-3.4]],rings:[[1.5,4]],
    tip:'With Auto Overwatch on, a soldier who stands still for a second goes on Overwatch without being told.',
@@ -104,12 +105,12 @@ const pensZ=36,squadPensZ=56;
   {name:'Order queue',walls:[[-1.6,-2.7,2.4],[1.6,-2.7,2.4]],red:[[-5.4,5.5],[-4.2,5.5],[4.2,5.5],[5.4,5.5]],blue:[[-1.6,-3.34],[1.6,-3.34]],rings:[[-5.4,-3.6],[5.4,-3.6]],
    tip:'Write the plan first, then start everyone at the same moment.',win:'Both down. Use the queue when two groups have to move together.',
    steps:[
-    {say:'Press V to start writing orders. Nobody moves until you say so.',enter:()=>{if(planMode)togglePlan()},at:()=>({button:$('planMode'),text:'PRESS V'}),done:()=>planMode},
-    {...queueing('Select the left pair with a box or Shift + click, then right-click the left gold ring.',d=>only(pair(d,0),right(spot(d,-5.4,-3.6)))),done:d=>queued('move',pair(d,0),spot(d,-5.4,-3.6))||running.length>0},
-    {...queueing('Now the right pair and the right gold ring.',d=>only(pair(d,1),right(spot(d,5.4,-3.6)))),done:d=>queued('move',pair(d,1),spot(d,5.4,-3.6))||running.length>0},
-    {...queueing('Press F for all four and right-click an SSF rifleman. They attack only after both pairs have arrived.',d=>all(d,right(foes(d)[0].p,2.3))),done:d=>queued('attack',red(d))||running.length>0},
-    {...queueing('Press Enter to start both pairs at once.',()=>({button:$('planRun'),text:'PRESS ENTER'})),done:()=>running.length>0},
-    {say:'Both pairs move together, then attack together.',at:d=>running.length||planMode?null:fight(d),done:d=>!foes(d).length}]}
+    {say:pressV+' to start writing orders. Nobody moves until you say so.',enter:()=>{if(planMode)togglePlan()},at:()=>({button:$('planMode'),text:'PRESS V'}),done:()=>planMode},
+    ...[['top',0,-5.4],['bottom',1,5.4]].flatMap(([side,i,x])=>[
+     {...queueing('Select the '+side+' two with a box or Shift + click, then right-click the '+side+' gold ring.',d=>only(pair(d,i),right(spot(d,x,-3.6)))),done:d=>queued('move',pair(d,i),spot(d,x,-3.6))},
+     {...queueing('Keep the '+side+' two selected and right-click the '+side+' SSF rifleman. They attack him once they reach the ring.',d=>only(pair(d,i),right(d.units[4+i].p,2.3))),done:d=>queued('attack',pair(d,i))}]),
+    {...queueing('Both plans are written. Press Enter to start everyone at once.',()=>({button:$('planRun'),text:'PRESS ENTER'})),done:()=>running.length>0},
+    {say:'Both pairs move together, then attack.',at:d=>running.length||planMode?null:fight(d),done:d=>!foes(d).length}]}
  ].filter(d=>!(d.mouse&&onPhone));
  // Hands the player a squad that is already tied together, and lets go of it.
  const formed=(d,setup)=>{select(red(d));toggleSquad();Object.assign(wholeSquad(),setup);select([])};
@@ -145,8 +146,8 @@ const pensZ=36,squadPensZ=56;
      enter:d=>formed(d,{shape:'Wedge',together:false,watch:false}),at:d=>anyone(d,right(spot(d,3.6,-3.4))),done:d=>arrived(d,3.6,-3.4,4)},
     {say:'Click Keep together, then right-click the near ring. Everyone matches the slowest man.',
      at:d=>anyone(d,mine(d)?.together?right(spot(d,-3.8,3.8)):press('Keep together','CLICK')),done:d=>mine(d)?.together&&arrived(d,-3.8,3.8,4)},
-    {say:'Press H for Return fire only. The squad stays quiet, but a shot at one of them lets them all shoot back.',
-     at:d=>anyone(d,press('Return fire only','PRESS H')),done:d=>red(d).every(u=>u.passive)},
+    {say:'Press H. With Hold Fire on, the squad only fires if fired upon, and a shot at one of them lets them all shoot back.',
+     at:d=>anyone(d,press('Hold Fire','PRESS H')),done:d=>red(d).every(u=>u.passive)},
     {say:'Click Squad watch. From now on this squad goes on Overwatch whenever it stops.',
      at:d=>anyone(d,mine(d)?.watch?null:press('Squad watch','CLICK')),done:d=>mine(d)?.watch&&red(d).every(onWatch)},
     {say:'Two SSF are coming. Do nothing. The squad waits for the first shot, then answers together.',at:()=>null,
@@ -172,7 +173,9 @@ function resetPenSteps(d){
  d.step=0;d.entered=d.done=d.lost=false;d.memo={}
 }
 function penTick(){
- const d=activeDrill;if(!d?.steps||d.done||d.lost||!d.units.length)return;
+ const d=activeDrill;if(!d?.steps||!d.units.length)return;
+ penTalk(d);
+ if(d.done||d.lost)return;
  const step=d.steps[d.step];
  if(!d.entered){d.entered=true;step.enter?.(d)}
  const over=step.done(d),why=step.fail?.(d)||!d.units.some(u=>!u.enemy&&alive(u))&&'Team down.';
@@ -181,11 +184,18 @@ function penTick(){
  d.entered=false;d.done=++d.step===d.steps.length;
  sound(760,.045,.16);refresh()
 }
+// The instructor says every step and keeps it up until the next one.
+function penTalk(d){
+ const words=d.lost||d.done?penBrief(d):(d.step?'':d.tip+' ')+penSay(d);
+ if(!d.guide)return;
+ if(d.guide.line?.text!==foeText(words)||d.guide.line.until<clock)d.guide.briefAt=clock;
+ speak(d.guide,words,1)
+}
+const penSay=d=>{const {say}=d.steps[d.step];return typeof say==='function'?say(d):say};
 function penBrief(d){
  if(d.lost)return d.lost+' Click Reset to try again.';
  if(d.done)return 'Done. '+d.win;
- const {say}=d.steps[d.step];
- return 'Step '+(d.step+1)+' of '+d.steps.length+'. '+(typeof say==='function'?say(d):say)
+ return 'Step '+(d.step+1)+' of '+d.steps.length+'. '+penSay(d)
 }
 // The panels cover the arrow's canvas, so it stands on top of them and the button lights up.
 let litButton=null;

@@ -752,7 +752,7 @@ function check(){
    for(let i=0;i<16;i++){
     coverTrial(covered);
     const [r,b]=d.units;
-    assert(r.hp===100&&b.hp===100&&bulletDamage(r,false)===bulletDamage(b,false),'matched rifles');
+    assert(r.hp===100&&b.hp===100&&bulletDamage(r,false)===weapons.rifle[0]&&bulletDamage(b,false)===weapons.rifle[1],'same rifles as in the missions');
     seed=1234+i*15879;
     for(let f=0;f<240&&alive(r)&&alive(b);f++)tick(1);
     tick(4);

@@ -1,4 +1,4 @@
-// Group cover orders, drawn lines, Return fire only and Auto Overwatch.
+// Group cover orders, drawn lines, Hold Fire and Auto Overwatch.
 function check(){
  const assert=(v,msg)=>{if(!v)throw Error(msg)},tick=n=>{while(n--)update(1/30)};
  phase=1;rally.set(500,0,500);

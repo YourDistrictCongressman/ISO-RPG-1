@@ -165,7 +165,7 @@ const touchManual=()=>`<b>Tap</b> a soldier to select him · <b>Double-tap</b> f
 <b>Queue orders</b> numbers each order instead of carrying it out. <b>Execute</b> starts them all together. A unit must be within ${planRadius} m of where its orders start.<br>
 <b>${kids?'Balloon':'Frag'}</b> then hold, slide and let go to throw. The inner ring has full effect. Tap the button again to cancel.<br>
 <b>Tap the mini-map</b> to look elsewhere · tap the mission panel to open it</p>`;
-const ability=name=>({G:()=>kids?'Balloon':'Frag',O:()=>'Overwatch',C:()=>kids?'Bubbles':'Cigar',B:()=>'Sandbags',Z:()=>'Prone',V:()=>'Queue orders',K:()=>kids?'Mist':'Smoke',X:()=>'Spread out',F:()=>'Select all',H:()=>'Return fire only',U:()=>'Squad up',Y:()=>'Shape'}[name.toUpperCase()]?.()||name);
+const ability=name=>({G:()=>kids?'Balloon':'Frag',O:()=>'Overwatch',C:()=>kids?'Bubbles':'Cigar',B:()=>'Sandbags',Z:()=>'Prone',V:()=>'Queue orders',K:()=>kids?'Mist':'Smoke',X:()=>'Spread out',F:()=>'Select all',H:()=>'Hold Fire',U:()=>'Squad up',Y:()=>'Shape'}[name.toUpperCase()]?.()||name);
 const wording=[
  [/^Drag to select .*zoom$|^Right-click order .*pause$/,()=>clock<40?'Tap to select, move or attack   |   Hold to aim first   |   Drag to look around':''],
  [/^Orders are being queued.*/,'Orders are being queued   |   Tap Execute to start them'],

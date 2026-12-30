@@ -25,7 +25,7 @@ const levels=[['Easy',1.2],['Medium',1],['Hard',.8]];
 const onHard=()=>difficulty===2&&!layout;
 let difficulty=[0,1,2].includes(+(options.get('difficulty')||1))?+(options.get('difficulty')||1):1;
 function toughen(u){
- const k=practice||battle?1:levels[difficulty][1],old=u.tough||1;
+ const k=battle?1:levels[difficulty][1],old=u.tough||1;
  if(k===old)return;
  u.max=(u.max||u.hp)*k/old;u.hp=u.hp*k/old;u.max=Math.round(u.max);u.hp=Math.max(1,Math.round(u.hp));u.tough=k
 }
@@ -1357,15 +1357,18 @@ function dialogue(){
   if(u.fleeing||!u.line||u.line.until<=clock||!alive(u)||!u.root.visible)continue;
   const [x,y]=at(u.p,(u.role==='commander'?2.34:2.02)+u.model.position.y);
   if(x<0||x>width||y<0||y>height)continue;
+  // An instructor in the range talks beside his pen, clear of the men in it.
+  const beside=u.role==='instructor'&&x>200,wrap=Math.min(268,beside?x-65:width-40);
   const lines=[''];
   for(const word of u.line.text.split(' ')){
    const next=(lines.at(-1)+' '+word).trim();
-   if(ctx.measureText(next).width>Math.min(268,width-40))lines.push(word);
+   if(ctx.measureText(next).width>wrap)lines.push(word);
    else lines[lines.length-1]=next
   }
   const w=Math.ceil(Math.max(...lines.map(l=>ctx.measureText(l).width)))+24,h=lines.length*19+14;
-  const left=clamp(x-w/2,6,width-6-w);
-  let bottom=y-(u.watch||u.fleeing||practice?41:23);
+  const aside=beside&&x-w-34>=6;
+  const left=aside?x-w-34:clamp(x-w/2,6,width-6-w);
+  let bottom=aside?y+h/2+12:y-(u.watch||u.fleeing||practice?41:23);
   for(const b of boxes.sort((a,b)=>b.top-a.top)){
    if(left<b.right&&left+w>b.left&&bottom>b.top&&bottom-h<b.bottom)bottom=b.top-6
   }
@@ -1374,7 +1377,8 @@ function dialogue(){
   ctx.globalAlpha=Math.min(1,(u.line.until-clock)*4);
   ctx.fillStyle='#1b211df5';ctx.fillRect(left,top,w,h);
   const tip=clamp(x,left+11,left+w-11);
-  ctx.beginPath();ctx.moveTo(tip-7,top+h);ctx.lineTo(tip,top+h+8);ctx.lineTo(tip+7,top+h);ctx.fill();
+  const mid=aside&&top+h/2;
+  ctx.beginPath();for(const [a,b] of aside?[[left+w,mid-7],[left+w+8,mid],[left+w,mid+7]]:[[tip-7,top+h],[tip,top+h+8],[tip+7,top+h]])ctx.lineTo(a,b);ctx.fill();
   ctx.fillStyle='#ffa641';ctx.fillRect(left,top,w,2);
   ctx.fillStyle='#fff3d3';lines.forEach((l,i)=>ctx.fillText(l,left+w/2,top+22+i*19))
  }
@@ -1861,7 +1865,7 @@ function endThrow(u){
  const {m,grip,launched,retreatFrom}=u.toss;
  if(!launched)m.parent.remove(m);
  grip.hand.add(u.carbine);u.carbine.position.copy(grip.pos);u.carbine.quaternion.copy(grip.rot);
- u.toss=null;thrower=null;grenading=false;u.mode=null;u.rawHip=null;
+ u.toss=null;if(thrower===u){thrower=null;grenading=false}u.mode=null;u.rawHip=null;
  u.cd=Math.max(.18,u.cd);
  if(retreatFrom&&alive(u)&&u.hp<20)retreat(u,retreatFrom);
  refresh()
@@ -1912,7 +1916,7 @@ function advanceThrow(u){
 function animateThrow(u,dt){
  const a=u.toss;
  if(a.approach)advanceThrow(u);
- const dest=a.goal||a.approach||(grenading&&aimPoint());
+ const dest=a.goal||a.approach||(grenading&&thrower===u&&aimPoint());
  const yaw=dest?Math.atan2(dest.x-u.p.x,dest.z-u.p.z):u.root.rotation.y;
  // Travel in the direction of the route while drawing. Plant the feet
  // at the preview origin for the committed throw, then resume the route.
@@ -2371,7 +2375,7 @@ function toggleAutoWatch(){
  for(const u of group)u.autoWatch=on;
  refresh()
 }
-// Combat stance. On Return fire only, a unit shoots at what it is ordered to, or at anyone
+// Combat stance. On Hold Fire, a unit shoots at what it is ordered to, or at anyone
 // for a few seconds after being hit or narrowly missed.
 const returnTime=6;
 // A squad answers as one: a shot at any of them lets them all shoot back.
@@ -2379,7 +2383,7 @@ const holding=(u,t)=>u.passive&&t!==u.focus&&!squadmates(u).some(v=>clock-v.shot
 function toggleReturnFire(){
  const group=chosen().filter(u=>u.role!=='butler');
  if(tutorial||!group.length)return;
- if(planToggle('Return fire only','passive',group,u=>u.passive,toggleReturnFire))return;
+ if(planToggle('Hold Fire','passive',group,u=>u.passive,toggleReturnFire))return;
  const on=group.some(u=>!u.passive);
  for(const u of group){
   u.passive=on;if(!on)continue;
@@ -2700,7 +2704,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
   u.recoil??={back:0,speed:0};
   u.recoil.speed+=u.foreEnd?3.8:machineGun(u)?2.65:2.4
  }
- let spread=baseSpread(u)*(u.enemy&&!battle&&!u.station?.matched?handling.blueSpread:1);
+ let spread=baseSpread(u)*(u.enemy&&!battle?handling.blueSpread:1);
  if(suppressed(u))spread+=.19;
  if(u.station?.duel)spread=.02;
  // Spread perpendicular to the line of fire, independent of map heading.
@@ -2742,7 +2746,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
  if(!kids){muzzleFlash(u,u.muzzle);smallArmsSmoke(u,a)}
  u.ammo--;
  if(!u.ammo){startReload(u);return}
- const interval=machineGun(u)?((capacity(u)-u.ammo)%weapons.burst?weapons.gap:weapons.pause):weapons.delay[battle?2:u.enemy&&!u.station?.matched?1:0]+rand()*weapons.jitter;
+ const interval=machineGun(u)?((capacity(u)-u.ammo)%weapons.burst?weapons.gap:weapons.pause):weapons.delay[battle?2:u.enemy?1:0]+rand()*weapons.jitter;
  u.cd=interval*(u.role==='scout'?weapons.scoutPace:1)*(suppressed(u)?1.45:1)+(u.cd>=-dt?Math.min(u.cd,0):0);
 }
 const waterMat=new T.MeshBasicMaterial({color:0x4ceaff});
@@ -3839,7 +3843,7 @@ function refresh(){
  if(foot.length)button('O  Overwatch',overwatch,foot.every(u=>u.watch&&!u.prone)).title='Crouch, hold this exact spot and react at once. He will not run to cover or step aside until you move him.';
  if(!tutorial){
   const armed=list.filter(u=>u.role!=='butler');
-  if(armed.length)button('H  Return fire only',toggleReturnFire,armed.every(u=>u.passive)).title='Stay quiet until shot at, then shoot back. Attack orders still work.';
+  if(armed.length)button('H  Hold Fire',toggleReturnFire,armed.every(u=>u.passive)).title='Your men only fire if fired upon. Attack orders still work.';
   const watchers=foot.filter(u=>u.role!=='butler');
   if(watchers.length)button('Auto Overwatch',toggleAutoWatch,watchers.every(autoOn)).title='The selected soldiers go on Overwatch by themselves whenever they stop moving. Settings has the default for everyone. They react at once but hold their spot instead of running to cover.'
  }

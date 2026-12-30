@@ -1422,7 +1422,7 @@ function drillResult(d){
  if(d.matched&&d.started){
   const r=red[0],b=blue[0];
   const title=!alive(r)&&!alive(b)?'Draw':!alive(r)?'SSF wins':!alive(b)?'Texans win':r.sheltered?'Behind cover':'In the open';
-  const lead=r.firstShot==null&&b.firstShot==null?'Both start at 100 HP.':r.firstShot===b.firstShot?'Simultaneous first shots.':(r.firstShot??Infinity)<(b.firstShot??Infinity)?'Texans fired first.':'SSF fired first.';
+  const lead=r.firstShot==null&&b.firstShot==null?'Nobody has fired yet.':r.firstShot===b.firstShot?'Simultaneous first shots.':(r.firstShot??Infinity)<(b.firstShot??Infinity)?'Texans fired first.':'SSF fired first.';
   return title+'   |   Texans '+Math.max(0,r.hp)+' HP   /   SSF '+Math.max(0,b.hp)+' HP. '+lead
  }
  if(!red.some(alive))return 'Team down. Reset to repeat.';
