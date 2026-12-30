@@ -334,10 +334,7 @@ function restHull(u,x,z){
 function driveTank(u,dt,travel){
  const angle=u.root.rotation.y,delta=wrap(angle-u.lastYaw);
  u.lastYaw=angle;
- if(travel||delta)for(const track of u.tracks){
-  track.distance+=travel-track.position.x*u.model.scale.x*delta;
-  setTrack(track)
- }
+ for(const track of u.tracks)track.distance+=travel-track.position.x*u.model.scale.x*delta;
  const x=Math.sin(angle),z=Math.cos(angle),rest=restHull(u,x,z);
  u.model.rotation.x=rest.pitch;u.model.rotation.z=rest.roll;
  let rise=0;
@@ -350,10 +347,15 @@ function driveTank(u,dt,travel){
  u.velocity=v;
  const pitch=u.body.rotation.x;
  u.spring+=(-85*pitch-10*u.spring-1.24*accel)*dt;
- u.body.rotation.x=clamp(pitch+dt*u.spring,-.065,.075);
+ // The painted model's fenders sit close over the treads, so it rocks a little less.
+ const give=u.tracks[0].body?.7:1;
+ u.body.rotation.x=clamp(pitch+dt*u.spring,-.065*give,.075*give);
  const bank=-clamp(delta/Math.max(dt,.0001)*v*.009,-.04,.04);
  u.rollKick+=(85*(bank-u.body.rotation.z)-10*u.rollKick)*dt;
- u.body.rotation.z=clamp(u.body.rotation.z+dt*u.rollKick,-.10,.10)
+ u.body.rotation.z=clamp(u.body.rotation.z+dt*u.rollKick,-.10*give,.10*give);
+ // The painted model's treads also follow the hull as it rocks, moving or not.
+ const rock=u.body.rotation.x+7*u.body.rotation.z;
+ if(travel||delta||u.tracks[0].body&&Math.abs(rock-(u.rocked||0))>.0004){u.rocked=rock;u.tracks.forEach(setTrack)}
 }
 
 // ---- Smoke launchers. Six canisters lay a half circle of smoke ahead of the turret.
@@ -584,13 +586,13 @@ function kitTank(x,z,enemy,root,model,turret,guns,teamColor){
  const wheels=many(shape.wheel,12),sprockets=many(shape.sprocket,2);
  wheels.scale.setScalar(fit);sprockets.scale.setScalar(fit);model.add(wheels,sprockets,body);
  add(shape.hull,body);body.add(turret);scene.add(root);
- // The older tank's track shoes, sized to this loop so each one meets the next.
+ // The older tank's track shoes, sized to this loop.
  const link=makeArmor(teamColor,kids).link;
- shape.shoe||=link.geometry.clone().scale(1.283,1.05,kit.spacing/.185);
+ shape.shoe||=treadShoe(link.geometry,kit.spacing);
  for(const sign of [-1,1]){
   const track=many(shape.shoe,kit.loop.length);track.material=link.material;
   track.scale.setScalar(fit);track.position.x=sign*kit.track*fit;
-  Object.assign(track,{distance:0,unit:tk(kitFit),sign,wheels,sprockets});
+  Object.assign(track,{distance:0,unit:tk(kitFit),sign,wheels,sprockets,body});
   track.addEventListener('dispose',()=>{if(sign>0){wheels.dispose();sprockets.dispose()}});
   setTrack(track);tracks.push(track);model.add(track)
  }
@@ -606,6 +608,28 @@ function kitTank(x,z,enemy,root,model,turret,guns,teamColor){
  }
  return tankUnit({root,model,body,tracks,turret,cradle,guns,rise,base:tk(.045)},enemy,teamColor)
 }
+// One plate, a little shorter than its share of the loop, and a sunken dark hinge that reaches the
+// next plate. The treads show a line between plates from every side, but no daylight.
+function treadShoe(plate,spacing){
+ const hinge=new T.BoxGeometry(.86,.05,spacing*1.02).translate(0,-.004,0).toNonIndexed(),g=new T.BufferGeometry();
+ const c=new T.Color(0x0d0f10).convertSRGBToLinear(),n=hinge.attributes.position.count;
+ hinge.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:n*3},(_,i)=>[c.r,c.g,c.b][i%3]),3));
+ plate=plate.clone().scale(1.283,1.05,spacing*.84/.185);
+ for(const k of ['position','normal','color'])g.setAttribute(k,new T.Float32BufferAttribute([...plate.attributes[k].array,...hinge.attributes[k].array],3));
+ return g
+}
+// The hull rocks on its suspension over road wheels that stay on the ground. The top run and both
+// ends of the treads hang from the hull, so they go with it and never come up through the fenders.
+let kitTilt,kitTurn,kitSpot;
+function hangFromHull(track,o,k,wheel){
+ const b=track.body,s=track.scale.x;
+ kitTilt||=new T.Euler();kitTurn||=new T.Quaternion();kitSpot||=new T.Vector3();
+ kitTurn.setFromEuler(kitTilt.set(b.rotation.x*k,0,b.rotation.z*k));
+ kitSpot.copy(o.position);if(!wheel)kitSpot.x+=track.position.x/s;
+ kitSpot.applyQuaternion(kitTurn);if(!wheel)kitSpot.x-=track.position.x/s;
+ kitSpot.y+=b.position.y/s*k;
+ o.position.copy(kitSpot);o.quaternion.premultiply(kitTurn)
+}
 // Links run round the loop and every wheel turns with them, each side on its own.
 let kitPose;
 function rollKit(track){
@@ -615,12 +639,15 @@ function rollKit(track){
  for(let i=0;i<n;i++){
   const at=(i+shift)%n,j=Math.floor(at),k=at-j,a=loop[j],b=loop[(j+1)%n];
   o.position.set(0,a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k);
-  o.rotation.set(a[2]+Math.atan2(Math.sin(b[2]-a[2]),Math.cos(b[2]-a[2]))*k,0,0);o.updateMatrix();
+  o.rotation.set(a[2]+Math.atan2(Math.sin(b[2]-a[2]),Math.cos(b[2]-a[2]))*k,0,0);
+  hangFromHull(track,o,Math.max(smooth((o.position.y-.2)/.9),smooth((Math.abs(o.position.z)-1.8)/1.5)));o.updateMatrix();
   track.setMatrixAt(i,o.matrix)
  }
  wheels.forEach(([x,y,z,r],i)=>{
   // The same wheel serves both sides, turned about to face outward.
-  o.position.set(track.sign*x,y,z);o.rotation.set(track.sign*d/r,track.sign>0?0:Math.PI,0,'YXZ');o.updateMatrix();
+  o.position.set(track.sign*x,y,z);o.rotation.set(track.sign*d/r,track.sign>0?0:Math.PI,0,'YXZ');
+  if(!i||i===6)hangFromHull(track,o,1,true);
+  o.updateMatrix();
   if(i<6)track.wheels.setMatrixAt(i+(track.sign>0?6:0),o.matrix);else track.sprockets.setMatrixAt(track.sign>0?1:0,o.matrix)
  });
  o.rotation.order='XYZ';

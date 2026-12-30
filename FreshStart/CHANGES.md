@@ -12,7 +12,20 @@ Entry format:
 
 ## In progress
 
-None.
+### 2026-12-30 15:22 -08:00 | Claude | Unit scenes after Matt's playthrough
+- Files: scenes.js, ranch.js, rail.js, base.js, locks.js, missions.js, tools/scenes-test.js
+- What and why: Matt's notes Ambush 1, 3 and 4, Last Bus 1, Dead Freight 5, Fort Switchback 1 and 2, Twin Falls 1 and Porch Lights 1.
+- Good to know: small edits in ambush.js, game.js and people.js too. I merge those into whatever is newest when I save, so go ahead with your own. I take the next free version number then.
+
+### 2026-12-30 15:35 -08:00 | Claude | Twin Falls opening fight and walking patrols
+- Files: locks.js, campaign.js, motion.js, creek.js, bounds.js, vision.js, radar.js, tools/paths.js, tools/locks-test.js
+- What and why: Matt's notes Twin Falls 3, 5 and 6. The west pump house turns to the river wall, the map grows south, the enemy gets an engineer's planning tent, and patrols walk and stop instead of running.
+- Good to know: small edits in game.js and scenery.js too. I merge into whatever is newest when I save, so go ahead with your own. I take the next free version number then.
+
+### 2026-12-30 15:28 -08:00 | Claude | Combat rules: cover damage, AT splash, longer searches
+- Files: reactions.js, effects.js, interaction.js, gun.js, tools/reaction-test.js
+- What and why: Matt's notes Twin Falls 4, Last Flight Out 1 to 3, Dead Air 3, Last Tide 3 and 4. Rockets reach their full range and splash, small arms wear sandbags down, enemies search for 30 seconds, tank shells char walls, blast marks lose their cracks.
+- Good to know: small edits in game.js, ambush.js and tools/range.js too. I merge into whatever is newest when I save, so go ahead with your own. I take the next free version number then.
 
 ## Questions
 
@@ -23,6 +36,14 @@ None.
 ## Done
 
 Newest first.
+
+### 2026-12-30 15:26 -08:00 | Claude | 0.98.28: the new Behemoth's treads
+- Files: behemoth.js, menu.js, README.md, CHANGES.md, mission.html
+- What and why: Twin Falls note 2 from Matt's 12/30 playthrough, both on the new Behemoth model.
+  - The treads came up through the fenders when the hull rocked, and more so on a wreck. The top run and both ends of each tread now hang from the hull (`hangFromHull`), while the ground run and the six road wheels between stay put. This model also rocks 30% less.
+  - Each tread plate is a little shorter than its share of the loop, with a sunken dark hinge that reaches the next one (`treadShoe`). Lines show between the plates from above, with no daylight through them.
+- Tested: the treads were compared with the hull from above in seven leaning and wrecked poses, and none came through. Before, all seven did. A drive, a stop and two shots in Chrome, Twin Falls loaded with the new model and no page errors, nine scripted tank cases and menu checks.
+- Good to know: the older model never had this and is unchanged. Route scans were not run again, since nothing about movement changed.
 
 ### 2026-12-30 13:41 -08:00 | Claude | 0.98.27: clearer squad settings
 - Files: squads.js, pens.js, ambush.js, menu.js, tools/pens-test.js, README.md, CHANGES.md, mission.html
