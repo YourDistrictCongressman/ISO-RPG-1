@@ -256,11 +256,19 @@ const bringBack=m=>{(m.userData.home||scene).add(m);delete m.userData.home};
 // Soldiers work things in the world, not the player. A click sends the nearest free man to
 // one of the spots; he turns to it, takes a moment, and only then does it act. Any other
 // order, or losing him, calls it off.
-function handyman(spots,yaw,hold,act){
+// With a `grip` he reaches out and presses it, then lowers his arm.
+function handyman(spots,yaw,hold,act,grip){
  let job=null;
+ const drop=()=>{if(job?.u.press){job.u.press=null;job.u.carbine.visible=true}job=null};
  const free=u=>alive(u)&&!u.tank&&!u.fleeing&&!u.toss&&!u.climb&&!u.tower&&!u.building&&!u.stationJob&&!u.lost;
  return {
   busy:()=>!!job,
+  spot:()=>{
+   if(job)return job.p;
+   let best=null,far=Infinity;
+   for(const u of team())if(free(u))for(const p of spots)if(D(u.p,p)<far){far=D(u.p,p);best=p}
+   return best
+  },
   seen:()=>team().some(u=>free(u)&&spots.some(p=>canSee(u,p))),
   send(){
    if(job)return true;
@@ -275,10 +283,15 @@ function handyman(spots,yaw,hold,act){
   step(dt){
    if(!job)return;
    const {u,path,p}=job;
-   if(!free(u)||u.focus||u.forced||u.path.length&&u.path!==path)return job=null;
+   if(!free(u)||u.focus||u.forced||u.path.length&&u.path!==path)return drop();
    if(u.path.length)return;
-   if(D(u.p,p)>.7)return job=null;
-   face(u,yaw(p),dt);job.at+=dt;if(job.at>hold){job=null;act()}
+   if(D(u.p,p)>.7)return drop();
+   face(u,yaw(p),dt);
+   if(grip&&!job.at&&Math.abs(wrap(u.root.rotation.y-yaw(p)))>.15)return;
+   job.at+=dt;
+   if(grip)u.press={grip,k:smooth(job.at/hold)*(1-smooth((job.at-hold*1.35)/hold))};
+   if(job.at>hold&&!job.acted){job.acted=true;act()}
+   if(job.at>(grip?hold*2.4:hold))drop()
   }
  }
 }

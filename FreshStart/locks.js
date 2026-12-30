@@ -170,8 +170,8 @@ function locksMission(){
   for(const [x,z] of [[-20,24],[23,24],[-34,8],[8.4,-37.4],[29,-24.4],[-37,-29],[7,34],[-22.6,-14.4]])fieldProp('rock',x,z);
   outcrop(-38.6,26.5,3,5,2.6,0xa8875f);outcrop(-24,40,7,3,2.4,0xa8875f);outcrop(39.4,18,3.4,4,2.6,0xa8875f);
   cache=fieldCache(-27,-15,'Service locker');
-  controls=pumps.map((p,i)=>Object.assign(holdSite(p.x,p.z,2.15,i?'East pump':'West pump',true),{dock:V(p.x,p.z-.48),yaw:Math.PI,seconds:4,valve:valves[i],pose:turnValve}));
-  exit=holdSite(3.6,-34.6,1.9,'Tank exit');exit.circle.visible=false
+  controls=pumps.map((p,i)=>Object.assign(holdSite(p.x,p.z,2.15,i?'East pump':'West pump',true,'turn the '+(i?'east':'west')+' pump valve'),{dock:V(p.x,p.z-.48),yaw:Math.PI,seconds:4,valve:valves[i],pose:turnValve}));
+  exit=holdSite(3.6,-34.6,1.9,'Tank exit',false,'drive the Behemoth out');Object.assign(exit,{calm:true,who:u=>u===escort,need:'the Behemoth'});exit.circle.visible=false
  },
  deploy(){
   fieldSquad(0,35);escort=fieldUnit('tank',0,31);

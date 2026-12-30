@@ -93,17 +93,20 @@ function quietHangar(x,z){
  button.material.color.setHex(0xe84621);button.material.emissive.setHex(0x991600);
  const entry=V(x-a,z-b-.3,1.4),spark=glint(x,5.45,z-d/2+.2,2),doorway=V(x,z-d/2+.5,1.2),view=roofView(x,z,w,d,[doorway]);
  let opened=false,lift=0,seen=false;
+ const presser=handyman([V(x-a,z-b-1.05)],()=>0,.55,()=>{
+  if(opened)return;
+  opened=true;spark.visible=false;button.material.color.setHex(0x75ff68);button.material.emissive.setHex(0x217622);report('gate',entry)
+ },button);
  return {penEntry:entry,eggFound:()=>seen,gateLabel:()=>'Right-click to open hangar',
   // The wall has to face the camera before anyone can point at its button.
   gateAt(px,py){
    if(opened||Math.cos(angle)>-.2||!inTeamSight(team(),entry))return false;
    const [i,j]=at(entry);return Math.hypot(px-i,py-j)<Math.max(15,.56*height/zoom)
   },
-  toggleGate(){
-   if(opened)return;
-   opened=true;spark.visible=false;button.material.color.setHex(0x75ff68);button.material.emissive.setHex(0x217622);report('gate',entry)
-  },
+  gateSpot:()=>opened?null:presser.spot(),
+  toggleGate(){if(!opened&&!presser.send())say('Nobody can reach the button.')},
   runHangar(dt,allies){
+   presser.step(dt);
    if(opened&&lift<1){
     lift=Math.min(1,lift+dt*.42);leaves.forEach((m,i)=>m.position.x=(i*2-1)*(gap/2+(gap-.12)*smooth(lift)));
     if(lift>.5&&!barrier.destroyed){barrier.destroyed=true;sceneryVersion++}
@@ -374,7 +377,8 @@ function radarMission(){
    const a=i*Math.PI/4;
    prop(2.11*Math.cos(a),2.11*Math.sin(a),3.62,.2,.2,.23,ivory,ball,base).material=lamp.material
   }
-  const target=holdSite(room[0],room[1],1.68,name+' • Engineer'),fuel=fieldProp('fuel',x+4*side,z+3);
+  const target=holdSite(room[0],room[1],1.68,name+' • Engineer',false,'reclaim '+name),fuel=fieldProp('fuel',x+4*side,z+3);
+  target.who=u=>u.role==='engineer';target.need='an engineer';
   target.prompt='Send an engineer inside to reclaim this radar.';
   const roof=controlRoom(name,target,lamp.material,turned);
   const room3=new T.Object3D();room3.position.set(room[0],0,room[1]);room3.rotation.y=turned?Math.PI/2:0;room3.updateMatrixWorld();
@@ -483,7 +487,7 @@ function radarMission(){
     ['rock',-16,27],['rock',-23,36],['rock',9,38],['rock',-44,46],['rock',6,-50],['rock',-32,-46],['rock',58,24],['rock',-14,-27],['cactus',-19,22],['cactus',-37,31],['cactus',18,46],['cactus',-9,40],['cactus',-46,-56],['cactus',7.4,33],['cactus',57,-6],['cactus',-12,53]
    ])fieldProp(type,x,z,q);
    outcrop(-46,54,9,5,3.2,0xa9693f);outcrop(-58,-37,4,5,3,0xa9693f);outcrop(-28,53,5,4,2.4,0xa9693f);outcrop(20,56.6,7,4,2.6,0xa9693f);outcrop(-58,31,4,5,2.6,0xa9693f);
-   uplink=Object.assign(holdSite(-7,-37,2.3,'Transmit • Engineer'),{dock:V(-7,-37.42),yaw:Math.PI,seconds:7,pose:transmit});uplink.circle.visible=false;uplink.prompt='Send an engineer to transmit the all-clear.';transmitter()
+   uplink=Object.assign(holdSite(-7,-37,2.3,'Transmit • Engineer',false,'radio the all-clear'),{dock:V(-7,-37.42),yaw:Math.PI,seconds:7,pose:transmit,who:u=>u.role==='engineer',need:'an engineer'});uplink.circle.visible=false;uplink.prompt='Send an engineer to transmit the all-clear.';transmitter()
   },
   deploy(){
    fieldSquad(0,46,['commander','rifle','medic','engineer','scout','gunner','rifle','bazooka']);

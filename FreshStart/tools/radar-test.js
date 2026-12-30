@@ -9,7 +9,7 @@ function check(){
   u.p.copy(V(33,-60.4));u.path=[];step(5);angle=0;if(press())throw Error('Button works from the south');
   angle=Math.PI;if(!press())throw Error('Button does nothing from the north');
   const inside=V(31.6,-55.4);if(!route(u.p,inside).length||D(route(u.p,inside).at(-1),inside)<.6)throw Error('Closed doors let somebody in');
-  operation.toggleGate();step(120);if(!operation.eggFound())throw Error('Saucer not found');
+  operation.toggleGate();step(1);if(hit(35.6,-57.8)===false)throw Error('Doors opened by themselves');step(300);if(!operation.eggFound())throw Error('Saucer not found');
   u.path=route(u.p,inside);step(300);if(D(u.p,inside)>.8)throw Error('Nobody can walk in');
   let see=0;roof.traverse(m=>{if(m.material?.transparent&&m.material.opacity<.2)see++});if(!see)throw Error('Roof stays solid');
   for(const v of team())v.p.copy(V(0,40));step(120);see=0;roof.traverse(m=>{if(m.material?.transparent&&m.material.opacity>.9)see++});if(!see)throw Error('Roof never comes back');

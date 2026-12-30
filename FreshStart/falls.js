@@ -404,6 +404,7 @@ function twinFallsWater(bend,exits){
     reachLeft(u,remember,fore.lerp(crankAt,wind).lerp(fishAt,take),k*ease(.6,1,t),V(.8,0,-1),'L')
    }};
   const splash=(p,from)=>spray.forEach((m,i)=>{const t=(job.time-from-.02*(i%3))/.62;if(from<0||t<0||t>1){if(from===beat.lift)m.visible=false;return}m.visible=true;const a=i*2.4;m.position.set(p.x+.65*t*Math.sin(a),.08+(1+.3*(i%4))*t*(1-t)*2.4,p.z+.65*t*Math.cos(a));m.scale.setScalar(.055*(1-t)+.015)});
+  taskSite({x,z,r:job.r,act:'try the fishing rod',dock:job.dock,open:()=>!job.found&&!job.worker&&inTeamSight(team(),groundV(x,z))});
   fishing={job,glint:spark,found:()=>job.found,tick(dt){
    const squad=team(),free=v=>alive(v)&&!v.tank&&!v.toss&&!v.climb&&!v.reload&&!v.fleeing&&!v.openCase&&!v.aid&&D(v.p,job)<job.r;
    const danger=units.some(v=>v.enemy&&alive(v)&&!v.actor&&D(v.p,job)<6);

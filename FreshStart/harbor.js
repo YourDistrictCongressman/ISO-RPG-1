@@ -638,8 +638,8 @@ function harborMission(){
   // Two hands hide by the port offices and two at the western gate.
   crews=[dockCrew(workers.slice(0,2),[[89,56.4],[106,61.5]],'God bless you. We’re gone!','Then we stay put. They still hold the road east of here.'),
    dockCrew(workers.slice(2),[[-89,32.6],[-108,37]],'About time. Good luck out there!','No chance. They’re still in the lots between us and the road.')];
-  aid=Object.assign(holdSite(office.x,office.z+1.5,1.7,'Port security'),{dock:V(office.x+.1,office.z+.62),yaw:Math.PI,seconds:2.1,pose:knock});
-  quay=holdSite(0,-82,2.3,'Signal pier');quay.circle.visible=false;
+  aid=Object.assign(holdSite(office.x,office.z+1.5,1.7,'Port security',false,'knock for port security'),{dock:V(office.x+.1,office.z+.62),yaw:Math.PI,seconds:2.1,pose:knock});
+  quay=holdSite(0,-82,2.3,'Signal pier',false,'fire the signal flare');quay.circle.visible=false;
   warning=fieldZone(0,0,weapons.shellRadius,0xff2929);warning.visible=false;
   coastGrass(routes,apronEdge);
   const disc=new T.Mesh(new T.CircleGeometry(weapons.shellRadius,48),new T.MeshBasicMaterial({color:0xff2412,transparent:true,depthWrite:false}));

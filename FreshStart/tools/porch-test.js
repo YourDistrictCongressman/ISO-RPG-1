@@ -9,6 +9,9 @@ function check(){
   operation.toggleGate();
   if(operation.eggFound())throw Error('Garage opened without power');
   operation.repairAt(V(-18.1,3)).done=true;operation.runGarage(1/30);operation.toggleGate();
+  if(operation.eggFound())throw Error('Garage opened before anyone reached the button');
+  for(let i=0;i<240&&!operation.eggFound();i++)update(1/30);if(!operation.eggFound())throw Error('Nobody pressed the garage button');
+  if(team().some(v=>v.press&&v.carbine.visible&&v.press.k>.5))throw Error('Rifle in the pressing hand');
   const train=table.children.find(m=>m.isGroup);
   for(let i=0;i<45;i++)operation.tick(1/30);
   const p=train.position.clone();

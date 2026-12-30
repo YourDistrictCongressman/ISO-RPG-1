@@ -111,6 +111,7 @@ function medicalSupplies(x,z,platform,label,yaw=0){
   }
   sound(780,.06,.35);say(emergency?(label||'County emergency stores')+' • Squad healed and grenades replenished.':'Medical supplies • Squad healed up to 35 HP.');refresh()
  }
+ taskSite({x:hint.position.x,z:hint.position.z,r:emergency?1.48:1.4,act:'open the '+(emergency?'supply case':'medical supplies'),open:()=>!collect.collected&&!worker&&hint.visible&&(clearFog||inTeamSight(team(),groundV(x,z)))});
  return collect
 }
 function fieldCache(x,z,label,display=false,yaw=0){
@@ -170,9 +171,9 @@ function panelPose(u,remember){
  swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(u.root.quaternion),.22*k));
  reachLeft(u,remember,worldPos(j.grip),k,V(-.8,0,-1),'R')
 }
-function holdSite(x,z,r,label,repair=false){
+function holdSite(x,z,r,label,repair=false,act=label.toLowerCase()){
  const circle=fieldZone(x,z,r);
- return {x,z,r,label,circle,elapsed:0,done:false,
+ return taskSite({x,z,r,label,act,circle,elapsed:0,done:false,open(){return !this.done&&circle.visible},
   marker(){return [x,z,this.elapsed?label+' '+Math.floor(this.elapsed*100)+'%':label]},
   update(dt,seconds,filter=u=>!u.tank){
    if(this.done)return false;
@@ -182,7 +183,7 @@ function holdSite(x,z,r,label,repair=false){
    circle.material.opacity=.68+.3*Math.cos(clock*6);circle.material.transparent=true;
    if(this.elapsed<1)return false;
    this.done=true;circle.visible=false;sound(740,.08,.36);return true
-  }}
+  }})
 }
 function sentries(points){
  return points.map(([x,z,role='rifle',route])=>{
@@ -487,6 +488,8 @@ function modelRailroad(x,z,lamps,powered,street){
   s.mesh().name='Front walk'
  }
  let opened=false,lift=0,travel=0;
+ // The soldier who is sent stands on the drive and pushes the button.
+ const presser=handyman([V(x+3.36,z+4.72)],()=>Math.PI,.55,()=>rail.press(),button);
  layout.visible=false;
  function whistle(){
   if(!ac||!volume)return;
@@ -498,18 +501,24 @@ function modelRailroad(x,z,lamps,powered,street){
    wave.connect(gain);gain.connect(ac.destination);wave.start(t);wave.stop(end)
   }
  }
- return {penEntry:entry,eggFound:()=>opened,gateLabel:()=>live?'Right-click to open garage':'No power. Restore the Maple substation',
+ const rail={penEntry:entry,eggFound:()=>opened,gateLabel:()=>live?'Right-click to open garage':'No power. Restore the Maple substation',
   gateAt(px,py){
    if(opened||!inTeamSight(team(),entry))return false;
    const [a,b]=at(entry);return Math.hypot(px-a,py-b)<Math.max(15,.56*height/zoom)
   },
+  gateSpot:()=>opened||!live?null:presser.spot(),
   toggleGate(){
    if(opened)return;
    if(!live)return say('No power to the garage door. Restore the Maple substation.');
+   if(!presser.send())say('Nobody can reach the button.')
+  },
+  press(){
+   if(opened)return;
    opened=true;spark.visible=false;button.material.color.setHex(0x75ff68);button.material.emissive.setHex(0x217622);
    report('gate',entry);say('All aboard! The Maple Street Limited.')
   },
   runGarage(dt){
+   presser.step(dt);
    if(!live&&powered()){live=true;button.material.color.setHex(0xe84621);button.material.emissive.setHex(0x991600)}
    if(!opened)return;
    if(lift===1)stores();
@@ -533,7 +542,8 @@ function modelRailroad(x,z,lamps,powered,street){
     m.scale.setScalar(.15*Math.sin(t*Math.PI))
    })
   }
- }
+ };
+ return rail
 }
 // A play pit: uneven sand held in by timbers, scuffed hollows where children land, and
 // the toys they left behind.
@@ -834,8 +844,8 @@ function porchMission(){
    u.bar([0,0,-.75],[0,4.6,-.75],.17,0x5f4632);u.box(0,4.1,-.75,1.7,.13,.13,0x5f4632);for(const a of [-.7,0,.7])u.rod(a,4.26,-.75,.09,.2,ivory);u.rod(.34,3.2,-.52,.38,.7,0x7c8486);u.rod(.34,3.6,-.52,.1,.14,0x8c5a42);u.bar([.34,3.66,-.52],[.05,4.34,-.75],.03,0x24282a);
    feeds.push([x-1.8,4.38,z-.75]);
    u.mesh(g);signBoard(g,'HIGH VOLTS',0,.66,1.48,1.24,'#902f25');
-   const c=holdSite(x,z,1.66,label,true);
-   c.work=V(x-.56,z);
+   const c=holdSite(x,z,1.66,label,true,'restore the '+label+' substation');
+   c.work=c.dock=V(x-.56,z);c.who=u=>u.role==='engineer';c.need='an engineer';
    prop(.67,0,.87,.06,.61,.48,iron,box,g);
    prop(.73,0,.87,.09,.09,.12,0xbbad89,pole,g).rotation.z=Math.PI/2;
    c.light=prop(0,.68,1.05,.25,.08,.09,red,box,g);
@@ -862,7 +872,7 @@ function porchMission(){
   cabin(-11,-38,8.4,5,0xb98a5c,'MAPLE MARKET',0x6b3a2e);
   s.box(-11,2.15,-34.6,8,.07,1.6,0xb5533c,.22);for(let i=0;i<10;i++)if(i%2)s.box(-14.6+i*.8,2.19,-34.6,.8,.06,1.62,ivory,.22);
   for(const [x,c] of [[-14.2,0xc5542f],[-13,0xd9a441],[-9,0x6f8f3f]]){s.box(x,.42,-34.6,1,.5,.7,0x8c6238);for(let i=0;i<9;i++)s.geo(ball,x-.36+i%3*.36,.72,-34.82+Math.floor(i/3)*.22,.24,.22,.24,c)}
-  clinic=holdSite(6,-19,2.4,'Clinic');clinic.circle.visible=false;
+  clinic=holdSite(6,-19,2.4,'Clinic',false,'secure the clinic');clinic.hold=true;clinic.circle.visible=false;
   // Playground behind the market.
   sandPit(s,-25,-36.4,11,6.4);
   for(const x of [-29,-24.4]){for(const q of [-1,1])s.bar([x,0,-36.4+q*1.1],[x,2.6,-36.4],.1,0xb5352a)}s.bar([-29,2.6,-36.4],[-24.4,2.6,-36.4],.1,0xb5352a);

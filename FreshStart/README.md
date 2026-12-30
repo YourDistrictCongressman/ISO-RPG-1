@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.13
+# Orange Alarm / Texans campaign v0.98.14
 
 ## Campaign route checks
 
@@ -251,6 +251,12 @@ Run node tools/sim.cjs motion to check stride continuity and movement through a 
 
 On Dry Creekbed the soldier who takes the fuse from the truck carries it on their pack, with a fuse badge above their health bar. Only they can repair the relay. If they fall, the fuse drops and any soldier on foot can pick it up. An order into the gold ring sends the carrier to the panel itself. If an enemy hidden behind the mast is stopping the repair, the carrier says so, the relay is marked CONTESTED and phones show the reason without opening the mission panel. The code is in the Relay fuse section of `creek.js`.
 
+## Order cues
+
+Point at a place where standing somebody finishes an objective or works an object and a green double ring marks where he will stand. The label says what the order does, such as "Right-click to turn the west pump valve". The order sends the nearest selected soldier who can do it to that spot, and the Commander last. If nobody selected can do it, the label says who is needed. The ring and label stay at the end of his path until he gets there. The garage button on Porch Lights and the hangar button on Dead Air are pressed by a soldier too.
+
+`cues.js` holds all of it. Every `holdSite` and supply case is a task by itself, and a mission adds others through `tasks()`. `node tools/sim.cjs <mission> 43 --cues` carries out every task on a map.
+
 ## Climbing and towers
 
 `route()` compares walking around low cover with climbing it, and takes the quicker (`quickRoute` and `climbCost` in `game.js`). `towers.js` holds places soldiers can climb: the fire watch tower on Ambush, the overlook on Fort Switchback and the storage tanks on Last Tide. `addTower()` takes a line of points from the ground to the floor, standing places and any roof that should fade. Range and sight from a tower are measured along the ground, with a boost (`towerRange`, `towerSight`).
@@ -261,7 +267,7 @@ On Dry Creekbed the soldier who takes the fuse from the truck carries it on thei
 
 ## Hangar S-4
 
-`quietHangar` and `sportModel` in `radar.js` build the hangar beside the north end of Dead Air's runway. Its doors and button face north, and the button only answers when the camera is turned to that side. `node tools/sim.cjs radar 43 --hangar` checks it.
+`quietHangar` and `sportModel` in `radar.js` build the hangar beside the north end of Dead Air's runway. Its doors and button face north, and the button only answers when the camera is turned to that side. Right-clicking it sends the nearest soldier to press it. `node tools/sim.cjs radar 43 --hangar` checks it.
 
 ## Arcade cabinet
 

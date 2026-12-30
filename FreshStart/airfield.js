@@ -474,7 +474,7 @@ function airfieldMission(){
   }
   transport();cache=fieldCache(29.6,28.4,'Mechanic’s locker');
   pilot=courierPilot(-36.3,5);pilot.root.rotation.y=Math.PI/2;
-  prison=Object.assign(holdSite(-32.5,5.2,2.15,'Free the pilot'),{dock:V(-33.98,6.12),yaw:-Math.PI/2-.12,seconds:2.6,grip:jail.grip,pose:openCell,marker(){return [this.x,this.z,this.label]}});fuel=holdSite(33,-17.4,2.33,'Turn fuel valve');
+  prison=Object.assign(holdSite(-32.5,5.2,2.15,'Free the pilot',false,'free the pilot'),{dock:V(-33.98,6.12),yaw:-Math.PI/2-.12,seconds:2.6,grip:jail.grip,pose:openCell,marker(){return [this.x,this.z,this.label]}});fuel=holdSite(33,-17.4,2.33,'Turn fuel valve',false,'turn the fuel valve');
   const pipe=site(33,-19.75,1.05,.62,1.24);
   prop(0,-.72,.38,.22,.22,1.9,iron,pole,pipe).rotation.x=Math.PI/2;
   prop(0,0,.67,.27,.27,1.34,iron,pole,pipe);
@@ -485,7 +485,7 @@ function airfieldMission(){
   prop(0,-.17,0,.17,.17,.49,iron,pole,valve).rotation.x=Math.PI/2;
   fuel.grip=prop(.3,.1,0,.084,.084,.23,0xffca46,pole,valve);fuel.grip.rotation.x=Math.PI/2;
   fuel.dock=V(33,-18.79);fuel.yaw=Math.PI-.45;
-  tower=Object.assign(holdSite(-26,-29.65,1.98,'Seize relay'),{dock:V(-26,-31.02),yaw:Math.PI,work:climbTower,pose:u=>{u.model.position.y=0}});launch=holdSite(-3.7,12,2.15,'Launch');
+  tower=Object.assign(holdSite(-26,-29.65,1.98,'Seize relay',false,'seize the tower relay'),{dock:V(-26,-31.02),yaw:Math.PI,work:climbTower,pose:u=>{u.model.position.y=0}});launch=holdSite(-3.7,12,2.15,'Launch',false,'guard the launch');launch.hold=true;
   launch.circle.visible=false
  }
  function deploy(){

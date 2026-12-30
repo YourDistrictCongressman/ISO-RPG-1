@@ -92,7 +92,7 @@ function check(){
   }
   console.log(clock.toFixed(1),x,z,operation.goal(),team().map(u=>[Math.round(u.p.x),Math.round(u.p.z),u.hp].join('/')).join(' '),units.filter(u=>u.enemy&&alive(u)).map(u=>(u.tank?'T':'')+u.hp).join())
  }
- go(-10,17,5);go(-19,5.6,12);go(-2,18,9);go(20,17,9);go(25,13.6,9);go(4,20,9);select(team().filter(u=>u.tank));order(V(0,2),null,false);for(let i=0;i<300&&!ended;i++)update(1/30);go(0,8,8);go(0,-6,14);go(0,-12,6);select(team().filter(u=>u.tank));order(V(0,-9),null,false);go(0,-12,14);go(-4,-19,6);go(6,-21,10);go(6,-28,8);
+ go(-10,17,5.4);go(-19,5.6,12);go(-2,18,9);go(20,17,9);go(25,13.6,9);go(4,20,9);select(team().filter(u=>u.tank));order(V(0,2),null,false);for(let i=0;i<300&&!ended;i++)update(1/30);go(0,8,8);go(0,-6,14);go(0,-12,6);select(team().filter(u=>u.tank));order(V(0,-9),null,false);go(0,-12,14);go(-4,-19,6);go(6,-21,10);go(6,-28,8);
  if(ended)throw Error('Infantry cannot finish alone. '+operation.result);
  select([tank]);order(V(3.6,-34.6),null,false);
  for(let i=0;i<900&&!ended;i++){

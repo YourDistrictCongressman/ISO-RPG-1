@@ -2501,6 +2501,11 @@ function aimPose(u,t,moving,dt){
  sample(u,moving,remember);
  if(u.seat){seatPose(u,remember);return}
  if(u.stationJob&&!moving){(u.stationJob.own?relayPose:operation.workPose)(u,remember);return}
+ if(u.press&&!moving){
+  const k=u.press.k;u.model.position.y=0;u.carbine.visible=k<.08;
+  swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(u.root.quaternion),.12*k));
+  reachLeft(u,remember,worldPos(u.press.grip),k,V(-.8,-.2,-.6),'R');return
+ }
  if(cargo.runner===u&&cargo.elapsed){supplyPose(u,remember);return}
  if(u.climb){clearHandset(u);climbPose(u,remember);return}
  if(u.tower&&(u.tower.rungs||u.tower.hold)){clearHandset(u);if(ladderPose(u,remember))return}
@@ -4036,10 +4041,13 @@ function hoverOrders(){
  if(aim&&boundsFrame.out&&!target)return;
  if(mark)targetMark(mark,ack&&confirmed===mark);
  if(!aim||target)return;
+ if(operation?.gateAt?.(pointer.x,pointer.y))return;
  if(towerHint(pointer.x,pointer.y))return;
- const plan=coverPlan(orderPoint(pointer.x,pointer.y),list).filter(Boolean);
+ const goal=orderPoint(pointer.x,pointer.y),slots=coverPlan(goal,list),taker=taskHint(goal,list);
+ if(taker)slots[list.indexOf(taker)]=undefined;
+ const plan=slots.filter(Boolean);
  previewStation=plan.some(s=>s.b?.x===-10&&s.full);
- if(!plan.length)squadPreview(orderPoint(pointer.x,pointer.y),list);
+ if(!plan.length)squadPreview(goal,list);
  for(let i=plan.length-1;i>=0;i--)if(plan[i].spare)spotMark(plan[i].p);else shield(plan[i],true)
 }
 // An in-range target can still be hidden by a wreck. Walk only as far
@@ -4103,7 +4111,7 @@ function order(p,target,queue,pendingHero=null){
  if(p.tower&&!target)return towerOrder(p.tower,list,queue);
  const line=!target&&p.line&&lineUp(list,p.line,queue);
  const resupply=!target&&!line&&truckOpen()&&D(p,cargo.zone)<2.6;
- const repair=!target&&!line&&(relayOrder(p,list)||operation?.repairAt?.(p)),worker=repair&&list.find(u=>repair.fuse?u===relay.carrier:u.role==='engineer');
+ const repair=!target&&!line&&(relayOrder(p,list)||operation?.repairAt?.(p)||taskOrder(p,list)),worker=repair&&(repair.by||list.find(u=>repair.fuse?u===relay.carrier:u.role==='engineer'));
  if(repair&&!worker)say(repair.prompt||'Send an engineer to repair this substation.');
  const plan=target||resupply||worker&&!repair.fuse||line?[]:coverPlan(p,list);
  if(repair?.fuse)plan[list.indexOf(worker)]=undefined;
@@ -4678,7 +4686,11 @@ function hud(){
    ctx.restore()
   }
  }
- if(pointer&&operation?.gateAt?.(pointer.x,pointer.y))pin(operation.penEntry,operation.gateLabel());
+ if(!paused&&!grenading&&!plotting)taskPromises();
+ if(pointer&&operation?.gateAt?.(pointer.x,pointer.y)){
+  const spot=operation.gateSpot?.();if(spot&&!paused)taskMark(spot);
+  pin(operation.penEntry,operation.gateLabel())
+ }
  for(const w of operation?.civilians||[])if(!w.seated&&w.hp>0&&w.hp<w.max&&(clearFog||team().some(v=>canSee(v,w.p)))){
   const [x,y]=at(w.p,2.1);
   ctx.fillStyle='#241e18';ctx.fillRect(x-17,y-2,34,6);

@@ -422,6 +422,7 @@ function baseMission(){
   }
   return list
  }
+ const tasks=()=>[{x:hub.x,z:hub.z,r:radius,act:'hold the uplink',who:()=>true,hold:true},...caches.filter(c=>c.mark.visible).map(c=>({x:c.p.x,z:c.p.z,r:2.2,act:'collect the supplies',who:()=>true})),...drops.map(g=>({x:g.position.x,z:g.position.z,r:1.35,act:'collect the supplies',who:()=>true}))];
  function objectives(){
   const collected=caches.filter(c=>c.collected).length;
   return {main:[['Keep the uplink on the air until the convoy arrives',clock>=deadline],
@@ -429,5 +430,5 @@ function baseMission(){
    clock>=deadline&&['Hold the ring clear and bring the trucks through · 3 s',departed]],
    optional:[['Collect supply caches · '+collected+'/'+caches.length,collected===caches.length,caches.some(c=>c.crate.destroyed&&!c.collected)]]}
  }
- return {life,epilogue(){if(departed)roll()},syncSight(squad){hermit?.sync(squad)},drop,objectives,order,stock:()=>credits,queued:()=>queue,eggFound:()=>!!hermit?.found,hermit:()=>hermit,barracks,title:'Fort Switchback',brief:'The cargo we took back from Train 404 is crossing Switchback Pass tonight in three trucks. The road is washed out in places and the drivers are running without lights, so this uplink talks them through every bend. If it goes dark, we lose the convoy. Hold the yellow ring for just under two minutes while the SSF attacks four times. If they control it alone for seven seconds, the signal is cut. Recruits come out of the barracks behind you. Each attack brings three supplies, and the teal caches hold three more.',routes,region:'mountains',stone:0x85796a,paved:(x,z)=>Math.abs(x)<8&&z>1&&z<19,ground:0x8c8e56,build,deploy,tick,goal,markers}
+ return {life,tasks,epilogue(){if(departed)roll()},syncSight(squad){hermit?.sync(squad)},drop,objectives,order,stock:()=>credits,queued:()=>queue,eggFound:()=>!!hermit?.found,hermit:()=>hermit,barracks,title:'Fort Switchback',brief:'The cargo we took back from Train 404 is crossing Switchback Pass tonight in three trucks. The road is washed out in places and the drivers are running without lights, so this uplink talks them through every bend. If it goes dark, we lose the convoy. Hold the yellow ring for just under two minutes while the SSF attacks four times. If they control it alone for seven seconds, the signal is cut. Recruits come out of the barracks behind you. Each attack brings three supplies, and the teal caches hold three more.',routes,region:'mountains',stone:0x85796a,paved:(x,z)=>Math.abs(x)<8&&z>1&&z<19,ground:0x8c8e56,build,deploy,tick,goal,markers}
 }

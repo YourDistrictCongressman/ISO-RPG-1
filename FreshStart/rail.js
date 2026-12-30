@@ -697,11 +697,14 @@ function railMission(){
   if(platformRaid)points.push([raidSide*41,raidSide<0?-21:-12,'INCOMING  !','#ff4832',true]);
   return points
  }
+ const deeds=['throw the switch','take the manifest','board Train 404'];
+ const tasks=()=>departure?[]:jobs.filter(j=>j.zone?.visible).map(j=>({x:j.x,z:j.z,r:2,guarded:true,act:deeds[jobs.indexOf(j)],
+  dock:j===jobs[0]?V(points.x,points.z+.72):j===jobs[1]?V(desk.x+1.06,j.z):null,...(j===jobs[2]&&{who:u=>u===ridge.hero,need:'the Commander'})}));
  function objectives(){
   return {main:[['Throw the switch ahead of Train 404',jobs[0].done],['Secure the manifest',jobs[1].done],
    jobs[0].done&&jobs[1].done&&['Board Train 404 with the Commander',jobs[2].done]],
    optional:[['Collect medical supplies by the west fence',stash.collected]]}
  }
- return {epilogue:dt=>{if(!departure)return;if(train.position.x<150)boarding(dt,false);else train.visible=ridge.hero.root.visible=false;diesel(clock)},syncSight,eggFound:()=>woke!==undefined,work:workAtStation,workPose,objectives,railcar,title:'Dead Freight',brief:'The SSF loaded our stolen supplies onto Train 404. Take them back. Take both yard controls and escort the Commander to the cab.',ground:0x8c7d5d,edge:0x6f6250,region:'badlands',stone:0x8d7558,tree:['mesquite','oak'],routes,paved:(x,z)=>z<-11&&x>-21&&x<39||z<-24,clearEdge:(x,z)=>Math.abs(z+26)<5,build,deploy,intro,tick,goal,markers}
+ return {epilogue:dt=>{if(!departure)return;if(train.position.x<150)boarding(dt,false);else train.visible=ridge.hero.root.visible=false;diesel(clock)},syncSight,eggFound:()=>woke!==undefined,work:workAtStation,workPose,objectives,tasks,railcar,title:'Dead Freight',brief:'The SSF loaded our stolen supplies onto Train 404. Take them back. Take both yard controls and escort the Commander to the cab.',ground:0x8c7d5d,edge:0x6f6250,region:'badlands',stone:0x8d7558,tree:['mesquite','oak'],routes,paved:(x,z)=>z<-11&&x>-21&&x<39||z<-24,clearEdge:(x,z)=>Math.abs(z+26)<5,build,deploy,intro,tick,goal,markers}
 }
 

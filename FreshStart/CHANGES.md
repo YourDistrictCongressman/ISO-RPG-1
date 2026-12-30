@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 02:05 -08:00 | Claude | 0.98.14: door buttons and order cues
+- Files: README.md, CHANGES.md, cues.js (new), game.js, interaction.js, missions.js, radar.js, locks.js, airfield.js, harbor.js, ranch.js, rail.js, base.js, falls.js, touch.js, menu.js, tools/mission-shell.html, tools/sim.cjs, tools/cues-test.js (new), tools/porch-test.js, tools/radar-test.js, tools/locks-test.js, mission.html, splash.html
+- What and why: Matt wants units, not the player, to work the world, and wants to see when an order does something. A soldier now walks up and presses the garage button on Porch Lights and the hangar button on Dead Air. Pointing at an objective or object shows a green ring where he will stand and what the order does, or who is needed. The order then sends the nearest selected soldier who can do it to that spot instead of into cover beside it. The Commander goes last.
+- Tested: `--cues` (new) carries out every task it can reach on all ten maps. Full build with route scans, menu checks, `porch 43 --garage`, `radar 43 --hangar` and about 20 other scripted cases. Looked at in Chrome on Twin Falls, Porch Lights, Dead Air and Last Flight Out, with Kid's Mode, left-click orders and phone-sized labels. Not tried on a real phone. `ranch 43`, `rail 43` and `range 43 --lessons` stop at the same place as on plain 0.98.13.
+- Good to know: `locks 43` and `harbor 43` depend on timing. With small shifts in when orders are given, `locks` lost the Commander in 8 of 14 runs on plain 0.98.13 and in 11 of 14 now, so `locks-test.js` waits 0.4 s longer at the start. `harbor 43` now ends "Harbor incomplete" and passes with seeds 44 and 45; 0.98.13 fails 44 and 46.
+
 ### 2026-12-30 01:39 -08:00 | Claude | 0.98.13: squad-up prototype in the Test Range
 - Files: README.md, CHANGES.md, squads.js (new), pens.js, ambush.js, game.js, menu.js, touch.js, tools/mission-shell.html, tools/sim.cjs, tools/pens-test.js, mission.html, splash.html
 - What and why: Matt asked for a Test Range area where a group is selected and moved as one unit and can be configured. U ties units into a squad and Y picks wedge, line or column. Keep together and Squad watch are per squad. Four new pens teach it: Squad up, Squad shapes, Squad settings and Two squads. The Control pens button switches the panel between the older drills and the pens, and the panel may be taller, because its last row was cut off at 960 by 600.

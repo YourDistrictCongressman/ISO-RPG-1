@@ -414,6 +414,10 @@ function ranchMission(){
  }
  // He stands at the latch post, on whichever side he can reach.
  const latch=handyman([V(-10,10.4),V(-11.7,10.4)],p=>p.x>-10.85?-Math.PI/2:Math.PI/2,.35,swingGate);
+ const gateSpot=()=>gate&&!driving?latch.spot():null;
+ const tasks=()=>driving?[]:[...sites.filter(s=>!s.when).map(s=>({x:s.x,z:s.z,r:2.35,guarded:true,act:s===sites[0]?'free the ranch hands':'reach the ranch hand',who:()=>true})),
+  pump.done&&!fueled&&!carrier&&{x:can.position.x,z:can.position.z,r:1.3,act:'pick up the fuel can',dock:groundV(can.position.x,can.position.z)},
+  wave&&{x:busZone.position.x,z:busZone.position.z,r:3.1,act:'hold the bus',who:()=>true,hold:true}];
  function toggleGate(){
   if(gate.slide!==(gate.open?1:0))return;
   if(!latch.send())say('Nobody can reach the gate.')
@@ -670,9 +674,9 @@ function ranchMission(){
   fieldProp('sedan',-8,-3.4,1);fieldProp('pickup',20,-4.6);fieldProp('suv',8.4,-20.6,1);fieldProp('fuel',28,-15);fieldProp('drum',28.9,-15.4);fieldProp('fuel',-18.4,-13);
   fieldProp('sand',-5,1.3);fieldProp('sand',5,.4);
   fieldProp('sand',-3,-9);fieldProp('sand',24.9,-7.6,1);lookout(7.6,18.4,'Hunting stand');radioPost(5.9,-13.8);fieldProp('sand',8,-4);fieldProp('sand',-15,-7.4);fieldProp('sand',16,-1.6);
-  pump=holdSite(6.6,-31.4,2.2,'Fill the fuel can');fuelStop(7,-34);
+  pump=holdSite(6.6,-31.4,2.2,'Fill the fuel can',false,'fill the fuel can');fuelStop(7,-34);
   pump.dock=V(6.35,-32.5);pump.yaw=Math.PI-.45;pump.grip=pump.crank;
-  filler=holdSite(2.9,4.4,1.9,'Fuel the bus');Object.assign(filler,{seconds:4,only:u=>u===carrier,dock:V(2.12,4.72),yaw:-Math.PI/2-.3});filler.circle.visible=false;
+  filler=holdSite(2.9,4.4,1.9,'Fuel the bus',false,'fuel the bus');Object.assign(filler,{who:u=>u===carrier,need:'the soldier with the fuel can',seconds:4,only:u=>u===carrier,dock:V(2.12,4.72),yaw:-Math.PI/2-.3});filler.circle.visible=false;
   cache=medicalSupplies(20,6.6,fieldProp('crate',20,6.6));
   for(const site of sites)site.zone=fieldZone(site.x,site.z,2.35);
   for(const [x,z,shirt,hair] of [[-27.4,-12.4,0xebe4d4,0xd4cdc1],[-24.6,-12.7,0x93acb4,0x644436],[-26,-13.85,0xb5bda4,0x897566]])
@@ -1067,7 +1071,7 @@ function ranchMission(){
    wave&&['Hold the bus perimeter · '+holdSeconds+' s',defence>=holdSeconds]],
    optional:[['Collect county emergency stores',cache.collected],['Keep all three cattle alive',driving&&cows.every(c=>c.hp),cows.some(c=>!c.hp)],['Drop the radio man before he calls for help',called==='cut',called==='sent']]}
  }
- return {life,epilogue:dt=>{if(driving)drive(dt)},syncSight,gateAt,toggleGate,penEntry,shelf:(x,z,y)=>{const d=Math.hypot(Math.max(0,23-x,x-61),Math.max(0,-45-z,z+22));return .012+(y-.012)*smooth((d-5)/7)},gateLabel:()=>gate.open?'Right-click to close':'Right-click to open',get civilians(){return workers.concat(cows)},objectives,makeBus,inField,eggTotal:2,eggFound:()=>Number(!!bird.found)+Number(discovered),title:'Last Bus at Copper Ranch',brief:'The SSF took Copper Ranch this morning. Four ranch hands are still here and so is the last county bus, but it needs fuel. Free three hands from the barn to the west, reach the fourth at the windpump to the east, and fill a can at the diesel tank behind the farmhouse to the north. Do it in any order and carry the can back to the bus. Once it starts, the SSF will come for it, so hold the road for 21 seconds while everyone boards. Every ranch hand must survive.',work:workAtStation,workPose:(u,remember)=>(u.stationJob===filler?fillPose:panelPose)(u,remember),
+ return {life,epilogue:dt=>{if(driving)drive(dt)},syncSight,gateAt,gateSpot,tasks,toggleGate,penEntry,shelf:(x,z,y)=>{const d=Math.hypot(Math.max(0,23-x,x-61),Math.max(0,-45-z,z+22));return .012+(y-.012)*smooth((d-5)/7)},gateLabel:()=>gate.open?'Right-click to close':'Right-click to open',get civilians(){return workers.concat(cows)},objectives,makeBus,inField,eggTotal:2,eggFound:()=>Number(!!bird.found)+Number(discovered),title:'Last Bus at Copper Ranch',brief:'The SSF took Copper Ranch this morning. Four ranch hands are still here and so is the last county bus, but it needs fuel. Free three hands from the barn to the west, reach the fourth at the windpump to the east, and fill a can at the diesel tank behind the farmhouse to the north. Do it in any order and carry the can back to the bus. Once it starts, the SSF will come for it, so hold the road for 21 seconds while everyone boards. Every ranch hand must survive.',work:workAtStation,workPose:(u,remember)=>(u.stationJob===filler?fillPose:panelPose)(u,remember),
   region:'farmland',routes,tree:['oak'],stone:0x9a8a70,ground:0x9b9b4f,edge:0x8a6343,clearEdge:(x,z)=>Math.abs(x)<5,build,deploy,tick,goal,
   markers:()=>driving?[]:wave?[[-4,6,'Hold the bus']]:[...sites.filter(s=>!s.when).map(s=>[s.x,s.z,s.name]),...(caller&&!called&&alive(caller)?[[caller.p.x,caller.p.z,alarm?'Radio call · '+Math.max(0,Math.ceil(callTime-clock+alarm))+' s':'Radio man','#ff8a5c']]:[]),...(pump.done?fueled?[]:carrier?[filler.marker()]:[[can.position.x,can.position.z,'Fuel can']]:[pump.marker()])]}
 }

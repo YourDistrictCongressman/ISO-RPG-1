@@ -167,7 +167,7 @@ const wording=[
  [/^Drag to select .*zoom$|^Right-click order .*pause$/,()=>clock<40?'Tap to select, move or attack   |   Hold to aim first   |   Drag to look around':''],
  [/^Orders are being queued.*/,'Orders are being queued   |   Tap Execute to start them'],
  [/ To give several orders at once, hold Shift and right-click [^.]*\./,''],
- [/^Right-click (to (?:attack|splash|heal|ignite|climb|open|close|queue))/,'Let go $1'],
+ [/^Right-click (to )/,'Let go $1'],
  [/^Click to throw/,'Hold, slide and let go to throw'],[/^Click to mark the throw/,'Hold, slide and let go to mark the throw'],[/^Click to queue$/,'Let go to queue'],
  [/right-click (the tank|a damaged tank) to/gi,(m,t)=>(m[0]==='R'?'Hold':'hold')+' a finger on '+t+' to'],
  [/Rotate with Q or E/g,'Twist two fingers'],[/Q \/ E orbit/g,'Twist to orbit'],[/Wheel to zoom/g,'Pinch to zoom'],[/\bScroll or\b/g,'Pinch or'],
