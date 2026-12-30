@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 02:40 -08:00 | Claude | 0.98.15: the SSF go after the cattle
+- Files: README.md, CHANGES.md, ranch.js, game.js, reactions.js, menu.js, tools/ranch-test.js, mission.html
+- What and why: Matt asked for enemies to turn on the cows when they have been in contact and then see no player units for some time. On Last Bus an SSF soldier who sees nobody for 8 seconds shoots at a cow in range, and drops it when he sees a soldier or is hit. Cows have 360 HP instead of 100. A blast still does the same share of damage. A warning, a line from the squad and a marker say which cow is under fire. When the second group comes from the west, one man cuts across the pasture, so he meets the cattle before he can see the bus.
+- Tested: `ranch 43 --cattle` (new): no attack without contact, two men with nobody near need 9.5 s to drop a cow, and they turn on a soldier who shows up. `ranch 43 --rustlers` (new) plays the bus hold with the western group: a cow is hit 9.5 s in and is at half health when the bus leaves. Seven other ranch, range and mission cases, full build with route scans, menu checks and Chrome with no page errors. `ranch 43 --fog` and `range 43 --reactions` stop at the same place as before.
+- Good to know: `rustle` in ranch.js decides it, with `grudge` for the wait and `beef` for the HP. Aiming at a cow uses `u.forced`, and reactions.js skips the contact plans meanwhile, or he would take cover from it. In Kid's Mode the SSF leave the cattle alone.
+
 ### 2026-12-30 02:05 -08:00 | Claude | 0.98.14: door buttons and order cues
 - Files: README.md, CHANGES.md, cues.js (new), game.js, interaction.js, missions.js, radar.js, locks.js, airfield.js, harbor.js, ranch.js, rail.js, base.js, falls.js, touch.js, menu.js, tools/mission-shell.html, tools/sim.cjs, tools/cues-test.js (new), tools/porch-test.js, tools/radar-test.js, tools/locks-test.js, mission.html, splash.html
 - What and why: Matt wants units, not the player, to work the world, and wants to see when an order does something. A soldier now walks up and presses the garage button on Porch Lights and the hangar button on Dead Air. Pointing at an objective or object shows a green ring where he will stand and what the order does, or who is needed. The order then sends the nearest selected soldier who can do it to that spot instead of into cover beside it. The Commander goes last.

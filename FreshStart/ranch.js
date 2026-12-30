@@ -429,6 +429,33 @@ function ranchMission(){
   if(!gate.open){gate.block.destroyed=false;sceneryVersion++}
   report('gate',penEntry)
  }
+ // SSF soldiers who have been in the fight and then see nobody for a while take it out on the
+ // cattle. The moment they see a soldier again, or are hit, they drop it. Not in Kid's Mode.
+ const beef=360,grudge=8;
+ function rustle(allies){
+  if(kids)return;
+  for(const u of units){
+   if(!u.enemy||u.tank||!alive(u))continue;
+   const cow=u.forced?.livestock&&u.forced;
+   const seen=allies.some(v=>D(v.p,u.p)<visionRange(u)&&canSee(u,sight(v),v));
+   if(seen||clock-u.lastHit<1||clock-u.shotAt<1){
+    u.sawFoe=clock;if(cow){u.forced=null;u.path=[]}
+    continue
+   }
+   if(cow||u.sawFoe===undefined||clock-u.sawFoe<grudge||u.fleeing||u.react||u.toss||u.climb||u.tower||u.holdFire||u.calling||suppressed(u))continue;
+   const mark=cows.filter(c=>c.hp&&D(c.p,u.p)<unitRange(u)-.6&&scoutLane(u,c,.93)).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
+   if(mark){u.forced=mark;u.path=[]}
+  }
+  for(const c of cows){
+   if(c.hp<(c.last??c.max)){
+    if(c.hp&&units.some(u=>u.forced===c&&u.enemy)){
+     if(!(clock-c.hitAt<12)){const v=allies.filter(u=>!u.tank).sort((a,b)=>D(a.p,c.p)-D(b.p,c.p))[0];say('The SSF are shooting at the cattle!',4);if(v)speak(v,'They are shooting the cows! Get over there!',3)}
+     c.hitAt=clock
+    }
+   }
+   c.last=c.hp
+  }
+ }
  const callTime=25;
  let caller,alarm=0,called;
  let glints,pump,can,fuelDoor,carrier,filler,fueled=false,herd,told=0;
@@ -589,7 +616,7 @@ function ranchMission(){
    for(let k=0;k<7;k++)put(x+.18*Math.sin(k),z+.2*Math.cos(k),.13,.063,.06,.31+.15*Math.sin(3*k),k%2?0x786933:0xc7a339,leaf).rotation.z=Math.sin(k)*.78
   }
   cows.push(ranchCow(-34,31,.97,0x692d1a),ranchCow(-14,8,-.89,0x332a27),ranchCow(-23,18,2.67,0xa74d27));
-  for(const cow of cows)Object.assign(cow,{livestock:true,civilian:true,p:cow.root.position,model:cow.root,aimHeight:1,hp:100,max:100});
+  for(const cow of cows)Object.assign(cow,{livestock:true,civilian:true,p:cow.root.position,model:cow.root,aimHeight:1,hp:beef,max:beef});
   block(31,-14,2.2,2.2,5.6);
   const mill=site(31,-14);mill.scale.setScalar(1.4);
   rotating=millWheel(mill);
@@ -929,8 +956,10 @@ function ranchMission(){
  }
  function flank(){
   for(const z of [-2,1]){
-   const foe=fieldUnit('rifle',wing*42,z-3,true,-wing*Math.PI/2);
-   patrolUnit(foe,[[wing*24,-4],[wing*10,z],[wing*3,4]],false)
+   // Called in by the fight, so they count as having been in contact. From the west, the second
+   // man cuts across the pasture and reaches the cattle before he can see the bus.
+   const foe=fieldUnit('rifle',wing*42,z-3,true,-wing*Math.PI/2);foe.sawFoe=clock-3;
+   patrolUnit(foe,[wing<0&&z>0?[-29,9]:[wing*24,-4],[wing*10,z],[wing*3,4]],false)
   }
   say('Second group on the '+(wing<0?'west':'east')+' flank!');wing=0
  }
@@ -986,7 +1015,7 @@ function ranchMission(){
   bus.rotation.x=.012*Math.sin(driving*9)*Math.min(1,driving)-Math.atan2(ahead-y,3)*ease
  }
  function tick(dt){
-  latch.step(dt);
+  latch.step(dt);if(!driving)rustle(team());
   gate.slide=clamp(gate.slide+(gate.open?1:-1)*dt*1.35,0,1);
   gate.panel.position.z=12+4.2*smooth(gate.slide);
   if(gate.open&&gate.slide===1&&!gate.block.destroyed){gate.block.destroyed=true;sceneryVersion++}
@@ -1073,7 +1102,7 @@ function ranchMission(){
  }
  return {life,epilogue:dt=>{if(driving)drive(dt)},syncSight,gateAt,gateSpot,tasks,toggleGate,penEntry,shelf:(x,z,y)=>{const d=Math.hypot(Math.max(0,23-x,x-61),Math.max(0,-45-z,z+22));return .012+(y-.012)*smooth((d-5)/7)},gateLabel:()=>gate.open?'Right-click to close':'Right-click to open',get civilians(){return workers.concat(cows)},objectives,makeBus,inField,eggTotal:2,eggFound:()=>Number(!!bird.found)+Number(discovered),title:'Last Bus at Copper Ranch',brief:'The SSF took Copper Ranch this morning. Four ranch hands are still here and so is the last county bus, but it needs fuel. Free three hands from the barn to the west, reach the fourth at the windpump to the east, and fill a can at the diesel tank behind the farmhouse to the north. Do it in any order and carry the can back to the bus. Once it starts, the SSF will come for it, so hold the road for 21 seconds while everyone boards. Every ranch hand must survive.',work:workAtStation,workPose:(u,remember)=>(u.stationJob===filler?fillPose:panelPose)(u,remember),
   region:'farmland',routes,tree:['oak'],stone:0x9a8a70,ground:0x9b9b4f,edge:0x8a6343,clearEdge:(x,z)=>Math.abs(x)<5,build,deploy,tick,goal,
-  markers:()=>driving?[]:wave?[[-4,6,'Hold the bus']]:[...sites.filter(s=>!s.when).map(s=>[s.x,s.z,s.name]),...(caller&&!called&&alive(caller)?[[caller.p.x,caller.p.z,alarm?'Radio call · '+Math.max(0,Math.ceil(callTime-clock+alarm))+' s':'Radio man','#ff8a5c']]:[]),...(pump.done?fueled?[]:carrier?[filler.marker()]:[[can.position.x,can.position.z,'Fuel can']]:[pump.marker()])]}
+  markers:()=>driving?[]:[...cows.filter(c=>c.hp&&clock-c.hitAt<4).map(c=>[c.p.x,c.p.z,'Cattle under fire','#ff8a5c']),...wave?[[-4,6,'Hold the bus']]:[...sites.filter(s=>!s.when).map(s=>[s.x,s.z,s.name]),...(caller&&!called&&alive(caller)?[[caller.p.x,caller.p.z,alarm?'Radio call · '+Math.max(0,Math.ceil(callTime-clock+alarm))+' s':'Radio man','#ff8a5c']]:[]),...(pump.done?fueled?[]:carrier?[filler.marker()]:[[can.position.x,can.position.z,'Fuel can']]:[pump.marker()])]]}
 }
 
 

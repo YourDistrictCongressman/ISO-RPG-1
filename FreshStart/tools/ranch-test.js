@@ -72,6 +72,34 @@ function check(){
   const cow=operation.civilians.find(w=>w.livestock);
   detonate(cow.p.clone());tick(30);assert(!cow.hp&&!ended&&cow.torn&&!cow.root.visible&&effects.some(e=>e.region==='head'),'livestock casualty');return
  }
+ // The real bus hold with the barn freed first, so the second group comes from the west.
+ if(process.argv.includes('--rustlers')){
+  const [,x=-4,z=6]=(process.argv.find(v=>v.startsWith('at='))||'').slice(3).split(',').length>1?[0,...process.argv.find(v=>v.startsWith('at=')).slice(3).split(',').map(Number)]:[];
+  const purge=()=>{for(let i=units.length;i--;)if(units[i].enemy){scene.remove(units[i].root,units[i].circle);units.splice(i,1)}},go=(x,z)=>{team().forEach((u,i)=>{takeControl(u);u.slot=null;u.path=[];u.p.copy(V(x+(i%3-1)*.8,z+Math.floor(i/3)*.8))});select(team());order(V(x,z),null,false)};
+  purge();go(-26,-9);tick(60);go(31,-7);tick(60);go(6.35,-30.5);for(let i=0;i<20;i++){tick(30);purge()}
+  go(2.9,4.8);for(let i=0;i<9;i++){tick(30);purge()}
+  go(x,z);let cows=operation.civilians.filter(w=>w.livestock),hit=0,near=99;const from=clock;
+  for(let i=0;i<2400&&!ended;i++){tick(1);if(!hit&&cows.some(c=>c.hp<c.max))hit=clock-from;for(const u of units)if(u.enemy&&alive(u)&&u.p.x<-6)for(const c of cows)near=Math.min(near,D(u.p,c.p))}
+  console.log('at',x,z,'result',operation.result,'first cow hit',hit.toFixed(1),'closest',near.toFixed(1),'cows',cows.map(c=>Math.round(c.hp)).join('/'),'squad',team().map(u=>u.hp).join('/'));
+  assert(operation.result==='Copper Ranch evacuated','held the bus');if(x===-4&&z===6)assert(kids?!hit:hit,'cattle '+hit);
+  return
+ }
+ // The western patrol passes the cattle on its way to the bus and finds nobody to shoot at.
+ if(process.argv.includes('--cattle')){
+  const cows=operation.civilians.filter(w=>w.livestock),remove=()=>{for(let i=units.length;i--;)if(units[i].enemy){scene.remove(units[i].root,units[i].circle);units.splice(i,1)}};
+  const send=(contact)=>{remove();return [-2,1].map(z=>{const u=fieldUnit('rifle',-42,z-3,true,Math.PI/2);if(contact)u.sawFoe=clock;patrolUnit(u,[[-24,-4],[-10,z],[-3,4]],false);return u})};
+  const away=()=>team().forEach((u,i)=>{takeControl(u);u.path=[];u.p.copy(V(38+i*1.2,36))}),heal=()=>cows.forEach(c=>{c.hp=c.max});
+  tick(5);away();send(false);tick(900);assert(cows.every(c=>c.hp===c.max),'no contact, no grudge');
+  away();heal();let foes=send(true),start=0,at=clock,end=0;
+  for(let i=0;i<3000&&!end;i++){tick(1);if(!start&&cows.some(c=>c.hp<c.max))start=clock;if(cows.some(c=>!c.hp))end=clock}
+  console.log('first hit after',(start-at).toFixed(1),'s, first cow down',(end-start).toFixed(1),'s later, foes at',foes.map(u=>u.p.x.toFixed(0)+','+u.p.z.toFixed(0)).join(' '));
+  assert(start&&end-start>9,'time to react');
+  // Somebody shows up: they turn on him at once and leave the cow.
+  heal();foes=send(true);let cow;for(let i=0;i<1500&&!cow;i++){tick(1);cow=foes.map(u=>u.forced).find(Boolean)}
+  assert(cow,'aims at a cow');tick(20);const h=ridge.hero;h.hp=h.max=9999;for(let a=0;a<6.3;a+=.2){h.p.copy(groundV(foes[0].p.x+7*Math.sin(a),foes[0].p.z+7*Math.cos(a)));if(!hit(h.p.x,h.p.z,.3)&&foes.every(u=>canSee(u,sight(h),h)))break}h.path=[];h.holdFire=true;tick(15);
+  const left=cow.hp;assert(foes.every(u=>!u.forced),'drops the cow');tick(90);assert(cow.hp>left-60&&foes.some(u=>u.aware===h||u.react||h.hp<h.max),'turns on the soldier');
+  return
+ }
  if(process.argv.includes('--stores')){
   const h=ridge.hero;
   assert(scene.getObjectByName('Bus driver')?.parent?.position.z===6,'driver');

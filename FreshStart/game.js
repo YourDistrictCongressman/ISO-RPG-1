@@ -2230,6 +2230,8 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
  if(u.civilian){
   if(u.hp<=0)return;
   if(u.livestock){
+   // They stand a lot of rifle fire. A blast is as deadly as to anyone.
+   if(!impact)power*=u.max/100;
    u.hp=Math.max(0,u.hp-power);
    if(impact)spray(impact,kids,.92,source);
    if(!u.hp){
