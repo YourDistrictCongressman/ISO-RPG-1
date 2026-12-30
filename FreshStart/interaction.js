@@ -472,19 +472,22 @@ function forceCursor(t,x,y){
 let outlined=null;
 const overlays=[],wash=new THREE.MeshBasicMaterial({transparent:true,opacity:.46,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const skinWash=wash.clone();skinWash.skinning=true;
+// Collars and other open cloth are drawn from both sides, so their wash must be too.
+const openWash=wash.clone(),openSkinWash=skinWash.clone();openWash.side=openSkinWash.side=THREE.DoubleSide;
 function highlightObject(t,healing=false){
  const key=t?.ground?t.b:t;
  if(key!==outlined){
   for(const [m] of overlays){scene.remove(m);if(m.isInstancedMesh)m.dispose()}
   overlays.length=0;outlined=key;
   const add=(m,local)=>{
+   const open=m.material.side===T.DoubleSide,paint=open?openWash:wash;
    let copy;
    if(m.isSkinnedMesh){
-    copy=new T.SkinnedMesh(m.geometry,skinWash);copy.bind(m.skeleton,m.bindMatrix)
+    copy=new T.SkinnedMesh(m.geometry,open?openSkinWash:skinWash);copy.bind(m.skeleton,m.bindMatrix)
    }else if(m.isInstancedMesh&&!local){
-    copy=new T.InstancedMesh(m.geometry,wash,m.count);
+    copy=new T.InstancedMesh(m.geometry,paint,m.count);
     copy.instanceMatrix.copy(m.instanceMatrix)
-   }else copy=new T.Mesh(m.geometry,wash);
+   }else copy=new T.Mesh(m.geometry,paint);
    copy.frustumCulled=false;copy.matrixAutoUpdate=false;copy.renderOrder=3;
    scene.add(copy);overlays.push([copy,m,local])
   };
@@ -496,7 +499,7 @@ function highlightObject(t,healing=false){
   else if(t?.model)t.model.traverse(m=>{if(m.isSkinnedMesh||m.isMesh&&m.material.isMeshStandardMaterial&&!m.material.transparent)add(m)})
  }
  if(!overlays.length)return;
- wash.color.setHex(healing?0x62ffad:kids?0x00edff:0xff1010);skinWash.color.copy(wash.color);
+ wash.color.setHex(healing?0x62ffad:kids?0x00edff:0xff1010);for(const m of [skinWash,openWash,openSkinWash])m.color.copy(wash.color);
  for(const [copy,m,local] of overlays){
   copy.visible=m.visible;for(let q=m.parent;q&&copy.visible;q=q.parent)if(!q.visible)copy.visible=false;
   copy.matrix.copy(m.matrixWorld);

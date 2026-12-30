@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 00:05 -08:00 | Claude | 0.98.8: collars light up with the soldier
+- Files: README.md, CHANGES.md, interaction.js, menu.js, mission.html
+- What and why: Matt saw one side of the collar stay dark when healing. The heal and target colors only covered front faces, and collars are drawn from both sides. The color now follows each part's own material, which also fixes the Commander's chest strap and hair and the sleeves, trousers and plates of the bomb suit.
+- Tested: all seven soldiers on both sides rendered from mission.html in Chrome, front and back, healing and targeted. `range 43`, `ambush 43`, base and menu checks. Ambush and Last Tide load with no page errors.
+- Good to know: `openWash` and `openSkinWash` in interaction.js are the two-sided colors. New gear needs nothing extra.
+
 ### 2026-12-29 23:45 -08:00 | Claude | 0.98.7: Behemoth smoke launchers
 - Files: README.md, CHANGES.md, behemoth.js, effects.js, game.js, interaction.js, menu.js, reactions.js, settings.js, touch.js, vision.js, tools/range.js, mission.html
 - What and why: Matt asked for the turret canisters to launch smoke. K or the Smoke button lays a half circle 7.5 m ahead of the turret for 15 seconds, on a 60 second cooldown per tank. It blocks sight and aimed fire both ways. Only the player's Behemoths use it, and it is off in the tutorial.
