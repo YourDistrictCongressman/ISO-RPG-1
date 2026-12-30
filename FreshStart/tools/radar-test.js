@@ -15,6 +15,27 @@ function check(){
   for(const v of team())v.p.copy(V(0,40));step(120);see=0;roof.traverse(m=>{if(m.material?.transparent&&m.material.opacity>.9)see++});if(!see)throw Error('Roof never comes back');
   return console.log('hangar opens, egg found, roof clears and returns')
  }
+ // A job never holds on to somebody with new orders, the man at a button turns at full speed,
+ // and a control room shuts behind whoever walked in.
+ if(process.argv.includes('--doors')){
+  const step=n=>{for(let i=0;i<n;i++)update(1/30)},clean=keep=>{for(let i=units.length;i--;)if(units[i].enemy&&units[i]!==keep){scene.remove(units[i].root);units.splice(i,1)}};
+  const e=team().find(u=>u.role==='engineer'),r=team().find(u=>u.role==='rifle'),foe=units.find(u=>u.enemy&&!u.tank);clean(foe);foe.p.copy(V(50,-50));foe.cd=1e9;foe.post=true;
+  const roof=()=>scene.getObjectByName('LARK roof').children[0].material.opacity,doors=blocks.filter(b=>b.door),shut=()=>doors.every(b=>!b.destroyed);
+  if(doors.length!==4||!shut())throw Error('Doors should start shut');
+  for(const u of team())if(u!==e)u.p.copy(V(50,40));
+  const go=(u,x,z)=>{select([u]);order(V(x,z),null,false)};
+  e.p.copy(V(-30,1));e.path=[];step(20);if(roof()<.9)throw Error('A shut room shows its inside');
+  go(e,-37,-1);let opened=false;for(let i=0;i<150;i++){update(1/30);opened=opened||!shut()}
+  if(!opened||!shut())throw Error('The door does not open and shut again');if(!e.stationJob||roof()>.15)throw Error('Nobody at the console, or the roof is in the way');
+  const d=e.stationJob;foe.p.copy(V(-37,3));foe.root.visible=true;step(1);select([e]);order(foe.p,foe,false);step(2);
+  if(e.stationJob||e.focus!==foe)throw Error('An attack order is ignored at the console');
+  clean();e.focus=null;step(3);if(e.stationJob!==d)throw Error('Nobody goes back to the console');
+  e.watch=true;step(2);if(e.stationJob)throw Error('Overwatch is ignored at the console');e.watch=false;
+  const b=operation.penEntry;angle=Math.PI;const spot=(operation.gateAt(...at(b)),operation.gateSpot()||V(b.x,b.z-.75));
+  r.p.copy(spot);r.path=[];r.root.rotation.y=Math.PI;step(40);if(!operation.gateAt(...at(b)))throw Error('No button');
+  operation.toggleGate();let n=0;while(!r.press&&n<90){update(1/30);n++}if(n>14)throw Error('Turning to the button takes '+(n/30).toFixed(1)+' s');
+  return console.log('doors shut behind him, orders get through, button turn '+(n/30).toFixed(2)+' s')
+ }
  // Tanks flatten wire, sandbags and enemy soldiers. Friends step aside. Radar doors only fit soldiers.
  if(process.argv.includes('--crush')){
   const quarters=units.filter(u=>u.enemy&&u.p.x<-43.4);if(quarters.length!==3)throw Error('Medium should put three men in the west base, found '+quarters.length);

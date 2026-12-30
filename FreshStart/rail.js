@@ -787,13 +787,13 @@ function railMission(){
    const contested=units.some(v=>v.enemy&&alive(v)&&D(v.p,j)<3);
    const eligible=v=>v.skipJob!==j&&alive(v)&&!v.tank&&!v.toss&&!v.climb&&!v.reload&&!v.fleeing&&D(v.p,j)<2;
    const board=j===jobs[2];
-   for(const v of squad)if(v.skipJob===j&&(!v.path.length||D(v.p,j)>2))v.skipJob=null;
-   if(j.worker&&(!eligible(j.worker)||contested||j.worker.path.length)){
-    if(j.worker.path.length)j.worker.skipJob=j;
+   for(const v of squad)if(v.skipJob===j&&(!busyElsewhere(v)||D(v.p,j)>2))v.skipJob=null;
+   if(j.worker&&(!eligible(j.worker)||contested||busyElsewhere(j.worker))){
+    if(busyElsewhere(j.worker))j.worker.skipJob=j;
     j.worker.carbine.visible=true;j.worker.stationJob=null;j.worker=null;j.time=0;
     j.heard=0;if(j===jobs[1]){layLedger()}
    }
-   const u=j.worker||squad.find(v=>eligible(v)&&staysIn(v,j,2)&&(!board||v===ridge.hero));
+   const u=j.worker||squad.find(v=>eligible(v)&&!v.focus&&!v.forced&&staysIn(v,j,2)&&(!board||v===ridge.hero));
    j.blocked=u&&contested;
    if(!u||contested)continue;
    if(!board){

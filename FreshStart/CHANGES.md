@@ -32,6 +32,18 @@ None.
 
 Newest first.
 
+### 2026-12-30 15:50 -08:00 | Claude | 0.98.33: Dead Air arcade, doors, orders and flyover
+- Files: arcade.js, radar.js, interaction.js, missions.js, rail.js, falls.js, game.js, menu.js, tools/radar-test.js, README.md, CHANGES.md, mission.html
+- What and why: Dead Air notes 1, 2, 4, 5 and 6 from Matt's 12/30 playthrough.
+  - The arcade cabinet works like the hangar button: right-click, a green ring in front of it, and it starts when a soldier gets there. The game is a twin stick now. Aim with the mouse, hold to fire, G throws a grenade.
+  - Somebody working a console, valve or supply case ignored attack orders and Overwatch until he was done. Any new order now calls him away (`busyElsewhere` in missions.js).
+  - A soldier at a button turned at a crawl, because two pieces of code turned him against each other. The unit loop does it alone now (`turnTo`).
+  - The hangar S-4 doors slide inside the wall, clear of the button.
+  - LARK and KITE have doors that open for soldiers and shut behind them (`swingDoor` in missions.js, `door` on a block). Their insides, and the barracks', show only from close by.
+  - The jets fly higher and climb earlier, and the camera rises with them.
+- Tested: `radar 43` plain and with --doors (new), --hangar, --crush and --cues, `--cues` on six more maps, porch --garage, rail, `range 43`, menu checks, full build with route scans. The arcade, both kinds of door and the flyover in Chrome, and the arcade with two thumbs at phone size, no page errors.
+- Good to know: the barracks keeps its open doorways, because an enemy waits inside. The Test Range cabinet still opens at once.
+
 ### 2026-12-30 15:45 -08:00 | Claude | 0.98.32: map fixes from Matt's playthrough
 - Files: rail.js, ranch.js, airfield.js, base.js, radar.js, harbor.js, port.js, ambush.js, scenery.js, menu.js, tools/rail-test.js, README.md, CHANGES.md, mission.html
 - What and why: Matt's notes Last Bus 2, Dead Freight 1, 2, 3 and 6, Last Flight Out 4 and Last Tide 6.

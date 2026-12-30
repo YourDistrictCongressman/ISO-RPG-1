@@ -922,7 +922,7 @@ function kept(b){
  }
  return keeping.has(b)
 }
-function hit(x,z,r=.28){const over=tankSized(r),mine=ours(r);return cells.get(Math.floor(x/5)*100+Math.floor(z/5))?.find(b=>!b.destroyed&&!(over&&crushable(b)&&!(mine&&kept(b)))&&Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r)}
+function hit(x,z,r=.28){const over=tankSized(r),mine=ours(r);return cells.get(Math.floor(x/5)*100+Math.floor(z/5))?.find(b=>!b.destroyed&&!(b.door&&r>.2)&&!(over&&crushable(b)&&!(mine&&kept(b)))&&Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r)}
 function clear(a,b,r=.28,tall=false){
  if(ambush&&tall&&!mountainSight(a,b))return false;
  const high=tall&&towers.length&&Math.max(lift(a),lift(b))>1;
@@ -938,7 +938,7 @@ function clear(a,b,r=.28,tall=false){
    if(!near||near===last)continue;
    last=near;
    for(const o of near){
-    if(o.destroyed||heavy&&crushable(o)&&!(mine&&kept(o)))continue;
+    if(o.destroyed||o.door&&r>.2||heavy&&crushable(o)&&!(mine&&kept(o)))continue;
     const w=o.w/2+r,h=o.d/2+r,ox=o.x-a.x,oz=o.z-a.z;
     if(Math.abs(ox-dx/2)>=w+ax/2||Math.abs(oz-dz/2)>=h+az/2)continue;
     // Crowd separation can leave a unit just inside the planning margin.
@@ -2756,7 +2756,7 @@ let glow=new T.MeshBasicMaterial({color:0xffe8a4});
 // Each usable edge has a set of shared firing positions and an outward normal.
 const slots=[];
 for(const b of blocks){
- if(b.h<.54||b.natural||b.wire)continue;
+ if(b.h<.54||b.natural||b.wire||b.door)continue;
  for(const axis of ['x','z'])for(const side of [-1,1]){
   const full=b.h>1.35,along=axis==='x'?b.d:b.w;
   if(along<.65)continue;
@@ -3654,7 +3654,7 @@ function update(dt){
   const threat=u.holdBack&&u.retreatThreat;
   const rest=threat?Math.atan2(threat.x-u.p.x,threat.z-u.p.z)-.59:peek&&!u.watch?Math.atan2(.46*peek.out.x-normal.x,.46*peek.out.z-normal.z)-.59:normal?Math.atan2(normal.x,normal.z)+(u.slot.full&&!u.slot.center?0:Math.PI)-.59:u.root.rotation.y;
   const seen=t||u.aware||(normal&&!u.tank&&(!practice||u.station)&&units.find(v=>v.enemy!==u.enemy&&v.station===u.station&&alive(v)&&v.root.visible&&canSee(u,sight(v),v)));
-  const aim=u.aid?u.aid.yaw:seen?Math.atan2(seen.p.x-u.p.x,seen.p.z-u.p.z)-.59:u.investigate?Math.atan2(u.investigate.p.x-u.p.x,u.investigate.p.z-u.p.z):rest;
+  const aim=u.turnTo!=null?u.turnTo:u.aid?u.aid.yaw:seen?Math.atan2(seen.p.x-u.p.x,seen.p.z-u.p.z)-.59:u.investigate?Math.atan2(u.investigate.p.x-u.p.x,u.investigate.p.z-u.p.z):rest;
   if(u.tower){face(u,aim,dt);u.moving=false}
   const travel=u.tower?0:moveUnit(u,aim,dt);
   // An enemy nobody can see, with nobody in his sights, is posed five times a second.
@@ -3984,7 +3984,7 @@ function coverPlan(p,list){
 }
 // Pick the actual surface under the mouse. A ground-plane projection alone
 // can land several metres behind a building at this camera angle.
-const faces=blocks.filter(b=>b.h>=.54&&!b.wire).map(b=>({
+const faces=blocks.filter(b=>b.h>=.54&&!b.wire&&!b.door).map(b=>({
  b,box:new T.Box3(V(b.x-b.w/2,b.z-b.d/2,heightAt(b.x,b.z)),V(b.x+b.w/2,b.z+b.d/2,b.h+heightAt(b.x,b.z)))
 }));
 function orderPoint(x,y){
@@ -4329,7 +4329,6 @@ canvas.onpointerdown=e=>{
   if(list.length)forceOrder(list,forcePick(x,y,list));else say('Select a shooter first.');
   return
  }
- if(!practice&&!grenading&&(e.button===0||e.finger||!chosen().length)&&arcade?.click(x,y)){drag=null;return}
  if(tutorial&&!grenading&&(e.button===2||e.button===0&&e.shiftKey)){
   const cmd=basicOrderAt(x,y);
   if(cmd)return order(cmd.p,cmd.target,e.shiftKey)

@@ -83,16 +83,16 @@ function tinyCreek(canvas,demo=false){
   if(u.foe){s.score+=100;beep(330,.03,.08)}else{beep(150,.06,.25);if(!u.lead)tell('MAN DOWN')}
  }
  const tell=t=>{s.line=t;s.told=2.4};
+ // It lands on the crosshair, or as far that way as he can throw.
  function frag(){
   const h=s?.men[0];if(!h||s.phase!=='play'||!s.frags)return;
-  const f=s.foes.filter(v=>near(v,h)<74).sort((a,b)=>near(a,h)-near(b,h))[0];
-  const to=f?{x:f.x,y:f.y}:{x:h.x,y:Math.max(20,h.y-46)};
+  const a=s.aim||{x:h.x,y:h.y-46},k=Math.min(1,74/(near(a,h)||1)),to={x:h.x+(a.x-h.x)*k,y:Math.max(16,h.y+(a.y-h.y)*k)};
   s.frags--;s.bombs.push({from:{x:h.x,y:h.y-4},to,t:0});beep(440,.03,.09)
  }
  // The cabinet's own player heads for each job in turn and hangs back when hurt.
  function drive(h){
   const f=s.foes.filter(v=>near(v,h)<48).sort((a,b)=>near(a,h)-near(b,h))[0];
-  if(f&&s.frags&&s.clock%7<.05)frag();
+  s.aim=f&&{x:f.x,y:f.y};if(f&&s.frags&&s.clock%7<.05)frag();
   if(f&&near(f,h)<40&&s.phase==='play'&&s.clock%3<1.9)return {x:h.x+6*Math.sin(s.clock),y:h.y+3};
   return !s.fuse?cache:h.hp<3&&s.kit?pump:relay
  }
@@ -103,22 +103,24 @@ function tinyCreek(canvas,demo=false){
   s.bits=s.bits.filter(b=>b.t>0);
   if(s.phase!=='play'){if(demo&&s.clock-s.end>4)reset();return}
   const h=s.men[0];
-  if(demo)s.goal=drive(h);else if(input.x||input.y){s.goal=null;walk(h,{x:h.x+input.x*9,y:h.y+input.y*9},24,dt);h.way=null}else if(input.goal)s.goal=input.goal;
-  if(s.goal&&!follow(h,s.goal,24,dt)&&!demo)s.goal=null;
+  if(demo)s.goal=drive(h);else if(input.x||input.y){s.goal=null;walk(h,{x:h.x+input.x*9,y:h.y+input.y*9},24,dt)}
+  if(!demo)s.aim=input.aim||s.aim;
+  if(s.goal)follow(h,s.goal,24,dt);
   s.men.slice(1).forEach((m,i)=>{const o={x:h.x+(i?11:-11),y:h.y+7};if(near(m,o)>30)follow(m,o,30,dt);else if(near(m,o)>4)walk(m,o,27,dt)});
-  // Everyone fires at the closest thing they can see.
+  // The leader shoots where the player aims. Everyone else fires at the closest thing they can see.
   for(const u of [...s.men,...s.foes]){
    u.hurt-=dt;u.cd-=dt;
-   const list=u.foe?s.men:s.foes,t=list.filter(v=>near(u,v)<(u.foe?58:62)&&seen(u,v)).sort((a,b)=>near(u,a)-near(u,b))[0];
+   const mine=u.lead&&!demo,list=u.foe?s.men:s.foes,t=mine?s.aim:list.filter(v=>near(u,v)<(u.foe?58:62)&&seen(u,v)).sort((a,b)=>near(u,a)-near(u,b))[0];
    if(t)u.face=t.y<u.y?-1:1;
    if(u.foe){
     if(t)u.awake=6;else u.awake=(u.awake||0)-dt;
     const push=s.wave||u.awake>0;
     if(push&&!(t&&near(u,t)<34))walk(u,t||h,11+2*s.level,dt);else if(!push&&u.home&&s.clock%4<1.2)walk(u,{x:u.home.x+8*Math.sin(u.home.x+Math.floor(s.clock/4)*2),y:u.home.y},9,dt)
    }
-   if(!t||u.cd>0)continue;
-   u.cd=u.foe?1.25-.08*Math.min(5,s.level):u.lead?.34:.62;
-   const a=Math.atan2(t.y-u.y,t.x-u.x)+(rnd()-.5)*(u.foe?.24:.12),v=u.foe?74:130;
+   if(!t||u.cd>0||mine&&!input.fire)continue;
+   u.cd=u.foe?1.25-.08*Math.min(5,s.level):mine?.18:u.lead?.34:.62;
+   // A shot leaves from the chest, so the player's is aimed from there too.
+   const a=Math.atan2(t.y-u.y+(mine?3:0),t.x-u.x)+(rnd()-.5)*(u.foe?.24:mine?.05:.12),v=u.foe?74:130;
    s.shots.push({x:u.x+Math.cos(a)*4,y:u.y-3+Math.sin(a)*4,u:Math.cos(a)*v,v:Math.sin(a)*v,foe:u.foe,t:0});
    beep(u.foe?210:260,.012,.03)
   }
@@ -153,7 +155,8 @@ function tinyCreek(canvas,demo=false){
   px(c,x-2,y-5,5,4,coat);if(!u.foe)px(c,x-2,y-5,5,1,'#f0641e');
   px(c,x-1,y-8,3,3,u.face<0?'#6b4a30':skin);
   if(u.lead){px(c,x-3,y-8,7,1,'#a8763f');px(c,x-1,y-10,3,2,'#a8763f')}else px(c,x-1,y-9,3,2,u.foe?'#3c434d':'#7b7a45');
-  px(c,x+3,u.face<0?y-7:y-4,1,4,'#1c1c1c');
+  if(!u.lead||!s.aim)px(c,x+3,u.face<0?y-7:y-4,1,4,'#1c1c1c');
+  if(u.lead&&s.aim){const d=near(s.aim,u)||1;for(let i=2;i<6;i++)px(c,x+(s.aim.x-u.x)/d*i,y-3+(s.aim.y-u.y)/d*i,1,1,'#1c1c1c')}
   if(u.lead&&s.fuse)px(c,x-4,y-5,2,4,'#ffd23f')
  }
  const h0=[0,0];
@@ -170,6 +173,7 @@ function tinyCreek(canvas,demo=false){
   for(const b of s.shots)px(c,b.x,b.y,2,1,b.foe?'#ff8a5a':'#fff4b0');
   for(const b of s.bombs)px(c,b.from.x+(b.to.x-b.from.x)*b.t,b.from.y+(b.to.y-b.from.y)*b.t-16*Math.sin(b.t*Math.PI),2,2,'#20281a');
   for(const b of s.bits)px(c,b.x,b.y,2,2,b.c);
+  if(s.aim&&!demo&&s.phase==='play')for(const [a,b] of [[-4,0],[3,0],[0,-4],[0,3]])px(c,s.aim.x+a-(b?0:.5),s.aim.y+b-(a?0:.5),a?2:1,b?2:1,'#fff6d8');
   px(c,0,0,W,12,'#1b130d');text(String(s.score).padStart(5,'0'),3,9,'#ffb23a','left');text('HI '+top,W/2,9,'#e8dcc0');
   for(let i=0;i<s.men[0].max;i++)px(c,W-5-i*5,3,4,5,i<s.men[0].hp?'#e23b2a':'#4a2c22');
   for(let i=0;i<s.frags;i++){px(c,3+i*6,H-8,4,5,'#4d6b34');px(c,4+i*6,H-10,2,2,'#c9c2a8')}
@@ -203,25 +207,29 @@ function creekCabinet(x,z,shown=()=>true){
  const glass=document.createElement('canvas'),demo=tinyCreek(glass,true),screen=pane(glass,.62,.52,1.37,.082,-.2);
  let next=0;
  const close=()=>shown()&&focus.x>x-14&&focus.x<x+14&&Math.abs(focus.z-z)<14&&zoom<40;
- // On a mission a soldier plays, not the commander behind the screen. Somebody has to see
- // the cabinet, and a click sends the nearest man over to it before the game comes up.
- const stand=V(x,z+.88),player=handyman([stand],()=>Math.PI,.7,()=>playArcade()),seen=()=>practice||player.seen();
+ // On a mission a soldier plays, not the commander behind the screen. It is worked like the
+ // garage and hangar buttons: a right-click sends the nearest man to the spot in front of it.
+ const stand=V(x,z+.88),player=handyman([stand],()=>Math.PI,.7,()=>playArcade()),on=(px,py)=>{const [a,b]=at(V(x,z),1.1);return Math.hypot(px-a,(py-b)*.6)<=Math.max(20,.6*height/zoom)};
  return arcade={root,
   show(){activeDrill=null;select([]);rangeView(V(x,z,1.1),Math.max(4.4,5*height/width),0,26)},
   tick(dt=0){player.step(dt);if(clock<next||!close())return;const step=Math.min(.1,clock-next+.05);next=clock+.05;demo.step(step);demo.draw();screen.needsUpdate=true},
-  click(px,py){if(!close()||!seen())return false;const [a,b]=at(V(x,z),1.1);if(Math.hypot(px-a,(py-b)*.6)>Math.max(20,.6*height/zoom))return false;if(practice)playArcade();else player.send();return true},
+  // In the range it opens at once.
+  click(px,py){if(!close()||!on(px,py))return false;playArcade();return true},
+  penEntry:V(x,z,2.2),gateLabel:()=>'Right-click to play',gateSpot:()=>player.spot(),
+  gateAt:(px,py)=>shown()&&on(px,py)&&player.seen(),
+  toggleGate(){if(!player.send())say('Nobody can reach the cabinet.')},
   label(){
-   if(!close()||player.busy()||!seen())return;const [a,b]=at(V(x,z),2.2),t='Click to play';ctx.save();ctx.font='bold 13px Segoe UI';ctx.textAlign='center';const w=ctx.measureText(t).width+18;
+   if(!practice||!close())return;const [a,b]=at(V(x,z),2.2),t='Click to play';ctx.save();ctx.font='bold 13px Segoe UI';ctx.textAlign='center';const w=ctx.measureText(t).width+18;
    ctx.fillStyle='#1b211df0';ctx.fillRect(a-w/2,b-24,w,24);ctx.fillStyle='#ffb457';ctx.fillText(t,a,b-7);ctx.restore()
   }}
 }
 function playArcade(){
  if(document.getElementById('arcade'))return;
  const box=document.createElement('div');box.id='arcade';
- box.innerHTML='<style>#arcade{position:fixed;inset:0;z-index:60;background:#0b0806e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none;user-select:none;font:bold 14px Segoe UI,sans-serif;color:#f6e6c2}#arcade canvas{image-rendering:pixelated;height:min(76vh,calc(94vw*1.3));aspect-ratio:160/208;border:10px solid #2a1711;border-radius:14px;outline:4px solid #f2a33c;box-shadow:0 0 70px #ff8a2a55;cursor:crosshair;touch-action:none}#arcade div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#arcade button{font:inherit;color:#201a10;background:#ffb457;border:0;border-radius:4px;padding:11px 20px;cursor:pointer}</style><canvas></canvas><div><button data-a="start">Start</button><button data-a="frag">Grenade</button><button data-a="exit">Leave</button></div><span>Move with WASD, the arrows or the pointer. Your men shoot by themselves. Space throws a grenade.</span>';
+ box.innerHTML='<style>#arcade{position:fixed;inset:0;z-index:60;background:#0b0806e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none;user-select:none;font:bold 14px Segoe UI,sans-serif;color:#f6e6c2}#arcade canvas{image-rendering:pixelated;height:min(76vh,calc(94vw*1.3));aspect-ratio:160/208;border:10px solid #2a1711;border-radius:14px;outline:4px solid #f2a33c;box-shadow:0 0 70px #ff8a2a55;cursor:crosshair;touch-action:none}#arcade div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#arcade span{text-align:center;padding:0 12px}#arcade button{font:inherit;color:#201a10;background:#ffb457;border:0;border-radius:4px;padding:11px 20px;cursor:pointer}</style><canvas></canvas><div><button data-a="start">Start</button><button data-a="frag">Grenade</button><button data-a="exit">Leave</button></div><span>'+(onPhone?'Left thumb moves. Right thumb aims and fires. Your men shoot by themselves.':'WASD or the arrows move. Aim with the mouse and hold to fire. G or Space throws a grenade at the crosshair. Your men shoot by themselves.')+'</span>';
  document.body.appendChild(box);
- const view=box.querySelector('canvas'),game=tinyCreek(view),held={};let last=0,waiting=true,goal=null,down=false,live=true;
- const start=()=>{if(waiting||game.over){waiting=false;goal=null;game.start()}};
+ const view=box.querySelector('canvas'),game=tinyCreek(view),held={};let last=0,waiting=true,aim=null,fire=false,move=null,turn=null,live=true;
+ const start=()=>{if(waiting||game.over){waiting=false;aim=null;game.start()}};
  // A mission waits while somebody plays.
  const held0=!practice&&!paused;if(held0)paused=true;
  const leave=()=>{live=false;if(held0)paused=false;box.remove();removeEventListener('keydown',key,true);removeEventListener('keyup',key,true);for(const k in keys)keys[k]=false};
@@ -229,19 +237,29 @@ function playArcade(){
  function key(e){
   const k=e.key.toLowerCase(),on=e.type==='keydown';e.stopImmediatePropagation();
   if(k==='tab')return;e.preventDefault();
-  if(on&&!e.repeat){if(k==='escape')return leave();if(k==='enter')start();if(k===' ')waiting||game.over?start():game.frag()}
+  if(on&&!e.repeat){if(k==='escape')return leave();if(k==='enter')start();if(k===' '&&(waiting||game.over))start();else if(k===' '||k==='g')waiting||game.frag()}
   held[k]=on
  }
  addEventListener('keydown',key,true);addEventListener('keyup',key,true);
- const spot=e=>{const r=view.getBoundingClientRect(),b=view.clientLeft;goal={x:(e.clientX-r.left-b)/(r.width-2*b)*tinySize[0],y:(e.clientY-r.top-b)/(r.height-2*b)*tinySize[1]}};
- view.onpointerdown=e=>{if(waiting||game.over)return start();down=true;view.setPointerCapture?.(e.pointerId);spot(e)};
- view.onpointermove=e=>{if(down)spot(e)};view.onpointerup=view.onpointercancel=()=>down=false;view.oncontextmenu=e=>e.preventDefault();
+ const spot=e=>{const r=view.getBoundingClientRect(),b=view.clientLeft;aim={x:(e.clientX-r.left-b)/(r.width-2*b)*tinySize[0],y:(e.clientY-r.top-b)/(r.height-2*b)*tinySize[1]}};
+ // Each thumb is a stick, centered where it came down: the left half of the screen moves, the right half aims.
+ const stick=(o,e)=>{const x=e.clientX-o.x,y=e.clientY-o.y,d=Math.hypot(x,y);return d<8?null:{x:x/d,y:y/d}};
+ box.onpointerdown=e=>{
+  if(e.target.closest('button'))return;
+  if(waiting||game.over)return start();
+  if(e.pointerType!=='touch'){spot(e);fire=e.button===0||fire;return}
+  const o={id:e.pointerId,x:e.clientX,y:e.clientY,to:null};if(e.clientX<innerWidth/2)move=o;else turn=o
+ };
+ box.onpointermove=e=>{if(e.pointerType!=='touch')return spot(e);for(const o of [move,turn])if(o?.id===e.pointerId)o.to=stick(o,e)||o.to};
+ box.onpointerup=box.onpointercancel=e=>{if(e.pointerType!=='touch'){if(e.button===0)fire=false;return}if(move?.id===e.pointerId)move=null;if(turn?.id===e.pointerId)turn=null};
+ box.oncontextmenu=e=>e.preventDefault();
  for(const b of box.querySelectorAll('button'))b.onclick=()=>{b.blur();({start,frag:()=>waiting||game.frag(),exit:leave})[b.dataset.a]()};
  const loop=t=>{
   if(!live)return;
   const dt=Math.min(.05,(t-last)/1000||0);last=t;
   const x=(held.d||held.arrowright?1:0)-(held.a||held.arrowleft?1:0),y=(held.s||held.arrowdown?1:0)-(held.w||held.arrowup?1:0);
-  if(!waiting){game.step(dt,{x,y,goal});goal=null}
+  if(turn?.to){const h=game.state.men[0];aim={x:h.x+turn.to.x*46,y:h.y+turn.to.y*46}}
+  if(!waiting)game.step(dt,{x:x||move?.to?.x||0,y:y||move?.to?.y||0,aim,fire:fire||!!turn?.to});
   game.draw(waiting);requestAnimationFrame(loop)
  };
  requestAnimationFrame(loop)

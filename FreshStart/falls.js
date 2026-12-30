@@ -409,10 +409,10 @@ function twinFallsWater(bend,exits){
    const squad=team(),free=v=>alive(v)&&!v.tank&&!v.toss&&!v.climb&&!v.reload&&!v.fleeing&&!v.openCase&&!v.aid&&D(v.p,job)<job.r;
    const danger=units.some(v=>v.enemy&&alive(v)&&!v.actor&&D(v.p,job)<6);
    const drop=()=>{const u=job.worker;u.carbine.visible=true;u.stationJob=job.worker=null};
-   if(job.worker&&(!free(job.worker)||danger||job.worker.path.length&&job.time<beat.rest)){if(job.worker.path.length)job.worker.skipJob=job;drop();job.time=0;fish.visible=false;for(const m of spray)m.visible=false}
-   for(const v of squad)if(v.skipJob===job&&(!v.path.length||D(v.p,job)>job.r))v.skipJob=null;
+   if(job.worker&&(!free(job.worker)||danger||busyElsewhere(job.worker)&&job.time<beat.rest)){if(busyElsewhere(job.worker))job.worker.skipJob=job;drop();job.time=0;fish.visible=false;for(const m of spray)m.visible=false}
+   for(const v of squad)if(v.skipJob===job&&(!busyElsewhere(v)||D(v.p,job)>job.r))v.skipJob=null;
    if(!job.worker&&!danger&&clock>job.again){
-    const u=squad.find(v=>free(v)&&!v.stationJob&&v.skipJob!==job&&staysIn(v,job,job.r)&&(!job.found||v.hp<v.max));
+    const u=squad.find(v=>free(v)&&!v.stationJob&&!v.focus&&!v.forced&&v.skipJob!==job&&staysIn(v,job,job.r)&&(!job.found||v.hp<v.max));
     if(u){takeControl(u);u.slot=u.focus=null;u.watch=false;u.path=[];u.stationJob=job;job.worker=u;job.time=0}
    }
    const u=job.worker;spark.visible=!u&&!job.found;

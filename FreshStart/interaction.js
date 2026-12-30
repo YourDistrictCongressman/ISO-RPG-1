@@ -259,7 +259,7 @@ const bringBack=m=>{(m.userData.home||scene).add(m);delete m.userData.home};
 // With a `grip` he reaches out and presses it, then lowers his arm.
 function handyman(spots,yaw,hold,act,grip){
  let job=null;
- const drop=()=>{if(job?.u.press){job.u.press=null;job.u.carbine.visible=true}job=null};
+ const drop=()=>{if(job?.u.press){job.u.press=null;job.u.carbine.visible=true}if(job)job.u.turnTo=null;job=null};
  const free=u=>alive(u)&&!u.tank&&!u.fleeing&&!u.toss&&!u.climb&&!u.tower&&!u.building&&!u.stationJob&&!u.lost;
  return {
   busy:()=>!!job,
@@ -286,7 +286,8 @@ function handyman(spots,yaw,hold,act,grip){
    if(!free(u)||u.focus||u.forced||u.path.length&&u.path!==path)return drop();
    if(u.path.length)return;
    if(D(u.p,p)>.7)return drop();
-   face(u,yaw(p),dt);
+   // The unit loop turns him. Turning him here as well made the two cancel out, at a crawl.
+   u.turnTo=yaw(p);
    if(grip&&!job.at&&Math.abs(wrap(u.root.rotation.y-yaw(p)))>.15)return;
    job.at+=dt;
    if(grip)u.press={grip,k:smooth(job.at/hold)*(1-smooth((job.at-hold*1.35)/hold))};

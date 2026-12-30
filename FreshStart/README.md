@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.32
+# Orange Alarm / Texans campaign v0.98.33
 
 ## Campaign route checks
 
@@ -281,11 +281,13 @@ On Twin Falls the Behemoth starts at 80% HP and the Engineer takes the wrench of
 
 ## Hangar S-4
 
-`quietHangar` and `sportModel` in `radar.js` build the hangar beside the north end of Dead Air's runway. Its doors and button face north, and the button only answers when the camera is turned to that side. Right-clicking it sends the nearest soldier to press it. `node tools/sim.cjs radar 43 --hangar` checks it.
+`quietHangar` and `sportModel` in `radar.js` build the hangar beside the north end of Dead Air's runway. Its doors and button face north, and the button only answers when the camera is turned to that side. Right-clicking it sends the nearest soldier to press it. `node tools/sim.cjs radar 43 --hangar` checks it. The doors slide inside the wall.
+
+The LARK and KITE control rooms have doors (`swingDoor` in `missions.js`) that open for anybody on foot and shut behind them. A block with `door` set stops sight and bullets while it is shut, but never feet, so routes ignore it. Their roofs clear only for somebody inside or looking in through an open door from close by. `node tools/sim.cjs radar 43 --doors` checks this.
 
 ## Arcade cabinet
 
-`arcade.js` puts a cabinet beside the neighbors on the Test Range that plays a tiny Dry Creekbed. `tinyCreek(canvas, demo)` is the whole game, and with `demo` set it plays itself on the cabinet's screen. To remove it, delete the file, its script tag in `tools/mission-shell.html`, its name in `tools/sim.cjs` and the lines that mention `arcade`.
+`arcade.js` puts a cabinet beside the neighbors on the Test Range that plays a tiny Dry Creekbed. `tinyCreek(canvas, demo)` is the whole game, and with `demo` set it plays itself on the cabinet's screen. The left stick or WASD moves the leader, and he shoots only where the player aims, with the mouse button held. G or Space throws a grenade at the crosshair. On a phone each thumb is a stick. In the Dead Air barracks it works like the hangar button: a right-click sends the nearest soldier to the spot in front of it. To remove it, delete the file, its script tag in `tools/mission-shell.html`, its name in `tools/sim.cjs` and the lines that mention `arcade`.
 
 ## Sound range
 

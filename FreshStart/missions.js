@@ -74,20 +74,24 @@ function medicalSupplies(x,z,platform,label,yaw=0){
  // On a bench the case sits near the front edge, within reach.
  const front=platform&&platform.z+platform.d/2;
  if(platform)g.position.set(x,platform.h,front-.33);
- const job={g,low:!platform};
+ const job={g,low:!platform},near=emergency?1.48:1.4;
  let worker;
  function collect(){
   if(collect.collected)return;
   if(platform?.destroyed){g.position.y=0;job.low=true}
-  if(worker&&(!alive(worker)||worker.fleeing||worker.toss)){
+  for(const u of team())if(u.skipJob===job&&(!busyElsewhere(u)||D(u.p,hint.position)>near))u.skipJob=null;
+  // A new order calls him away. The path he came on does not count.
+  const called=worker&&(worker.focus||worker.forced||worker.watch&&!job.watch||worker.path.length&&worker.path!==job.path);
+  if(worker&&(!alive(worker)||worker.fleeing||worker.toss||called)){
+   if(called)worker.skipJob=job;
    worker.openCase=null;if(alive(worker))worker.carbine.visible=!worker.toss;
    worker=null;g.userData.lid.rotation.x=0
   }
   if(!worker){
-   worker=team().filter(u=>!u.tank&&!u.climb&&!u.tower&&!u.stationJob&&!u.toss&&!u.reload&&!u.fleeing&&!u.aid&&D(u.p,hint.position)<(emergency?1.48:1.4))
+   worker=team().filter(u=>!u.tank&&!u.climb&&!u.tower&&!u.stationJob&&!u.toss&&!u.reload&&!u.fleeing&&!u.aid&&!u.focus&&!u.forced&&u.skipJob!==job&&D(u.p,hint.position)<near)
     .sort((a,b)=>D(a.p,g.position)-D(b.p,g.position))[0];
    if(!worker)return;
-   job.start=job.way=job.dock=null;job.t=0;worker.openCase=job;clearHandset(worker);
+   job.start=job.way=job.dock=null;job.t=0;job.path=worker.path;job.watch=worker.watch;worker.openCase=job;clearHandset(worker);
    if(job.low)g.rotation.y=Math.atan2(worker.p.x-x,worker.p.z-z)
   }
   if(job.start===null){
@@ -111,7 +115,7 @@ function medicalSupplies(x,z,platform,label,yaw=0){
   }
   sound(780,.06,.35);say(emergency?(label||'County emergency stores')+' • Squad healed and grenades replenished.':'Medical supplies • Squad healed up to 35 HP.');refresh()
  }
- taskSite({x:hint.position.x,z:hint.position.z,r:emergency?1.48:1.4,act:'open the '+(emergency?'supply case':'medical supplies'),open:()=>!collect.collected&&!worker&&hint.visible&&(clearFog||inTeamSight(team(),groundV(x,z)))});
+ taskSite({x:hint.position.x,z:hint.position.z,r:near,act:'open the '+(emergency?'supply case':'medical supplies'),open:()=>!collect.collected&&!worker&&hint.visible&&(clearFog||inTeamSight(team(),groundV(x,z)))});
  return collect
 }
 function fieldCache(x,z,label,display=false,yaw=0){
@@ -143,20 +147,22 @@ function workAtStation(u,dt){
 // Troops ordered through a ring keep walking. Only one who has stopped there, or
 // is on the way to a spot inside it, takes the job.
 function staysIn(u,j,r){return !u.path.length||D(u.path.at(-1),j)<r}
-// One operator at the controls. A new move order releases them immediately.
+// Somebody the player has given something else to do: a move, a target or Overwatch.
+const busyElsewhere=u=>!!(u.path.length||u.focus||u.forced||u.watch);
+// One operator at the controls. Any new order releases them immediately.
 function operatePanel(j,dt,engineer=false){
  if(j.done)return false;
  const crew=team(),eligible=u=>alive(u)&&!u.tank&&(!engineer||u.role==='engineer')&&(!j.only||j.only(u))&&!u.toss&&!u.reload&&!u.climb&&!u.tower&&!u.fleeing&&!u.openCase&&D(u.p,j)<j.r;
  const contested=units.some(u=>u.enemy&&alive(u)&&D(u.p,j)<j.r+.7);
- for(const u of crew)if(u.skipJob===j&&(!u.path.length||D(u.p,j)>j.r))u.skipJob=null;
+ for(const u of crew)if(u.skipJob===j&&(!busyElsewhere(u)||D(u.p,j)>j.r))u.skipJob=null;
  const release=u=>{u.carbine.visible=true;u.stationJob=j.worker=null;j.ready=false};
- if(j.worker&&(!eligible(j.worker)||contested||j.worker.path.length)){
-  if(j.worker.path.length)j.worker.skipJob=j;
+ if(j.worker&&(!eligible(j.worker)||contested||busyElsewhere(j.worker))){
+  if(busyElsewhere(j.worker))j.worker.skipJob=j;
   release(j.worker)
  }
  if(contested)return false;
  if(!j.worker){
-  const u=crew.filter(v=>eligible(v)&&staysIn(v,j,j.r)&&!v.stationJob&&v.skipJob!==j&&clear(v.p,j.dock)).sort((a,b)=>D(a.p,j.dock)-D(b.p,j.dock))[0];
+  const u=crew.filter(v=>eligible(v)&&staysIn(v,j,j.r)&&!v.stationJob&&!v.focus&&!v.forced&&v.skipJob!==j&&clear(v.p,j.dock)).sort((a,b)=>D(a.p,j.dock)-D(b.p,j.dock))[0];
   if(!u)return false;
   takeControl(u);u.slot=u.focus=null;u.watch=false;u.path=[];u.stationJob=j;j.worker=u
  }
@@ -251,16 +257,32 @@ function picket(x,z,w,upright=false,whole=false){
  }
  return g
 }
-// The Maple Street garage uses the same right-click interaction as the ranch gate.
 // A roof clears as soon as anyone on the squad can see in through a way in, stands close by,
-// or spots an enemy inside. It closes a moment after the last look.
-function roofView(x,z,w,d,ways){
+// or spots an enemy inside. It closes a moment after the last look. `near` is how close to the walls
+// counts as close by, and `reach` how far off a look through a doorway still opens the roof.
+function roofView(x,z,w,d,ways,near=1.6,reach=Infinity){
  const inside=(p,r=0)=>Math.abs(p.x-x)<w/2+r&&Math.abs(p.z-z)<d/2+r;let until=-1;
  return allies=>{
-  if(allies.some(u=>inside(u.p,1.6)||ways.some(p=>canSee(u,p)))||units.some(u=>u.enemy&&alive(u)&&inside(u.p)&&inTeamSight(allies,sight(u))))until=clock+.8;
+  if(allies.some(u=>inside(u.p,near)||ways.some(p=>D(u.p,p)<reach&&canSee(u,p)))||units.some(u=>u.enemy&&alive(u)&&inside(u.p)&&inTeamSight(allies,sight(u))))until=clock+.8;
   return clock<until
  }
 }
+// A door that opens for anybody on foot who walks up to it, and shuts behind them. Its block carries
+// `door`: shut, it stops sight and bullets but never feet, so every route runs straight through.
+// The leaf reaches along +x from its hinge. `yaw` is shut and `swing` how far it turns to open.
+function swingDoor(parent,a,b,w,yaw,swing,block){
+ const leaf=new T.Group(),s=sculpt(17),p=groundV(block.x,block.z);let k=0,until=-1;
+ leaf.name='Door';parent.add(leaf);leaf.position.set(a,0,b);leaf.rotation.y=yaw;
+ s.box(w/2,1.17,0,w,2.3,.07,0x33525c);for(const f of [-1,1]){s.box(w/2,1.7,f*.04,w*.5,.5,.02,0x587687);s.geo(sceneryBall,w-.13,1.05,f*.09,.08,.08,.08,0xe4ab49)}
+ s.mesh(leaf);block.door=true;
+ return dt=>{
+  if(units.some(u=>alive(u)&&!u.tank&&D(u.p,p)<(u.path.length?1.9:.8)))until=clock+.5;
+  if(k===(k=clamp(k+(clock<until?dt:-dt)*3,0,1)))return;
+  leaf.rotation.y=yaw+swing*smooth(k);
+  if(block.destroyed!==k>.35){block.destroyed=k>.35;sceneryVersion++}
+ }
+}
+// The Maple Street garage uses the same right-click interaction as the ranch gate.
 function modelRailroad(x,z,lamps,powered,street){
  const shell=site(x,z),layout=new T.Group(),roof=new T.Group(),door=new T.Group();
  shell.name='Maple Street garage';layout.name='Model railroad';shell.add(layout,roof,door);

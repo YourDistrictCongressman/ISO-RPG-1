@@ -78,9 +78,9 @@ function quietHangar(x,z){
  for(const v of [-.25,.25])roofVent(r,0,eave+rise-.02,v*d,1.2);
  r.mesh(lid);signBoard(lid,'S-4',0,d/2+.12,3.85,1.7,'#30373a');
  const skins=[];lid.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;skins.push(m)}});
- // Two leaves meet in the middle and slide out over the wall panels.
+ // Two leaves meet in the middle and slide back along the inside of the wall, clear of the button.
  const leaves=[-1,1].map(f=>{
-  const leaf=new T.Group(),k=sculpt(73+f);g.add(leaf);leaf.position.set(f*gap/2,0,d/2+.12);
+  const leaf=new T.Group(),k=sculpt(73+f);g.add(leaf);leaf.position.set(f*gap/2,0,d/2-.38);
   k.box(0,tall/2+.03,0,gap,tall-.06,.08,0xa6a595);for(let j=0;j<=8;j++)k.box((j/8-.5)*(gap-.1),tall/2+.03,.05,.07,tall-.1,.04,j%2?0x9a9988:0xb2b1a1);
   k.box(0,.42,.075,gap,.34,.02,0xd6a63d);for(let j=0;j<6;j++)k.box((j/6-.42)*gap,.42,.088,.2,.34,.01,0x2b2f30,0,0,.5);k.box(-f*(gap/2-.2),1.35,.09,.08,.5,.06,0x3a4144);k.mesh(leaf);return leaf
  });
@@ -108,7 +108,7 @@ function quietHangar(x,z){
   runHangar(dt,allies){
    presser.step(dt);
    if(opened&&lift<1){
-    lift=Math.min(1,lift+dt*.42);leaves.forEach((m,i)=>m.position.x=(i*2-1)*(gap/2+(gap-.12)*smooth(lift)));
+    lift=Math.min(1,lift+dt*.42);leaves.forEach((m,i)=>m.position.x=(i*2-1)*(gap/2+(gap-.24)*smooth(lift)));
     if(lift>.5&&!barrier.destroyed){barrier.destroyed=true;sceneryVersion++}
    }
    const open=barrier.destroyed&&view(allies);
@@ -161,9 +161,9 @@ function openBarracks(x,z){
  for(const f of [-1,1]){lid.box(0,h+.12,f*(d/2+.37),w+.66,.26,.07,ivory);lid.box(f*(w/2+.32),h+.12,0,.07,.26,d+.76,ivory)}
  rooftopUnit(lid,3.4,h+.22,-1.4,.9);roofVent(lid,-3.6,h+.22,.6,1.2);lid.mesh(roof);signBoard(roof,'BARRACKS',0,d/2+.42,h+.36,3.4);
  const skins=[];roof.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;skins.push(m)}});
- const view=roofView(x,z,w,d,[V(x,z+d/2-.5,1.2),V(x+w/2-.5,z+1.25,1.2)]);
+ const view=roofView(x,z,w,d,[V(x,z+d/2-.5,1.2),V(x+w/2-.5,z+1.25,1.2)],.4,7);
  let open=false;const game=creekCabinet(x+5.5,z-3.1,()=>open);solid(5.5,-3.1,.84,.95,1.9);
- return {sync(allies,dt){
+ return {game,sync(allies,dt){
   open=view(allies);
   for(const m of skins){m.material.opacity+=((open?.07:1)-m.material.opacity)*Math.min(1,dt*12);m.material.depthWrite=!open;m.castShadow=!open}
   game.tick(dt)
@@ -237,14 +237,15 @@ function radarMission(){
  let jets;
  function flyJets(dt,titles){
   if(!jets)return;
-  const last=jets.t,t=jets.t+=dt,{flight}=jets,away=Math.max(0,t-3.4);
+  const last=jets.t,t=jets.t+=dt,{flight}=jets,away=Math.max(0,t-3.4),climb=Math.max(0,t-2),y=19+2.6*climb*climb;
   flight.visible=t<9;
-  flight.position.set(-1+5*away*away*.5,15+1.5*away*away,96-44*t-3*away*away);
-  flight.rotation.set(.05*away,-.16*away,.1*Math.sin(1.7*t)*(1-smooth(away))-.34*smooth(away/1.2),'YXZ');
+  flight.position.set(-1+5*away*away*.5,y,96-44*t-3*away*away);
+  // The nose follows the climb, which starts over the base so that both are well above the hills.
+  flight.rotation.set(Math.atan2(5.2*climb,44+6*away),-.16*away,.1*Math.sin(1.7*t)*(1-smooth(away))-.34*smooth(away/1.2),'YXZ');
   if(titles&&t>7)return;
   if(!last){jets.from={p:focus.clone(),angle,zoom,rise:cameraRise}}
   const k=smooth(t/1.1),turn=smooth((t-.5)/3.2);
-  focus.lerpVectors(jets.from.p,V(-3,34-128*smooth(t/5.2),3),k);
+  focus.lerpVectors(jets.from.p,V(-3,34-128*smooth(t/5.2),4+22*smooth((t-1.5)/3.2)),k);
   angle=goalAngle=T.MathUtils.lerp(jets.from.angle,2.5-1.95*turn,k);zoom=T.MathUtils.lerp(jets.from.zoom,30+13*turn,k);cameraRise=T.MathUtils.lerp(jets.from.rise,30,k);camera()
  }
  // Filtered noise that swells as the jets close and drops in pitch as they leave.
@@ -259,7 +260,7 @@ function radarMission(){
  }
  function controlRoom(name,target,status,turned){
   const {x,z}=target;
-  const obstacle=(a,b,w,d,h)=>blocks.push(turned?{x:x+b,z:z-a,w:d,d:w,h}:{x:x+a,z:z+b,w,d,h});
+  const obstacle=(a,b,w,d,h)=>{const o=turned?{x:x+b,z:z-a,w:d,d:w,h}:{x:x+a,z:z+b,w,d,h};blocks.push(o);return o};
   const room=site(x,z),roof=site(x,z),dark=0x26323b,trim=0x52656b;
   if(turned)room.rotation.y=roof.rotation.y=Math.PI/2;
   target.work=target.dock=localPoint(room,V(0,-.32));target.yaw=Math.PI-.48+room.rotation.y;
@@ -288,8 +289,7 @@ function radarMission(){
    for(let k=0;k<9;k++)part(4.64*s,-1.59,.32+k*.23,.85,.07,.15,dark)
   }
   part(0,3.9,2.72,1.9,.2,.6,0xcabfa4);part(0,3.94,2.45,2.06,.34,.12,trim);
-  // The door stands folded back against the wall.
-  part(-1.98,4.08,1.17,1.8,.07,2.3,0x33525c);part(-1.98,4.13,1.7,.8,.02,.5,0x587687);part(-2.7,4.15,1.05,.08,.08,.08,0xe4ab49,ball);part(0,4.4,.05,2.4,.8,.08,0x9b9384);
+  part(0,4.4,.05,2.4,.8,.08,0x9b9384);
   signBoard(roof,name+'  /  RADAR',0,4.28,3.12,2.69);
   prop(0,0,3.15,11.53,8.49,.27,trim,box,roof);
   for(let i=-10;i<=10;i++)prop(i*.53,0,3.31,.06,8.48,.07,0x758381,box,roof);
@@ -325,7 +325,8 @@ function radarMission(){
   }
   batchParts(room);
   target.grip=part(.14,-1,1.07,.16,.12,.09,red);
-  return roof
+  const doors=[swingDoor(room,-.92,3.98,1.84,0,-2.6,obstacle(0,3.9,1.84,.14,2.4)),swingDoor(room,5.45,1.18,1.44,-Math.PI/2,2.6,obstacle(5.4,1.9,.14,1.48,2.4))];
+  return {roof,doors}
  }
  function station(side,name){
   const {x,z,room,turned}=plan[name],base=site(x,z,5,5,4),steel=0x849194,cream=0xe5e2ce;
@@ -380,10 +381,10 @@ function radarMission(){
   const target=holdSite(room[0],room[1],1.68,name+' • Engineer',false,'reclaim '+name),fuel=fieldProp('fuel',x+4*side,z+3);
   target.who=u=>u.role==='engineer';target.need='an engineer';
   target.prompt='Send an engineer inside to reclaim this radar.';
-  const roof=controlRoom(name,target,lamp.material,turned);
+  const {roof,doors}=controlRoom(name,target,lamp.material,turned);
   const room3=new T.Object3D();room3.position.set(room[0],0,room[1]);room3.rotation.y=turned?Math.PI/2:0;room3.updateMatrixWorld();
   const ways=[[0,3.5],[5,1.9]].map(([a,b])=>localPoint(room3,V(a,b,1.2)));
-  dishes.push({x,side,name,target,fuel,rotor,lamp,roof,view:roofView(room[0],room[1],turned?8:11,turned?11:8,ways)})
+  dishes.push({x,side,name,target,fuel,rotor,lamp,roof,doors,view:roofView(room[0],room[1],turned?8:11,turned?11:8,ways,0,7)})
  }
  // Air Control's field set: a transmitter on a trestle with a whip aerial.
  function transmitter(){
@@ -466,7 +467,10 @@ function radarMission(){
    cabin(-8.6,-42.4,6.9,4,0xc9bd9e,'AIR CONTROL',0x384b51);
    const main=controlTower(.4,-43.6,'AIR CONTROL'),east=controlTower(24.6,-57.2,'NORTH TOWER');for(const c of [main,east])c.beacon.material=new T.MeshBasicMaterial({color:0xffb44a});
    slab([[30,-62],[41.4,-62],[41.4,-48],[30,-48]],'#a39c8a',2.8);
-   Object.assign(this,quietHangar(35.6,-53.3));
+   // Two things on this map are worked by hand. The one under the pointer answers for both.
+   const hangar4=quietHangar(35.6,-53.3),gates=[hangar4,bunks.game];let gate=hangar4;
+   Object.assign(this,hangar4,{gateAt:(px,py)=>{const g=gates.find(g=>g.gateAt(px,py));if(g)gate=g;return !!g},gateSpot:()=>gate.gateSpot(),gateLabel:()=>gate.gateLabel(),toggleGate:()=>gate.toggleGate()});
+   Object.defineProperty(this,'penEntry',{get:()=>gate.penEntry});
    cabin(26,24.6,7.4,4.6,0xa6a184,'FIRE CREW',0x7c3528,1,'metal');
    windsock(39.8,46);windsock(58.6,-20);
    storageTank(s,23,38,2.3,3.6,0xd9cdb0,{band:0x3b5a66,stair:1});storageTank(s,28.6,38.6,2,3.2,0xd9cdb0,{band:0x3b5a66,stair:2});pipeRun(s,[[23,.4,35.6],[28.6,.4,35.6],[33,.4,35.6]],.13,0xd6a63d);
@@ -502,6 +506,7 @@ function radarMission(){
   syncSight(allies,dt){
    this.runHangar(dt,allies);bunks.sync(allies,dt);
    for(const d of dishes){
+    for(const door of d.doors)door(dt);
     const reveal=d.view(allies);
     for(const {material:m} of d.roof.children){
      m.opacity+=((reveal?.09:1)-m.opacity)*Math.min(1,dt*16);
