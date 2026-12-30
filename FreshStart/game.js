@@ -1523,7 +1523,7 @@ function fieldShirt(src,rifle){
  }
  g.putImageData(im,0,0);
  // The Rifleman's body has a modelled collar, so nothing is painted under it.
- if(rifle){openThroat(g);blackBoots(g)}
+ if(rifle){openThroat(g);blackBoots(g,true)}
  else{
  // Preserve the painted throat and collarbones inside the new lapels.
  g.save();g.beginPath();g.moveTo(96,0);g.lineTo(188,0);g.lineTo(161,27);

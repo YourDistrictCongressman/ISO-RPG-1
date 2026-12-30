@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 22:35 -08:00 | Claude | 0.98.1: brown boots are back
+- Files: README.md, CHANGES.md, campaign.js, game.js, menu.js, mission.html
+- What and why: Matt asked for a mix of boots. The Engineer and the Demolitions Expert (AT) keep black boots. Every other soldier, on both sides, has the original brown leather with a black outsole (`blackBoots` in campaign.js takes `sole`).
+- Tested: `range 43`, `--uniform`, `--neighbors`, `ambush 43` and `--kit`, base, and menu checks. All seven soldiers rendered from mission.html in Chrome with no page errors.
+- Good to know: civilians and sailors have their own boots in people.js and don't change here.
+
 ### 2026-12-29 22:25 -08:00 | Claude | 0.98.0: squad controls from Chuck's feedback
 - Files: README.md, CHANGES.md, game.js, queue.js, settings.js, menu.js, tools/sim.cjs, tools/squad-test.js, mission.html
 - What and why:

@@ -587,9 +587,13 @@ function graftHead(g){
  g.setIndex(ids);return [base,from.length]
 }
 // Near-black leather, with a cool shine on the toe.
-function blackBoots(g){
+// With `sole`, only the outsole under the stitched welt goes black.
+function blackBoots(g,sole){
  const im=g.getImageData(0,680,365,214),p=im.data;
  for(let i=0;i<p.length;i+=4)if(p[i]>p[i+1]*1.12||p[i]<70){
+  const x=i/4%365;
+  // The welt rides higher around the heel.
+  if(sole&&(i/4-x)/365<200-8*smooth((x-176)/34)*(1-smooth((x-336)/24)))continue;
   const s=(p[i]*.45+p[i+1]*.4+p[i+2]*.15)/255,v=16+92*s*s+26*s;p[i]=v*1.03;p[i+1]=v*.99;p[i+2]=v*.98
  }
  g.putImageData(im,0,680)
@@ -651,6 +655,7 @@ function rolePaint(src,enemy,role){
  g.putImageData(all,0,0);
  roleInsignia(g,role,enemy);
  if(role==='gunner')openThroat(g,true);
+ if(role==='engineer'||role==='bazooka')blackBoots(g);
  if(role==='scout'){
   const at=g.getImageData(333,333,318,116),d=at.data;
   for(let y=0;y<116;y++)for(let x=0;x<318;x++){const i=(318*y+x)*4,j=(1024*(y+333)+x+333)*4;if(g.camo[j+3]>127)for(let k=0;k<3;k++)d[i+k]+=(g.camo[j+k]*.9-d[i+k])*.75}
