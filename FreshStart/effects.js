@@ -59,6 +59,22 @@ function updateStains(){
   if(!active)clearStains(u)
  }
 }
+// Poses vertices of a skinned mesh in world space. It works each bone's matrix out once, because
+// three's boneTransform does it again for every vertex and stalled the first bullets that landed.
+const posing=new THREE.Matrix4();
+function poser(m){
+ const {position,skinIndex,skinWeight}=m.geometry.attributes,out=new THREE.Matrix4().multiplyMatrices(m.matrixWorld,m.bindMatrixInverse);
+ const bones=m.skeleton.bones.map((b,i)=>posing.multiplyMatrices(out,b.matrixWorld).multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix).toArray());
+ return (i,to)=>{
+  const px=position.getX(i),py=position.getY(i),pz=position.getZ(i);let x=0,y=0,z=0;
+  for(let k=0;k<4;k++){
+   const w=skinWeight.array[i*4+k];if(!w)continue;
+   const e=bones[skinIndex.array[i*4+k]];
+   x+=w*(e[0]*px+e[4]*py+e[8]*pz+e[12]);y+=w*(e[1]*px+e[5]*py+e[9]*pz+e[13]);z+=w*(e[2]*px+e[6]*py+e[10]*pz+e[14])
+  }
+  return to.set(x,y,z)
+ }
+}
 // Reuse transformed vertices while locating the closest triangle. The
 // collision system returns a point on a simplified infantry hit volume.
 const posedPoints=[],surfaceTriangle=new THREE.Triangle();
@@ -71,14 +87,14 @@ function markHit(u,impact){
   if(!m.isSkinnedMesh)return;
   const pos=m.geometry.attributes.position;
   const index=m.geometry.index;
-  for(let i=0;i<pos.count;i++){
-   const point=posedPoints[i]??=V(0,0);
-   m.boneTransform(i,point).applyMatrix4(m.matrixWorld)
-  }
+  const pose=poser(m),far=(p,q,r,at,reach)=>Math.min(p,q,r)>at+reach||Math.max(p,q,r)<at-reach;
+  for(let i=0;i<pos.count;i++)pose(i,posedPoints[i]??=V(0,0));
   const weights=V(0,0);
   for(let i=0;i<(index?index.count:pos.count);i+=3){
    const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
-   surfaceTriangle.a=posedPoints[a];surfaceTriangle.b=posedPoints[b];surfaceTriangle.c=posedPoints[c];
+   const A=posedPoints[a],B=posedPoints[b],C=posedPoints[c],reach=Math.sqrt(best);
+   if(far(A.x,B.x,C.x,impact.x,reach)||far(A.y,B.y,C.y,impact.y,reach)||far(A.z,B.z,C.z,impact.z,reach))continue;
+   surfaceTriangle.a=A;surfaceTriangle.b=B;surfaceTriangle.c=C;
    surfaceTriangle.closestPointToPoint(impact,p);
    const d=p.distanceToSquared(impact);
    if(!(d<best))continue;
@@ -265,15 +281,14 @@ function breakApart(u,helmetOnly=false,grounded=false){
   if(!m.isSkinnedMesh)return;
   const g=m.geometry,{skinIndex,skinWeight,uv,position}=g.attributes;
   const helmet=separate&&helmetVertices.get(g);
-  const labels=[],points=[],indices=new Map();
+  const labels=[],points=[],indices=new Map(),pose=poser(m),weight=skinWeight.array;
+  const regions=m.skeleton.bones.map(({name})=>/head|neck|strap/.test(name)?'head':/arm|hand/.test(name)?'arm'+name.slice(-1):/foot|shin/.test(name)?'boot'+name.slice(-1):/thigh/.test(name)?name:'body');
   for(let i=0;i<position.count;i++){
-   const weights=new THREE.Vector4().fromBufferAttribute(skinWeight,i);
    let slot=0;
-   for(let k=1;k<4;k++)if(weights.getComponent(k)>weights.getComponent(slot))slot=k;
+   for(let k=1;k<4;k++)if(weight[i*4+k]>weight[i*4+slot])slot=k;
    const id=skinIndex.array[i*4+slot],name=m.skeleton.bones[id].name;
-   const region=/head|neck|strap/.test(name)?'head':/arm|hand/.test(name)?'arm'+name.slice(-1):/foot|shin/.test(name)?'boot'+name.slice(-1):/thigh/.test(name)?name:'body';
-   labels.push(helmet?.[i]?(name.startsWith('strap')?name:'helmet'):region);
-   points.push(m.boneTransform(i,new T.Vector3()).applyMatrix4(m.matrixWorld))
+   labels.push(helmet?.[i]?(name.startsWith('strap')?name:'helmet'):regions[id]);
+   points.push(pose(i,new T.Vector3()))
   }
   for(let i=0;i<(g.index?g.index.count:position.count);i+=3){
    const a=g.index?g.index.getX(i):i,b=g.index?g.index.getX(i+1):i+1,c=g.index?g.index.getX(i+2):i+2;

@@ -83,7 +83,7 @@ function applyGraphics(){
    if(fresh)m.needsUpdate=true;
    for(const k in m){
     const t=m[k];
-    if(!t?.isTexture||!t.image||t===sightMap.value||t===sightPast.value||t.minFilter===T.LinearFilter||t.minFilter===T.NearestFilter)continue;
+    if(!t?.isTexture||!t.image||t===sightMap.value||t.minFilter===T.LinearFilter||t.minFilter===T.NearestFilter)continue;
     if(!authoredSharpness.has(t))authoredSharpness.set(t,t.anisotropy);
     const want=[1,authoredSharpness.get(t),16][graphics.textures];
     if(t.anisotropy!==want){t.anisotropy=want;t.needsUpdate=true}

@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 2026-12-29 22:57 -08:00 | Claude | 0.98.4: first-shot stutter fixed, fog back to 0.97.5
+- Files: README.md, CHANGES.md, base.js, effects.js, game.js, menu.js, quality.js, vision.js, mission.html
+- What and why:
+  - Matt saw a small stutter on the first muzzle flash. The flash was already loaded. The stall was the first bullets landing: `markHit` and `breakApart` posed every vertex of the body with three's slow `boneTransform`. They now use `poser` (effects.js), as does `guardFall`. Wounds land in the same places.
+  - `primeEffects` rehearses a few hits at load, so the wound code is already quick when the first bullet lands.
+  - Matt did not like the 0.97.6 fog, so all three of its changes are out. vision.js and base.js are the 0.97.5 files again. The Ambush cliff stutter fix stays.
+- Good to know: use `poser(mesh)` to find where vertices of a posed soldier are. Update the world matrices first.
+
 ### 2026-12-29 22:55 -08:00 | Claude | 0.98.3: the Medic's hands on his pistol
 - Files: README.md, CHANGES.md, campaign.js, game.js, gun.js, menu.js, quality.js, settings.js, tools/ambush.js, tools/range.js, mission.html
 - What and why: Matt said the Medic's hand was mangled round the pistol and sent reference photos. He now has his own hands in place of the bent rifle hands. The right one has its web behind the grip, the thumb under the slide, the first finger on the trigger and three fingers round the grip. The left one cups over it with the thumb forward.

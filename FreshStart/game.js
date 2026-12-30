@@ -1431,7 +1431,9 @@ function primeEffects(steps){
    if(!m.isSkinnedMesh||casualty.painted)return;
    const head=casualty.painted=new T.SkinnedMesh(m.geometry,painted);head.bind(m.skeleton,m.bindMatrix);casualty.add(head)
   });
-  fogObject(casualty);preview.add(casualty)
+  fogObject(casualty);preview.add(casualty);
+  // Rehearse a few hits, so the code for a wound is already quick when the first bullet lands.
+  if(actor){for(let i=0;i<12;i++)markHit(actor,sight(actor).clone().add(V(0,0,.3+.1*i)));clearStains(actor)}
  }
  // Soldiers and tanks waiting out of sight are drawn too, so meeting them loads nothing.
  const waiting=[],shown=[],culled=[];
@@ -2139,9 +2141,9 @@ function guardFall(u){
  const q=fallVertex;let n=0,dx=0,dz=0;
  u.model.traverse(m=>{
   if(!m.isSkinnedMesh)return;
-  m.skeleton.update();
+  const pose=poser(m);
   for(let i=0;i<m.geometry.attributes.position.count;i+=3){
-   m.boneTransform(i,q).applyMatrix4(m.matrixWorld);
+   pose(i,q);
    fallPoints[n++]=q.x;fallPoints[n++]=q.y;fallPoints[n++]=q.z
   }
  });
