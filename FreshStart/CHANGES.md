@@ -24,6 +24,16 @@ None.
 
 Newest first.
 
+### 2026-12-29 20:15 -08:00 | Claude | 0.97.5: smoother frames, Ambush cliff stutter fixed
+- Files: README.md, CHANGES.md, ambush.js, game.js, gun.js, menu.js, vision.js, mission.html
+- What and why:
+  - Fog of war (vision.js): the redraw read the cliff's height over 100,000 times, 8 times a second. It now reads a table made at load (`cliffTable`), keeps each soldier's outline until they move, and spreads the work over frames.
+  - Outlines behind cover: soldiers and tanks mark their own pixels as they draw, so the separate marking pass is gone. The mark is set per object, because scenery shares some of the paint.
+  - Small rigid gear (magazine, medic's radio and sleeve, Mr. Bell's face and hands) is joined with `weld`. Straps and catches cast no shadow of their own.
+  - Falling soldiers (`guardFall`) check every third vertex, once for all walls. The snake's search for a trail skips distant pairs first.
+  - `primeEffects` also draws the hidden units and snakes once at load, so meeting them does not compile or upload anything.
+- Tested: the scripted Ambush, range, combat, motion, base, porch and airfield runs pass. `ambush 43 --debug`, harbor, locks, radar, rail and ranch at seed 43 stop at the same checks as 0.97.4. Every map loaded in Chrome with no page errors. Pictures of the climb match 0.97.4. The route scans were not run, since no map or movement code changed.
+
 ### 2026-12-29 17:05 -08:00 | Claude | 0.97.4: bigger Behemoth, new model behind a cheat
 - Files: README.md, CHANGES.md, ambush.js, behemoth.js, bounds.js, campaign.js, editor.js, effects.js, game.js, harbor.js, menu.js, models/behemoth-kit.js (new), ranch.js, settings.js, training.js, vision.js, tools/ambush.js, tools/mission-shell.html, tools/paths.js, tools/radar-test.js, tools/range.js, tools/sim.cjs, splash.html, mission.html
 - What and why:

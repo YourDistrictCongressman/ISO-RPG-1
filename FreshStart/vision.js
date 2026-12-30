@@ -40,50 +40,76 @@ THREE.MeshStandardMaterial.prototype.customProgramCacheKey=function(){return (th
 const fogObject=root=>root.traverse(m=>{
  if(m.userData.selfLitInSight&&m.material?.isMeshStandardMaterial&&!m.material.userData.selfLitInSight){m.material=m.material.clone();m.material.userData.selfLitInSight=true}
 });
+// The fog redraw samples the Ambush cliff over 100,000 times, and heightAt is slow there.
+// It reads this table of heights instead. Combat sight still uses the exact ground.
+function cliffTable(){
+ const s=.25,x0=-ridge.width-2,z0=ridge.crest,nx=Math.ceil(-2*x0/s)+1,nz=Math.ceil((ridge.foot-z0)/s)+1,h=new Float32Array(nx*nz);
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)h[j*nx+i]=heightAt(x0+i*s,z0+j*s);
+ return (x,z)=>z>=ridge.foot?0:z<=z0?ridge.rise:h[Math.min(nz-1,Math.round((z-z0)/s))*nx+clamp(Math.round((x-x0)/s),0,nx-1)]
+}
 function installVision(){
+ const cliff=ambush?cliffTable():null;
  const mask=document.createElement('canvas'),size=harbor||ambush||creek||operation?512:256,span=harbor?232:ambush?272:creek?160:operation?fieldLimit*2+20:80;
  mask.width=mask.height=size;
  const c=mask.getContext('2d'),texture=new T.CanvasTexture(mask);
  texture.flipY=false;texture.minFilter=T.LinearFilter;texture.generateMipmaps=false;
  sightMap.value=texture;sightSpan.value=span;fogObject(scene);
- let next=-1,signature='';
+ let next=-1,signature='',job=null;
+ const outlines=new WeakMap();
+ // What one soldier can see, as a closed outline. Kept until they or the scenery move.
+ function outline(u){
+  const a=sight(u),radius=visionRange(u),key=[sceneryVersion,Math.round(a.x*5),Math.round(a.z*5),radius].join(),old=outlines.get(u);
+  if(old?.key===key)return;
+  const points=new Float32Array(288),top=1.25+lift(a),nearby=[];
+  for(const b of blocks){
+   const x=b.x-a.x,z=b.z-a.z;
+   if(Math.abs(x)<radius+b.w/2&&Math.abs(z)<radius+b.d/2&&b.h>top&&!b.wire&&!b.destroyed)nearby.push({x,z,w:b.w*.5+.01,d:b.d*.5+.01})
+  }
+  // Nothing on the cliff stands taller than someone already on the plateau.
+  const climbs=ambush&&a.y+1.36<ridge.rise+.5&&Math.abs(a.z+44)<radius+8;
+  for(let i=0;i<144;i++){
+   const x=Math.cos(i*Math.PI/72)||1e-9,z=Math.sin(i*Math.PI/72)||1e-9,ax=Math.abs(x),az=Math.abs(z);
+   let r=radius;
+   for(const b of nearby){
+    const tx=b.x/x,tz=b.z/z,hx=b.w/ax,hz=b.d/az,enter=Math.max(tx-hx,tz-hz);
+    if(enter>0&&enter<r&&enter<=Math.min(tx+hx,tz+hz))r=enter+.1
+   }
+   if(climbs)for(let d=.4;d<r;d+=.4)if(cliff(a.x+x*d,a.z+z*d)>a.y+1.36){r=d;break}
+   points[2*i]=a.x+x*r;points[2*i+1]=a.z+z*r
+  }
+  outlines.set(u,{key,points})
+ }
  return ()=>{
   if(clearFog||insert||operation?.cinematic){
    if(signature!=='clear'){
     c.fillStyle='white';c.fillRect(0,0,size,size);texture.needsUpdate=true;
     signature='clear';next=-1
    }
-   return
+   job=null;return
   }
-  if(clock<next)return;
-  next=clock+.12;
-  const observers=team();
-  const key=sceneryVersion+':'+observers.map(u=>[Math.round(sight(u).x*5),Math.round(sight(u).z*5),visionRange(u)].join(',')).join('|');
-  if(key===signature)return;signature=key;
+  if(!job){
+   if(clock<next)return;
+   next=clock+.12;
+   const observers=team();
+   const key=sceneryVersion+':'+observers.map(u=>[Math.round(sight(u).x*5),Math.round(sight(u).z*5),visionRange(u)].join(',')).join('|');
+   if(key===signature)return;
+   job={observers,at:0,whole:!signature||signature==='clear'};signature=key
+  }
+  // A few soldiers a frame, so a big squad on the move never holds up one frame.
+  const stop=performance.now()+1.5;
+  while(job.at<job.observers.length){
+   outline(job.observers[job.at++]);
+   if(!job.whole&&performance.now()>=stop)return
+  }
   c.fillStyle='black';c.fillRect(0,0,size,size);
   c.save();c.translate(size/2,size/2);c.scale(size/span,size/span);
   c.fillStyle='white';c.shadowColor='white';c.shadowBlur=size/span*1.45;
-  for(const u of observers){
-   const a=sight(u),radius=visionRange(u);
-   c.beginPath();
-   const nearby=blocks.filter(b=>!b.destroyed&&b.h>1.25+lift(a)&&!b.wire&&Math.abs(b.x-a.x)<radius+b.w/2&&Math.abs(b.z-a.z)<radius+b.d/2);
-   for(let i=0;i<144;i++){
-    const x=Math.cos(i*Math.PI/72),z=Math.sin(i*Math.PI/72);
-    let r=radius;
-    for(const b of nearby){
-     const tx=(b.x-a.x)/(x||1e-9),tz=(b.z-a.z)/(z||1e-9);
-     const hx=(b.w*.5+.01)/Math.abs(x||1e-9),hz=(b.d*.5+.01)/Math.abs(z||1e-9);
-     const enter=Math.max(tx-hx,tz-hz);
-     if(enter>0&&enter<r&&enter<=Math.min(tx+hx,tz+hz))r=enter+.1
-    }
-    if(ambush&&Math.abs(a.z+44)<radius+8)for(let d=.4;d<r;d+=.4){
-     if(heightAt(a.x+x*d,a.z+z*d)>a.y+1.36){r=d;break}
-    }
-    c.lineTo(a.x+x*r,a.z+z*r)
-   }
+  for(const u of job.observers){
+   const p=outlines.get(u).points;
+   c.beginPath();for(let i=0;i<288;i+=2)c.lineTo(p[i],p[i+1]);
    c.closePath();c.fill()
   }
-  c.restore();texture.needsUpdate=true
+  c.restore();texture.needsUpdate=true;job=null
  }
 }
 
@@ -202,8 +228,9 @@ function drawEnemyVision(){
  ctx.restore()
 }
 
- // Use the main depth buffer. Mark visible body pixels first so the far arm
- // doesn't tint the chest, then blend each obscured pixel at most once.
+ // Use the main depth buffer. Soldiers and tanks draw after the scenery and mark their
+ // visible pixels as they do, so the far arm doesn't tint the chest. Then blend each
+ // obscured pixel at most once.
 function unitSilhouettes(){
  // Ground and droplets can cover the soles but never count as cover. Draw
  // them after opaque scenery so only depth-tested, visible pixels get marked.
@@ -215,40 +242,38 @@ function unitSilhouettes(){
  layer.autoUpdate=false;
  const styles=[false,true].map(skinning=>{
   const base={skinning,side:THREE.DoubleSide,depthWrite:false,stencilWrite:true};
-  const mask=new THREE.MeshBasicMaterial({...base,colorWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp});
-  const shade=[0xff6752,0x54b6ff].map(color=>new THREE.MeshBasicMaterial({...base,
+  return [0xff6752,0x54b6ff].map(color=>new THREE.MeshBasicMaterial({...base,
    color:new THREE.Color(color).convertSRGBToLinear(),transparent:true,opacity:.66,
-   depthFunc:THREE.GreaterDepth,stencilFunc:THREE.EqualStencilFunc,stencilZPass:THREE.IncrementStencilOp}));
-  return {mask,shade}
+   depthFunc:THREE.GreaterDepth,stencilFunc:THREE.EqualStencilFunc,stencilZPass:THREE.IncrementStencilOp}))
  });
- function include(m,enemy){
-  let pair=cache.get(m);
-  if(!pair){
-   const {mask,shade}=styles[m.isSkinnedMesh?1:0];
-   // Tread links and small attachments occlude the hull, but never
-   // generate a second silhouette of their own.
-   const shadeBody=!m.isInstancedMesh&&m.material.isMeshStandardMaterial;
-   pair=(shadeBody?[mask,shade[+enemy]]:[mask]).map(mat=>{
-    const copy=m.isInstancedMesh?new THREE.InstancedMesh(m.geometry,mat,0):m.isSkinnedMesh?new THREE.SkinnedMesh(m.geometry,mat):new THREE.Mesh(m.geometry,mat);
-    if(m.isSkinnedMesh){
-     copy.skeleton=m.skeleton;copy.bindMatrix=m.bindMatrix;copy.bindMatrixInverse=m.bindMatrixInverse
-    }
-    copy.matrixWorld=m.matrixWorld;copy.frustumCulled=false;
-    return copy
-   });
-   cache.set(m,pair)
+ // Scenery shares some of this paint, so the mark is on only while the unit's own part draws.
+ const unmark=(r,s,c,g,mat)=>{mat.stencilWrite=false};
+ function include(m,u){
+  if(m.onAfterRender!==unmark){
+   m.renderOrder=.5;m.onAfterRender=unmark;
+   m.onBeforeRender=(r,s,c,g,mat)=>{if(alive(u)){mat.stencilWrite=true;mat.stencilRef=1;mat.stencilZPass=THREE.ReplaceStencilOp}}
   }
-  for(const p of pair){
-   if(m.isInstancedMesh){p.instanceMatrix=m.instanceMatrix;p.count=m.count}
-   p.geometry=m.geometry;layer.add(p)
+  // Tread links and small attachments occlude the hull, but never
+  // generate a second silhouette of their own.
+  if(m.isInstancedMesh||!m.castShadow||!m.material.isMeshStandardMaterial)return;
+  let copy=cache.get(m);
+  if(!copy){
+   const mat=styles[m.isSkinnedMesh?1:0][+!!u.enemy];
+   copy=m.isSkinnedMesh?new THREE.SkinnedMesh(m.geometry,mat):new THREE.Mesh(m.geometry,mat);
+   if(m.isSkinnedMesh){
+    copy.skeleton=m.skeleton;copy.bindMatrix=m.bindMatrix;copy.bindMatrixInverse=m.bindMatrixInverse
+   }
+   copy.matrixWorld=m.matrixWorld;copy.frustumCulled=false;
+   cache.set(m,copy)
   }
+  copy.geometry=m.geometry;layer.add(copy)
  }
  return ()=>{
   for(const u of units){
    if(!alive(u)||!u.root.visible||u.dummy||!u.model.visible)continue;
    const [x,y]=at(u.p,1),margin=(u.tank?6:1.6)*height/zoom;
    if(x< -margin||y< -margin||x>width+margin||y>height+margin)continue;
-   const solid=m=>{if(m.isMesh&&m.material.depthWrite&&!m.material.transparent)include(m,!!u.enemy)};
+   const solid=m=>{if(m.isMesh&&m.material.depthWrite&&!m.material.transparent)include(m,u)};
    u.root.traverseVisible(solid);
    // A radio in the hand belongs to the soldier, not to the cover in front.
    if(u.callTime)u.handset.radio.traverseVisible(solid)

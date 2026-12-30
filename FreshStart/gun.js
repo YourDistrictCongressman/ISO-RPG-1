@@ -539,7 +539,9 @@ function equipment(type){
   weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.generateMipmaps=true;
   weave.minFilter=T.LinearMipMapLinearFilter;weave.magFilter=T.LinearFilter;weave.needsUpdate=true
  }
- const mesh=new T.Mesh(geom,mat);mesh.name=type;mesh.castShadow=mesh.receiveShadow=true;
+ const mesh=new T.Mesh(geom,mat);mesh.name=type;mesh.receiveShadow=true;
+ // Straps and catches lie against the body or gun, whose shadow already covers theirs.
+ mesh.castShadow=!['Rifle harness','Gunner harness','Carbine catch','M1911 slide','Spectacles'].includes(type);
  equipmentCache.set(type,mesh);return mesh.clone()
 }
 function fieldHelmetCloth(ground='#858256',blots=['#585736','#a59869','#454832','#73764c']){
@@ -781,7 +783,7 @@ function pistolThumb(gun){
    const a=rings[i-1],b=rings[i],k=(j+1)%8;
    skin.quad(a[j],b[j],b[k],a[k],j<4?0xf19050:0xda733c)
   }
-  const m=skin.mesh(new T.Group());m.name='Pistol thumb';equipmentCache.set(m.name,m)
+  const m=skin.mesh(new T.Group());m.name='Pistol thumb';m.castShadow=false;equipmentCache.set(m.name,m)
  }
  const thumb=equipmentCache.get('Pistol thumb').clone();
  thumb.position.copy(gun.position);thumb.quaternion.copy(gun.quaternion);gun.parent.add(thumb)
@@ -963,7 +965,8 @@ function fitMagazine(u){
   if(!pistol)for(const x of [-.02,.02])for(const z of [-.014,.014])prop(x,z,0,.004,.007,.115,0x67675c,box,m);
   m.rotation.x=pistol?.29:0;
   if(pistol)m.scale.set(.84,1,.91);
-  if(!pistol)m.scale.set(.79,.51,.73)
+  if(!pistol)m.scale.set(.79,.51,.73);
+  weld(m)
  }
  u.socketPos=mg?V(.045,.141,-.066):pistol?V(0,-.034,-.055):V(0,.178,-.018);
  g.add(m);m.position.copy(u.socketPos);
@@ -1185,6 +1188,7 @@ function bellHead(head){
   oval(s*11,42,124,9,4,5,0x88533c)
  }
  stroke(0x824939,1.5,[[-30,10,108],[-15,14,115],[0,14,118],[15,14,115],[30,10,108]]);
+ weld(face)
 }
 function butlerKit(u){
  u.bones.chest.remove(u.bones.chest.getObjectByName('Field harness'));
@@ -1219,7 +1223,7 @@ function butlerKit(u){
    pad(.012,.108-Math.abs(z)*.28,z,.054,.031,.024).rotation.z=-.19
   }
   pad(.024,.055,.035,.043,.078,.036).rotation.z=-.68;
-
+  weld(hand)
  }
  const points=[],colors=[],bones=[],weights=[];
  const bone=name=>rig.skeleton.bones.indexOf(u.bones[name]);
@@ -1513,6 +1517,8 @@ function fieldHandset(doc){
  prop(0,.043,.05,.113,.012,.018,0xc19a58,box,sleeve);
  prop(0,.047,.006,.026,.008,.095,0x76532d,box,sleeve);
  prop(0,.052,-.028,.016,.01,.016,0xc89942,ball,sleeve);
+ // The case and sleeve never come apart, so each draws as one piece. The dial, light and aerial move.
+ weld(radio,radio.children.filter(m=>![light,dial,aerial,cap].includes(m)));weld(sleeve);
  const belt=doc.holster;
  const gun=doc.carbine,home=gun.position.clone(),rest=gun.quaternion.clone();
  const parked=gun.clone();if(belt)belt.add(parked);parked.position.set(0,.03,-.04);parked.rotation.set(Math.PI/2,0,0);parked.visible=false;

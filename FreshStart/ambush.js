@@ -2742,8 +2742,11 @@ function crossing(end){
   (end?habitat(b)===end:D(b,focus)<Math.max(16,Math.min(32,zoom*.8)))&&(practice||dryGround(b.x,b.z)));
  const routes=[];
  for(const a of shelters){
-  if(units.some(u=>alive(u)&&D(u.p,a)<1.9))continue;
+  let taken;
   for(const b of shelters){
+   // Most pairs are far apart. Drop those before anything slower.
+   if(Math.abs(a.x-b.x)>6.8||Math.abs(a.z-b.z)>6.8)continue;
+   if(taken??=units.some(u=>alive(u)&&D(u.p,a)<1.9))break;
    const length=D(a,b);
    if(length<3.2||length>6.8||Math.max(a.w,b.w)>length*1.15)continue;
    if(practice&&a.z*b.z<0)continue;

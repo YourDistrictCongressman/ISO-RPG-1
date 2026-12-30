@@ -1425,9 +1425,24 @@ function primeEffects(steps){
    body.bind(m.skeleton,m.bindMatrix);
    casualty.add(body,new T.Mesh(m.geometry,piece))
   });
+  // Soldiers with painted heads use the same wounds over vertex colors.
+  const painted=stainedMaterial(new T.MeshStandardMaterial({skinning:true,vertexColors:true,side:T.DoubleSide}),freshMarks());
+  actor?.model.traverse(m=>{
+   if(!m.isSkinnedMesh||casualty.painted)return;
+   const head=casualty.painted=new T.SkinnedMesh(m.geometry,painted);head.bind(m.skeleton,m.bindMatrix);casualty.add(head)
+  });
   fogObject(casualty);preview.add(casualty)
  }
+ // Soldiers and tanks waiting out of sight are drawn too, so meeting them loads nothing.
+ const waiting=[],shown=[],culled=[];
+ if(!steps)for(const u of units)waiting.push(u.root);
+ if(!steps)for(const s of [rangeSnake,farSnake,...penSnakes])if(s)waiting.push(s.group);
+ for(const r of waiting){
+  shown.push(r.visible);r.visible=true;
+  r.traverse(m=>{if(m.isMesh&&m.frustumCulled){m.frustumCulled=false;culled.push(m)}})
+ }
  const done=()=>{
+  waiting.forEach((r,i)=>r.visible=shown[i]);for(const m of culled)m.frustumCulled=true;
   scene.remove(preview);
   // Keep the double-sided blast program cached for later volleys.
   primeEffects.blast=preview.children[3].material;
@@ -2113,28 +2128,34 @@ function chooseFall(u){
  }
  return falls[first]
 }
+const fallPoints=[],fallVertex=new THREE.Vector3();
 function guardFall(u){
- if(!u.walls.length)return;
+ const walls=u.walls.filter(w=>!w.b.destroyed);
+ if(!walls.length)return;
  // Only casualties within reach of cover need this pass. Clamp the
  // actual skinned silhouette to its original side of each nearby face.
+ // Posing a vertex is the slow part, so every third one is posed, once for all faces.
  u.root.updateMatrixWorld(true);
- const q=new T.Vector3();
- for(const {b,normal,limit,half} of u.walls){
-  if(b.destroyed)continue;
+ const q=fallVertex;let n=0,dx=0,dz=0;
+ u.model.traverse(m=>{
+  if(!m.isSkinnedMesh)return;
+  m.skeleton.update();
+  for(let i=0;i<m.geometry.attributes.position.count;i+=3){
+   m.boneTransform(i,q).applyMatrix4(m.matrixWorld);
+   fallPoints[n++]=q.x;fallPoints[n++]=q.y;fallPoints[n++]=q.z
+  }
+ });
+ for(const {b,normal,limit,half} of walls){
   let move=0;
-  u.model.traverse(m=>{
-   if(!m.isSkinnedMesh)return;
-   m.skeleton.update();
-   for(let i=0;i<m.geometry.attributes.position.count;i++){
-    m.boneTransform(i,q).applyMatrix4(m.matrixWorld);
-    // The ground lookup is the slow test, so only vertices past the face reach it.
-    const over=limit-q.dot(normal);
-    if(over<=move||Math.abs((q.x-b.x)*normal.z-(q.z-b.z)*normal.x)>half||q.y>b.h+heightAt(q.x,q.z)+.04)continue;
-    move=over
-   }
-  });
-  if(move>0){u.p.addScaledVector(normal,move);u.root.updateMatrixWorld(true)}
+  for(let i=0;i<n;i+=3){
+   const x=fallPoints[i]+dx,y=fallPoints[i+1],z=fallPoints[i+2]+dz,over=limit-x*normal.x-z*normal.z;
+   // The ground lookup is slow too, so only vertices past the face reach it.
+   if(over<=move||Math.abs((x-b.x)*normal.z-(z-b.z)*normal.x)>half||y>b.h+heightAt(x,z)+.04)continue;
+   move=over
+  }
+  if(move>0){u.p.addScaledVector(normal,move);dx+=normal.x*move;dz+=normal.z*move}
  }
+ if(dx||dz)u.root.updateMatrixWorld(true)
 }
 function fallWalls(u){
  const walls=[];

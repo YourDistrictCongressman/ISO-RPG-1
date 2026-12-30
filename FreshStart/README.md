@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.97.4
+# Orange Alarm / Texans campaign v0.97.5
 
 ## Campaign route checks
 
@@ -68,6 +68,8 @@ Graphics quality runs from Ultra Low to Ultra. Phones and tablets start on Ultra
 | Grass and scrub | Off, wheat thinned | On | On | On | On |
 | Surface shine | Off | On | On | On | On |
 | Hidden when smaller than | 6 pixels across | 6 pixels across | 3 pixels across | Never | Never |
+
+The processor limits the frame rate on a computer, not the graphics card, so the number of separate pieces drawn matters more than triangles. Soldiers are the largest cost: each visible piece is drawn in the view and in the shadow map, and again for its outline behind cover if it casts a shadow. Join rigid pieces that never move apart with `weld` in game.js, and leave castShadow off for small things that lie against the body. Work that runs for many units at once should be spread over frames, as the fog of war is in vision.js. `heightAt` is slow on the Ambush cliff.
 
 quality.js holds all of this for the menu and the missions. Add quality=0 (Ultra Low) to quality=4 (Ultra) to a mission address, or call setQuality(0) to setQuality(4) in a mission, to choose a level from code. Mission frames are drawn through renderView. Run `node tools/quality-test.cjs` after changing the levels.
 
