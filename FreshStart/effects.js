@@ -669,36 +669,67 @@ function cannonBlast(start,axis,station){
   billow(base,axis.clone().multiplyScalar(4).addScaledVector(lateral,sign*8),'dust',3.85,1.14,.74,station,.04)
  }
 }
-// Burnt ground and a shallow painted crater under each blast. Every mark on the map is one
+// Burnt ground and a cracked, painted crater under each blast. Every mark on the map is one
 // instance of one flat square with one small picture, and the oldest gives way to the newest.
 let blastMarks=null;
 function craterPicture(){
- const n=onPhone?128:256,c=document.createElement('canvas');c.width=c.height=n;
- const g=c.getContext('2d'),roll=sceneryRandom(23);g.scale(n/256,n/256);g.translate(128,128);
- const blot=(x,y,r,color,a)=>{const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,`rgba(${color},${a})`);f.addColorStop(.55,`rgba(${color},${a*.6})`);f.addColorStop(1,`rgba(${color},0)`);g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r)};
- blot(0,0,104,'22,16,12',.74);
- for(let i=0;i<26;i++){const a=roll()*6.283,r=38+roll()*42;blot(r*Math.cos(a),r*Math.sin(a),16+roll()*22,'20,14,10',.34)}
- // Soot thrown out in streaks, with a few clods at the ends.
- for(let i=0;i<34;i++){
-  const a=i/34*6.283+roll()*.16,from=36+roll()*14,to=74+roll()**2*48,w=.025+roll()*.045;
-  const f=g.createRadialGradient(0,0,from,0,0,to);f.addColorStop(0,'rgba(20,14,10,.5)');f.addColorStop(1,'rgba(20,14,10,0)');g.fillStyle=f;
-  g.beginPath();g.moveTo(from*Math.cos(a-w),from*Math.sin(a-w));g.lineTo(to*Math.cos(a),to*Math.sin(a));g.lineTo(from*Math.cos(a+w),from*Math.sin(a+w));g.fill();
-  if(i%2){g.fillStyle=i%4===1?'rgba(38,26,18,.75)':'rgba(104,74,48,.6)';const q=to*(.7+roll()*.3);g.beginPath();g.ellipse(q*Math.cos(a),q*Math.sin(a),1.4+roll()*2.4,1+roll()*1.6,a,0,7);g.fill()}
+ // Two burns side by side. Everything runs outward from the middle, so a mark can be
+ // turned any way round without looking wrong.
+ const n=onPhone?256:512,c=document.createElement('canvas');c.width=2*n;c.height=n;
+ const g=c.getContext('2d');
+ for(let v=0;v<2;v++){
+  const roll=sceneryRandom(v?91:23),at=(r,a)=>[r*Math.cos(a),r*Math.sin(a)],spread=k=>(roll()-.5)*k;
+  g.setTransform(n/256,0,0,n/256,n*(v+.5),n/2);
+  g.save();g.beginPath();g.rect(-127,-127,254,254);g.clip();
+  const blot=(x,y,r,color,a)=>{const f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,`rgba(${color},${a})`);f.addColorStop(.45,`rgba(${color},${a*.55})`);f.addColorStop(1,`rgba(${color},0)`);g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r)};
+  // A thin haze, then soot swept out in soft wedges. Long and short ones come in bunches.
+  blot(0,0,84,'26,20,16',.5);
+  const ray=(a,from,to,w,dark)=>{
+   const f=g.createRadialGradient(0,0,from,0,0,to);f.addColorStop(0,`rgba(17,13,11,${dark})`);f.addColorStop(.4,`rgba(20,15,12,${dark*.6})`);f.addColorStop(1,'rgba(24,18,14,0)');g.fillStyle=f;
+   // Several slim layers make the sides of a wedge fade as well as its end.
+   for(const k of [1,.66,.36]){g.beginPath();g.moveTo(...at(from*.3,a));g.lineTo(...at(to,a-w*k));g.lineTo(...at(to*1.02,a));g.lineTo(...at(to,a+w*k));g.fill()}
+  };
+  for(let i=0;i<46;i++){const a=i/46*6.283+spread(.2),long=.5+.5*Math.sin(a*3+v*2+1.4*Math.sin(a*2));ray(a,8,58+long*46+roll()*22,.035+roll()*.1,.1+roll()*.15)}
+  for(let i=0;i<22;i++)ray(roll()*6.283,12,38+roll()*30,.05+roll()*.09,.2);
+  // Cracks wander outward, thin as they go and fork.
+  const crack=(x,y,a,len,w,depth)=>{
+   const steps=Math.max(3,Math.round(len/6.5));let turn=a;
+   for(let i=0;i<steps;i++){
+    const k=1-i/steps,l=len/steps*(.7+roll()*.6);turn=a+(turn-a)*.35+spread(1.35);
+    const X=x+l*Math.cos(turn),Y2=y+l*Math.sin(turn),t=Math.max(.35,w*k);
+    g.lineCap='round';
+    g.strokeStyle='rgba(176,150,120,.2)';g.lineWidth=t*.8;g.beginPath();g.moveTo(x+.9,y+.9);g.lineTo(X+.9,Y2+.9);g.stroke();
+    g.strokeStyle=`rgba(9,7,6,${.62+.36*k})`;g.lineWidth=t;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y2);g.stroke();
+    x=X;y=Y2;
+    if(depth&&i&&roll()<.42)crack(x,y,turn+(roll()<.5?-1:1)*(.5+roll()*.7),len*k*(.35+roll()*.3),t*.7,depth-1)
+   }
+  };
+  const arms=9+v;for(let i=0;i<arms;i++){const a=i/arms*6.283+spread(.4),r=15+roll()*6;crack(...at(r,a),a,38+roll()*46,2.7+roll()*1.5,2)}
+  // The middle: a torn black hole with points running into the cracks.
+  const hole=(r,ragged,color)=>{g.fillStyle=color;g.beginPath();const m=58;for(let i=0;i<m;i++){const a=i/m*6.283;g.lineTo(...at(r*(.86+.12*Math.sin(a*3+v)+(i%2?ragged*roll():0)),a))}g.closePath();g.fill()};
+  blot(0,0,38,'8,6,5',.85);hole(24,.75,'rgba(12,9,8,.72)');hole(18,.5,'rgba(6,5,4,.93)');
+  for(let i=0;i<16;i++){const [x,y]=at(20+roll()*14,roll()*6.283);blot(x,y,6+roll()*9,'9,7,6',.55)}
+  // Broken crust in and round it, then flakes thrown well clear, heavier to one side.
+  const chip=(x,y,r,color)=>{const a=roll()*6.283;g.fillStyle=color;g.beginPath();for(let i=0;i<5;i++)g.lineTo(x+r*(.55+roll()*.6)*Math.cos(a+i*1.257),y+r*(.4+roll()*.5)*Math.sin(a+i*1.257));g.closePath();g.fill()};
+  for(let i=0;i<46;i++){const [x,y]=at(roll()**.7*18,roll()*6.283);chip(x+5,y-3,1.1+roll()*2.7,['rgba(148,124,100,.85)','rgba(92,73,57,.9)','rgba(46,36,29,.95)'][i%3])}
+  const side=v?2.3:.4;
+  for(let i=0;i<92;i++){
+   const a=i%3?side+spread(2.6):roll()*6.283,r=30+roll()**1.3*82,[x,y]=at(r,a),big=1+roll()**3*2.5;
+   chip(x+.8,y+.8,big,'rgba(8,6,5,.4)');chip(x,y,big,['rgba(34,26,20,.95)','rgba(62,44,31,.95)','rgba(96,68,46,.9)','rgba(22,17,14,.95)'][i%4])
+  }
+  g.restore()
  }
- // The bowl: turned earth round an uneven rim, dark on the side that faces the sun and
- // lit on the far side, so a flat picture reads as a hollow.
- const rim=(k,shift=0)=>{g.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.283,r=k*(1+.07*Math.sin(a*3+1)+.05*Math.sin(a*7));g.lineTo(shift+r*Math.cos(a),shift*-1+r*Math.sin(a))}g.closePath()};
- rim(43);g.fillStyle='rgba(92,66,44,.8)';g.fill();
- rim(43);g.save();g.clip();blot(-34,34,52,'150,112,76',.55);blot(30,-30,34,'30,21,15',.4);g.restore();
- rim(33);g.save();g.clip();g.fillStyle='rgb(40,28,20)';g.fillRect(-60,-60,120,120);blot(24,-24,46,'112,80,54',.85);blot(-19,19,40,'10,7,6',.9);g.restore();
- for(let i=0;i<22;i++){const a=roll()*6.283,r=34+roll()*12;g.fillStyle=i%3?'rgba(70,49,33,.9)':'rgba(148,112,78,.85)';g.beginPath();g.ellipse(r*Math.cos(a),r*Math.sin(a),1.6+roll()*3,1.2+roll()*2,a,0,7);g.fill()}
  return c
 }
 function readyBlastMarks(){
  if(blastMarks||kids)return;
- const map=new T.CanvasTexture(craterPicture());map.encoding=T.sRGBEncoding;
- const flat=new T.PlaneGeometry(1,1);flat.rotateX(-Math.PI/2);
- const m=blastMarks=new T.InstancedMesh(flat,new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),onPhone?28:70);
+ const map=new T.CanvasTexture(craterPicture());map.encoding=T.sRGBEncoding;map.anisotropy=onPhone?1:4;
+ const flat=new T.PlaneGeometry(1,1),count=onPhone?28:70,pick=new Float32Array(count);flat.rotateX(-Math.PI/2);
+ // Every other mark uses the second burn.
+ for(let i=0;i<count;i++)pick[i]=i%2;flat.setAttribute('pick',new T.InstancedBufferAttribute(pick,1));
+ const look=new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ look.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nattribute float pick;').replace('#include <uv_vertex>','#include <uv_vertex>\nvUv.x=(vUv.x+pick)*.5;')};
+ const m=blastMarks=new T.InstancedMesh(flat,look,count);
  m.name='Blast marks';m.userData.used=0;m.count=1;m.setMatrixAt(0,new T.Matrix4().makeScale(0,0,0));m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=-1;scene.add(m)
 }
 function markBlast(p,shell){
@@ -708,8 +739,11 @@ function markBlast(p,shell){
  if(p.y-y>1.7||b&&!b.wire&&!b.destroyed&&b.h>1.7||operation?.wet?.(x,z))return;
  const e=.7*r,dx=(heightAt(x+e,z)-heightAt(x-e,z))/(2*e),dz=(heightAt(x,z+e)-heightAt(x,z-e))/(2*e);if(Math.hypot(dx,dz)>.75)return;
  const m=blastMarks,i=m.userData.used++%m.instanceMatrix.count;
- const turn=new T.Quaternion().setFromUnitVectors(Y,new T.Vector3(-dx,1,-dz).normalize()).multiply(new T.Quaternion().setFromAxisAngle(Y,(Math.random()-.5)*.8));
- m.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(x,y+.024+.0006*(i%20),z),turn,new T.Vector3(2.9*r*(.92+Math.random()*.16),1,2.9*r*(.92+Math.random()*.16))));
+ const turn=new T.Quaternion().setFromUnitVectors(Y,new T.Vector3(-dx,1,-dz).normalize()).multiply(new T.Quaternion().setFromAxisAngle(Y,Math.random()*6.283));
+ // Broken ground would cut through the long streaks, so the mark draws in until it lies flat.
+ let size=2.05*r;
+ for(;size>1.1*r;size*=.84){let off=0;for(let k=0;k<8;k++){const a=k*.785,u=.8*size*Math.cos(a),w=.8*size*Math.sin(a);off=Math.max(off,Math.abs(heightAt(x+u,z+w)-y-u*dx-w*dz))}if(off<.07)break}
+ m.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(x,y+.024+.0006*(i%20),z),turn,new T.Vector3(2*size*(.93+Math.random()*.14),1,2*size*(.93+Math.random()*.14))));
  m.count=Math.min(m.instanceMatrix.count,m.userData.used);m.instanceMatrix.needsUpdate=true
 }
 function explosion(p,shell,station){

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 23:50 -08:00 | Claude | 0.98.6: cracked craters
+- Files: README.md, CHANGES.md, effects.js, menu.js, mission.html
+- What and why: Matt found the craters too simple and sent a picture. Each blast now leaves a torn black middle with broken crust in it, soft soot streaks, forking cracks and scattered flakes. The ground itself stays flat.
+- Tested: full build with route scans, menu checks, `range 43`, `combat 43 --wreck`, `radar 43 --crush`, `harbor 43 --vehicles`, and Dead Air, Ambush, Copper Ranch, Twin Falls and Last Tide in Chrome, with a phone-sized screen and Kid's Mode, no page errors.
+- Good to know: `craterPicture` in effects.js paints two marks side by side in one picture, and each mark on the map uses one of them (`pick`), turned at random. Still one draw call, 70 marks at most, 28 on phones. A mark shrinks on uneven ground until it lies flat.
+
 ### 2026-12-29 23:25 -08:00 | Claude | 0.98.5: Behemoth sits on the hills, old tracks on the new model
 - Files: README.md, CHANGES.md, behemoth.js, menu.js, settings.js, mission.html
 - What and why:
