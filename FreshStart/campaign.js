@@ -49,8 +49,17 @@ function fieldProp(type,x,z,turn=0){return buildLayoutProp({type,x,z,turn})}
 function fieldZone(x,z,r,color=0xffce51){
  const m=ring(r,color);m.userData.fieldZone=true;m.position.set(x,.051,z);return m
 }
-function patrolUnit(u,points,loop=true){
- u.watch=u.post=false;u.path=[];u.patrol={points,loop,index:0,next:clock}
+// A guard on a beat walks it and stops at every point. Pass run for ground wide enough
+// to need it. A one-way trip is an attack, and always runs.
+function patrolUnit(u,points,loop=true,run=!loop){
+ u.watch=u.post=false;u.path=[];u.patrol={points,loop,run,index:0,next:clock}
+}
+// What he does with a stop: mostly looks about or stretches, and one time in eight
+// has a cigarette. These rolls stay off the mission's own dice.
+function patrolStop(u){
+ const r=Math.random(),kind=r<.125&&!kids?'smoke':r<.5?'stretch':'look';
+ u.pause={kind,at:clock,yaw:u.root.rotation.y+(Math.random()-.5)*1.5};
+ return kind==='smoke'?9.4:kind==='stretch'?5.6:3.2+2.4*Math.random()
 }
 // A machine gunner behind sandbags, facing yaw.
 function dugIn(x,z,yaw=0){
@@ -59,16 +68,20 @@ function dugIn(x,z,yaw=0){
 function patrols(){
  for(const u of units){
   const p=u.patrol;
-  if(!p||!alive(u)||u.path.length||u.aware||u.investigate||u.react||u.contact||u.fleeing||u.climb||clock<p.next)continue;
+  if(!p||!alive(u)||u.path.length||u.aware||u.investigate||u.react||u.contact||u.fleeing||u.climb){if(u.pause)u.pause=null;continue}
+  if(clock<p.next)continue;
   // Scenery can sit on a waypoint. Getting as close as the ground allows counts,
   // or the guard would shuttle beside it forever.
-  if(D(u.p,p.end||V(...p.points[p.index]))<.95){
+  // Two walking the same beat settle a little apart.
+  if(D(u.p,p.end||V(...p.points[p.index]))<(p.run?.95:1.9)){
    p.end=null;
    if(++p.index===p.points.length){
     if(!p.loop){u.patrol=null;continue}
     p.index=0
    }
+   if(!p.run){p.next=clock+patrolStop(u);continue}
   }
+  u.pause=null;
   u.slot=null;u.autoPath=null;u.path=route(u.p,V(...p.points[p.index]),u.tank?girth(u):.31);p.end=(u.path.at(-1)||u.p).clone();p.next=clock+1
  }
 }
@@ -96,7 +109,7 @@ function fieldBuild(){
  const saved0=seed,routes=operation.routes||[];
  if(operation.soil)onGround(()=>operation.soil());
  captureSoil();
- if(harbor)horizon.middle=2;
+ horizon.middle=harbor?2:(fieldSouth-fieldLimit)/2;
  paintRoutes(routes);layHorizon(operation.region||'desert',routes,operation.country);
  seed=saved0;
  operation.build();
@@ -104,7 +117,7 @@ function fieldBuild(){
  const saved=seed,grass=site(0,0);
  dc.save();dc.scale(2048/groundSpan,2048/groundSpan);dc.translate(groundSpan/2,groundSpan/2);
  for(let i=0;i<(harbor?1100:450);i++){
-  const x=(rand()-.5)*fieldLimit*2,z=(rand()-.5)*fieldLimit*2;
+  const x=(rand()-.5)*fieldLimit*2,z=(rand()-.5)*(fieldLimit+fieldSouth)+(fieldSouth-fieldLimit)/2;
   if(operation.inField?.(x,z)||nearRoute(routes,x,z)<.5)continue;
   dc.fillStyle=i%3?'#43271007':'#ffedb00c';
   dc.beginPath();dc.ellipse(x,z,.4+rand()*2.7,.25+rand()*.94,rand()*3,0,7);dc.fill();

@@ -2,6 +2,17 @@ function check(){
  const tank=team().find(u=>u.tank),scout=team().find(u=>u.role==='scout');
  if(scout.hp!==85||scout.ammo!==5||bulletDamage(scout,false)!==54||unitRange(scout)!==21)throw Error('Scout kit');
  if(units.some(u=>u.enemy&&D(u.p,tank.p)<=unitRange(tank)))throw Error('Spawn contact');
+ if(process.argv.includes('--patrol')){
+  // A beat is walked with stops of every kind. Contact brings back full speed, and a raid never strolls.
+  const u=units.find(v=>v.patrol&&!v.patrol.run),stops={};let fast=0,last;
+  for(let i=0;i<30*600;i++){update(1/30);fast=Math.max(fast,u.pace||0);if(u.pause&&u.pause!==last){last=u.pause;stops[last.kind]=(stops[last.kind]||0)+1}}
+  const total=Object.values(stops).reduce((a,b)=>a+b,0);console.log('patrol',fast.toFixed(2)+' m/s',stops);
+  if(fast>1.3||total<15||!stops.smoke||!stops.stretch||!stops.look||stops.smoke>total*.3)throw Error('Patrol beat');
+  engage(u,V(0,30),true);
+  if(infantrySpeed(u)<3)throw Error('Strolling under fire');
+  raidFrom(-9,-22.6,[[-13,9]]);if(infantrySpeed(units.at(-1))<3)throw Error('Strolling raid');
+  return
+ }
  if(process.argv.includes('--prone')){
   const target=units.find(u=>u.enemy);
   for(const u of units){u.holdFire=true;u.patrol=null}
@@ -68,7 +79,7 @@ function check(){
  }
  if(process.argv.includes('--west')){
   for(const u of units)if(u.enemy)damage(u,500,ridge.hero.p);
-  ridge.hero.p.copy(V(-19,operation.markers()[0][1]));
+  ridge.hero.p.copy(V(...operation.markers()[0]));
   for(let i=0;i<280;i++)update(1/30);
   for(const r of [.29,1.18]){
    const west=V(-17,-20.6),path=route(V(0,2),west,r);
@@ -103,7 +114,7 @@ function check(){
   console.log(clock.toFixed(1),x,z,operation.goal(),team().map(u=>[Math.round(u.p.x),Math.round(u.p.z),u.hp|0].join('/')).join(' '),units.filter(u=>u.enemy&&alive(u)).map(u=>(u.tank?'T':'')+u.hp).join())
  }
  const drive=(x,z)=>{select([tank]);order(V(x,z),null,false)};
- go(-10,17,5);go(-19,5.6,12);go(-2,18,9);go(20,17,9);go(25,13.6,9);go(4,20,9);
+ go(-10,17,5);go(-19.4,7.3,12);go(-2,18,9);go(20,17,9);go(25.4,14.8,9);go(4,20,9);
  // The Behemoth takes the bridge first and the others cross behind it.
  drive(0,2);wait(10);go(0,8,8);drive(0,-4);wait(8);go(0,3,8);wait(12);go(0,-6,10);drive(0,-9);go(0,-12,14);go(-4,-19,6);go(6,-21,10);go(6,-28,8);
  if(ended)throw Error('Infantry cannot finish alone. '+operation.result);

@@ -80,7 +80,7 @@ function cliffTable(){
 let cliff=null;
 function installVision(){
  if(ambush)cliff=cliffTable();
- const mask=document.createElement('canvas'),size=harbor||ambush||creek||operation?512:256,span=harbor?232:ambush?272:creek?160:operation?fieldLimit*2+20:80;
+ const mask=document.createElement('canvas'),size=harbor||ambush||creek||operation?512:256,span=harbor?232:ambush?272:creek?160:operation?fieldSouth*2+20:80;
  mask.width=mask.height=size;
  const c=mask.getContext('2d'),texture=new T.CanvasTexture(mask);
  texture.flipY=false;texture.minFilter=T.LinearFilter;texture.generateMipmaps=false;

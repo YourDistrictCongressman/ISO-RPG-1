@@ -918,7 +918,7 @@ function softenEdge(kinds,count,seed=4,inner=3.4){
  const roll=sceneryRandom(seed+fieldLimit);
  for(let i=0;i<count;i++){
   const a=roll()*4,side=Math.floor(a),t=(a-side)*2-1,depth=roll()**1.6*inner,l=fieldLimit+.8;
-  const [x,z]=[[t*l,l-depth],[t*l,depth-l],[l-depth,t*l],[depth-l,t*l]][side];
+  const [x,v]=[[t*l,l-depth],[t*l,depth-l],[l-depth,t*l],[depth-l,t*l]][side],z=v>0?v*(fieldSouth+.8)/l:v;
   if(horizon.clearance(x,z)<.9||operation?.paved?.(x,z)||operation?.inField?.(x,z)||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.4&&Math.abs(b.z-z)<b.d/2+.4))continue;
   const [kind,lo,hi]=kinds[Math.floor(roll()*kinds.length)];plant(kind,x,z,lo+(hi-lo)*roll())
  }

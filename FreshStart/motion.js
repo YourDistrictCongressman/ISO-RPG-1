@@ -10,6 +10,15 @@ const strideKeys=[
  [0,.28,.012,-.16],[.05,.155,0,-.03],[.12,-.02,0,0],[.19,-.195,.008,.14],[.25,-.325,.05,.48],[.31,-.43,.125,.92],
  [.40,-.47,.265,1.25],[.50,-.36,.355,1.28],[.60,-.14,.315,.98],[.70,.11,.225,.52],[.80,.305,.145,.13],[.89,.38,.08,-.1],[.96,.33,.03,-.18]
 ];
+// The same for a walk. One boot is always down, the knee stays low and the heel
+// peels off late.
+const walkKeys=[
+ [0,.72,.03,-.3],[.08,.52,0,-.04],[.2,.22,0,0],[.35,-.155,0,0],[.47,-.455,.025,.16],[.56,-.68,.08,.46],
+ [.63,-.82,.15,.78],[.71,-.68,.2,.84],[.79,-.28,.17,.5],[.87,.28,.1,.08],[.94,.66,.075,-.24]
+];
+// A guard on his beat with nothing on his mind.
+const strollSpeed=1.25;
+const strolling=u=>!!u.patrol&&!u.patrol.run&&!(u.aware||u.contact||u.react||u.investigate||u.fleeing||u.slot);
 // A pose that is not made of real numbers hides the whole soldier. Start it afresh
 // from the clip instead of carrying the fault into every later frame.
 const wholePose=u=>Number.isFinite(u.step+(u.push||0)+(u.bank||0)+(u.gait||0)+(u.twist||0)+u.trim.x+u.trim.w+u.bones.chest.quaternion.w+u.bones.pelvis.quaternion.w+u.bones.pelvis.position.y);
@@ -20,12 +29,12 @@ function mendPose(u){
  u.rest.clear?.();u.bones.pelvis.position.set(u.bones.pelvis.position.x||0,u.hipY,u.bones.pelvis.position.z||0)
 }
 // Faster troops reach farther instead of only stepping quicker.
-function strideLength(u,speed){if(u.flat>.5)return u.stride=1.1;return u.stride=!Number.isFinite(speed)?u.stride||1.88:Math.max(.85,(1.1+.4*speed)*(.97+.06*Math.abs(Math.sin((u.seed||0)*7.3))))}
-function strideAt(p){
+function strideLength(u,speed){if(u.flat>.5)return u.stride=1.1;if(u.ease>.5)return u.stride=1.42;return u.stride=!Number.isFinite(speed)?u.stride||1.88:Math.max(.85,(1.1+.4*speed)*(.97+.06*Math.abs(Math.sin((u.seed||0)*7.3))))}
+function strideAt(p,keys=strideKeys){
  p=(p%1+1)%1;
- const n=strideKeys.length;let i=n-1;
- while(strideKeys[i][0]>p)i--;
- const key=j=>{const a=strideKeys[(j+n)%n],turn=Math.floor(j/n);return [a[0]+turn,...a.slice(1)]};
+ const n=keys.length;let i=n-1;
+ while(keys[i][0]>p)i--;
+ const key=j=>{const a=keys[(j+n)%n],turn=Math.floor(j/n);return [a[0]+turn,...a.slice(1)]};
  const a=key(i-1),b=key(i),c=key(i+1),d=key(i+2),k=(p-b[0])/(c[0]-b[0]);
  // A Hermite curve passes through the keys without a visible corner.
  return [1,2,3].map(j=>{
@@ -97,16 +106,17 @@ function runPose(u,remember,weight,aim=0){
  // Lowest as the knee takes the weight, highest as both boots leave the ground.
  // Moving fire was balanced around a tighter hip swing. Return to it as the rifle comes up.
  const mix=(run,fire)=>run+(fire-run)*aim;
- const bounce=-Math.cos(2*w-1.9),sway=Math.cos(w-mix(.95,1.1));
- const from=hips.quaternion.clone(),level=new T.Quaternion().setFromEuler(new T.Euler(mix(.09+.03*Math.sin(2*w),.1),-mix(.205*reach,.15)*Math.cos(w+.16),-mix(.034,.029)*sway));
+ // A walk is highest over the planted leg, and the hips slide across to it.
+ const ease=smooth(u.ease||0),bounce=-Math.cos(2*w-1.9*(1-ease)),sway=Math.cos(w-mix(.95,1.1)-ease);
+ const from=hips.quaternion.clone(),level=new T.Quaternion().setFromEuler(new T.Euler(mix(.09+.03*Math.sin(2*w),.1)*(1-.75*ease),-mix(.205*reach,.15)*Math.cos(w+.16),-mix(.034,.029)*sway));
  setWorld(hips,u.root.quaternion.clone().multiply(level));
  hips.quaternion.copy(from.slerp(hips.quaternion.clone(),weight));
- hips.position.y+=(u.hipY-mix(.002,.052)+mix(.027*lift,.034)*bounce-hips.position.y)*weight;
- hips.position.x+=(mix(.013,.015)*sway-hips.position.x)*weight;
+ hips.position.y+=(u.hipY-mix(.002,.052)+mix(.027*lift,.034)*(1-.35*ease)*bounce-.012*ease-hips.position.y)*weight;
+ hips.position.x+=(mix(.013,.015)*(1+.8*ease)*sway-hips.position.x)*weight;
  hips.updateMatrixWorld(true);
  const base=u.p.clone().addScaledVector(Y,u.model.position.y);
  for(const [name,sign,phase] of [['L',1,p],['R',-1,p+.5]]){
-  const [z,h,pitch]=strideAt(phase);
+  const [z,h,pitch]=ease?strideAt(phase).map((v,i)=>v+(strideAt(phase,walkKeys)[i]-v)*ease):strideAt(phase);
   // Boots land close to one line and swing past each other just clear of the calf.
   const ankle=base.clone().addScaledVector(side,(.077+.077*Math.min(.3,h))*sign).addScaledVector(ahead,z*reach).addScaledVector(Y,ankleHeight(u)+h*lift);
   placeLeg(u,remember,name,ankle,pitch*clamp(.35+.65*reach,.4,1.1),weight,ahead.clone().addScaledVector(side,.058*sign),.035*sign,true)
@@ -120,14 +130,15 @@ function carryPose(u,remember,k,dt,loose=1){
  u.lastPace=pace;u.push=(u.push||0)+(push-(u.push||0))*Math.min(1,dt*9);
  u.bank=(u.bank||0)+(clamp(u.turnSpeed||0,-5,5)-(u.bank||0))*Math.min(1,dt*7);
  const w=u.step*Math.PI*2+.25,reach=clamp((u.stride||1.88)/2.5,.4,1.15),lag=loose*Math.sin(2*w-2.5),twist=loose*Math.cos(w-.18),roll=loose*Math.cos(w-1.1);
- const lean=.13+.013*pace+.016*u.push*loose,bank=-.032*u.bank*loose;
+ const ease=smooth(u.ease||0),lean=(.13+.013*pace)*(1-.8*ease)+.016*u.push*loose*(1-.6*ease),bank=-.032*u.bank*loose;
  const bend=(b,x,y,z)=>swivel(remember(b),new T.Quaternion().setFromEuler(new T.Euler(x*k,y*k,z*k)).premultiply(u.root.quaternion).multiply(u.root.quaternion.clone().invert()));
  bend(u.spine,lean*.62+.03*lag,.15*reach*twist,.027*roll+bank*.6);
  bend(u.bones.chest,lean*.38+.028*lag,.141*reach*twist,-.018*roll+bank*.4);
  bend(u.bones.neck,-lean*.72-.05*lag,-.17*reach*twist,-.02*roll-bank*.7);
  // The rifle swings with the shoulders and dips as each boot lands.
- bend(u.bones['upper_arm.R'],.05*lag-.05*twist,.05*twist,.03*roll);
- bend(u.bones['upper_arm.L'],.05*lag+.05*twist,.05*twist,.03*roll)
+ // On a stroll it hangs lower, pointed at the ground ahead.
+ bend(u.bones['upper_arm.R'],.24*ease+.05*lag-.05*twist,.05*twist,.03*roll);
+ bend(u.bones['upper_arm.L'],.24*ease+.05*lag+.05*twist,.05*twist,.03*roll)
 }
 function ankleHeight(u){
  if(u.ankleHeight===undefined){

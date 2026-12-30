@@ -496,7 +496,7 @@ function radarMission(){
   deploy(){
    fieldSquad(0,46,['commander','rifle','medic','engineer','scout','gunner','rifle','bazooka']);
    fieldUnit('tank',-6,43);
-   for(const x of [42,44])patrolUnit(fieldUnit('rifle',x,34,true),[[x,36],[x,-22]]);
+   for(const x of [42,44])patrolUnit(fieldUnit('rifle',x,34,true),[[x,36],[x,-22]],true,true);
    dugIn(3.6,1);
    sentries([[-22,8],[-30,12.4],[17,9],[28.6,3.6],[-20.6,-1.6],[16,-6.6],[-1,-36,'gunner'],[-9,-34],[-3,-29],[-46,-12.6],[27,-32],
     [-7,-2,'rifle',[[7,-2],[-7,-2]]],[7,-14,'rifle',[[-14,-16],[7,-14]]],[33.6,-20,'rifle',[[33.6,-34],[33.6,4]]],

@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.33
+# Orange Alarm / Texans campaign v0.98.34
 
 ## Campaign route checks
 
@@ -258,6 +258,12 @@ On Dry Creekbed the soldier who takes the fuse from the truck carries it on thei
 Point at a place where standing somebody finishes an objective or works an object and a green double ring marks where he will stand. The label says what the order does, such as "Right-click to turn the west pump valve". The order sends the nearest selected soldier who can do it to that spot, and the Commander last. If nobody selected can do it, the label says who is needed. The ring and label stay at the end of his path until he gets there. The garage button on Porch Lights and the hangar button on Dead Air are pressed by a soldier too.
 
 `cues.js` holds all of it. Every `holdSite` and supply case is a task by itself, and a mission adds others through `tasks()`. `node tools/sim.cjs <mission> 43 --cues` carries out every task on a map.
+
+## Patrols
+
+`patrolUnit(unit, points)` in `campaign.js` sends a soldier round a loop of points at a walk. At each point he stops for a few seconds to look about or stretch, and at about one stop in eight he smokes, except in Kid's Mode. He runs and fights as usual once he sees or hears somebody. Pass `true, true` after the points for a patrol that should run, as on Dead Air's runway. Patrols that go one way, such as attack waves, always run. `strollSpeed` in `motion.js` is the walking speed. `node tools/sim.cjs locks 43 --patrol` checks the speed and the stops.
+
+Twin Falls reaches further south than its other sides (`fieldSouth` in `game.js`), so the squad starts out of sight of the planning tent. The tent, the pump houses and their ground are in `locks.js`.
 
 ## Unit introductions
 

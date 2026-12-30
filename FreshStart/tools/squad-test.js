@@ -3,9 +3,13 @@ function check(){
  const assert=(v,msg)=>{if(!v)throw Error(msg)},tick=n=>{while(n--)update(1/30)};
  phase=1;rally.set(500,0,500);
  const men=units.filter(u=>!u.enemy&&!u.dummy&&!u.tank).slice(0,4),foe=units.find(u=>u.enemy&&!u.tank);
- for(const u of units){u.lost=!men.includes(u);u.absorbed=u.actor=null}
+ for(const u of units){u.absorbed=u.actor=null;u.lost=!men.includes(u);
+  // Losing the Behemoth ends Twin Falls, so ours waits up the road, whole and out of the fight.
+  if(u.tank&&!u.enemy){u.lost=false;u.holdFire=true;u.hp=u.max;u.p.z-=8}}
  const reset=home=>{running=[];for(const [i,u] of men.entries()){takeControl(u);u.path=[];u.slot=u.focus=null;u.watch=u.prone=u.passive=false;u.hp=u.max||100;u.p.copy(groundV(home.x+i,home.z))}select(men)};
  const home=men[0].p.clone();
+ // With the Twin Falls bridge up, nobody can reach cover on the far bank.
+ if(fieldId==='locks')hit(0,0,.29).destroyed=true;
  // Each face of every piece of cover: nobody may be sent to the other side of it.
  let sent=0,wrong=0,faces=0;
  for(const b of blocks)for(const n of [V(1,0),V(-1,0),V(0,1),V(0,-1)]){

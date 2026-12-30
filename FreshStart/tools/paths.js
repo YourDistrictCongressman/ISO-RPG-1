@@ -25,7 +25,7 @@ function check(){
   for(let i=0;i<6;i++){
    const angle=i*Math.PI/3+.19;
    const b=groundV(u.p.x+6*Math.cos(angle),u.p.z+6*Math.sin(angle));
-   if(ambush||harbor?!insideMap(b.x,b.z,r):Math.abs(b.x)>fieldLimit||b.z>fieldLimit||b.z<-(creek?70:fieldLimit))continue;
+   if(ambush||harbor?!insideMap(b.x,b.z,r):Math.abs(b.x)>fieldLimit||b.z>fieldSouth||b.z<-(creek?70:fieldLimit))continue;
    walk(u,b)
   }
   if(u.enemy&&!u.tank)walk(player,u.p)

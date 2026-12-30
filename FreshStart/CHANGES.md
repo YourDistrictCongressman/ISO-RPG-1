@@ -12,11 +12,6 @@ Entry format:
 
 ## In progress
 
-### 2026-12-30 15:35 -08:00 | Claude | Twin Falls opening fight and walking patrols
-- Files: locks.js, campaign.js, motion.js, creek.js, bounds.js, vision.js, radar.js, tools/paths.js, tools/locks-test.js
-- What and why: Matt's notes Twin Falls 3, 5 and 6. The west pump house turns to the river wall, the map grows south, the enemy gets an engineer's planning tent, and patrols walk and stop instead of running.
-- Good to know: small edits in game.js and scenery.js too. I merge into whatever is newest when I save, so go ahead with your own. I take the next free version number then.
-
 ### 2026-12-30 15:28 -08:00 | Claude | Combat rules: cover damage, AT splash, longer searches
 - Files: reactions.js, effects.js, interaction.js, gun.js, tools/reaction-test.js
 - What and why: Matt's notes Twin Falls 4, Last Flight Out 1 to 3, Dead Air 3, Last Tide 3 and 4. Rockets reach their full range and splash, small arms wear sandbags down, enemies search for 30 seconds, tank shells char walls, blast marks lose their cracks.
@@ -31,6 +26,16 @@ None.
 ## Done
 
 Newest first.
+
+### 2026-12-30 16:00 -08:00 | Claude | 0.98.34: Twin Falls opening fight and walking patrols
+- Files: locks.js, campaign.js, motion.js, creek.js, bounds.js, vision.js, radar.js, scenery.js, game.js, menu.js, tools/paths.js, tools/locks-test.js, tools/squad-test.js, README.md, CHANGES.md, mission.html
+- What and why: Twin Falls notes 3, 5 and 6 from Matt's 12/30 playthrough.
+  - Both pump houses stand square to the river wall, on a jointed concrete slab with a gravel shoulder and a drive. The ovals are gone.
+  - The map is 8 metres longer to the south (`fieldSouth` in game.js) and the squad starts 8 metres further back.
+  - West of the pump an enemy Engineer and a rifleman study the bridge drawings under a canvas (`planningTent`). One sentry and two walking patrols guard them.
+  - Patrols on every map walk (`strollSpeed` in motion.js), stop at each point, look about, stretch or shift their weight, and smoke at about one stop in eight. Not in Kid's Mode. The runway pair on Dead Air still runs, and so do attack waves.
+- Tested: the scripted runs of every mission, Twin Falls on three seeds plus `--opening`, `--patrol` (new), `--west`, `--pursuit`, `--prone`, `--reactions`, `--scenes` and `--squad`, `range 43`, menu and quality checks, full build with route scans. Screenshots of the pumps, tent, spawn and walk in Chrome with no page errors.
+- Good to know: `patrolUnit(u, points)` walks and `patrolUnit(u, points, true, true)` runs. `locks 43 --queue` fails with and without this change, because the scripted run loses the Behemoth.
 
 ### 2026-12-30 15:50 -08:00 | Claude | 0.98.33: Dead Air arcade, doors, orders and flyover
 - Files: arcade.js, radar.js, interaction.js, missions.js, rail.js, falls.js, game.js, menu.js, tools/radar-test.js, README.md, CHANGES.md, mission.html

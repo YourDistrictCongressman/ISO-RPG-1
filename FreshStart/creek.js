@@ -375,6 +375,7 @@ function huddleTalk(u){
  if(i<absorbedTalk.huddle.length)callOut(v,'chat',absorbedTalk.huddle[i],0)
 }
 const absorbedTalk={
+ plans:['Two pumps, four pits. Run both and the bridge comes down.','Then nobody touches the pumps.','Somebody has to. I left my wrench in there.','Command is going to love that.'],
  huddle:['The wire is down all the way to town.','Then somebody cut it.','So we go in on foot.','Not until everybody is here.'],
  map:['The relay is north of here.','Then why is the sun over there?','You are holding it upside down.','It is a bad map.'],
  radio:['Turn it up, this is the good part.','It is all static.','That is the good part.','Shh. Somebody scored.']

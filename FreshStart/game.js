@@ -32,7 +32,9 @@ function toughen(u){
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:34,rail:43,harbor:90})[fieldId]||22,fieldScale=150/(fieldLimit+2);
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:34,rail:43,harbor:90})[fieldId]||22;
+// Twin Falls runs a little farther to the south than to the other sides.
+const fieldSouth=({locks:50})[fieldId]||fieldLimit,fieldScale=150/(fieldSouth+2);
 const harbor=fieldId==='harbor';
 const operation=typeof campaignIds!=='undefined'&&campaignIds.indexOf(fieldId)>=2?
  ({ranch:()=>ranchMission(),rail:()=>railMission(),base:()=>baseMission(),locks:()=>locksMission(),porch:()=>porchMission(),airfield:()=>airfieldMission(),radar:()=>radarMission(),harbor:()=>harborMission()})[fieldId]():null;
@@ -100,7 +102,7 @@ for(let i=0;i<140000;i++){dc.fillStyle=i%2?'#ffd99338':'#8b4c313d';dc.fillRect(r
 }
 const tex=new T.CanvasTexture(dirt);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;
 // The painted ground stops just past the edge, where the open country begins.
-const groundSpan=operation?fieldLimit*2+12:76;
+const groundSpan=operation?fieldSouth*2+12:76;
 let ground=new T.Mesh(creek?creekGround():new T.PlaneGeometry(groundSpan,groundSpan),new T.MeshStandardMaterial({map:tex}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 if(ambush){
  const map=new T.CanvasTexture(dirt);
@@ -980,7 +982,7 @@ function roundRoute(start,path,r){
 const tankTopSpeed=4.5;
 // Crawling costs most of a Scout's speed.
 const crawlSpeed=1.25;
-function infantrySpeed(u){return u.flat?T.MathUtils.lerp(4.4,crawlSpeed,smooth(u.flat*1.6)):u.role==='gunner'?2.84:u.role==='scout'?4.4:3.55}
+function infantrySpeed(u){return strolling(u)?strollSpeed:u.flat?T.MathUtils.lerp(4.4,crawlSpeed,smooth(u.flat*1.6)):u.role==='gunner'?2.84:u.role==='scout'?4.4:3.55}
 // Look ahead for facing. Spend one continuous distance budget across
 // waypoints, even when a single frame crosses several short segments.
 function resolveCrowd(u,dt){
@@ -1152,7 +1154,7 @@ function vaultPoints(r){
    const t=(i+.5)/n*long-long/2;
    const a=groundV(wall.x+(alongX?t:-gap),wall.z+(alongX?-gap:t));
    const b=groundV(wall.x+(alongX?t:gap),wall.z+(alongX?gap:t));
-   if(Math.abs(a.y-b.y)>.35||[a,b].some(p=>Math.max(Math.abs(p.x),Math.abs(p.z))>fieldLimit||hit(p.x,p.z,r)))continue;
+   if(Math.abs(a.y-b.y)>.35||[a,b].some(p=>Math.max(Math.abs(p.x),-p.z)>fieldLimit||p.z>fieldSouth||hit(p.x,p.z,r)))continue;
    list.push({wall,start:a,end:b},{wall,start:b,end:a})
   }
  }
@@ -1233,7 +1235,7 @@ function route(a,b,r=.29){
   const path=roundRoute(a,ridgeRoute(a,b,r),r);
   return r<.5?quickRoute(a,b,path,r):path
  }
- b.x=clamp(b.x,practice?-61:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?rangeSouth:creek?creekArea[3]:fieldLimit);
+ b.x=clamp(b.x,practice?-61:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?rangeSouth:creek?creekArea[3]:fieldSouth);
  if(clear(a,b,r))return [b]
  const path=gridRoute(a,b,r);
  if(r>=.5)return path;
@@ -1284,7 +1286,7 @@ function gridRoute(a,b,r,vaults){
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    if(!i&&!j)continue;
    let x=Math.round(2*p.x)+i,z=Math.round(2*p.z)+j,key=x*512+z,q=V(x/2,z/2),c=cur.c+D(p,q);
-   if((practice?Math.abs(x)>122:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>2*rangeSouth:creek?z< -140||z>creekArea[3]*2:Math.abs(z)>fieldLimit*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
+   if((practice?Math.abs(x)>122:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>2*rangeSouth:creek?z< -140||z>creekArea[3]*2:z< -fieldLimit*2||z>fieldSouth*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
    seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
   }
   if(vaults)for(const v of vaults){
@@ -1295,7 +1297,7 @@ function gridRoute(a,b,r,vaults){
    seen.set(key,c);push({p:v.end.clone(),c,key,vault:{wall:v.wall,start,end:v.end,dir},f:c+1.14*D(v.end,b),prev:cur})
   }
   if(!cur.prev&&!open.length){
-   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:Math.abs(v.x)<=(practice?61:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?rangeSouth:creek?creekArea[3]:fieldLimit)&&clear(a,v,r),r)){
+   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:Math.abs(v.x)<=(practice?61:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?rangeSouth:creek?creekArea[3]:fieldSouth)&&clear(a,v,r),r)){
     const c=D(a,q),key=q.x*1024+q.z*2;seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
    }
   }
@@ -2217,7 +2219,7 @@ function retreat(u,from){
    const d=away.clone().applyAxisAngle(Y,a);
    for(let r=5.5;r>.45;r-=.5){
     const p=u.p.clone().addScaledVector(d,r);
-    if((ambush||harbor?!insideMap(p.x,p.z):u.station?Math.abs(p.x-u.station.x)>7.5||Math.abs(p.z-u.station.z)>7.5:creek?outOfPlay(p)>0:Math.abs(p.x)>fieldLimit||Math.abs(p.z)>fieldLimit)||!clear(u.p,p))continue;
+    if((ambush||harbor?!insideMap(p.x,p.z):u.station?Math.abs(p.x-u.station.x)>7.5||Math.abs(p.z-u.station.z)>7.5:outOfPlay(p)>0)||!clear(u.p,p))continue;
     if(r*Math.cos(a)>best){best=r*Math.cos(a);u.path=[p]}
     break
    }
@@ -2548,6 +2550,7 @@ function aimPose(u,t,moving,dt){
  if(u.role==='butler')return butlerPose(u,t,remember);
  if(!kids&&u.kneel<.5&&(u.gait||0)<1)standPose(u,remember,1-smooth(u.kneel*2));
  u.gait=(u.gait||0)+clamp((moving?1:0)-(u.gait||0),-6*dt,5*dt);
+ u.ease=clamp((u.ease||0)+(strolling(u)?4*dt:-4*dt),0,1);
  if(u.gait){
   // The long, loose stride tightens as the rifle comes up to fire.
   const up=smooth(u.raise/.133);
@@ -3308,16 +3311,17 @@ function litter(dt){
 function idleMotion(u,idle,dt,remember){
  u.quiet=idle?u.quiet+dt:0;
  u.relax=clamp(u.relax+(idle?dt*1.7:-dt*6),0,1);
- if(!kids&&!u.actor&&u.role!=="commander"&&u.role!=='bazooka'&&!u.smoke&&u.quiet>6&&clock>=u.nextSmoke)lightUp(u);
+ if(!kids&&!u.actor&&u.role!=="commander"&&u.role!=='bazooka'&&!u.smoke&&(u.pause?u.pause.kind==='smoke'&&!u.pause.lit&&u.quiet>.8:u.quiet>6&&clock>=u.nextSmoke)){lightUp(u);if(u.pause)u.pause.lit=true}
  cigarette(u,idle);
  if(!u.relax)return;
  const t=clock+u.seed,w=smooth(u.relax);
  const pulse=(time,len)=>smooth(time/.8)*smooth((len-time)/.8);
- const stretch=pulse(t%16-9,3.1),look=u.sheltered||u.role==="instructor"?pulse(t%9-2,3.5)*Math.cos(Math.floor(t/9)*3.1):0;
+ const stop=u.pause,since=stop&&clock-stop.at;
+ const stretch=stop?stop.kind==='stretch'?1.5*pulse(since-1,3.6):0:pulse(t%16-9,3.1),look=stop?stop.kind==='smoke'?0:pulse(since-.4,stop.kind==='stretch'?1:3)*Math.sin(since*1.9+u.seed):u.sheltered||u.role==="instructor"?pulse(t%9-2,3.5)*Math.cos(Math.floor(t/9)*3.1):0;
  const c=u.smoke;
  const draw=c?pulse(((c.interrupted||clock)-c.lit)%4,1.95)*(c.interrupted?1-smooth((clock-c.interrupted)/.16):1):0;
  const sway=Math.sin(t*1.24)*w;
- const shift=.043*sway*(1-u.kneel);
+ const shift=(stop?.066:.043)*sway*(1-u.kneel);
  u.bones.pelvis.position.x+=shift;
  const roll=new T.Quaternion().setFromAxisAngle(V(0,1).applyQuaternion(u.root.quaternion),-shift/.77);
  for(const side of ['L','R']){
@@ -3333,6 +3337,8 @@ function idleMotion(u,idle,dt,remember){
  tilt('chest',-.08*stretch+.014*Math.sin(t*2.4),-.08*stretch,-.04*sway);
  tilt('neck',-.12*stretch,.16*look,.12*stretch);
  tilt('head',.08*Math.sin(.9*t)-.12*draw, .43*look+(u.sheltered||u.role==="instructor"?.07*Math.sin(2*t):0),-.08*sway);
+ // On a stop the free arm goes up over his head as he arches his back.
+ if(stop&&stretch)reachLeft(u,remember,worldPos(u.bones.head).add(V(.17,.03,.47).applyQuaternion(u.root.quaternion)),stretch/1.5*w,V(1,.1,-.3));
  if(draw){
   // The hand comes up to the cigarette on a bent elbow and takes it between two fingers.
   const grip=u.smoke.stick.localToWorld(new T.Vector3(0,.05,0)),k=draw*w;
@@ -3643,8 +3649,8 @@ function update(dt){
   t=acquire(u,u.aid||u.fleeing&&u.path.length?null:t,!!u.path.length,dt);
   if(u.enemy)reactTick(u,t);
   investigate(u);
-  if(!u.react&&!u.tower&&u.role!=='butler'&&!u.station?.matched&&!u.station?.manual&&!u.forced&&!u.investigate&&!u.absorbed&&(!practice||u.station?.started&&!u.enemy))takeCover(u,t);
-  if(!practice&&!u.post&&!u.absorbed&&!u.holdBack&&!u.watch&&!u.path.length&&u.enemy&&!u.aware&&!u.investigate&&!u.react&&!u.contact&&u.scan<=0&&phase){
+  if(!u.react&&!u.tower&&u.role!=='butler'&&!u.station?.matched&&!u.station?.manual&&!u.forced&&!u.investigate&&!u.absorbed&&!(u.pause&&!t)&&(!practice||u.station?.started&&!u.enemy))takeCover(u,t);
+  if(!practice&&!u.post&&!u.absorbed&&!u.holdBack&&!u.watch&&!u.path.length&&u.enemy&&!u.aware&&!u.investigate&&!u.react&&!u.contact&&!u.pause&&u.scan<=0&&phase){
    u.scan=1.5;let q=friends.find(f=>D(f.p,u.p)<13);
    if(q&&D(q.p,u.p)>9)u.path=route(u.p,q.p.clone()).slice(0,4)
   }
@@ -3652,7 +3658,7 @@ function update(dt){
   const normal=u.slot?.normal;
   const peek=corner(u);
   const threat=u.holdBack&&u.retreatThreat;
-  const rest=threat?Math.atan2(threat.x-u.p.x,threat.z-u.p.z)-.59:peek&&!u.watch?Math.atan2(.46*peek.out.x-normal.x,.46*peek.out.z-normal.z)-.59:normal?Math.atan2(normal.x,normal.z)+(u.slot.full&&!u.slot.center?0:Math.PI)-.59:u.root.rotation.y;
+  const rest=threat?Math.atan2(threat.x-u.p.x,threat.z-u.p.z)-.59:peek&&!u.watch?Math.atan2(.46*peek.out.x-normal.x,.46*peek.out.z-normal.z)-.59:normal?Math.atan2(normal.x,normal.z)+(u.slot.full&&!u.slot.center?0:Math.PI)-.59:u.root.rotation.y+(u.pause?clamp(wrap(u.pause.yaw-u.root.rotation.y),-.9*dt,.9*dt):0);
   const seen=t||u.aware||(normal&&!u.tank&&(!practice||u.station)&&units.find(v=>v.enemy!==u.enemy&&v.station===u.station&&alive(v)&&v.root.visible&&canSee(u,sight(v),v)));
   const aim=u.turnTo!=null?u.turnTo:u.aid?u.aid.yaw:seen?Math.atan2(seen.p.x-u.p.x,seen.p.z-u.p.z)-.59:u.investigate?Math.atan2(u.investigate.p.x-u.p.x,u.investigate.p.z-u.p.z):rest;
   if(u.tower){face(u,aim,dt);u.moving=false}
@@ -4802,7 +4808,7 @@ function frame(dt){
  pan(x,z,dt);
  if(harbor){focus.x=clamp(focus.x,-92,92);focus.z=clamp(focus.z,-104,92)}
  else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-61:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?61:creek?creekArea[1]+2:fieldLimit+2);
- if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?rangeSouth:creek?creekArea[3]+1:fieldLimit+2);camera();
+ if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?rangeSouth:creek?creekArea[3]+1:fieldSouth+2);camera();
  const step=operation?.cinematic?dt:dt*rate;
  const n=Math.max(1,Math.ceil(step*30));for(let i=0;i<n&&!ended;i++)update(step/n)
  }
