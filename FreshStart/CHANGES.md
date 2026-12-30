@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 2026-12-30 05:33 -08:00 | Claude | 0.98.18: no hitch on the first kill of each kind of soldier
+- Files: README.md, CHANGES.md, effects.js, game.js, menu.js, mission.html
+- What and why:
+  - Matt asked for the hitch on later kills to go. The first death of each kind of soldier built a bareheaded body, a shut-eyes picture and a loose hand in the middle of the fight, and sent them to the graphics card. `rehearseDeaths` (game.js) now does that at load for every kind on the map. Phones skip it to save memory.
+  - `breakApart` poses only the helmet when only the helmet comes off, and `poser` copies its matrices a cheaper way. Helmets, bodies and pieces come out the same.
+- Good to know: a kind of soldier who is not on the map at load still builds his on his first death.
+
 ### 2026-12-30 05:35 -08:00 | Claude | 0.98.17: the Medic's own fingers on the pistol
 - Files: README.md, CHANGES.md, gun.js, menu.js, mission.html
 - What and why: Matt said the Medic's fingers had become far too long, and asked for his previous ones posed on the pistol. Every finger and thumb now has the length and thickness of the ones he was sculpted with. The grip is the same as Matt described: web under the tang, thumb below the slide, first finger on the trigger, three round the front, and the left hand cupped over them.

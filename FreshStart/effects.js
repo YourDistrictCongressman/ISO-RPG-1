@@ -64,7 +64,7 @@ function updateStains(){
 const posing=new THREE.Matrix4();
 function poser(m){
  const {position,skinIndex,skinWeight}=m.geometry.attributes,out=new THREE.Matrix4().multiplyMatrices(m.matrixWorld,m.bindMatrixInverse);
- const bones=m.skeleton.bones.map((b,i)=>posing.multiplyMatrices(out,b.matrixWorld).multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix).toArray());
+ const bones=m.skeleton.bones.map((b,i)=>posing.multiplyMatrices(out,b.matrixWorld).multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix).elements.slice());
  return (i,to)=>{
   const px=position.getX(i),py=position.getY(i),pz=position.getZ(i);let x=0,y=0,z=0;
   for(let k=0;k<4;k++){
@@ -314,6 +314,8 @@ function breakApart(u,helmetOnly=false,grounded=false){
   const labels=[],points=[],indices=new Map(),pose=poser(m),weight=skinWeight.array;
   const regions=m.skeleton.bones.map(({name})=>/head|neck|strap/.test(name)?'head':/arm|hand/.test(name)?'arm'+name.slice(-1):/foot|shin/.test(name)?'boot'+name.slice(-1):/thigh/.test(name)?name:'body');
   for(let i=0;i<position.count;i++){
+   // The helmet is an island of its own, so when only it comes off the rest can wait.
+   if(helmetOnly&&!helmet?.[i]){labels.push('');points.push(null);continue}
    let slot=0;
    for(let k=1;k<4;k++)if(weight[i*4+k]>weight[i*4+slot])slot=k;
    const id=skinIndex.array[i*4+slot],name=m.skeleton.bones[id].name;
@@ -329,8 +331,8 @@ function breakApart(u,helmetOnly=false,grounded=false){
   }
   for(const [key,list] of indices){
    const geo=new THREE.BufferGeometry(),xyz=[],coords=[];
-   const cuts=[];
-   const vertices=list.map(j=>({p:points[j],uv:new T.Vector2().fromBufferAttribute(uv,j)}));
+   const cuts=[],made=[];
+   const vertices=list.map(j=>made[j]??={p:points[j],uv:new T.Vector2().fromBufferAttribute(uv,j)});
    const tris=key==='helmet'||key.startsWith('strap')?vertices:tearRegion(u,key,vertices,cuts);
    for(const v of tris){
     xyz.push(v.p.x,v.p.y,v.p.z);coords.push(v.uv.x,v.uv.y)

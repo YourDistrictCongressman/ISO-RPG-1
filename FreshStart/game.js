@@ -1439,6 +1439,8 @@ function primeEffects(steps){
   fogObject(casualty);preview.add(casualty);
   // Rehearse a few hits, so the code for a wound is already quick when the first bullet lands.
   if(actor){for(let i=0;i<12;i++)markHit(actor,sight(actor).clone().add(V(0,0,.3+.1*i)));clearStains(actor)}
+  // Phones skip this: every kind keeps a few megabytes of pictures.
+  if(!steps&&primeEffects.fabric.length)rehearseDeaths(preview,primeEffects.fabric[0])
  }
  // Soldiers and tanks waiting out of sight are drawn too, so meeting them loads nothing.
  const waiting=[],shown=[],culled=[];
@@ -3121,6 +3123,27 @@ function relaxGrip(u){
  }
  g.computeVertexNormals();
  looseHands.set(base,g);looseHands.set(g,g);m.geometry=g
+}
+// The first death of each kind of soldier builds his bare head, shut eyes and loose hand, and sends
+// them to the graphics card. Do that at load, on every kind present, and put him back as he was.
+function rehearseDeaths(stage,skin){
+ const seen=new Set();
+ for(const u of units){
+  if(u.tank||u.dummy||u.civilian||!u.bones?.head)continue;
+  const was=[];u.model.traverse(m=>{if(m.isSkinnedMesh)was.push([m,m.geometry,m.material])});
+  const kind=was.map(([,g,m])=>g.uuid+m.map?.uuid).join();
+  if(!was.length||seen.has(kind))continue;
+  seen.add(kind);
+  const bare=detachHelmets&&!fixedHelmet(u);
+  const uncover=()=>{for(const [m] of was){m.material=m.material.clone();m.material.map=uncoveredHead(m.material.map)}};
+  const load=()=>{for(const [m] of was){if(m.material.map?.image)renderer.initTexture(m.material.map);const s=new T.SkinnedMesh(m.geometry,skin);s.bind(m.skeleton,m.bindMatrix);stage.add(s)}};
+  const back=()=>{for(const [m,g,mat] of was){m.geometry=g;m.material=mat}};
+  // Shot: the helmet comes off, then the eyes shut, then the hand lets go.
+  if(bare){indexHelmet(u);if(!u.slim)uncover();removeHelmet(u);load()}
+  closeEyes(u);relaxGrip(u);load();back();
+  // Blown apart: the eyes shut first.
+  if(bare){closeEyes(u);if(!u.body)uncover();load();back()}
+ }
 }
 function settleLimbs(u,start,k){
  const back=start===76,yaw=u.root.rotation.y;
