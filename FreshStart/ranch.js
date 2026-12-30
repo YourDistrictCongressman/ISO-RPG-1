@@ -390,7 +390,7 @@ function ranchMission(){
  const routes=[
   routeLine([[22,-118],[15,-86],[7,-62],[1,-44],[-1.5,-30],[0,-14],[0,2],[0,30],[-1,46],[-8,64],[-6,88],[-18,118]],6,'dirt'),
   routeLine([[-118,-12],[-84,2],[-60,-1],[-44,-6],[-28,-6.2],[-13,-3.6],[0,-3.5],[14,-5.6],[30,-6],[46,-10],[64,-5],[88,-12],[118,-2]],5,'dirt'),
-  routeLine([[0,-14],[5,-16.5],[11,-16],[14.5,-15]],2.8,'dirt'),
+  routeLine([[0,-13],[4,-14.6],[7.4,-16.4],[8.6,-19.4],[8.6,-22.4]],2.8,'dirt'),
   routeLine([[-39,-6],[-41,-13],[-36,-17]],2.6,'dirt')
  ];
  const amber=0xf3ab29,ink=0x302b29,cream=0xffecc7,pine=0x8a5432;
@@ -527,8 +527,8 @@ function ranchMission(){
   sow('up',upright,land);sow('up',hidden,standingWheat);
   sow('laid',laid,pattern);sow('up',bent,pattern);sow('cut',stubble.filter(p=>p[0]<0),land);sow('cut',stubble.filter(p=>p[0]>0),pattern);
   dc.restore();
-  for(const [x,z] of [[-20,18],[-17,20],[-39,33],[-31,42],[-42,14],[7,-7.4],[4,-20],[20,-13],[21,-20],[5.4,-27.8],[17,-29],[-6,-17],[-18,-17.4],[14.6,15],[13,20],[21,18],[37,-14],[41,-19],[36,-20],[10,42],[12,34],[-7,37],[-6,27],[-46,-9],[-43,-3],[14,-38],[18,-43],[8,-45],[46,23],[41,22.4],[-19,-46],[46,-4]])if(!inField(x,z))fieldProp('tree',x,z);
-  for(const [x,z] of [[-7,-9],[19,0],[6,14],[-20,-1],[-9,20],[-34,-3],[23,-16],[40,-4.2],[-16,31]])fieldProp('rock',x,z);
+  for(const [x,z] of [[-20,18],[-17,20],[-39,33],[-31,42],[-42,14],[7,-7.4],[4,-20],[25.4,-13],[25.2,-25.6],[5.4,-27.8],[17,-29],[-6,-17],[-18,-17.4],[14.6,15],[13,20],[21,18],[37,-14],[41,-19],[36,-20],[10,42],[12,34],[-7,37],[-6,27],[-46,-9],[-43,-3],[14,-38],[18,-43],[8,-45],[46,23],[41,22.4],[-19,-46],[46,-4]])if(!inField(x,z))fieldProp('tree',x,z);
+  for(const [x,z] of [[-7,-9],[19,0],[6,14],[-20,-1],[-9,20],[-34,-3],[27.6,-16.6],[40,-4.2],[-16,31]])fieldProp('rock',x,z);
   outcrop(8.6,-39.4,3,5,1.8,0x9a8a70);outcrop(43,-15,5,3,1.8,0x9a8a70);
   // Sliding doors leave a continuous aisle from the road to the stalls.
   roof=new T.Group();scene.add(roof);roof.name='Barn roof';
@@ -794,7 +794,17 @@ function ranchMission(){
   for(const x of [8,11.6]){s.bar([x,0,-26.8],[x,2,-26.8],.1,0x7a5a3c);s.box(x,1.95,-26.8,.08,.08,1.2,0x7a5a3c)}
   for(const z of [-27.3,-26.3])s.bar([8,1.95,z],[11.6,1.95,z],.02,0xd8d2c0);
   for(const [x,w,c] of [[8.7,.8,0x9db4b8],[9.8,.9,0xd9cbb0],[10.8,.6,0x9a4c3a]])s.box(x,1.5,-27.3,w,.86,.03,c,.05);
-  for(let i=0;i<3;i++){s.box(18.6,.13,-17.4-i*1.3,3.2,.26,.8,0x6c4f35);for(let j=0;j<6;j++)plant('scrub',17.3+j*.52,-17.4-i*1.3,.42,1.1,.24)}
+  // Three framed beds stand in their own plot in front of the tank, a stride clear of the wall.
+  for(let i=0;i<3;i++){
+   const x=20.9,z=-20.6+i*1.45,w=3.4,d=.86;
+   s.box(x,.14,z,w-.1,.24,d-.1,0x4f3826);for(const q of [-1,1]){s.box(x,.15,z+q*d/2,w+.08,.3,.07,q*i%2?0x8a6a47:0x7d5d3c);s.box(x+q*w/2,.15,z,.07,.3,d,0x83633f);for(const e of [-1,1])s.box(x+q*(w/2-.02),.19,z+e*(d/2-.02),.12,.38,.12,0x6b4e33)}
+   for(let j=0;j<6;j++){
+    const u=x-1.35+j*.54;s.geo(rock,u,.27,z,.4,.09,.44,0x5d432d,0,j);
+    if(i===0){s.bar([u,.25,z],[u,1.2,z],.03,0xa88a5a);for(let k=0;k<7;k++){const a=k*2.4;s.geo(rock,u+.11*Math.sin(a),.42+k*.11,z+.11*Math.cos(a),.2,.13,.2,k%2?0x5b7a35:0x6d8b3e,a,a)}for(const [k,c] of [[1,0xc8402c],[3,0xd9572f],[4,0xb9b04a]])s.geo(sceneryBall,u+.15*Math.sin(k*2+j),.45+k*.12,z+.17,.095,.09,.095,c)}
+    else if(i===1){for(let k=0;k<7;k++){const a=k*.9+j;s.geo(leaf,u+.1*Math.sin(a),.36,z+.1*Math.cos(a),.17,.05,.3,k%2?0x7fa050:0x94b35f,.75,a)}s.geo(sceneryBall,u,.39,z,.2,.17,.2,0xb4c987)}
+    else for(let k=0;k<6;k++){const a=k*1.05+j;s.bar([u,.28,z],[u+.15*Math.sin(a),.62+.05*(k%3),z+.15*Math.cos(a)],.028,k%2?0x6f9440:0x587d37)}
+   }
+  }
   s.mesh(g)
  }
 

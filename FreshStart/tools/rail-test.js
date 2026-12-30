@@ -48,6 +48,26 @@ function check(){
   tick(5);assert(gap()<.14,'salute '+gap());tick(4);assert(gap()>.5,'back to rest');
   assert(!h.frags&&h.hp===hp&&!scene.getObjectByName('Hopper supplies'),'no early supplies');return
  }
+ // The freight platform: up every flight, all the way round, and fire across its edge.
+ if(process.argv.includes('--platform')){
+  for(let i=units.length;i--;)if(units[i].enemy){scene.remove(units[i].root,units[i].circle);units.splice(i,1)}
+  const h=ridge.hero,rest=team().filter(u=>u!==h),deck=heightAt(24,-22.4),put=(u,x,z)=>{takeControl(u);u.slot=null;u.path=[];u.p.copy(groundV(x,z))};
+  assert(deck>1&&heightAt(30,-6)===0,'raised deck '+deck);rest.forEach((u,i)=>put(u,-30+i,34));
+  for(const [name,x,z] of [['west',15,-18.3],['truck side',21.3,-7],['east end',38.2,-7]]){
+   put(h,x,z);let last=h.p.y,jump=0;select([h]);order(groundV(26,-22.2),null,false);
+   for(let i=0;i<600;i++){tick(1/30);jump=Math.max(jump,Math.abs(h.p.y-last));last=h.p.y}
+   assert(D(h.p,V(26,-22.2))<1.2&&Math.abs(h.p.y-deck)<.01,name+' stairs '+h.p.toArray());assert(jump<.12,name+' climbs smoothly '+jump)
+  }
+  for(const [x,z] of [[34,-22.4],[38.7,-17],[33,-13.2],[21,-14],[21,-22.5]]){order(groundV(x,z),null,false);for(let i=0;i<540;i++){tick(1/30);assert(h.p.y>deck-.01,'stays on the deck '+h.p.toArray())}assert(D(h.p,V(x,z))<1.2,'round the shed '+[x,z]+' at '+h.p.toArray())}
+  // Nobody steps off the edge or up the side. The way on or off is the stairs.
+  assert(!clear(V(27,-13),V(27,-10))&&!clear(V(16,-22.4),V(21,-22.4))&&!clear(V(18.4,-15.6),V(18.4,-18)),'edges hold');
+  for(const [mx,mz,ex,ez] of [[21,-15,16,-7],[16,-7,21,-15],[28,-6,28,-13.2],[28,-13.2,28,-6]]){
+   put(h,mx,mz);h.root.rotation.y=Math.atan2(ex-mx,ez-mz);h.ammo=30;const foe=fieldUnit('rifle',ex,ez,true);foe.holdFire=true;foe.hp=foe.max=60;h.hp=h.max;
+   let n=0;for(;n<900&&alive(foe);n++)tick(1/30);assert(!alive(foe),'hits across the edge '+[mx,mz,ex,ez]);
+   for(let i=units.length;i--;)if(units[i].enemy){scene.remove(units[i].root,units[i].circle);units.splice(i,1)}
+  }
+  return
+ }
  status('deployed');
  move(team(),west?-15:14,west?12:12,15);status('first');
  move(team(),...a,20);status('station A');

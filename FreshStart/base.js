@@ -187,14 +187,14 @@ function baseMission(){
   routeLine([[0,6],[11,4.5],[20,8],[33,9.5],[47,5],[62,8],[84,-2],[118,2]],4.6,'dirt'),
   // The convoy leaves this way, so it stays clear.
   {open:true,...routeLine(Array.from({length:44},(_,i)=>{const x=i*5.6-120;return [x,convoyLine(x)]}),5.2,'gravel')},
-  routeLine([[-9,21.5],[-10.5,15],[-9,7],[-13,3]],3.2,'dirt')
+  routeLine([[-9.6,21.5],[-10.6,15],[-10.2,8],[-14,2.6]],3,'dirt')
  ];
  function landscape(){
   onGround(()=>{
-   dc.fillStyle='#a4997c';dc.beginPath();for(const [x,z] of [[-7,1.6],[5.2,1.1],[7.4,4],[7.1,17.8],[-5.8,18.4],[-7.6,14]])dc.lineTo(x,z);dc.fill();
+   dc.fillStyle='#a4997c';dc.beginPath();for(const [x,z] of [[-7,1.4],[7,1.4],[7,18.2],[-7,18.2]])dc.lineTo(x,z);dc.fill();
    dc.strokeStyle='#6f6351';dc.lineWidth=.04;
    for(let i=-6;i<=6;i+=2){dc.beginPath();dc.moveTo(i,2);dc.lineTo(i,18);dc.moveTo(-6.6,i+10);dc.lineTo(6.6,i+10);dc.stroke()}
-   for(let i=0;i<7000;i++){dc.fillStyle=i%2?'#ffe6b528':'#271c122a';dc.fillRect(rand()*15-7.5,rand()*18+1,.08+rand()*.19,.08)}
+   for(let i=0;i<7000;i++){dc.fillStyle=i%2?'#ffe6b528':'#271c122a';dc.fillRect(rand()*13.9-7,rand()*16.7+1.4,.08+rand()*.19,.08)}
    // Painted stand-off lines at the entrances and a faded muster stencil.
    dc.fillStyle='#fed59898';
    for(let i=0;i<13;i++){dc.fillRect(-4.4+i*.7,10.65,.46,.18);dc.fillRect(-2.45+i*.39,-.23,.23,.11)}

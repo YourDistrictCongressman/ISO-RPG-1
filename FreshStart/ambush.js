@@ -330,12 +330,14 @@ function buildRidge(){
   const k=.92+rand()*.16,near=[a,b,c].every(p=>p[2]<ridge.foot+5&&p[2]>ridge.crest-9),shade=near?null:new T.Color(color).convertSRGBToLinear().multiplyScalar(k);
   for(const p of [a,b,c]){vertices.push(...p);colors3.push(...(near?slopeTone(p[0],p[2],p[1],color).multiplyScalar(.5+.5*k):shade).toArray())}
  }
- const paint=c=>new T.Color(c).convertSRGBToLinear(),strata=[0x8c4c36,0x9f5c3d,0xb4734a,0x7f4532,0xa8643f].map(paint),gravel=paint(0xb18a58),grit=paint(0x9c7448),dust=paint(0xdcb67c);
+ const paint=c=>new T.Color(c).convertSRGBToLinear(),strata=[0x8c4c36,0x9f5c3d,0xb4734a,0x7f4532,0xa8643f].map(paint),gravel=paint(0xb18a58),grit=paint(0x9c7448),dust=paint(0xdcb67c),road=paint(0xc69558);
  function slopeTone(x,z,y,base){
   const c=paint(base),r=nearestPass(x),p=passes[r],t=passT(r,z),o=x-passX(r,z),gap=Math.abs(o)-passWidth(r,z),n=terrainNoise(x,z,2.3,5),m=terrainNoise(x,z,.9,8);
   const reach=1-smooth(Math.max(0,z-p.from-1,p.to-z-1)/6),floor=(1-smooth((gap+.5*n)/1.3))*reach;
   c.lerp(m>.55?grit:gravel,floor*(.55+.4*n));
   c.lerp(dust,(1-smooth((Math.abs(o-p.track(t))-p.tread*(.75+.5*n))/.75))*(1-smooth(Math.max(0,z-p.from-2,p.to-z-2)/8))*.85);
+  // The dirt road fades in down the foot of the centre pass instead of starting at a line.
+  if(!r)c.lerp(road,(1-smooth((Math.abs(x-1.8*Math.sin(z*.19))-2.9+.8*n)/1.3))*smooth((z-ridge.foot+7)/7));
   // Steep faces show the beds of rock, tilted a little across the cliff.
   const e=.3,steep=Math.hypot(heightAt(x+e,z)-heightAt(x-e,z),heightAt(x,z+e)-heightAt(x,z-e))/(2*e);
   const bed=(y*1.9+x*.045+.5*n+20)%strata.length;

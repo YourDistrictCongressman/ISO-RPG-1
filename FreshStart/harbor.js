@@ -207,7 +207,7 @@ function harborMission(){
   routeLine([[44,23],[41,8],[47,-10],[44,-28],[47,-46]],5.6,'asphalt'),
   routeLine([[4,64],[26,57],[48,60],[74,55],[92,58],[124,68]],4.6,'asphalt')
  ];
- const paved=(x,z)=>x>23.6&&x<34.8&&z>27.6&&z<36.4||z<apronEdge(x)+.3;
+ const paved=(x,z)=>x>23.6&&x<34.8&&z>27.6&&z<36.4||x>56.8&&x<62.2&&z>56&&z<82.6||x>56.8&&x<84.8&&z>71&&z<82.6||z<apronEdge(x)+.3;
  function paintPort(){
   onGround(()=>{
    // Poured apron with a worn landward edge, joints, stains and traffic marks.
@@ -227,9 +227,14 @@ function harborMission(){
    // Yard surfaces, oil-dark ground under the tanks and the lighthouse green.
    const patch=(x,z,w,d,c,n=5)=>{for(let i=0;i<n;i++){dc.fillStyle=c;dc.beginPath();dc.ellipse(x+(rand()-.5)*2,z+(rand()-.5)*2,w*(1-.09*i),d*(1-.09*i),.06*i,0,7);dc.fill()}};
    patch(-29,-8,17,27,'#6b5c4630');patch(27,-8,15,25,'#77695530');patch(-73,-10,16,24,'#7c6e5930');patch(71,-12,17,24,'#7c6e5930');
-   patch(70,68,17,9,'#6a665e66',2);patch(27,75,9,9,'#76803f55');patch(-56,76,24,7,'#8a7a4c30');
+   patch(27,75,9,9,'#76803f55');patch(-56,76,24,7,'#8a7a4c30');
    dc.fillStyle='#cdbb92';dc.beginPath();dc.arc(27,75,4.6,0,7);dc.fill();dc.lineWidth=1.4;dc.strokeStyle='#cdbb92';dc.beginPath();dc.moveTo(27,75);dc.quadraticCurveTo(24.4,68,24.8,(()=>{const p=routes[5].list.reduce((a,b)=>Math.abs(a.x-24.8)<Math.abs(b.x-24.8)?a:b);return p.z+routes[5].width/2+.5})());dc.stroke();
-   dc.strokeStyle='#ece2c6';dc.lineWidth=.12;for(let i=0;i<8;i++){dc.beginPath();dc.moveTo(60+i*3,73);dc.lineTo(60+i*3,78);dc.stroke()}
+   // Staff parking: a drive off the county road, a square lot with an aisle, and a walk to the door.
+   const mouth=routes[5].list.reduce((a,b)=>Math.abs(a.x-59.7)<Math.abs(b.x-59.7)?a:b).z+1.4;
+   for(const [o,c] of [[.4,'#ae9877'],[0,'#5f5d59']]){dc.fillStyle=c;dc.fillRect(57.6-o,mouth,4.2+2*o,75-mouth);dc.fillRect(57.6-o,72.6-o,26.6+2*o,9.4+2*o)}
+   for(let i=0;i<1500;i++){dc.fillStyle=i%2?'#ffffff12':'#1a181620';const side=i%4>2;dc.fillRect(57.7+rand()*(side?3.9:26.2),side?mouth+rand()*(74-mouth):72.7+rand()*9.1,.1+.3*rand(),.08)}
+   dc.fillStyle='#c4b7a0';dc.fillRect(64,71.3,18,1.1);
+   dc.strokeStyle='#ece2c6';dc.lineWidth=.12;for(let i=0;i<8;i++){dc.beginPath();dc.moveTo(63+i*3,73);dc.lineTo(63+i*3,78);dc.stroke()}
   })
  }
  function seaAndShore(){
@@ -435,11 +440,11 @@ function harborMission(){
   for(const [x,z] of [[22.4,79],[31.6,71]]){s.box(x,.45,z,1.6,.07,.5,0x8a6242);s.box(x,.78,z-.24,1.6,.4,.07,0x8a6242);for(const f of [-.65,.65])s.box(x+f,.22,z,.1,.44,.46,0x34383a);blocks.push({x,z,w:1.6,d:.6,h:.9})}
   s.mesh(g);lighthouse(27,75);
   for(const [x,z] of [[20,73],[33,78],[23,83],[34,69],[19,80],[50,66],[56,82],[85,82],[-30,79],[-43,77],[-58.6,72.6],[-70,76],[-86,79],[-20,65],[-38,56],[-54,45],[-77,52],[-16,48],[14,42],[36,47],[54,48],[88,46],[-88,24.4],[61,30],[45,38],[82,34],[-24,84],[46,84]])plantCover('palm',x,z,5.4+1.8*Math.abs(Math.sin(x)),1.1,.55,.55,2.4);
-  for(const [x,z] of [[-28,66],[-42,68],[-55,66.6],[-71,65],[-83,67],[-35,51],[-52,55],[-64,50],[24,71],[30,80],[60,60.6],[79,61]])plantCover('bush',x,z,1.1,1.1,1.2,1.2,.8);
+  for(const [x,z] of [[-28,66],[-42,68],[-55,66.6],[-71,65],[-83,67],[-35,51],[-52,55],[-64,50],[24,71],[30,80],[64.6,61.4],[79,61]])plantCover('bush',x,z,1.1,1.1,1.2,1.2,.8);
   cabin(-23,35.2,6.4,4.4,0xc7b394,'FIRST AID',0x7a4436);supplies.push(fieldCache(-23,39.2,'Clinic supplies'));
   office=securityOffice(29.2,31.5);cabin(20,43,7,4.6,0xc2a578,'GULF FREIGHT',0x536367);cabin(44,46,8,5,0x8fa0a0,'CHANDLERY',0x4c5a5e,1,'metal');cabin(66,42,9,5.6,0xba9564,'CANNERY',0x6b4a3a,1,'metal');
   cabin(72,67,13,6.4,0xdac091,'PORT ADMINISTRATION',0x374d62);
-  for(const [k,x,z,t] of [['sedan',61.5,75.6,1],['suv',64.5,75.6,1],['pickup',70.5,75.6,1],['van',79.5,75.6,1],['pickup',-31,70.4+13,0],['suv',-56,62.4+10,1],['sedan',-20.4,53.6,0],['pickup',-78,42,0],['truck',56,38,1],['van',35.6,40.8,1],['truck',82,40,0],['suv',14.8,60.4+8,1],['sedan',40,69,0]])fieldProp(k,x,z,t);
+  for(const [k,x,z,t] of [['sedan',64.5,75.6,1],['suv',67.5,75.6,1],['pickup',73.5,75.6,1],['van',82.5,75.6,1],['pickup',-31,70.4+13,0],['suv',-56,62.4+10,1],['sedan',-20.4,53.6,0],['pickup',-78,42,0],['truck',56,38,1],['van',35.6,40.8,1],['truck',82,40,0],['suv',14.8,60.4+8,1],['sedan',40,69,0]])fieldProp(k,x,z,t);
   for(const [x,z,c,h,t] of [[54,72,0x8a4931,1,1],[-86,41,0x766744,2,1],[74,48.4,0x48677a,1],[86,70,0x966333,2,1]])container(x,z,c,h,t);
   for(const [x,z] of [[-52,38],[-64.6,45],[36.4,30],[59,44],[24,47],[49,51],[-36,43],[60,52],[-10,42],[16,36]])fieldProp('crate',x,z);
   for(const [x,z] of [[13,48],[-12,56],[40,41],[73,37],[-49,46]])fieldProp('fuel',x,z);

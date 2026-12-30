@@ -32,6 +32,17 @@ None.
 
 Newest first.
 
+### 2026-12-30 15:45 -08:00 | Claude | 0.98.32: map fixes from Matt's playthrough
+- Files: rail.js, ranch.js, airfield.js, base.js, radar.js, harbor.js, port.js, ambush.js, scenery.js, menu.js, tools/rail-test.js, README.md, CHANGES.md, mission.html
+- What and why: Matt's notes Last Bus 2, Dead Freight 1, 2, 3 and 6, Last Flight Out 4 and Last Tide 6.
+  - Dead Freight: a bigger freight station on a platform at boxcar height, with three flights of stairs. Units walk all round it and shoot from it (`dockHeight`). It turns to glass while one of ours is behind it (`stationView`). The paved yard is one square-cornered slab. Stores has a panelled door and a roller door, and Welding has shut sliding doors and a crew door. The relay cabinet by the station is gone, and a meter lies flat on its wall instead.
+  - Last Bus: the garden is three framed vegetable beds clear of the house. The balls in the window boxes are now flowers with leaves, on every map with these houses. Two trees and a rock made room, and the drive ends at the parked SUV.
+  - Last Flight Out: the dirt road passes south of the tower's concrete. The fuel yard is square inside its fence, with a drive to the taxiway.
+  - Other overlaps: lane lines crossed inside the junctions on Porch Lights, the barracks slab on Fort Switchback, the dirt road at Air Control on Dead Air, the foot of the centre pass on Ambush and the Port Administration parking on Last Tide.
+  - Last Tide: no machine gun on the artillery turret.
+- Tested: `rail 43 --platform` (new) climbs each flight, walks round the station and shoots across its edge both ways. The scripted runs of the changed missions, full build with route scans, menu checks and top-down pictures of every map in Chrome with no page errors.
+- Good to know: Dead Freight has ground heights now, so place things there with `groundV`. The thin `rim` blocks around the platform keep units from stepping off. The west pump house and the opening of Twin Falls were left to their own thread.
+
 ### 2026-12-30 15:40 -08:00 | Claude | 0.98.31: scenes and introductions from Matt's playthrough
 - Files: scenes.js, ambush.js, game.js, base.js, ranch.js, rail.js, locks.js, missions.js, menu.js, tools/scenes-test.js, README.md, CHANGES.md, mission.html
 - What and why: Matt's notes Ambush 1, 3 and 4, Last Bus 1, Dead Freight 5, Fort Switchback 1 and 2, Twin Falls 1 and Porch Lights 1.

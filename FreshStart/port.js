@@ -184,7 +184,7 @@ function coastGrass(routes,edge){
  const roll=sceneryRandom(23),spots=[];
  onGround(()=>{
   for(let i=0;i<2600;i++){
-   const x=(roll()-.5)*182,z=edge(x)+roll()*(92-edge(x)),n=terrainNoise(x,z,13,8);if(n<.36||z<edge(x)+.6||nearRoute(routes,x,z)<1.6)continue;
+   const x=(roll()-.5)*182,z=edge(x)+roll()*(92-edge(x)),n=terrainNoise(x,z,13,8);if(n<.36||z<edge(x)+.6||nearRoute(routes,x,z)<1.6||z>edge(x)+3&&[-2,2].some(q=>operation?.paved?.(x+q,z)||operation?.paved?.(x,z+q)))continue;
    dc.fillStyle=['#7f864a2c','#6d7a4028','#98955026'][i%3];dc.beginPath();dc.ellipse(x,z,.7+roll()*2.2,.5+roll()*1.4,roll()*3,0,7);dc.fill()
   }
   for(let i=0;i<900;i++){dc.fillStyle=i%2?'#78823f55':'#8e914f4d';const x=(roll()-.5)*182;if(nearRoute(routes,x,edge(x)+1)<.5)continue;dc.beginPath();dc.ellipse(x,edge(x)+.5+roll()*1.4,.5+roll(),.25+.4*roll(),0,0,7);dc.fill()}
@@ -263,10 +263,9 @@ function howitzer(label){
  // Loading bustle with a rammer door and stowed charges.
  plate(t,0,.72,1.84,1.86,.98,.72);t.box(0,.7,2.215,1.2,.66,.04,iron2);for(const f of [-.52,.52])for(const y of [.5,.9])t.box(f,y,2.24,.14,.06,.05,chrome);
  for(let i=0;i<5;i++)t.bar([-.84+i*.42,1.24,1.84],[-.84+i*.42,1.4,1.84],.03,iron2);t.bar([-.92,1.38,2.12],[.92,1.38,2.12],.035,iron2);t.bar([-.7,1.36,1.95],[.4,1.36,1.95],.3,0x6b6242);t.box(.68,1.36,1.9,.36,.26,.44,0x565d3d);
- // Commander's cupola, periscopes, hatch, machine gun and sight.
+ // Commander's cupola, periscopes, hatch and sight.
  t.turned(.42,.5,[[1.28,.42],[1.46,.42],[1.46,.34],[1.5,.33],[1.53,.001]],deep,16);for(let i=0;i<7;i++){const a=i*.9;t.box(.42+.4*Math.sin(a),1.42,.5+.4*Math.cos(a),.15,.1,.06,glass,0,a)}
  t.turned(-.42,.62,[[1.3,.32],[1.38,.32],[1.4,.001]],deep,12);t.box(-.42,1.42,.42,.2,.05,.1,iron2);
- t.bar([.42,1.5,.18],[.42,1.78,.12],.06,iron2);t.box(.42,1.84,.14,.12,.15,.5,dark);t.bar([.42,1.86,-.1],[.42,1.88,-.94],.05,dark);t.box(.27,1.82,.12,.16,.18,.2,0x5b6340);
  t.box(-.5,1.36,-.2,.24,.3,.34,iron2);t.box(-.5,1.38,-.38,.17,.17,.03,0x2c5060);
  t.bar([-.78,1.3,1.3],[-.86,3.5,1.42],.028,dark);t.bar([.8,1.3,1.32],[.84,2.6,1.4],.024,dark);
  for(const f of [-1,1]){for(let i=0;i<4;i++)t.bar([f*.95,.86,-.5+i*.19],[f*1.15,1.02,-.6+i*.19],.12,iron2);t.bar([f*.93,1.02,.5],[f*.98,1.04,1.3],.04,iron2);

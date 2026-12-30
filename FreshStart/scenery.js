@@ -368,8 +368,21 @@ function buildingShell(s,w,d,c,roof,style,seed=1){
   for(let y=2.5;y<4;y+=.12)s.box(x,y,z,.635,.02,.635,0xb58a72);
   s.box(x,3.98,z,.76,.12,.76,0x74402f);s.box(x,4.07,z,.68,.08,.68,0xa7a294);for(const q of [-.14,.14])s.turned(x+q,z,[[4.1,.09],[4.34,.075],[4.34,.001]],0xa9603f,8);
   roofVent(s,-x*.7,2.9,-d*.2,.6);
-  // Flower boxes, meter and hose bib belong to somebody.
-  for(const q of [-1,1]){s.box(q*w*.31,.86,d/2+.18,w*.19,.16,.2,0x7a5436);for(let i=0;i<6;i++)s.geo(sceneryBall,q*w*.31+(i-2.5)*w*.03,.98,d/2+.18,.075,.075,.075,[0x5d7a3a,0xd5634a,0xe9c15a][i%3])}
+  // Flower boxes, meter and hose bib belong to somebody. Geraniums stand in the box and ivy
+  // hangs over its front, so it reads as planting from the default camera.
+  for(const q of [-1,1]){
+   const bx=q*w*.31,bw=w*.19,z=d/2+.21,y=.84;
+   s.box(bx,y,z-.12,bw,.2,.03,0x7a5436);s.box(bx,y,z+.12,bw,.2,.03,0x8a6241);for(const e of [-1,1]){s.box(bx+e*bw/2,y,z,.03,.2,.27,0x7a5436);s.box(bx+e*bw*.36,y-.17,z-.06,.05,.16,.14,0x5c3f29)}
+   s.box(bx,y+.1,z+.135,bw+.05,.03,.03,ivory);s.box(bx,y+.05,z,bw-.03,.06,.21,0x3f2d20);
+   const n=Math.max(4,Math.round(bw/.2));
+   for(let i=0;i<n;i++){
+    const u=bx+((i+.5)/n-.5)*(bw-.08),tall=.17+.07*s.roll(),bloom=[0xc9402f,0xe7dccb,0xd6577a][(i+(q>0?1:0))%3];
+    for(let k=0;k<6;k++){const a=k*1.05+i;s.geo(leaf,u+.055*Math.sin(a),y+.13+.03*(k%3),z+.05*Math.cos(a),.11,.03,.16,k%2?0x4c7034:0x638a40,.55,a)}
+    // Each flower head is a tuft of petals on its own stem.
+    for(const [o,v,h] of [[-.035,-.03,tall],[.045,.035,tall-.05]]){s.bar([u,y+.1,z],[u+o,y+.1+h,z+v],.014,0x55773a);for(let k=0;k<5;k++){const a=k*1.257;s.geo(rock,u+o+.028*Math.sin(a),y+.115+h+.012*(k%2),z+v+.028*Math.cos(a),.05,.04,.05,shadeHex(bloom,k%2?.86:1.05),a,a)}}
+    if(i%2)for(let k=0;k<4;k++)s.geo(leaf,u+.03*Math.sin(k*2+i),y+.06-k*.065,z+.155,.08,.03,.1,k%2?0x5a7f3b:0x47682f,1.2,k)
+   }
+  }
   s.box(-w/2-.05,1.2,d*.4,.12,.36,.26,0x8c9088)
  }else if(style==='metal'){
   walls(eave,'metal');gable(Math.max(.45,d*.13),false,.2);door(0,0x46565b,0x59605e);
@@ -657,7 +670,9 @@ function paintRoutes(routes){
   for(const r of routes)if(r.kind==='asphalt')for(const p of [r.list[0],r.list.at(-1)])for(const q of routes)if(q!==r&&q.kind==='asphalt'&&nearRoute([q],p.x,p.z)<0)joints.push([p.x,p.z,Math.max(q.width,r.width)/2+1.1]);
   for(const [group,i] of stages){
    dc.save();
-   if(i===3){dc.beginPath();dc.rect(-999,-999,1998,1998);for(const [x,z,r] of joints){dc.moveTo(x+r,z);dc.arc(x,z,r,0,7)}dc.clip('evenodd')}
+   // One clip for each junction. Two junctions side by side overlap, and in a single even-odd
+   // path the overlap would let the lines through again.
+   if(i===3)for(const [x,z,r] of joints){dc.beginPath();dc.rect(-999,-999,1998,1998);dc.moveTo(x+r,z);dc.arc(x,z,r,0,7);dc.clip('evenodd')}
    for(const r of routes)if(r.inside&&group(r))layers[i](r);
    dc.restore()
   }
