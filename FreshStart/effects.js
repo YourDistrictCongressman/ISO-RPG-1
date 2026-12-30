@@ -776,7 +776,7 @@ function readyBlastMarks(){
 }
 function markBlast(p,shell){
  readyBlastMarks();if(!blastMarks)return;
- const x=p.x,z=p.z,y=heightAt(x,z),r=(shell?1.75:1.25)*(.92+Math.random()*.16),b=hit(x,z,0);
+ const x=p.x,z=p.z,y=heightAt(x,z),r=(shell?.875:.625)*(.92+Math.random()*.16),b=hit(x,z,0);
  // Nothing on the water, up a tower, inside a building or on a cliff face.
  if(p.y-y>1.7||b&&!b.wire&&!b.destroyed&&b.h>1.7||operation?.wet?.(x,z))return;
  const e=.7*r,dx=(heightAt(x+e,z)-heightAt(x-e,z))/(2*e),dz=(heightAt(x,z+e)-heightAt(x,z-e))/(2*e);if(Math.hypot(dx,dz)>.75)return;

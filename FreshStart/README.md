@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.23
+# Orange Alarm / Texans campaign v0.98.24
 
 ## Campaign route checks
 
@@ -215,7 +215,7 @@ On group moves with other infantry, medics prefer the back row relative to the d
 - A group sent to cover stays on one side of it. Anyone the wall has no room for takes other cover close by that faces the same way, or waits in a ring behind it. Clicking a face chooses that face. The top of a wall or a row of sandbags could mean either side, so enemies in view decide. The rules are in `coverSide` and `coverSpares` in game.js.
 - Hold the right mouse button and drag to draw a line for a group to form up on. A short line makes several ranks. Hold Shift to add it as a waypoint, Esc cancels. Not available with fingers or in the tutorial.
 - H or Return fire only keeps the selected units quiet until they are hit or narrowly missed, then they shoot back for 6 seconds (`returnTime`). Attack orders still work. Two amber bars by the health bar mark them.
-- Auto Overwatch, a button and a setting that starts off, puts soldiers on Overwatch after a second standing still. They react at once but do not run to cover. Medics still treat and nobody blocks a tank.
+- Auto Overwatch puts soldiers on Overwatch after a second standing still. The button switches it for the selected soldiers only. Auto Overwatch by default, in Settings, decides for everyone whose button has not been used, and starts off (`autoOn` in game.js). They react at once but do not run to cover. Medics still treat and nobody blocks a tank.
 - Weapon range line, under Cheats and debug, draws the reach of the selected units in the same style as the grenade range. Walls and hills can still block a shot inside it.
 - Press O or click Overwatch to cancel movement and hold the exact position. Look for OW above the health bar. A target order keeps the hold. Toggle O again or issue a ground move to release.
 - Overwatch keeps the weapon raised and removes the awareness delay. The soldier still needs to turn, aim and reload. Kneeling lowers the hit volume by 46 cm and reduces its radius from 34 to 30.5 cm.

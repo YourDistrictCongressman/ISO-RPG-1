@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 2026-12-30 13:05 -08:00 | Claude | 0.98.24: Auto Overwatch per unit, smaller blast marks
+- Files: game.js, settings.js, menu.js, pens.js, effects.js, tools/pens-test.js, tools/squad-test.js, README.md, CHANGES.md, mission.html
+- What and why:
+  - Matt asked for Auto Overwatch to be a switch for each unit, with the one in Settings as the default. The button sets `u.autoWatch` on the selected soldiers. Anyone it has not been used on follows the setting. Ask `autoOn(u)`, never `autoWatch` alone. It can be queued like the other switches. Squad watch still turns it on for a whole squad.
+  - The Auto watch pen teaches the new button.
+  - Matt asked for blast marks 50% smaller. They are half as wide (`markBlast`). Damage and radius are unchanged.
+- Tested: control and squad pens, `--squad` on two maps, queue, menu checks, and both changes looked at in Chrome.
+
 ### 2026-12-30 12:58 -08:00 | Claude | 0.98.23: the Medic's aid bag and radio call
 - Files: gun.js, tools/convoy.js, menu.js, README.md, CHANGES.md, mission.html
 - What and why: Matt saw the Medic's red cross bag clip at his hip on the main menu, and said the radio idle was still flawed.

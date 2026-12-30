@@ -85,7 +85,7 @@ function gameSettings(){
  <label>Difficulty <output id="setLevelRead"></output><input id="setLevel" type="range" min="0" max="2" step="1"></label>
  <label>Sound volume<input id="setVolume" type="range" min="0" max="100"></label>
  ${onPhone?'':'<label>Left-click orders (Classic RTS)<input id="setLeft" type="checkbox"></label><p>Left-click a unit to pick it, then left-click to move or attack. Right-click clears the selection.</p>'}
- <label>Auto Overwatch<input id="setWatch" type="checkbox"></label><p>Soldiers who stop moving go on Overwatch. They react at once but hold their spot instead of running to cover.</p>
+ <label>Auto Overwatch by default<input id="setWatch" type="checkbox"></label><p>Everyone starts with this. The button in a mission changes only the selected soldiers. On Overwatch they react at once but hold their spot instead of running to cover.</p>
  ${qualityPanel()}
  <label>Show all units above mini-map<input id="setRoster" type="checkbox"></label>
  <label>FPS counter<input id="setFps" type="checkbox"></label>
@@ -105,7 +105,7 @@ function gameSettings(){
  $('setLevel').value=difficulty;$('setLevelRead').value=levels[difficulty][0];
  $('setLevel').oninput=e=>{difficulty=+e.target.value;$('setLevelRead').value=levels[difficulty][0];for(const u of units)if(!u.enemy&&!u.dummy&&u.hp>0)toughen(u);refresh();savePrefs()};
  $('setVolume').value=volume*100;$('setVolume').oninput=e=>{volume=e.target.value/100;savePrefs()};
- $('setWatch').checked=autoWatch;$('setWatch').onchange=toggleAutoWatch;
+ $('setWatch').checked=autoWatch;$('setWatch').onchange=e=>{autoWatch=e.target.checked;refresh();savePrefs()};
  $('setRoster').checked=showAllUnits;$('setRoster').onchange=e=>{showAllUnits=e.target.checked;refresh();savePrefs()};
  if(cheats){
   $('setGod').checked=godMode;$('setGod').onchange=e=>{godMode=e.target.checked;savePrefs()};

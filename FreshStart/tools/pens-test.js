@@ -13,7 +13,7 @@ function check(){
   'Line up'(d){all(d);line(d,-5,1,5);until(d,2);line(d,-1.4,-4,1.4)},
   'Spread out'(d){all(d);toggleSpread();until(d,2);until(d,3);assert(d.memo.report.startsWith('Spread out: '),d.memo.report);select(d.units.filter(alive));order(spot(d,-3,-4.4),null,false);until(d,4);toggleSpread();order(spot(d,3.6,-4.4),null,false)},
   'Hold fire'(d){all(d);toggleReturnFire();until(d,3);assert(d.units.every(u=>u.ammo===capacity(u)),'nobody fired');toggleReturnFire()},
-  'Auto watch'(d){all(d);if(!autoWatch)toggleAutoWatch();until(d,2);order(spot(d,1.5,4),null,false)},
+  'Auto watch'(d){all(d);assert(d.step===1,'starts off');toggleAutoWatch();until(d,2);order(spot(d,1.5,4),null,false)},
   'Order queue'(d){
    togglePlan();until(d,1);const men=d.units.filter(u=>!u.enemy),f=d.units.find(u=>u.enemy);
    select(men.slice(0,2));order(spot(d,-5.4,-3.6),null,false);until(d,2);
@@ -44,10 +44,10 @@ function check(){
   for(const b of blocks)assert(!b.natural||Math.abs(b.x-d.x)>7.3+b.w/2||Math.abs(b.z-d.z)>8+b.d/2,'clear of scenery '+d.name);
  }
  for(let run=0;run<4;run++)for(const {name} of row){
-  const d=start(name);if(name==='Auto watch')autoWatch=false;
+  const d=start(name);
   play[name](d);until(d,d.steps.length,1500);
   assert(d.done&&penBrief(d).startsWith('Done.')&&!d.units.some(u=>u.enemy&&alive(u)),'finished '+name);
-  console.log(run,name,'done',d.memo.report||'',d.units.filter(u=>!u.enemy&&alive(u)).length+' standing');autoWatch=false
+  console.log(run,name,'done',d.memo.report||'',d.units.filter(u=>!u.enemy&&alive(u)).length+' standing');assert(!autoWatch,'the setting is left alone')
  }
  if(row.includes(pens[7]))squadRules(pen('Squad up'));
  if(!row.includes(pens[0]))return console.log('Squad pens passed');

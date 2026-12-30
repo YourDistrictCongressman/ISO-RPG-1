@@ -47,6 +47,11 @@ function check(){
  // Auto Overwatch: off unless asked for, on once he has stood still, off while he walks.
  foe.lost=true;reset(a);u.p.copy(a);tick(90);assert(!onWatch(u),'off by default');
  autoWatch=true;tick(60);assert(onWatch(u)&&!u.watch&&u.kneel===1,'on watch');
- order(b,null,false);tick(5);assert(!onWatch(u),'walking');autoWatch=false;
+ order(b,null,false);tick(5);assert(!onWatch(u),'walking');
+ // The button is for the selection only and beats the setting, both ways. Everyone else follows the setting.
+ const other=men[1];select([u]);toggleAutoWatch();assert(!autoOn(u)&&autoOn(other)&&autoWatch,'one soldier off');
+ autoWatch=false;assert(!autoOn(other),'the rest follow the setting');toggleAutoWatch();assert(autoOn(u)&&!autoOn(other)&&!autoWatch,'one soldier on');
+ u.path=[];tick(60);assert(onWatch(u)&&!onWatch(other),'only he goes on watch');
+ select([u,other]);toggleAutoWatch();assert(autoOn(u)&&autoOn(other),'a mixed group all switch on');toggleAutoWatch();assert(!autoOn(u)&&!autoOn(other),'then off');
  console.log('Squad orders passed')
 }
