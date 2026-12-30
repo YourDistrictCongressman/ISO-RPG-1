@@ -555,7 +555,7 @@ function newFlare(){
 }
 function muzzleFlash(u,tip){
  const m=muzzlePool.pop()||newFlare(),mg=machineGun(u);
- const length=(u.tank?1.98:mg?.57:u.role==='medic'?.29:.44)*(.9+.23*Math.random());
+ const length=(u.tank?tk(1.98):mg?.57:u.role==='medic'?.29:.44)*(.9+.23*Math.random());
  const radius=length*(u.tank?.26:.32);
  m.rotation.z=Math.random()*Math.PI;
  m.scale.set(radius,radius,length);m.material.opacity=.94;

@@ -7,7 +7,7 @@ function check(){
   for(const a of ridge.groups)for(const b of ridge.groups)if(a!==b)assert(D(a.p,b.p)>=36,'squad spacing');
   for(const x of ridge.ramps){
    const start=groundV(x,ridge.foot+1),end=groundV(x,ridge.crest-1);
-   for(const radius of [.29,1.18]){
+   for(const radius of [.29,tk(1.18)]){
     const path=ridgeRoute(start,end,radius);
     if(radius>1&&(x===-61||x===-28)){
      assert(!path.length||path.some(p=>Math.abs(p.x-x)>13),'tank must detour');continue
@@ -85,7 +85,7 @@ function check(){
   select(g.members);order(V(0,14),null,false);
   for(let i=0;i<1200&&tank.p.z>22;i++){
    update(1/30);
-   assert(!hit(tank.p.x,tank.p.z,1.14),'hull clipping')
+   assert(!hit(tank.p.x,tank.p.z,tk(1.14)),'hull clipping')
   }
   console.log('Armor',origin.toArray(),'to',tank.p.toArray());
   assert(tank.p.z<=22,'tank trapped');
@@ -320,7 +320,7 @@ function check(){
   console.log('Recovery totals, cooldown and drop passed, kids =',kids);return
  }
  for(const x of ridge.ramps){
-  const routeUp=route(V(x,ridge.foot),groundV(x,ridge.crest),x<-20?.29:1.18);
+  const routeUp=route(V(x,ridge.foot),groundV(x,ridge.crest),x<-20?.29:tk(1.18));
   assert(routeUp.length&&routeUp.at(-1).y===ridge.rise,'top of ramp');
   assert(routeUp.every(v=>Math.abs(v.x-x)<11),'local approach');
   assert(Math.abs(heightAt(passX(x,-45),-45)-ridge.rise/2)<1,'ramp '+[x,heightAt(passX(x,-45),-45)])

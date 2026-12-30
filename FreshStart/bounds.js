@@ -86,5 +86,5 @@ function closeRoads(routes){
 function barricadeTick(){
  if(!barricades.length)return;
  const heavy=units.filter(u=>u.tank&&alive(u)).map(u=>u.p),bus=ridge.bus??=scene.getObjectByName('County bus')||0;if(bus)heavy.push(bus.position);
- for(const b of barricades)if(!b.destroyed&&heavy.some(p=>D(p,b)<(p===bus.position?3.4:2)))setBroken(b,true)
+ for(const b of barricades)if(!b.destroyed&&heavy.some(p=>D(p,b)<(p===bus.position?3.4:tkEnd(2))))setBroken(b,true)
 }

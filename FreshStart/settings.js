@@ -1,5 +1,19 @@
 // Re-equip in place, preserving orders, selection and mission state.
 let soldierAsset;
+// Swap a tank's model where it stands, live or burnt out.
+function refitTank(u){
+ const copy=behemoth(u.p.x,u.p.z,u.enemy);units.pop();
+ scene.remove(copy.circle,copy.root);u.root.remove(u.model);u.root.add(copy.model);
+ u.body=copy.body;u.tracks=copy.tracks;u.lastYaw=u.root.rotation.y;u.model=copy.model;copy.cradle.rotation.copy(u.cradle.rotation);copy.turret.rotation.copy(u.turret.rotation);u.cradle=copy.cradle;u.turret=copy.turret;u.guns=copy.guns;u.rise=copy.rise;
+ if(u.wreckState){dressWreck(u);updateWreck(u)}
+ for(const t of u.oldTracks||[])t.dispose?.();
+ u.circle.geometry=copy.circle.geometry;
+}
+function refitTanks(){
+ tankSize=oldTankSize?1:tankGrowth;
+ for(const u of units)if(u.tank&&!u.shattered)refitTank(u);
+ refresh()
+}
 function changeMode(enabled){
  if(kids===enabled)return;
  if(thrower){
@@ -35,11 +49,7 @@ function changeMode(enabled){
  for(const u of units.slice()){
   clearHandset(u);if(u.shattered||u.dummy)continue;
   if(u.tank){
-   const copy=behemoth(u.p.x,u.p.z,u.enemy);units.pop();
-   scene.remove(copy.circle,copy.root);u.root.remove(u.model);u.root.add(copy.model);
-   u.body=copy.body;u.tracks=copy.tracks;u.lastYaw=u.root.rotation.y;u.model=copy.model;copy.cradle.rotation.copy(u.cradle.rotation);copy.turret.rotation.copy(u.turret.rotation);u.cradle=copy.cradle;u.turret=copy.turret;u.guns=copy.guns;
-   if(u.wreckState){dressWreck(u);updateWreck(u)}
-   continue
+   refitTank(u);continue
   }
   if(u.drop)scene.remove(u.carbine);
   const copy=spawn(soldierAsset.scene,soldierAsset.animations,0,ambush?8:19,u.enemy,false,true,u.role||'rifle');
@@ -58,7 +68,7 @@ function changeMode(enabled){
  if(!practice&&!operation)$('brief').querySelector('small').textContent=(kids?'SPLASH TEAM':ambush?'TEXANS CAMPAIGN':'ORANGE ALARM')+(ambush?' / 02':battle?' / SKIRMISH':' / 01')
 }
 function currentPrefs(){
- return {kids,volume:Math.round(100*volume),...graphics,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,difficulty,leftOrders}
+ return {kids,volume:Math.round(100*volume),...graphics,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,newTank,oldTankSize,difficulty,leftOrders}
 }
 function savePrefs(){
  const prefs=currentPrefs();
@@ -85,6 +95,8 @@ function gameSettings(){
  <label>Clear fog of war<input id="setFog" type="checkbox"></label>
  <label>Auto-contact separated units<input id="setContact" type="checkbox"></label>
  <label>Old sight and weapon range<input id="setReach" type="checkbox"></label>
+ <label>New Behemoth model<input id="setTank" type="checkbox"></label>
+ <label>Original Behemoth size<input id="setTankSize" type="checkbox"></label>
  <button id="hideCheats">Turn off and hide</button></div>`:''}
  <button class="active" id="continueGame">Resume</button><button id="backPause">Back</button>`;
  $('setKids').checked=kids;$('setKids').onchange=e=>{changeMode(e.target.checked);savePrefs()};
@@ -98,7 +110,9 @@ function gameSettings(){
   $('setFog').checked=clearFog;$('setFog').onchange=e=>{clearFog=e.target.checked;syncEnemyVisibility();savePrefs()};
   $('setContact').checked=autoContact;$('setContact').onchange=e=>{autoContact=e.target.checked;contactSeparatedUnits();savePrefs()};
   $('setReach').checked=oldReach;$('setReach').onchange=e=>{oldReach=e.target.checked;savePrefs()};
-  $('hideCheats').onclick=()=>{cheats=godMode=oldReach=showVision=clearFog=autoContact=false;syncEnemyVisibility();savePrefs();gameSettings()}
+  $('setTank').checked=newTank;$('setTank').onchange=e=>{newTank=e.target.checked;refitTanks();savePrefs()};
+  $('setTankSize').checked=oldTankSize;$('setTankSize').onchange=e=>{oldTankSize=e.target.checked;refitTanks();savePrefs()};
+  $('hideCheats').onclick=()=>{const refit=newTank||oldTankSize;cheats=godMode=oldReach=showVision=clearFog=autoContact=newTank=oldTankSize=false;if(refit)refitTanks();syncEnemyVisibility();savePrefs();gameSettings()}
  }
  if(!onPhone){$('setLeft').checked=leftOrders;$('setLeft').onchange=e=>{leftOrders=e.target.checked;savePrefs()}}
  let flips=0;

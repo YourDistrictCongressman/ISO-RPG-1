@@ -263,8 +263,8 @@ function editorModel(o){
   if(o.type==='gunner'&&o.bags){
    emplace(u,o.turn*Math.PI/2,true);u.root.attach(u.bags)
   }
-  const size=u.tank?3.3:.72;
-  return {root:u.root,w:size,d:size,h:u.tank?2:1.8}
+  const size=u.tank?tk(3.3):.72;
+  return {root:u.root,w:size,d:size,h:u.tank?tk(2):1.8}
  }finally{for(const [array,n] of counts)array.length=n}
 }
 function openEditor(){
@@ -351,7 +351,7 @@ function openEditor(){
   const {w,d}=build(o);
   const overlaps=b=>Math.abs(o.x-b.x)<(w+b.w)/2&&Math.abs(o.z-b.z)<(d+b.d)/2;
   if(ambush?!insideMap(o.x,o.z,Math.max(w,d)/2):o.x-w/2<land[0]||o.x+w/2>land[1]||o.z-d/2<land[2]||o.z+d/2>land[3])return true;
-  if(blocks.some(b=>!b.destroyed&&overlaps(b))||units.some(u=>u.hp>0&&overlaps({...u.p,w:u.tank?3.3:.72,d:u.tank?3.3:.72})))return true;
+  if(blocks.some(b=>!b.destroyed&&overlaps(b))||units.some(u=>u.hp>0&&overlaps({...u.p,w:u.tank?tk(3.3):.72,d:u.tank?tk(3.3):.72})))return true;
   return doc.items.some(v=>v!==o&&overlaps({...v,w:build(v).w,d:build(v).d}))
  }
  function tool(o){

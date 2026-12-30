@@ -12,8 +12,8 @@ const passes={
  '-28':{from:-38.5,to:-53,x:t=>-30.6+3.4*t+2.5*Math.sin(5.2*t),wide:t=>1.16+2.4*(1-t)**4+.9*t**5,bank:[1.5,3.1],steps:6,step:.92,worn:.05,rough:.12,track:t=>.35*Math.sin(7*t+1),tread:.4},
  // The wash the wagons used: a cut wall on the west, a slumped bank on the east.
  0:{from:-33,to:-56,x:t=>.4+3.3*Math.sin(3.3*t)-1.9*Math.sin(6*t),wide:t=>3.5+3.3*(1-t)**3+2.2*t**4+.35*Math.sin(11*t),bank:[1.4,4.8],steps:3,step:.3,worn:.34,rough:.17,track:t=>-.9+1.5*Math.sin(4.4*t+.5),tread:1.25},
- // A bench that climbs slantwise across the face under an overhanging lip.
- 37:{from:-33.5,to:-55,x:t=>37.6+7.4*Math.cos(Math.PI*smooth(t*.92+.04)),wide:t=>2.05+1.4*(1-t)**3+1.3*t**4,bank:[3.6,1.5],steps:5,step:.35,worn:.2,rough:.14,track:t=>.3*Math.sin(8*t),tread:.95}
+ // A bench that climbs slantwise across the face under an overhanging lip. tkRoom keeps it wide enough for a tank.
+ 37:{from:-33.5,to:-55,x:t=>37.6+7.4*Math.cos(Math.PI*smooth(t*.92+.04)),wide:t=>2.05+2.8*tkRoom+1.4*(1-t)**3+1.3*t**4,bank:[3.6,1.5],steps:5,step:.35,worn:.2,rough:.14,track:t=>.3*Math.sin(8*t),tread:.95}
 };
 const passT=(r,z)=>{const p=passes[r];return clamp((p.from-z)/(p.from-p.to),0,1)};
 function passX(r,z){return passes[r].x(passT(r,z))}
@@ -639,7 +639,7 @@ function tankPose(u,t,dt,travel=0){
  const volley={target:t,hits:new Map()};
  const axis=u.guns[0].getWorldDirection(new T.Vector3());
  for(const tip of u.guns){
-  const start=tip.getWorldPosition(V(0,0)),end=t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?.92:1+(t.model?.position.y||0)));
+  const start=tip.getWorldPosition(V(0,0)),end=t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0)));
   if(!t.tank&&!t.ground){end.x+=rand()*1.44-.72;end.z+=rand()*1.44-.72}
   const time=Math.max(.0275,start.distanceTo(end)/weapons.shell);
   const m=shellModel();scene.add(m);m.position.copy(start);m.lookAt(end);
@@ -851,7 +851,7 @@ function tankLane(t,u){
   const dir=V((goal.x-last.x)/len,(goal.z-last.z)/len);
   const side=V(dir.z,-dir.x),offset=u.p.clone().sub(last);
   const along=offset.dot(dir),across=offset.dot(side);
-  if(along>=-1.75&&along<=Math.min(remaining,len)+1.65&&Math.abs(across)<1.64)return {dir,side,across};
+  if(along>=-tkEnd(1.75)&&along<=Math.min(remaining,len)+tkEnd(1.65)&&Math.abs(across)<tkSide(1.64))return {dir,side,across};
   remaining-=len;if(remaining<=0)break;last=goal
  }
  return null
@@ -861,7 +861,7 @@ function traffic(u,tanks){
  if(u.ignoreTraffic&&!tankLane(u.ignoreTraffic,u))u.ignoreTraffic=null;
  if(u.yielding){
   const y=u.yielding;
-  if(alive(y.tank)&&clock<y.until&&(y.path.length||y.tank.path.length&&D(y.tank.p,u.p)<3.2))return;
+  if(alive(y.tank)&&clock<y.until&&(y.path.length||y.tank.path.length&&D(y.tank.p,u.p)<tkEnd(3.2)))return;
   u.yielding=null;
   // Resume the original waypoints, reconnecting around a corner if necessary.
   if(u.path.length&&!clear(u.p,u.path[0]))u.path.splice(0,1,...route(u.p,u.path[0]));
@@ -872,8 +872,8 @@ function traffic(u,tanks){
   const lane=tankLane(tank,u);if(!lane)continue;
   const {side,dir,across}=lane,sign=across<0?-1:1;
   for(const s of [sign,-sign])for(const shift of [0,.9,-.9,1.7]){
-   const p=u.p.clone().addScaledVector(side,s*1.94-across).addScaledVector(dir,shift);
-   if(!clear(u.p,p)||!clear(p,u.p)||units.some(v=>v!==u&&alive(v)&&D(v.yielding?.path[0]||v.p,p)<(v.tank?1.68:.74)))continue;
+   const p=u.p.clone().addScaledVector(side,s*tkSide(1.94)-across).addScaledVector(dir,shift);
+   if(!clear(u.p,p)||!clear(p,u.p)||units.some(v=>v!==u&&alive(v)&&D(v.yielding?.path[0]||v.p,p)<(v.tank?tkSide(1.68):.74)))continue;
    cancelAid(u);u.slot=null;
    u.yielding={tank,path:[p],until:clock+2.6};return
   }
@@ -907,7 +907,7 @@ function support(u,dt){
  const skip=u.declined;
  if(skip&&(skip.unit.hp!==skip.hp||D(skip.unit.p,u.p)>=5.6))u.declined=null;
  const canHelp=v=>v!==u.declined?.unit&&alive(v)&&!!v.tank===wrench&&(!wrench||!v.path.length&&clock-(u.lastCombat||0)>2&&!u.aware&&!u.repairing)&&v!==u&&v.hp<v.max&&D(u.p,v.p)<(wrench?7:5.6)&&clear(u.p,v.p,.01,true);
- const duration=wrench?1.3:.94,arm=wrench?2.05:.92;
+ const duration=wrench?1.3:.94,arm=wrench?tkEnd(2.05):.92;
  if(u.aid&&(u.aid.manual?!line?.length:!canHelp(u.aid.patient)))cancelAid(u);
  if(!u.aid){
   if(clock+duration<(u.nextAid||0)||clock<u.aidScan)return;
@@ -924,8 +924,8 @@ function support(u,dt){
   a.plan=clock+.23;
   const offset=u.p.clone().sub(v.p);offset.y=0;offset.normalize();
   for(const turn of [0,.85,-.85,1.6,-1.6,Math.PI]){
-   const q=v.p.clone().addScaledVector(offset.clone().applyAxisAngle(Y,turn),wrench?1.86:.8);
-   if(!clear(v.p,q,.07)||hit(q.x,q.z)||units.some(o=>o!==u&&o!==v&&alive(o)&&D(o.p,q)<(o.tank?1.6:.72)))continue;
+   const q=v.p.clone().addScaledVector(offset.clone().applyAxisAngle(Y,turn),wrench?tkEnd(1.86):.8);
+   if(!clear(v.p,q,.07)||hit(q.x,q.z)||units.some(o=>o!==u&&o!==v&&alive(o)&&D(o.p,q)<(o.tank?tkSide(1.6):.72)))continue;
    const path=route(u.p,q);
    if(path.length&&D(path.at(-1),q)<.15){u.path=a.route=path;return}
   }
@@ -953,7 +953,7 @@ function support(u,dt){
 // Where an engineer's hands meet the hull.
 function hullSide(u,tank){
  const way=u.p.clone().sub(tank.p).setY(0).normalize();
- return tank.p.clone().addScaledVector(way,1.32).setY(tank.p.y+.92)
+ return tank.p.clone().addScaledVector(way,tkEnd(1.32)).setY(tank.p.y+.92)
 }
 function fieldPose(u,remember){
  if(u.aid?.elapsed&&u.aid.patient.tank){
@@ -1369,7 +1369,7 @@ const drills=[
   tip:'Moving the wounded rifleman starts the fight. Get him behind the tall wall to the medic. Hold the low wall with his teammate.'},
  {name:'Suppression',x:34,z:-29,walls:[[-2,3,3.4],[2,-2.5,3.4],[0,-5.2,4.4,.96]],red:[[-2,3.64,'gunner'],[2,5.55]],blue:[[-.55,-5.84,'gunner'],[.55,-5.84,'gunner']],mark:[2,-1.86],
   tip:'Start drill. Let the machine gunner pin both enemies, then move your rifleman to the gold ring while they’re suppressed.'},
- {name:'Armor',x:51,z:-29,walls:[],red:[[0,1,'tank'],[-.72,3.48],[.72,3.48],[0,3.96]],blue:[[-.7,-25,'gunner'],[.7,-25,'gunner']],mark:[0,-18],length:25,
+ {name:'Armor',x:51,z:-29,walls:[],red:[[0,1,'tank'],[-tkSide(.72),tkEnd(3.48)],[tkSide(.72),tkEnd(3.48)],[0,tkEnd(3.96)]],blue:[[-.7,-25,'gunner'],[.7,-25,'gunner']],mark:[0,-18],length:25,
   tip:'Move the tank to gold. The outside pair can fire on the move. Stop for better accuracy. The middle rifleman stays down. Move him out to fight. Right-click the tank to rejoin.'},
  {name:'Breach',x:-17,z:-49,walls:[[0,0,5,1.86]],red:[[-1,5],[3,6,'tank']],blue:[[0,-4]],mark:[0,1],
   tip:'Select the tank, hold Ctrl and right-click the wall to destroy it. Or select the rifleman, press G and click the gold ring. Take out the exposed guard.'},
@@ -1744,7 +1744,7 @@ function laneTarget(slot){
  }
  const i=slot%10,heavy=slot>=10,role=trainees[i].role;
  const side=heavy?1:-1;
- const x=(i-4.5)*5.8+side*(role==='tank'?1.35:1.06);
+ const x=(i-4.5)*5.8+side*(role==='tank'?tkSide(1.35):1.06);
  // Keep both boards in pistol range and separate the tanks by more than a blast radius.
  const z=role==='medic'?(heavy?-2.72:-1.62):role==='tank'?(heavy?-5.52:-1.52):heavy?-5.24:-3.54;
  const d=i<5?rangeDummy(x,z):rangeBlue(i,x,z);
@@ -2062,8 +2062,8 @@ function practiceButtons(button){
  for(const [i,u] of trainees.slice(rangeBank*5,rangeBank*5+5).entries())button((i+1)+' '+(rangeBank===2?['Scout','Engineer','Demolitions'][i]:lanes[i]),()=>inspectLane(i),u.selected);
  button('Close-up',()=>{
   const u=chosen()[0];if(!u)return say('Select one unit to inspect.');
-  const point=u.p.clone();point.y=u.tank?.81:u.role==='commander'?1.59:1.30;
-  rangeView(point,u.tank?6.35:3.68,u.root.rotation.y+(u.tank?.95:u.role==='commander'?1.18:.44),16)
+  const point=u.p.clone();point.y=u.tank?tk(.81):u.role==='commander'?1.59:1.30;
+  rangeView(point,u.tank?tk(6.35):3.68,u.root.rotation.y+(u.tank?.95:u.role==='commander'?1.18:.44),16)
  });
  const engage=offset=>{
   if(grenading)cancelThrow();

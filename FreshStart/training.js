@@ -151,7 +151,7 @@ function trainingTick(){
 }
 // The one thing to click next, wherever the drill has got to.
 function nextClick(){
- const h=ridge.hero,left=u=>({p:u.p,rise:u.tank?3.1:2.3,text:'CLICK'}),right=(p,rise=.3,text='RIGHT-CLICK')=>({p,rise,text});
+ const h=ridge.hero,left=u=>({p:u.p,rise:u.tank?tk(3.1):2.3,text:'CLICK'}),right=(p,rise=.3,text='RIGHT-CLICK')=>({p,rise,text});
  const key=(k,text)=>{const b=[...$('abilities').children].find(b=>b.textContent.trim().startsWith(k+' ')||b.dataset?.key===k||k==='C'&&b.id==='recover');return b?{button:b,text}:null};
  const alone=u=>u.selected&&!team().some(v=>v!==u&&v.selected),via=(u,step)=>alive(u)?alone(u)?step:left(u):null;
  const next=expectedStaff();

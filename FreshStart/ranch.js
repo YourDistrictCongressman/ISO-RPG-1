@@ -420,7 +420,7 @@ function ranchMission(){
  }
  function swingGate(){
   if(gate.slide!==(gate.open?1:0))return;
-  if(gate.open&&units.some(u=>alive(u)&&Math.abs(u.p.x+11)<(u.tank?1.4:.65)&&Math.abs(u.p.z-12)<2.5))return say('Move clear of the gate first.');
+  if(gate.open&&units.some(u=>alive(u)&&Math.abs(u.p.x+11)<(u.tank?tkSide(1.4):.65)&&Math.abs(u.p.z-12)<2.5))return say('Move clear of the gate first.');
   gate.open=!gate.open;
   if(!gate.open){gate.block.destroyed=false;sceneryVersion++}
   report('gate',penEntry)

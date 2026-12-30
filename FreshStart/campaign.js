@@ -900,14 +900,14 @@ function serviceTeam(){
 }
 
 function clearStrip(clearing,width,minZ,maxZ){
-  const live=units.filter(alive),onStrip=u=>u.p.z>=minZ&&u.p.z<=maxZ&&Math.abs(u.p.x)<width+(u.tank?1.2:0);
+  const live=units.filter(alive),onStrip=u=>u.p.z>=minZ&&u.p.z<=maxZ&&Math.abs(u.p.x)<width+(u.tank?tkSide(1.2):0);
   const parked=live.filter(u=>!onStrip(u)).map(u=>({p:u.p,tank:u.tank}));
   for(const u of live.filter(onStrip).sort((a,b)=>Number(b.tank)-Number(a.tank))){
-   const r=u.tank?1.18:.3,side=Math.sign(u.p.x)||1;
+   const r=u.tank?tk(1.18):.3,side=Math.sign(u.p.x)||1;
    const spots=[];
-   for(let x=width+(u.tank?1.6:.3);x<=width+6.2;x+=1.25)for(let z=minZ;z<=maxZ;z++){
+   for(let x=width+(u.tank?tkSide(1.6):.3);x<=width+6.2;x+=1.25)for(let z=minZ;z<=maxZ;z++){
     const p=V(side*x,z);
-    if(!hit(p.x,p.z,r)&&parked.every(v=>D(v.p,p)>r+(v.tank?1.4:.55)))spots.push(p)
+    if(!hit(p.x,p.z,r)&&parked.every(v=>D(v.p,p)>r+(v.tank?tkSide(1.4):.55)))spots.push(p)
    }
    spots.sort((a,b)=>D(a,u.p)-D(b,u.p));
    const p=spots.find(v=>clear(u.p,v,r))||spots[0],path=route(u.p,p,r);

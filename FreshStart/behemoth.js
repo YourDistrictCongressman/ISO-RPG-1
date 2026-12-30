@@ -1,3 +1,14 @@
+// ---- Size. Every number below and elsewhere that depends on how big a tank is goes through
+// these three, so tankGrowth=1 brings back the original Behemoth, clearances and all.
+//   tk(n)     grows in proportion: heights, radii, the model itself
+//   tkSide(n) a distance from the middle of the hull to something beside it: keeps the same gap
+//   tkEnd(n)  the same, in front of it or behind it
+const tankGrowth=1.25;
+let oldTankSize=prefOn('oldTankSize'),newTank=prefOn('newTank'),tankSize=oldTankSize?1:tankGrowth;
+function prefOn(k){const o=new URLSearchParams(window.location?.search);return o.get('cheats')==='true'&&o.get(k)==='true'}
+const tk=n=>n*tankSize,tkSide=n=>n+1.22*(tankSize-1),tkEnd=n=>n+1.64*(tankSize-1);
+// How much wider the tightest tank tracks on the maps are for it.
+const tkRoom=1.22*(tankGrowth-1);
 // Rigid upper assembly and two independent tread loops. Bake small details into shared vertex-colored meshes.
 const armorCache=new Map();
 function makeArmor(team,toy){
@@ -165,14 +176,16 @@ function armorHit(a,b,owner,target){
   if(!tank.tank||tank===owner||tank===target||tank.station!==owner.station||tank.lost)continue;
   const x=tank.p.x-a.x,z=tank.p.z-a.z;
   const k=clamp((x*dx+z*dz)/(len2||1),0,1);
-  if((x-k*dx)**2+(z-k*dz)**2>5.76)continue;
+  if((x-k*dx)**2+(z-k*dz)**2>tk(2.4)**2)continue;
   if(!ray)ray=new T.Raycaster(a,b.clone().sub(a).normalize(),0,a.distanceTo(b));
   if(tank.armorTime!==clock||tank.armorModel!==tank.model){
    tank.model.updateWorldMatrix(true,true);
    tank.armorTime=clock;tank.armorModel=tank.model
   }
-  const meshes=[tank.body.children[0],tank.turret.children[0],tank.model.children[0]];
-  if(Math.min(a.y,b.y)<tank.p.y+.94)meshes.push(...tank.tracks);
+  // A rifle's muzzle is level with the larger hull's deck, so a man behind it fires across the deck
+  // and only the turret is in his way.
+  const meshes=tankSize>1&&a.y>tank.p.y+1.15&&owner.slot?.escort&&owner.slot.b.tank===tank?[tank.turret.children[0]]:[tank.body.children[0],tank.turret.children[0],tank.model.children[0]];
+  if(meshes.length>1&&Math.min(a.y,b.y)<tank.p.y+tk(.94))meshes.push(...tank.tracks);
   const hit=ray.intersectObjects(meshes,false)[0];
   if(hit&&(!closest||hit.distance<closest.distance))closest={tank,distance:hit.distance,point:hit.point}
  }
@@ -180,22 +193,24 @@ function armorHit(a,b,owner,target){
 }
 function clearArmor(u,v){
  if(!operation&&!practice&&!ambush&&!layout)return true;
- const aim=o=>sight(o).clone().addScaledVector(Y,o.tank?1.42:1.22+o.model.position.y+.35*(o.kneel||0));
+ const aim=o=>sight(o).clone().addScaledVector(Y,o.tank?tk(1.42):1.22+o.model.position.y+.35*(o.kneel||0));
  return !armorHit(aim(u),aim(v),u,v)
 }
 
 function behemoth(x,z,enemy){
  const root=new T.Group(),model=new T.Group(),turret=new T.Group(),guns=[];
- const teamColor=enemy?0x2776e4:0xe53426,parts=makeArmor(teamColor,kids);
- const body=new T.Group(),tracks=[];
- root.add(model);model.scale.set(.76,.663,.76);const bogies=parts.bogies.clone(),upper=parts.hull.clone();
+ const teamColor=enemy?0x2776e4:0xe53426;
+ model.scale.set(tk(.76),tk(.663),tk(.76));
+ if(newTank)return kitTank(x,z,enemy,root,model,turret,guns,teamColor);
+ const parts=makeArmor(teamColor,kids),body=new T.Group(),tracks=[];
+ root.add(model);const bogies=parts.bogies.clone(),upper=parts.hull.clone();
  bogies.scale.x=upper.scale.x=.68/.76;
  bogies.scale.z=upper.scale.z=.945;
  model.add(bogies,body);
  body.add(upper,turret);scene.add(root);
  for(const sign of [-1,1]){
   const track=new T.InstancedMesh(parts.link.geometry,parts.link.material,50);
-  track.scale.set(.68/.76,1,.945);track.position.x=sign*1.27*track.scale.x;track.distance=0;track.castShadow=track.receiveShadow=true;
+  track.scale.set(.68/.76,1,.945);track.position.x=sign*1.27*track.scale.x;track.distance=0;track.unit=tk(.76)*track.scale.z;track.castShadow=track.receiveShadow=true;
   setTrack(track);tracks.push(track);model.add(track)
  }
  root.position.copy(groundV(x,z));root.rotation.y=enemy?0:Math.PI;
@@ -206,16 +221,21 @@ function behemoth(x,z,enemy){
   const gun=parts.gun.clone();cradle.add(gun);gun.position.set(s*.293,0,-.09);
   const tip=new T.Object3D();tip.position.z=3.063;gun.add(tip);guns.push(tip)
  }
- const u={p:root.position,root,model,body,tracks,spring:0,rollKick:0,velocity:0,lastYaw:root.rotation.y,turret,cradle,guns,enemy,selected:false,role:'tank',tank:true,hp:enemy?350:460,cd:1.5,path:[],circle:ring(1.84,teamColor),scan:0,coverCheck:0,step:0,turnSpeed:0,pivot:0,trim:new T.Quaternion(),post:enemy};
+ return tankUnit({root,model,body,tracks,turret,cradle,guns,rise:1.495},enemy,teamColor)
+}
+function tankUnit(parts,enemy,teamColor){
+ const {root}=parts;
+ const u={p:root.position,...parts,spring:0,rollKick:0,velocity:0,lastYaw:root.rotation.y,enemy,selected:false,role:'tank',tank:true,hp:enemy?350:460,cd:1.5,path:[],circle:ring(tk(1.84),teamColor),scan:0,coverCheck:0,step:0,turnSpeed:0,pivot:0,trim:new T.Quaternion(),post:enemy};
  u.max=u.hp;u.circle.visible=false;units.push(u);return u
 }
 // The lower run travels backwards relative to the hull. Each side integrates
 // its own signed displacement, including pivot turns with no forward motion.
 function setTrack(track){
+ if(track.wheels)return rollKit(track);
  const straight=3.408,r=.493,arc=Math.PI*r,total=2*(straight+arc);
  const m=new T.Object3D();
  for(let i=0;i<track.count;i++){
-  const d=((track.distance/(.76*track.scale.z)+i*total/track.count)%total+total)%total;
+  const d=((track.distance/track.unit+i*total/track.count)%total+total)%total;
   let z,y,a;
   if(d<straight){a=0;z=1.704-d;y=.57-r}
   else if(d<straight+arc){a=(d-straight)/r;z=-1.704-r*Math.sin(a);y=.57-r*Math.cos(a)}
@@ -227,15 +247,15 @@ function setTrack(track){
 }
 // ---- Tanks flatten what they drive over: sandbags and low fences at once, tall wire once it has bent far enough,
 // and enemy soldiers. The hull rides up over each of them.
-const crushLength=1.62,crushWidth=1.02;
 function crushAhead(u,dt){
- u.strain=1;u.bumps=(u.bumps||[]).filter(b=>D(b,u.p)<4.2);
+ const crushLength=tkEnd(1.62),crushWidth=tkSide(1.02);
+ u.strain=1;u.bumps=(u.bumps||[]).filter(b=>D(b,u.p)<tk(4.2));
  const yaw=u.root.rotation.y,x=Math.sin(yaw),z=Math.cos(yaw),turning=Math.abs(u.yawSpeed||0)>.2;
  if((u.pace||0)<.12&&!turning||!alive(u))return;
  const seen=new Set();
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const b of cells.get((Math.floor(u.p.x/5)+i)*100+Math.floor(u.p.z/5)+j)||[]){
   if(b.destroyed||seen.has(b)||!crushable(b)||!u.enemy&&kept(b))continue;seen.add(b);
-  if(Math.abs(b.x-u.p.x)>b.w/2+2.4||Math.abs(b.z-u.p.z)>b.d/2+2.4)continue;
+  if(Math.abs(b.x-u.p.x)>b.w/2+tkEnd(2.4)||Math.abs(b.z-u.p.z)>b.d/2+tkEnd(2.4))continue;
   // Walk the length of the obstacle and find how deep the hull has gone into it.
   const long=b.w>b.d,n=Math.ceil(Math.max(b.w,b.d)/.2);let depth=0;
   for(let k=0;k<=n;k++){
@@ -264,7 +284,7 @@ function crushAhead(u,dt){
  for(const v of units){
   if(v.enemy===u.enemy||v.tank||v.tower||v.dummy||v.actor||v.climb||!alive(v)||v.station!==u.station||Math.abs(v.p.y-u.p.y)>.8)continue;
   const dx=v.p.x-u.p.x,dz=v.p.z-u.p.z,ahead=dx*x+dz*z;
-  if(ahead<.2||ahead>crushLength+.12||Math.abs(dx*z-dz*x)>.92)continue;
+  if(ahead<.2||ahead>crushLength+.12||Math.abs(dx*z-dz*x)>tkSide(.92))continue;
   damage(v,9999,u.p.clone(),true);
   if(!kids)spray(v.p.clone().add(V(0,0,.4)),false,1.05,u.p,u.station);
   report(kids?'splash':'splat',v.p,'',1.3);u.bumps.push({x:v.p.x,z:v.p.z,h:.11})
@@ -275,7 +295,7 @@ function stepClear(u,dt){
  for(const a of units){
   if(!a.tank||a.enemy!==u.enemy||!alive(a)||!(a.pace>.8)||a.station!==u.station)continue;
   const yaw=a.root.rotation.y,x=Math.sin(yaw),z=Math.cos(yaw),dx=u.p.x-a.p.x,dz=u.p.z-a.p.z,ahead=dx*x+dz*z,side=dx*z-dz*x;
-  if(ahead<-.6||ahead>1.7+a.pace*.62||Math.abs(side)>1.5)continue;
+  if(ahead<-.6||ahead>tkEnd(1.7)+a.pace*.62||Math.abs(side)>tkSide(1.5))continue;
   const way=side<0?-1:1;
   for(const s of [way,-way]){
    const p=u.p.clone();p.x+=z*s*dt*3.1;p.z-=x*s*dt*3.1;
@@ -292,12 +312,12 @@ function driveTank(u,dt,travel){
  }
  const x=Math.sin(angle),z=Math.cos(angle);
  const h=(a,b)=>heightAt(u.p.x+x*a+z*b,u.p.z+z*a-x*b);
- u.model.rotation.x=Math.atan2(h(-1.25,0)-h(1.25,0),2.5);
- u.model.rotation.z=Math.atan2(h(0,.8)-h(0,-.8),1.6);
+ u.model.rotation.x=Math.atan2(h(-tk(1.25),0)-h(tk(1.25),0),tk(2.5));
+ u.model.rotation.z=Math.atan2(h(0,tk(.8))-h(0,-tk(.8)),tk(1.6));
  let rise=0;
  for(const b of u.bumps||[]){
-  const s=(b.x-u.p.x)*x+(b.z-u.p.z)*z,k=b.h*Math.exp(-((s/1.15)**2));
-  rise=Math.max(rise,k*(s>0?.62:1));u.model.rotation.x-=k*s*.92
+  const s=(b.x-u.p.x)*x+(b.z-u.p.z)*z,k=b.h*Math.exp(-((s/tk(1.15))**2));
+  rise=Math.max(rise,k*(s>0?.62:1));u.model.rotation.x-=k*s*.92/tankSize**2
  }
  u.model.position.y=rise;
  const v=travel/Math.max(dt,.0001),accel=clamp((v-u.velocity)/Math.max(dt,.0001),-5,5);
@@ -336,7 +356,7 @@ function aimBarrels(u,t,dt){
  if(t){
   // Solve in turret space so terrain, suspension and vertical scale are included.
   u.turret.updateWorldMatrix(true,false);
-  const local=u.turret.worldToLocal(t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?.92:1+(t.model?.position.y||0)))).sub(pivot.position);
+  const local=u.turret.worldToLocal(t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0)))).sub(pivot.position);
   pitch=clamp(-Math.atan2(local.y,Math.hypot(local.x,local.z)),-.37,.122)
  }
  pivot.rotation.x+=clamp(pitch-pivot.rotation.x,-dt*.88,dt*.88);
@@ -345,9 +365,10 @@ function aimBarrels(u,t,dt){
 
 // Baked armor has vertex colors but no UVs. Sample soot in each part's
 // local coordinates so the burn pattern stays fixed during the collapse.
-function burntArmor(){
- if(burntArmor.mat)return burntArmor.mat;
- const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:.19});
+const burntSkins=new Map();
+function burntArmor(map=null){
+ if(burntSkins.has(map))return burntSkins.get(map);
+ const mat=new T.MeshStandardMaterial({map,vertexColors:!map,roughness:.92,metalness:.19});
  mat.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 wreckP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwreckP=position;');
   s.fragmentShader=`
@@ -373,11 +394,11 @@ function burntArmor(){
    diffuseColor.rgb=mix(steel,rust,oxide)*(.55+.45*panel);
   `);
  };
- return burntArmor.mat=mat
+ burntSkins.set(map,mat);return mat
 }
 function dressWreck(u){
  u.bones={head:u.turret};
- if(!kids)u.model.traverse(m=>{if(m.isMesh)m.material=burntArmor()})
+ if(!kids)u.model.traverse(m=>{if(m.isMesh)m.material=burntArmor(m.material.map)})
 }
 function wreck(u,settled=false){
  if(u.wreckState)return;
@@ -404,7 +425,7 @@ function updateWreck(u){
    u.body.position.y=-.135*sink+.09*kick;
    u.body.rotation.x+=.092*kick+.028*sink;
    u.body.rotation.z+=w.sign*(.053*kick+.039*sink);
-   u.turret.position.y=1.495+.48*jump-.118*sink+.11*kick;
+   u.turret.position.y=u.rise+.48*jump-.118*sink+.11*kick;
    u.turret.rotation.y+=w.sign*(.57*smooth(t/.83)+.07*kick);
    u.turret.rotation.z=w.sign*(.17*sink+.1*jump-.06*kick);
    u.cradle.rotation.x=w.pitch*(1-sink)-.19*jump+.095*sink+.04*kick;
@@ -428,4 +449,107 @@ function updateWreck(u){
  const p=Math.random()<.66?localPoint(u.body,V(.26,-1.65,1.48)):localPoint(u.turret,V(-.35,-.39,.84));
  const plume=billow(p,V(Math.random()-.4,Math.random()-.6,1.2),'soot',1.6+Math.random()*1.15,Math.min(4.1,120-age),.78*strength,u.station);
  plume.wreck=u
+}
+
+// ---- The painted Behemoth, behind the "New Behemoth model" switch. models/behemoth-kit.js holds
+// the light level 3 model in its own units, facing +Z. It is fitted to the hull above: same
+// width over the tracks, so the clearances hold for both.
+const kitFit=.4755;
+let kitShapes;
+const kitSkins=new Map();
+function unpackKit(){
+ if(kitShapes)return kitShapes;
+ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+ kitShapes={};
+ for(const [name,m] of Object.entries(behemothKit.meshes)){
+  const p=new Uint16Array(bytes(m.p)),xyz=new Float32Array(p.length),g=new T.BufferGeometry();
+  for(let i=0;i<p.length;i++)xyz[i]=m.lo[i%3]+(m.hi[i%3]-m.lo[i%3])*p[i]/65535;
+  g.setAttribute('position',new T.BufferAttribute(xyz,3));
+  g.setAttribute('normal',new T.BufferAttribute(new Int8Array(bytes(m.n)),3,true));
+  g.setAttribute('uv',new T.BufferAttribute(new Uint16Array(bytes(m.u)),2,true));
+  g.setIndex(new T.BufferAttribute(new Uint16Array(bytes(m.i)),1));
+  kitShapes[name]=g
+ }
+ return kitShapes
+}
+// The paint is red on olive. Blue tanks and Kid's Mode repaint a copy as it loads.
+function kitSkin(enemy,toy){
+ const key=(enemy?1:0)+(toy?2:0);
+ if(kitSkins.has(key))return kitSkins.get(key);
+ const c=document.createElement('canvas'),map=new T.CanvasTexture(c);
+ map.encoding=T.sRGBEncoding;map.flipY=false;map.anisotropy=4;
+ const mat=new T.MeshStandardMaterial({map,roughness:.72,metalness:0});kitSkins.set(key,mat);
+ if(typeof Image==='undefined')return mat;
+ // Plain olive until the picture arrives, a moment later.
+ c.width=c.height=2;const start=c.getContext('2d');start.fillStyle=toy?'#23abae':'#7d6f3a';start.fillRect(0,0,2,2);
+ const img=new Image();
+ img.onload=()=>{
+  map.dispose();c.width=img.width;c.height=img.height;
+  const pen=c.getContext('2d');pen.drawImage(img,0,0);
+  if(enemy||toy){
+   const d=pen.getImageData(0,0,c.width,c.height),a=d.data;
+   for(let i=0;i<a.length;i+=4){
+    const r=a[i]/255,g=a[i+1]/255,b=a[i+2]/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),e=mx-mn;
+    if(r<mx||e<.02)continue;
+    const hue=(g-b)/e*60,s=e/mx;
+    const red=clamp((13-Math.abs(hue+1))/5,0,1)*clamp((s-.52)/.12,0,1)*clamp((mx-.1)/.1,0,1);
+    const olive=toy?clamp((14-Math.abs(hue-48))/5,0,1)*clamp((s-.3)/.12,0,1):0;
+    const to=red&&enemy?[mn*.9+.1*e,mn*.9+.34*e,Math.min(1,mx*1.05)]:olive?[mx*.27,mx*1.32,mx*1.34]:null,k=red&&enemy?red:olive;
+    if(to)for(let j=0;j<3;j++)a[i+j]+=(Math.min(1,to[j])*255-a[i+j])*k
+   }
+   pen.putImageData(d,0,0)
+  }
+  map.needsUpdate=true
+ };
+ img.src=behemothKit.skin;return mat
+}
+function kitTank(x,z,enemy,root,model,turret,guns,teamColor){
+ const kit=behemothKit,shape=unpackKit(),mat=kitSkin(enemy,kids),body=new T.Group(),tracks=[];
+ // The older hull is squashed a little in height. This one keeps its proportions.
+ model.scale.setScalar(tk(.76));const fit=kitFit/.76;
+ const add=(g,parent)=>{const m=new T.Mesh(g,mat);m.scale.setScalar(fit);m.castShadow=m.receiveShadow=true;parent.add(m);return m};
+ const many=(g,n)=>{const m=new T.InstancedMesh(g,mat,n);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;return m};
+ root.add(model);
+ // armorHit tests the first child of the model, the body and the turret.
+ const wheels=many(shape.wheel,12),sprockets=many(shape.sprocket,2);
+ wheels.scale.setScalar(fit);sprockets.scale.setScalar(fit);model.add(wheels,sprockets,body);
+ add(shape.hull,body);body.add(turret);scene.add(root);
+ for(const sign of [-1,1]){
+  const track=many(shape.linkA,kit.loop.length/2),odd=many(shape.linkB,kit.loop.length/2);
+  track.scale.setScalar(fit);track.position.x=sign*kit.track*fit;track.add(odd);
+  Object.assign(track,{distance:0,unit:tk(kitFit),sign,odd,wheels,sprockets});
+  track.addEventListener('dispose',()=>{odd.dispose();if(sign>0){wheels.dispose();sprockets.dispose()}});
+  setTrack(track);tracks.push(track);model.add(track)
+ }
+ root.position.copy(groundV(x,z));root.rotation.y=enemy?0:Math.PI;
+ const rise=kit.turret[1]*fit;
+ turret.position.set(0,rise,kit.turret[2]*fit);add(shape.turret,turret);
+ const cradle=new T.Group();cradle.name='Twin gun cradle';
+ cradle.position.set(0,kit.guns[1]*fit,kit.guns[2]*fit);turret.add(cradle);add(shape.mantlet,cradle);
+ for(const s of [-1,1]){
+  // Barrels rest at -.09 and kick back from there, as on the older gun.
+  const gun=new T.Group();gun.position.z=-.09;cradle.add(gun);add(s<0?shape.gunR:shape.gunL,gun).position.z=.09;
+  const tip=new T.Object3D();tip.position.set(s*kit.muzzle[0]*fit,0,kit.muzzle[1]*fit+.09);gun.add(tip);guns.push(tip)
+ }
+ return tankUnit({root,model,body,tracks,turret,cradle,guns,rise},enemy,teamColor)
+}
+// Links run round the loop and every wheel turns with them, each side on its own.
+let kitPose;
+function rollKit(track){
+ const {loop,spacing,wheels}=behemothKit,n=loop.length,o=kitPose||=new T.Object3D(),d=track.distance/track.unit;
+ const shift=(((-d/spacing)%n)+n)%n;
+ o.scale.set(1,1,1);
+ for(let i=0;i<n;i++){
+  const at=(i+shift)%n,j=Math.floor(at),k=at-j,a=loop[j],b=loop[(j+1)%n];
+  o.position.set(0,a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k);
+  o.rotation.set(a[2]+Math.atan2(Math.sin(b[2]-a[2]),Math.cos(b[2]-a[2]))*k,0,0);o.updateMatrix();
+  (i%2?track.odd:track).setMatrixAt(i>>1,o.matrix)
+ }
+ wheels.forEach(([x,y,z,r],i)=>{
+  // The same wheel serves both sides, turned about to face outward.
+  o.position.set(track.sign*x,y,z);o.rotation.set(track.sign*d/r,track.sign>0?0:Math.PI,0,'YXZ');o.updateMatrix();
+  if(i<6)track.wheels.setMatrixAt(i+(track.sign>0?6:0),o.matrix);else track.sprockets.setMatrixAt(track.sign>0?1:0,o.matrix)
+ });
+ o.rotation.order='XYZ';
+ for(const m of [track,track.odd,track.wheels,track.sprockets])m.instanceMatrix.needsUpdate=true
 }

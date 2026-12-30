@@ -568,7 +568,7 @@ function harborMission(){
  function openSpot(x,z,r){
   for(let i=0;i<220;i++){
    const d=.42*Math.sqrt(i),a=i*2.4,p=[x+d*Math.sin(a),z+d*Math.cos(a)];
-   if(!hit(...p,r)&&!hit(...p,.4)&&p[1]>coast(p[0])+2&&!units.some(u=>alive(u)&&D(u.p,V(...p))<r+(u.tank?1.7:.6)))return p
+   if(!hit(...p,r)&&!hit(...p,.4)&&p[1]>coast(p[0])+2&&!units.some(u=>alive(u)&&D(u.p,V(...p))<r+(u.tank?tkSide(1.7):.6)))return p
   }
   return [x,z]
  }
@@ -582,7 +582,7 @@ function harborMission(){
    const goal=(i)=>[clamp((side==='west'?-4.5:side==='east'?4.5:0)+(i%3-1)*2,-6,6),-79.6+(i%2)*2];
    for(const [i,[,role]] of [...tanks,...foot].entries()){
     const out=side==='south'?[x+(i%3-1)*1.9,z+Math.floor(i/3)*2.2]:[x+(side==='west'?-1:1)*Math.floor(i/2)*2.2,z+(i%2)*1.9];
-    raidFrom(...openSpot(...out,role==='tank'?1.7:.5),[[...goal(i),role]])
+    raidFrom(...openSpot(...out,role==='tank'?tkSide(1.7):.5),[[...goal(i),role]])
    }
    for(const u of units.slice(before)){u.scan=1;raiders.push(u)}
   }

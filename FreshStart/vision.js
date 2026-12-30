@@ -112,7 +112,7 @@ function sampleVision(u,state,tanks){
   state.job={a:a.clone(),center:u.p.clone(),nearby,armor,version:sceneryVersion,index:0}
  }
  const job=state.job,o=job.a,ox=o.x-job.center.x,oz=o.z-job.center.z;
- const eye=o.clone().addScaledVector(Y,u.tank?1.42:1.22+u.model.position.y+.35*(u.kneel||0));
+ const eye=o.clone().addScaledVector(Y,u.tank?tk(1.42):1.22+u.model.position.y+.35*(u.kneel||0));
  const end=job.index+12;
  for(;job.index<end;job.index++){
   const {x,z,ix,iz}=visionRays[job.index],p=state.back[job.index];
@@ -190,7 +190,7 @@ function drawEnemyVision(){
   }
   ctx.setLineDash([]);
   const yaw=u.root.rotation.y+(u.tank?u.turret.rotation.y:.59);
-  const length=u.tank?3.1:1.45;
+  const length=u.tank?tk(3.1):1.45;
   ctx.beginPath();
   for(const k of [-1,0,1]){
    const d=length*(k?.71:1),angle=yaw+k*.26;

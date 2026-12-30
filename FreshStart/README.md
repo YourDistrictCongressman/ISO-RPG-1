@@ -1,10 +1,16 @@
-# Orange Alarm / Texans campaign v0.97.3
+# Orange Alarm / Texans campaign v0.97.4
 
 ## Campaign route checks
 
 Run `node tools/build.cjs` after changing a campaign map. The build checks all ten maps before replacing the mission page and skips the checks when simulation sources are unchanged. Run `node tools/path-scan.cjs 91` to try another scenery seed. Failures print the map, unit, origin, destination and stopping position.
 
 The checks simulate individual movement on sampled routes, including a dense grid around the Dry Creekbed opening. They assume successful vaults and a lowered Twin Falls bridge. Use the mission walkthroughs for squad movement and scripted events.
+
+## Behemoth size and model
+
+`tankGrowth` at the top of behemoth.js sets the size of every Behemoth, 1.25 for 25% over the original. Set it to 1 to go back everywhere. Hull clearance, spacing, crushing, armor, shot heights and the tightest Ambush road all follow it (`tk`, `tkSide`, `tkEnd`, `tkRoom`). Health, damage and speed do not.
+
+The cheats in Settings have two switches for trying things without a rebuild. New Behemoth model shows the lighter level 3 tank from models/behemoth-kit.js, with road wheels and track links that turn. Original Behemoth size puts the tanks back to 100%. Both are off by default, are kept between visits and are reset by hiding the cheats.
 
 ## Level Editor
 

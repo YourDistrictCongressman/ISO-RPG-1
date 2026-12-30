@@ -668,6 +668,8 @@ function check(){
    for(const [i,u] of [l,r].entries())if(u.ammo<before[i]&&tank.velocity>.5&&u.moving&&u.sheltered)movingShots.add(u);
   }
   assert(movingShots.size===2,'both escorts fire on the move: '+movingShots.size);
+  // Beside the wider hull a man steps out farther to fire, and needs a moment to come back in.
+  tick(20);
   assert(!tank.velocity&&D(tank.p,V(d.x,d.z-22))<.05&&l.sheltered&&r.sheltered,'braking and regroup');
   console.log('fight',d.units.map(u=>u.hp),l.ammo,r.ammo);
   const [,,,middle,left,right]=d.units;

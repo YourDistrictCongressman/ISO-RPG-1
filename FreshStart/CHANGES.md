@@ -24,6 +24,16 @@ None.
 
 Newest first.
 
+### 2026-12-29 17:05 -08:00 | Claude | 0.97.4: bigger Behemoth, new model behind a cheat
+- Files: README.md, CHANGES.md, ambush.js, behemoth.js, bounds.js, campaign.js, editor.js, effects.js, game.js, harbor.js, menu.js, models/behemoth-kit.js (new), ranch.js, settings.js, training.js, vision.js, tools/ambush.js, tools/mission-shell.html, tools/paths.js, tools/radar-test.js, tools/range.js, tools/sim.cjs, splash.html, mission.html
+- What and why:
+  - Every Behemoth is 25% bigger. `tankGrowth` at the top of behemoth.js sets it, and 1 brings the original back. Clearance (`girth`, `ours`, `tankSized`), spacing, escorts, crushing, armor and shot heights go through `tk`, `tkSide` and `tkEnd`. Health, damage and speed are the same.
+  - Two cheats in Settings: New Behemoth model (the lighter level 3 tank with turning wheels and links, `kitTank` in behemoth.js) and Original Behemoth size. Both are off by default and switch tanks where they stand (`refitTank` in settings.js).
+  - Ambush: the east road up the cliff is 0.85 m wider on each side at its narrowest, so the bigger hull fits (`tkRoom`).
+  - Soldiers forming up behind their own tank shoot over its deck. Only the turret blocks them.
+- Tested: route scans on all ten maps (0 failed), menu checks, 25 scripted tank cases, both models, wrecks and Kid's Mode in Chrome, and Ambush, Last Tide, Fort Switchback, Twin Falls, Dead Air and Last Flight Out loaded with the new model and no page errors.
+- Good to know: with `tankGrowth=1` the 25 cases all pass. At 1.25, `ambush 43` ends with the Commander dead, because the tank parks 4 m short of where it used to and a rocket reaches them. Ambush seed 48 can go either way. The scripted Last Tide run was lost 6 times in 16 with the bigger tank and 2 in 16 with the original. The new model's hull is 11% longer than the old one at the same width, and both use the same clearance.
+
 ### 2026-12-29 15:50 -08:00 | Claude | 0.97.3: new soldier models
 - Files: README.md, CHANGES.md, ambush.js, campaign.js, effects.js, game.js, gun.js, menu.js, suit.js, tools/range.js, mission.html
 - What and why:

@@ -1,7 +1,7 @@
 function check(){
  let count=0,fail=0;
  function walk(u,b){
-  const a=u.p,r=u.tank?1.18:.29;
+  const a=u.p,r=u.tank?tk(1.18):.29;
   if(hit(b.x,b.z,r)||D(a,b)<1)return;
   const path=route(a,b.clone(),r);
   const v={...u,p:a.clone(),root:new T.Group(),path};
@@ -21,7 +21,7 @@ function check(){
  const player=team()[0];
  for(const u of units){
   if(u.dummy||u.actor)continue;
-  const r=u.tank?1.18:.29;
+  const r=u.tank?tk(1.18):.29;
   for(let i=0;i<6;i++){
    const angle=i*Math.PI/3+.19;
    const b=groundV(u.p.x+6*Math.cos(angle),u.p.z+6*Math.sin(angle));

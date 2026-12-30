@@ -46,8 +46,8 @@ function waterBlaster(original){
  return toy
 }
 function snooze(u){
- const [x,y]=at(u.bones.head.getWorldPosition(V(0,0)),u.tank?.84:.16);
- const size=u.tank?1.85:1;
+ const [x,y]=at(u.bones.head.getWorldPosition(V(0,0)),u.tank?tk(.84):.16);
+ const size=u.tank?tk(1.85):1;
  ctx.save();ctx.textAlign='center';ctx.lineWidth=3*size;ctx.strokeStyle='#184773';ctx.fillStyle='#ddffff';
  for(let i=0;i<3;i++){
   const k=((clock+(u.seed||0))*.46+i/3)%1;
@@ -899,10 +899,10 @@ for(const b of blocks)for(let x=Math.floor((b.x-b.w/2-2)/5);x<=Math.floor((b.x+b
  const k=x*100+z;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(b)
 }
 // Tanks drive over sandbags and fences (crushAhead in behemoth.js), so those never block a hull.
-const crushable=b=>!!b.crush||b.kind==='sand'&&!layout?.editing,tankSized=r=>r>1.1&&r<1.2;
+const crushable=b=>!!b.crush||b.kind==='sand'&&!layout?.editing,tankSized=r=>r>tk(1.1)&&r<tk(1.2);
 // The player's tanks plan with a hull a centimetre slimmer than the enemy's. That marks a
 // search as theirs, and theirs go round any run of sandbags a squadmate is using as cover.
-const girth=u=>u.tank?u.enemy?1.18:1.17:.29,ours=r=>r===1.17||r===1.14,bagRuns=new Map(),keeping=new Set();
+const girth=u=>u.tank?u.enemy?tk(1.18):tk(1.17):.29,ours=r=>r===tk(1.17)||r===tk(1.14),bagRuns=new Map(),keeping=new Set();
 let keptAt=-1;
 function bagRun(b){
  if(bagRuns.has(b))return bagRuns.get(b);
@@ -944,7 +944,7 @@ function clear(a,b,r=.28,tall=false){
   }
   if(!ambush&&!harbor)return true;
   // Sandbags in use were judged above, where a hull beside them may still pull away.
-  if(mine)r=1.18
+  if(mine)r=tk(1.18)
  }
  let n=Math.ceil(D(a,b)*6)
  for(let i=1;i<=n;i++){let k=i/n,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;if((ambush||harbor)&&!tall&&!insideMap(x,z,r))return false;let o=hit(x,z,r);if(o&&(!tall||o.h>1.25&&!o.wire)&&!(high&&o.h+heightAt(o.x,o.z)<(a.y||0)+1.4+((b.y||0)-(a.y||0))*k))return false}return true
@@ -987,7 +987,7 @@ function resolveCrowd(u,dt){
  }
  if((s.delay+=dt)<.55)return;
  s.delay=0;
- const nearby=units.filter(v=>v!==u&&!v.tower&&alive(v)&&D(u.p,v.p)<(v.tank?2.35:1.15));
+ const nearby=units.filter(v=>v!==u&&!v.tower&&alive(v)&&D(u.p,v.p)<(v.tank?tkSide(2.35):1.15));
  if(!nearby.length)return;
  if(!point.crossing&&u.path.length>1&&clear(u.p,u.path[1])){u.path.shift();return}
  if(!point.crossing&&u.path.length===1&&d<1.85&&!u.slot){
@@ -997,7 +997,7 @@ function resolveCrowd(u,dt){
  const side=point.clone().sub(u.p);side.set(side.z,0,-side.x).normalize();
  for(const length of [.95,1.9,2.65])for(const sign of [1,-1]){
   const q=u.p.clone().addScaledVector(side,sign*length);
-  if(clear(u.p,q)&&clear(q,point)&&nearby.every(v=>D(q,v.p)>(v.tank?1.7:.77))){
+  if(clear(u.p,q)&&clear(q,point)&&nearby.every(v=>D(q,v.p)>(v.tank?tkSide(1.7):.77))){
    if(point.march)q.march=point.march;u.path.unshift(q);return
   }
  }
@@ -1009,21 +1009,21 @@ function moveUnit(u,aim,dt){
   // Somebody may have taken cover in the way since this drive was planned.
   if(u.tank&&!u.enemy&&u.path.length&&!(clock<u.bagCheck)){
    u.bagCheck=clock+.25;
-   if([...keeping].some(b=>D(b,u.p)<9)&&!clear(u.p,u.path[0],1.17)&&clear(u.p,u.path[0],1.18))u.path=route(u.p,u.path.at(-1),1.17)
+   if([...keeping].some(b=>D(b,u.p)<9)&&!clear(u.p,u.path[0],tk(1.17))&&clear(u.p,u.path[0],tk(1.18)))u.path=route(u.p,u.path.at(-1),tk(1.17))
   }
   const travel=advance(u,aim,dt);
   if(escort){
    const gap=u.p.clone().sub(escort.p);gap.y=0;
-   if(gap.length()<2.53&&gap.lengthSq()){
-    const safe=escort.p.clone().add(gap.setLength(2.53));
+   if(gap.length()<tkEnd(2.53)&&gap.lengthSq()){
+    const safe=escort.p.clone().add(gap.setLength(tkEnd(2.53)));
     if(clear(u.p,safe))u.p.copy(safe)
    }
   }
   // Nobody stands inside a hull, live or burnt out.
-  for(let a of units)if(!a.tower&&!u.watch&&(!u.tank||a.tank)&&a!==u&&(alive(a)||a.tank&&!u.tank&&!a.lost)&&D(u.p,a.p)<(a.tank||u.tank?1.64:.78)){
+  for(let a of units)if(!a.tower&&!u.watch&&(!u.tank||a.tank)&&a!==u&&(alive(a)||a.tank&&!u.tank&&!a.lost)&&D(u.p,a.p)<(a.tank||u.tank?tkSide(1.64):.78)){
    // An enemy tank on the move does not shove a man aside. It rolls over him.
    if(a.tank&&a.enemy!==u.enemy&&a.pace>1.2&&alive(a))continue;
-   const gap=(a.tank||u.tank?1.64:.78)-D(u.p,a.p);
+   const gap=(a.tank||u.tank?tkSide(1.64):.78)-D(u.p,a.p);
    const away=u.p.clone().sub(a.p);away.y=0;
    if(!away.lengthSq())away.set(Math.sin(u.seed||1),0,Math.cos(u.seed||1));
    const p=u.p.clone().addScaledVector(away.normalize(),dt*Math.min(u.tank||a.tank||u.kneel<.5?1.5:.5,gap*6));
@@ -1088,8 +1088,8 @@ function advance(u,aim,dt,path=u.yielding?.path||u.path){
  while(path.length&&budget>0){
   const p=path[0],d=D(u.p,p);
   const fraction=d?Math.min(1,budget/d):1;
-  const block=hit(u.p.x+(p.x-u.p.x)*fraction,u.p.z+(p.z-u.p.z)*fraction,u.tank?u.enemy?1.15:1.14:.27);
-  if(block&&!hit(u.p.x,u.p.z,u.tank?u.enemy?1.15:1.14:.27)){
+  const block=hit(u.p.x+(p.x-u.p.x)*fraction,u.p.z+(p.z-u.p.z)*fraction,u.tank?u.enemy?tk(1.15):tk(1.14):.27);
+  if(block&&!hit(u.p.x,u.p.z,u.tank?u.enemy?tk(1.15):tk(1.14):.27)){
    const end=path.at(-1);
    path.splice(0,path.length,...route(u.p,end,girth(u)));
    break
@@ -1998,7 +1998,7 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
  if(!visual)blastBodies(p,shell,station);
  if(!visual)for(const u of operation?.civilians?units.concat(operation.civilians):units){
   if(!alive(u)||practice&&u.station!==station||shell&&u.enemy===shell.enemy)continue;
-  const distance=u.tower?p.distanceTo(u.p):D(p,u.p);
+  const distance=u.tower?p.distanceTo(u.p):Math.max(0,D(p,u.p)-(u.tank?tkSide(0):0));
   if(distance>=(shell?weapons.shellRadius:outer)||!clear(p,u.p,0,true))continue;
   let power=blastDamage(distance,shell);
   if(volley&&!u.tank){
@@ -2778,9 +2778,9 @@ function chooseCover(u,near,radius,enemy,wall,edge,reserved){
 // A parked hull offers the two edges that face away from the threat.
 // Stop at a rear corner with the muzzle clear, never walk through the hull.
 function hullSlot(u,t){
- let best,cost=4.8;
+ let best,cost=tkEnd(4.8);
  for(const tank of units){
-  if(!tank.tank||tank.enemy!==u.enemy||!alive(tank)||tank.path.length||D(u.p,tank.p)>6||tank.station!==u.station)continue;
+  if(!tank.tank||tank.enemy!==u.enemy||!alive(tank)||tank.path.length||D(u.p,tank.p)>tkEnd(6)||tank.station!==u.station)continue;
   const forward=V(0,1).applyQuaternion(tank.root.quaternion),side=V(1,0).applyQuaternion(tank.root.quaternion);
   const delta=t.p.clone().sub(tank.p);
   const end=Math.abs(delta.dot(forward))>=Math.abs(delta.dot(side));
@@ -2788,7 +2788,7 @@ function hullSlot(u,t){
   if(delta.dot(normal)>0)normal.negate();
   for(const sign of [-1,1]){
    const out=(end?side:forward).clone().multiplyScalar(sign);
-   const p=tank.p.clone().addScaledVector(normal,end?2.43:1.82).addScaledVector(out,end?.53:1.29);
+   const p=tank.p.clone().addScaledVector(normal,end?tkEnd(2.43):tkSide(1.82)).addScaledVector(out,end?tkSide(.53):tkEnd(1.29));
    p.y=heightAt(p.x,p.z);
    const d=D(p,u.p);
    if(d>cost||!clear(u.p,p,.31)||!clear(p.clone().addScaledVector(out,.28),t.p,0,true)||D(p,t.p)>unitRange(u))continue;
@@ -2797,7 +2797,7 @@ function hullSlot(u,t){
    if(!vacant(u,slot)||!protection(slot,t.p))continue;
    const path=p.clone().sub(u.p);
    const nearest=u.p.clone().addScaledVector(path,clamp(tank.p.clone().sub(u.p).dot(path)/(path.lengthSq()||1),0,1));
-   if(D(nearest,tank.p)<1.65)continue;
+   if(D(nearest,tank.p)<tkSide(1.65))continue;
    best=slot;cost=d
   }
  }
@@ -2811,7 +2811,7 @@ function clearEscortLane(u,t,shoulder,muzzle,end){
  s.nextProbe=clock+.22;
  for(let i=1;i<=10;i++){
   const shift=i*.14,offset=(s.offset||0)+shift;
-  if(offset>1.42)break;
+  if(offset>tkSide(1.42))break;
   const delta=s.out.clone().multiplyScalar(shift);
   const goal=s.p.clone().add(delta);
   if(!clear(s.p,goal,.31)||!vacant(u,{p:goal})||D(goal,t.p)>=unitRange(u))break;
@@ -2839,7 +2839,7 @@ function alignRear(s){
  const t=s.b.tank,q=t.root.quaternion;
  s.normal.set(0,0,-1).applyQuaternion(q);
  s.out.set(s.side,0,0).applyQuaternion(q);
- s.p.copy(t.p).addScaledVector(s.normal,s.center?2.96:2.48).addScaledVector(s.out,.72+(s.offset||0));
+ s.p.copy(t.p).addScaledVector(s.normal,s.center?tkEnd(2.96):tkEnd(2.48)).addScaledVector(s.out,tkSide(.72)+(s.offset||0));
  s.p.y=heightAt(s.p.x,s.p.z)
 }
 function rearPlan(t,list){
@@ -2873,7 +2873,7 @@ function followRear(u,s){
  let goal=s.p.clone();
  if(Math.abs(turn)>1.05){
   const yaw=Math.atan2(a.x,a.z)+Math.sign(turn)*.64;
-  goal=tank.p.clone().add(V(3*Math.sin(yaw),3*Math.cos(yaw)))
+  goal=tank.p.clone().add(V(tkEnd(3)*Math.sin(yaw),tkEnd(3)*Math.cos(yaw)))
  }
  if(clear(u.p,goal,.31)){
   u.autoPath=u.path=D(u.p,goal)>.035?[goal]:[];
@@ -3752,7 +3752,7 @@ function orderTargetAt(x,y,medics=null){
 }
 function coverPlan(p,list){
  if(list.some(u=>!u.tank)){
-  const t=p.coverTank||units.find(v=>v.tank&&!v.enemy&&alive(v)&&v.station===list[0].station&&D(v.p,p)<1.55);
+  const t=p.coverTank||units.find(v=>v.tank&&!v.enemy&&alive(v)&&v.station===list[0].station&&D(v.p,p)<tkSide(1.55));
   if(t)return rearPlan(t,list)
  }
  const wall=hit(p.x,p.z,.72)||bagsAt(p,.83);
@@ -3798,7 +3798,7 @@ function orderPoint(x,y){
 function shieldAnchor(s){
  const p=s.p.clone(),b=s.b;
  // Project onto the face, just inside the corner, above the stance point.
- if(s.escort)return b.tank.p.clone().addScaledVector(s.normal,1.55).addScaledVector(s.out,.84).add(V(0,0,1.18));
+ if(s.escort)return b.tank.p.clone().addScaledVector(s.normal,tkEnd(1.55)).addScaledVector(s.out,tkSide(.84)).add(V(0,0,1.18));
  else if(b.tank)p.addScaledVector(s.normal,-.5);
  else if(b.sand)p.addScaledVector(s.normal,-.93);
  else if(s.normal.x)p.x=b.x+s.normal.x*b.w/2;
@@ -3916,7 +3916,7 @@ function order(p,target,queue,pendingHero=null){
  const list=pendingHero?[pendingHero]:chosen();if(!list.length)return say('Select a rifleman first. F selects the section.');
  if(tutorial&&activeDrill===drills[6]&&list.includes(activeDrill.units[0])){
   if(target)return say('Tank guns disabled for this drill.');
-  if(!activeDrill.started&&!p.coverTank&&D(p,activeDrill.units[0].p)>=1.55)return say('Place all three riflemen behind the tank first.')
+  if(!activeDrill.started&&!p.coverTank&&D(p,activeDrill.units[0].p)>=tkSide(1.55))return say('Place all three riflemen behind the tank first.')
  }
  if(tutorial&&activeDrill===drills[5]&&!activeDrill.started&&(!target||!list.includes(activeDrill.units[0])))return instructorLine(activeDrill,trainingTip(activeDrill));
  if(tutorial&&target&&list.some(u=>u.station!==target.station))return say("Select the team assigned to this station.");
@@ -4005,7 +4005,7 @@ function order(p,target,queue,pendingHero=null){
   }
   if(u===worker)q=repair.work.clone();
   else if(!plan[i]&&list.length>1){
-   const available=v=>(!worker||D(v,repair.work)>.88)&&!hit(v.x,v.z,girth(u))&&(!(ambush||harbor)||insideMap(v.x,v.z,1))&&destinations.every(o=>D(v,o.p)>(u.tank||o.tank?1.92:.88));
+   const available=v=>(!worker||D(v,repair.work)>.88)&&!hit(v.x,v.z,girth(u))&&(!(ambush||harbor)||insideMap(v.x,v.z,1))&&destinations.every(o=>D(v,o.p)>(u.tank||o.tank?tkSide(1.92):.88));
    if(!available(q))for(let j=1;j<=64;j++){
     const trial=q.clone().add(V(Math.sin(j*2.4),Math.cos(j*2.4)).multiplyScalar(.52*Math.sqrt(j)));
     if(available(trial)){q=trial;break}
@@ -4088,7 +4088,7 @@ function near(u,x,y){
   const [fx,fy]=at(u.p,(u.role==="commander"?2.34:2.02)+u.model.position.y);
   if(Math.abs(fx-x)<53&&y>=fy-29&&y<fy+7)return true
  }
- let [i,j]=at(u.p,.95+u.model.position.y*.55);return Math.hypot(x-i,(y-j)*.65)<Math.max(17,(u.tank?1.36:.56)*height/zoom)}
+ let [i,j]=at(u.p,.95+u.model.position.y*.55);return Math.hypot(x-i,(y-j)*.65)<Math.max(17,(u.tank?tk(1.36):.56)*height/zoom)}
 // Zoom affects only the orthographic scale. Explicit range presets own pitch and framing.
 let wheelGoal=null,viewMove=null,viewBack=null;
 function rangeView(point,size,yaw=0,tilt=46,span=.58){
