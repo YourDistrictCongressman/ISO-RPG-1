@@ -3638,7 +3638,10 @@ function update(dt){
   const aim=u.aid?u.aid.yaw:seen?Math.atan2(seen.p.x-u.p.x,seen.p.z-u.p.z)-.59:u.investigate?Math.atan2(u.investigate.p.x-u.p.x,u.investigate.p.z-u.p.z):rest;
   if(u.tower){face(u,aim,dt);u.moving=false}
   const travel=u.tower?0:moveUnit(u,aim,dt);
-  if(u.tank)tankPose(u,t,dt,travel);else pose(u,t,u.moving||u.nudged>clock,dt);
+  // An enemy nobody can see, with nobody in his sights, is posed five times a second.
+  u.unposed=(u.unposed||0)+dt;
+  if(u.tank)tankPose(u,t,dt,travel);
+  else if(u.root.visible||t||u.aware||!u.enemy||u.unposed>.2){pose(u,t,u.moving||u.nudged>clock,u.unposed);u.unposed=0}
   u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy
  }
  towerTick(dt);if(creek)relayShow();
@@ -4366,13 +4369,14 @@ function pan(x,z,dt){
  if(glide.x||glide.z)focus.addScaledVector(V(glide.x,glide.z).applyAxisAngle(Y,angle+cameraOffset),dt*zoom)
 }
 // The shadow map covers the whole view at any zoom, so nothing gains a shadow at its edge.
-let shadowReach=33;
+let shadowReach=ambush?0:33;
+const sunward=ambush?V(-19.2,12.8,32):V(-23,16,32);
 function sunFollows(){
  const reach=Math.max(33,8*Math.ceil(Math.hypot(zoom*width/height,zoom*Math.hypot(55,cameraRise)/cameraRise)/16));
  if(reach!==shadowReach){
   shadowReach=reach;Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,far:3.1*reach});sun.shadow.camera.updateProjectionMatrix()
  }
- sun.target.position.copy(focus);sun.target.updateMatrixWorld();sun.position.set(-23,32,16).multiplyScalar(reach/33).add(focus)
+ sun.target.position.copy(focus);sun.target.updateMatrixWorld();sun.position.copy(sunward).multiplyScalar(reach/33).add(focus)
 }
 function easeView(dt){
  if(viewBack&&clock>=viewBack.at){const b=viewBack;viewBack=null;rangeView(b.focus,b.zoom,b.yaw,b.tilt)}
@@ -4769,7 +4773,7 @@ function frame(dt){
  ambienceTick();
  if(ridge.flight){
   if(!paused)update(dt);
-  ctx.clearRect(0,0,width,height);renderView();return
+  sunFollows();ctx.clearRect(0,0,width,height);renderView();return
  }
  if(insert&&!paused)insert(dt);
  else if(!paused){
@@ -4788,7 +4792,7 @@ function frame(dt){
  if(ended&&!practice){clock+=dt;operation?.epilogue?.(dt);operation?.life?.(dt);carryOn(dt);worldLife(dt)}
  const fade=previewStation||units.some(u=>u.root.visible&&((u.slot?.full&&u.slot.b.vat===undefined&&Math.abs(u.slot.b.z-forecourt.pumps)<.1&&u.slot.b.x<-9)||(Math.abs(u.p.x+12.8)<6&&Math.abs(u.p.z-forecourt.pumps)<5.4)));
  for(const m of awning)m.material.opacity+=( (fade?.12:1)-m.material.opacity)*Math.min(1,dt*16);
- if(operation||practice||creek)sunFollows();
+ if(operation||practice||creek||ambush)sunFollows();
  visibility();blowSocks();renderView();
  if(insert||operation?.cinematic){document.body.classList.add('sceneEnd');if(tutorial)instructorLabels();return}
  showSilhouettes();hud()

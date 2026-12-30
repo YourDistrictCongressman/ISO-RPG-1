@@ -12,7 +12,7 @@ Entry format:
 
 ## In progress
 
-### 2026-12-30 15:22 -08:00 | Claude | Unit scenes after Matt's playthrough
+### 2026-12-30 15:22 -08:00 | Claude | 0.98.31, being saved now: unit scenes after Matt's playthrough
 - Files: scenes.js, ranch.js, rail.js, base.js, locks.js, missions.js, tools/scenes-test.js
 - What and why: Matt's notes Ambush 1, 3 and 4, Last Bus 1, Dead Freight 5, Fort Switchback 1 and 2, Twin Falls 1 and Porch Lights 1.
 - Good to know: small edits in ambush.js, game.js and people.js too. I merge those into whatever is newest when I save, so go ahead with your own. I take the next free version number then.
@@ -36,6 +36,12 @@ None.
 ## Done
 
 Newest first.
+
+### 2026-12-30 15:39 -08:00 | Claude | 0.98.30: faster Ambush plateau
+- Files: README.md, CHANGES.md, game.js, vision.js, ambush.js, menu.js, mission.html
+- What and why: Matt saw 30 FPS going up the plateau. The processor was the limit, not the graphics card. The shadow map covered all of Ambush, so every rock and cactus on the map was drawn again each frame; `sunFollows` now keeps it on the view, as on the other maps. The enemy sight lines read the cliff from the fog's height table and check who sees whom ten times a second. Enemies in the fog with no target are posed five times a second. `heightAt` and `mountainSight` skip work that cannot change the answer.
+- Tested: `heightAt` and `mountainSight` give the same answers as before in 500,000 random checks. Ambush, `--kit`, `--exit`, creek, base, quality and menu checks. Before and after pictures of the plateau.
+- Good to know: `sunward` in game.js is each map's sun direction. `outputs/perf-hill/hill.cjs` times the climb.
 
 ### 2026-12-30 15:35 -08:00 | Claude | 0.98.29: squads in every mission, range line on by default
 - Files: squads.js, game.js, menu.js, settings.js, tools/squad-test.js, tools/menu-check.cjs, README.md, CHANGES.md, mission.html

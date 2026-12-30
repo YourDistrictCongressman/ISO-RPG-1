@@ -77,8 +77,9 @@ function cliffTable(){
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)h[j*nx+i]=heightAt(x0+i*s,z0+j*s);
  return (x,z)=>z>=ridge.foot?0:z<=z0?ridge.rise:h[Math.min(nz-1,Math.round((z-z0)/s))*nx+clamp(Math.round((x-x0)/s),0,nx-1)]
 }
+let cliff=null;
 function installVision(){
- const cliff=ambush?cliffTable():null;
+ if(ambush)cliff=cliffTable();
  const mask=document.createElement('canvas'),size=harbor||ambush||creek||operation?512:256,span=harbor?232:ambush?272:creek?160:operation?fieldLimit*2+20:80;
  mask.width=mask.height=size;
  const c=mask.getContext('2d'),texture=new T.CanvasTexture(mask);
@@ -146,7 +147,7 @@ function installVision(){
 
 // Debug outlines use world-space samples so camera motion and facing
 // changes don't invalidate them. Contact lines still use combat sight.
-const visionSamples=new WeakMap(),visionRays=Array.from({length:96},(_,i)=>{
+const contacts=new WeakMap(),visionSamples=new WeakMap(),visionRays=Array.from({length:96},(_,i)=>{
  const a=i*Math.PI/48,x=Math.sin(a)||1e-10,z=Math.cos(a)||1e-10;
  return {x,z,ix:1/x,iz:1/z}
 });
@@ -184,12 +185,12 @@ function sampleVision(u,state,tanks){
   }
   r=smokeEdge(o,x,z,r);
   p.set(o.x+x*r,0,o.z+z*r);
-  if(ambush&&Math.min(o.z,p.z)<ridge.foot&&Math.max(o.z,p.z)>ridge.crest&&!mountainSight(o,p)){
+  if(ambush&&Math.min(o.z,p.z)<ridge.foot&&Math.max(o.z,p.z)>ridge.crest&&!mountainSight(o,p,cliff)){
    let lo=0,hi=r;
    for(let k=0;k<7;k++){
     const mid=(lo+hi)*.5;
     p.set(o.x+x*mid,0,o.z+z*mid);
-    if(mountainSight(o,p))lo=mid;else hi=mid
+    if(mountainSight(o,p,cliff))lo=mid;else hi=mid
    }
    p.set(o.x+x*lo,0,o.z+z*lo)
   }
@@ -215,6 +216,7 @@ function drawEnemyVision(){
   visible.push(u)
  }
  if(!visible.length)return;
+ const group=selected.map(v=>v.root.id).join();
  // Never expire every enemy at once. Finish a small batch, then yield
  // to the next frame if the overlay has used its CPU budget.
  const deadline=performance.now()+1.5;
@@ -242,8 +244,10 @@ function drawEnemyVision(){
    ctx.strokeStyle='#ffac4be0';ctx.lineWidth=1.6;ctx.stroke()
   }
   ctx.setLineDash([5,5]);ctx.strokeStyle='#ff793d';
-  for(const v of selected){
-   if(v.station!==u.station||!canSee(u,sight(v),v))continue;
+  // Who sees whom is checked ten times a second. The lines still follow every frame.
+  let look=contacts.get(u);
+  if(look?.group!==group||clock>=look.until||clock<look.until-.1)contacts.set(u,look={group,until:clock+.1,seen:selected.filter(v=>v.station===u.station&&canSee(u,sight(v),v))});
+  for(const v of look.seen){
    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(...at(sight(v)));ctx.stroke()
   }
   ctx.setLineDash([]);

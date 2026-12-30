@@ -42,9 +42,9 @@ function heightAt(x,z){
  if(creek)return creekHeight(x,z);
  if(!ambush||z>=ridge.foot)return 0;
  if(z<=ridge.crest)return ridge.rise;
- const r=nearestPass(x),o=x-passX(r,z),gap=Math.abs(o)-passWidth(r,z),cliff=ridge.rise*smooth(.5+(edgeZ(x)-z)/3.25);
+ const r=nearestPass(x),o=x-passX(r,z),gap=Math.abs(o)-passWidth(r,z);
  if(gap<=0)return passFloor(r,x,z);
- const k=smooth(gap/passBank(r,z,o>0));
+ const k=smooth(gap/passBank(r,z,o>0)),cliff=ridge.rise*smooth(.5+(edgeZ(x)-z)/3.25);
  return k>=1?cliff:passFloor(r,x,z)*(1-k)+cliff*k
 }
 function insideMap(x,z,r=0){
@@ -58,12 +58,12 @@ function insideMap(x,z,r=0){
  return gap>=passBank(pass,z,o>0)+r||Math.abs(passFloor(pass,x,z)-(z<edgeZ(x)?ridge.rise:0))<.45
 }
 function groundV(x,z){return V(x,z,heightAt(x,z))}
-function mountainSight(a,b){
+function mountainSight(a,b,ground=heightAt){
  const n=Math.ceil(D(a,b)*3),ay=heightAt(a.x,a.z)+lift(a)+1.36,by=heightAt(b.x,b.z)+lift(b)+1.36;
  for(let i=1;i<n;i++){
-  const k=i/n,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;
-  const terrain=heightAt(x,z);
-  if(terrain>ay+(by-ay)*k)return false
+  const k=i/n,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k,y=ay+(by-ay)*k;
+  // No ground stands above the plateau's bumpy edge, so a line that high is clear.
+  if(y<ridge.rise+1&&ground(x,z)>y)return false
  }
  return true
 }
