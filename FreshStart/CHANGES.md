@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 05:35 -08:00 | Claude | 0.98.17: the Medic's own fingers on the pistol
+- Files: README.md, CHANGES.md, gun.js, menu.js, mission.html
+- What and why: Matt said the Medic's fingers had become far too long, and asked for his previous ones posed on the pistol. Every finger and thumb now has the length and thickness of the ones he was sculpted with. The grip is the same as Matt described: web under the tang, thumb below the slide, first finger on the trigger, three round the front, and the left hand cupped over them.
+- Tested: rendered idle, aiming, walking, reloading, healing, calling on the radio, throwing and with an empty hand, from several sides. `range 43`, `ambush 43` with and without --kit, `base 43` and the menu checks exit 0. Test Range, Ambush and Last Tide load in Chrome with no page errors.
+- Good to know: `handBones` in gun.js holds the finger sizes in millimeters. `handBone` lays one along a path and stops at its real length, so a longer path cannot stretch it.
+
 ### 2026-12-30 05:04 -08:00 | Claude | 0.98.16: missions that could get stuck
 - Files: ambush.js, harbor.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: two missions could get stuck. (1) The Ambush opening could hang with one SSF rifleman left, always in god mode, because the squad held fire on him while anyone in the convoy lived. After 8 seconds they may now shoot him, and convoy survivors join the player. (2) On Last Tide a rifleman could end up inside a tank wreck, where nobody could hit him, so the last wave never ended. Tanks now stop 5 m short of where the riflemen go.

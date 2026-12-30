@@ -806,32 +806,49 @@ function flipHand(g){
  for(let i=0;i<ids.length;i+=3)[ids[i],ids[i+1]]=[ids[i+1],ids[i]];
  g.computeVertexNormals();return g
 }
+// The fingers keep the size of the ones he was sculpted with: ring by ring, the distance
+// from the root, half the thickness and half the width, in real millimeters. Only the path
+// they follow is the pistol's. A path runs [x,y,z, the way the back of the finger faces].
+const handBones={
+ finger:[[0,13.9,15.9],[38.5,14.6,16.7],[50.2,12.5,14.3],[60.4,13.6,15.5],[69.3,11.6,13.2],[77.7,12.6,14.4],[96.6,9.4,10.7],[102.4,5.6,6.2]],
+ thumb:[[0,17.7,20.2],[45.9,16.3,19.4],[64.1,13.5,16.1],[81.5,14.3,17.1],[119.7,9.7,11.4],[125.5,5.9,6.4]]
+};
+function handBone(out,kind,length,path){
+ const bones=handBones[kind],k=length/bones[bones.length-1][0]/.89,p=path.map(handPoint),curve=new T.CatmullRomCurve3(p,false,'centripetal');
+ curve.arcLengthDivisions=200;
+ const total=curve.getLength(),a=new T.Vector3(),b=new T.Vector3();
+ handLoft(out,bones.map(([l,thick,wide])=>{
+  const at=Math.min(1,l*k/total),t=curve.getUtoTmapping(at)*(path.length-1),i=Math.min(path.length-2,Math.floor(t)),c=curve.getPointAt(at);
+  a.fromArray(path[i],3).lerp(b.fromArray(path[i+1],3),t-i);
+  return [c.x,c.y,c.z,thick/.89,wide/.89,a.x,a.y,a.z]
+ }))
+}
 function gripShape(){
- const out={pos:[],uv:[],ids:[]},loft=(rows,palm)=>handLoft(out,rows,palm);
+ const out={pos:[],uv:[],ids:[]},palm=rows=>handLoft(out,rows,true);
  const [x,y,z]=pistolWrists.R;
  // Back of the hand: from the wrist, behind the backstrap, to the knuckles on the right.
- loft([[x,y,z-14,33,35,-.6,.2,-.6],[x,y,z+6,34,38,-.7,.2,-.6],[-26,-52,-98,36,45,-.8,.15,-.5],[-33,-52,-72,31,50,-1,.12,-.35],[-42,-53,-40,21,52,-1,.1,-.1],[-45,-54,-12,17,52,-1,.1,0],[-43,-56,8,12,48,-1,.1,.1]],true);
+ palm([[x,y,z-14,33,35,-.6,.2,-.6],[x,y,z+6,34,38,-.7,.2,-.6],[-26,-52,-98,36,45,-.8,.15,-.5],[-33,-52,-72,31,50,-1,.12,-.35],[-42,-55,-40,21,54,-1,.1,-.1],[-44,-59,-16,17,54,-1,.1,0],[-41,-61,-3,11,49,-1,.1,.1]]);
  // Heel and thumb mound close the left side, behind the grip panel.
- loft([[-8,-66,-112,24,30,.3,-.1,-1],[6,-62,-98,24,34,.6,0,-.8],[22,-52,-74,19,34,.9,0,-.4],[32,-46,-50,12,28,1,.05,-.1],[33,-42,-34,6,20,1,.1,0]],true);
+ palm([[-8,-66,-112,24,30,.3,-.1,-1],[6,-62,-98,24,34,.6,0,-.8],[22,-52,-74,19,34,.9,0,-.4],[32,-46,-50,12,28,1,.05,-.1],[33,-42,-34,6,20,1,.1,0]]);
  // The web sits high under the tang. The thumb runs forward just below the slide.
- loft([[-18,-15,-98,20,24,-.3,.8,-.6],[-2,0,-97,19,24,0,.8,-.6],[17,-1,-85,18,23,.5,.8,-.4],[31,1,-62,15,20,.9,.5,0],[37,8,-36,13,16,1,.3,0],[37,16,-10,13,14.5,1,.3,0],[36,20,12,12,13.5,1,.3,0],[34,22,30,11,13,1,.3,0],[33,22,42,8,10,1,.3,.2],[32,22,47,4,5,1,.3,.4]]);
+ handBone(out,'thumb',125,[[-12,-34,-110,-.2,.8,-.6],[2,-12,-98,.2,.8,-.5],[24,1,-72,.7,.7,-.2],[35,6,-42,1,.4,0],[37,15,-10,1,.3,0],[36,19,20,1,.3,0],[34,21,60,1,.3,.2]]);
  // Three fingers wrap the front strap and press their tips on the left panel.
- for(const [h,f,r] of [[-57,15,13.6],[-83,7,13.4],[-108,-1,12.4]])
-  loft([[-42,h+3,f-32,r,r*1.02,-1,.1,-.2],[-46,h+2,f-6,r*1.08,r*1.04,-1,.1,.3],[-38,h+1,f+12,r*1.02,r,-.7,0,.8],[-14,h,f+18,r*.96,r*.98,-.1,0,1],[14,h,f+17,r,r*.98,.2,0,1],[33,h,f+8,r*.98,r*.96,.8,0,.7],[40,h+1,f-12,r*.94,r*.92,1,0,.1],[39,h+2,f-26,r*.8,r*.8,1,0,-.1],[37,h+2,f-32,r*.42,r*.5,1,0,-.3]]);
+ for(const [h,f,l] of [[-57,15,102],[-83,7,100],[-108,-1,94]])
+  handBone(out,'finger',l,[[-40,h+3,f-38,-1,.1,-.1],[-41,h+2,f-12,-1,.1,.2],[-31,h+1,f+11,-.7,0,.8],[-6,h,f+17,-.1,0,1],[20,h,f+15,.3,0,1],[34,h+1,f-2,1,0,.4],[35,h+2,f-60,1,0,0]]);
  // The first finger lies along the frame, then hooks in through the guard.
- loft([[-41,-20,-22,13.5,15,-1,.2,0],[-43,-13,2,14,14.4,-1,.2,.1],[-41,-8,26,12.6,13,-1,.15,.15],[-37,-6,46,12.2,12.2,-1,.1,.4],[-26,-6,60,11.8,11.6,-.6,0,.9],[-10,-6,63,11.2,11,0,0,1],[5,-6,60,10.4,10.4,.2,0,1],[14,-6,57,7.6,8,.3,0,1],[18,-6,55,3.6,4.4,.4,0,1]]);
+ handBone(out,'finger',105,[[-41,-20,-24,-1,.2,0],[-43,-13,2,-1,.2,.1],[-41,-8,26,-1,.15,.15],[-36,-6,46,-1,.1,.4],[-22,-6,59,-.5,0,.9],[-4,-6,61,0,0,1],[14,-6,57,.3,0,1],[40,-6,45,.4,0,1]]);
  return handShape(out)
 }
 function cupShape(){
- const out={pos:[],uv:[],ids:[]},loft=(rows,palm)=>handLoft(out,rows,palm);
+ const out={pos:[],uv:[],ids:[]};
  const [x,y,z]=pistolWrists.L;
  // The palm covers the gap on the left of the grip and the right hand's fingertips.
- loft([[x+10,y-5,z-10,34,34,.9,-.2,-.5],[x-3,y+3,z+10,32,38,1,-.2,-.5],[79,-82,-56,25,46,1,-.1,-.4],[70,-77,-28,20,50,1,-.05,-.15],[67,-78,2,18,50,1,0,0],[64,-79,24,14,47,1,0,.2]],true);
+ handLoft(out,[[x+10,y-5,z-10,34,34,.9,-.2,-.5],[x-3,y+3,z+10,32,38,1,-.2,-.5],[79,-82,-56,25,46,1,-.1,-.4],[70,-80,-28,20,51,1,-.05,-.15],[67,-85,2,18,53,1,0,0],[64,-88,22,15,52,1,0,.25],[58,-89,32,10,47,1,0,.5]],true);
  // Four fingers go round the front of the right hand, under the trigger guard.
- for(const [h,f,r] of [[-56,15,13.4],[-81,8,13.4],[-105,0,12.8],[-127,-8,11]])
-  loft([[63,h,f-6,r,r*1.02,1,0,.1],[62,h,f+20,r*1.08,r*1.03,1,0,.5],[48,h,f+39,r,r,.6,0,.9],[20,h,f+45,r*.96,r*.98,.1,0,1],[-12,h,f+46,r,r*.98,-.1,0,1],[-44,h,f+39,r*.98,r*.97,-.6,0,.9],[-65,h+1,f+20,r*.95,r*.94,-1,0,.4],[-71,h+2,f-2,r*.86,r*.86,-1,0,0],[-70,h+2,f-14,r*.7,r*.7,-1,0,-.1],[-68,h+2,f-19,r*.36,r*.4,-1,0,-.3]]);
+ for(const [h,f,l] of [[-56,15,105],[-81,8,102],[-105,0,100],[-126,-7,94]])
+  handBone(out,'finger',l,[[64,h,f-4,1,0,.1],[60,h,f+22,1,0,.5],[44,h,f+41,.6,0,.9],[18,h,f+46,.1,0,1],[-10,h,f+46,-.1,0,1],[-34,h+1,f+38,-.6,0,.9],[-52,h+2,f+14,-1,0,.4],[-60,h+2,f-20,-1,0,0]]);
  // The left thumb points down the frame ahead of the right one.
- loft([[84,-62,-66,20,25,1,.3,-.3],[77,-40,-46,20,23,1,.4,-.1],[67,-18,-22,16.5,19,1,.4,0],[60,-2,4,14,15.5,1,.35,.1],[52,8,28,13,14,1,.3,.2],[43,14,50,12,13,1,.3,.25],[36,17,70,11,12.4,1,.3,.15],[33,18,84,8.5,9.6,1,.3,.2],[32,18,90,4,5,1,.3,.4]]);
+ handBone(out,'thumb',125,[[82,-70,-72,1,.4,-.2],[76,-44,-44,1,.4,-.1],[69,-22,-20,1,.4,0],[61,-5,2,1,.35,.1],[52,8,28,1,.3,.2],[43,14,52,1,.3,.25],[36,17,72,1,.3,.2],[30,18,100,1,.3,.2]]);
  return handShape(out)
 }
 // Cut the molded left hand out of the body. Mirrored, it is also an empty right hand.
