@@ -13,8 +13,8 @@ const tutorial=practice&&options.get('tutorial')==='1';
 const ambush=options.get('mission')==='ambush';
 // Blank maps made in the level editor play as a plain skirmish.
 const battle=!practice&&(options.get('editor')||options.get('test'))==='blank';
-let leftOrders=options.get('leftOrders')==='true';
-let showFPS=options.get('fps')==='true',showVision=options.get('enemyVision')==='true';
+let leftOrders=options.get('leftOrders')==='true',autoWatch=options.get('autoWatch')==='true';
+let showFPS=options.get('fps')==='true',showVision=options.get('enemyVision')==='true',showRange=options.get('rangeLine')==='true';
 // Cheats stay out of Settings until the FPS counter has been switched five times.
 let cheats=options.get('cheats')==='true',godMode=options.get('godMode')==='true',oldReach=options.get('oldReach')==='true';
 // Easy, Medium and Hard change only how much the player's own units can take.
@@ -1963,7 +1963,7 @@ function throwOverlay(){
   ctx.lineWidth=4;ctx.strokeStyle='#16190ebb';ctx.stroke();
   ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke()
  };
- ctx.setLineDash([9,7]);circle(u.p,throwRange(u),'#fff2aa');ctx.setLineDash([]);
+ rangeRings([{p:u.p,r:throwRange(u)}]);
  if(goal){
   const arc=previewThrow(u,goal);
   const distant=D(u.p,goal)>throwRange(u)||!!a.approach;
@@ -2241,6 +2241,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
   if(u.hp>0&&power>=u.hp){if(u.rangeBlue)stopLane(u,7);else u.resetAt=clock+7}
  }
  if(u.hp<=0)return;
+ if(source)u.shotAt=clock;
  // Rounds arrive with a point of impact. Blasts don't.
  if(u.role==='bazooka'&&source)power=Math.ceil(power*(impact?weapons.suit[1]:weapons.suit[0]));
  if(u.absorbed)startle(u,source);
@@ -2339,6 +2340,30 @@ function overwatch(){
  speak(group[0],enabled?'Holding position.':'Moving out.',2.5);
  refresh()
 }
+// With Auto Overwatch on, anyone who has stood still for a second counts as being on
+// Overwatch. It is not the same as `watch`: medics still treat, and nobody blocks a tank.
+function resting(u){
+ return autoWatch&&!tutorial&&!u.enemy&&!u.tank&&u.role!=='butler'&&!u.path.length&&clock-u.stillAt>1&&
+  !(u.fleeing||u.holdBack||u.yielding||u.aid||u.climb||u.tower||u.toss||u.recovery||u.stationJob||u.slot&&(u.slot.escort||u.slot.full&&!u.slot.out))
+}
+const onWatch=u=>u.watch||resting(u);
+function toggleAutoWatch(){autoWatch=!autoWatch;savePrefs();refresh()}
+// Combat stance. On Return fire only, a unit shoots at what it is ordered to, or at anyone
+// for a few seconds after being hit or narrowly missed.
+const returnTime=6;
+const holding=(u,t)=>u.passive&&t!==u.focus&&!(clock-u.shotAt<returnTime);
+function toggleReturnFire(){
+ const group=chosen().filter(u=>u.role!=='butler');
+ if(tutorial||!group.length)return;
+ if(planToggle('Return fire only','passive',group,u=>u.passive,toggleReturnFire))return;
+ const on=group.some(u=>!u.passive);
+ for(const u of group){
+  u.passive=on;if(!on)continue;
+  if(u.pursuing&&u.path===u.pursuing)u.path=[];
+  u.focus=u.pursuing=null
+ }
+ speak(group[0],on?'Holding fire.':kids?'Splash away!':'Weapons free.',2.5);refresh()
+}
 // Count each passing round once per soldier, using only the segment it
 // actually travelled before terrain, armor or a body stopped it.
 const suppressionDuration=1.35;
@@ -2354,7 +2379,7 @@ function suppressAlong(s,a,b){
   const k=clamp(center.clone().sub(a).dot(delta)/length2,0,1);
   const near=a.clone().addScaledVector(delta,k);
   if(near.distanceToSquared(center)>1.55**2||!clear(near,center,0,true)||armorHit(near,center,s.u,v))continue;
-  (s.passed??=new Set()).add(v);
+  (s.passed??=new Set()).add(v);v.shotAt=clock;
   if(clock-v.lastRound>.52)v.pressure=0;
   v.lastRound=clock;v.pressure=(v.pressure||0)+1;
   if(v.pressure<3)continue;
@@ -2372,7 +2397,7 @@ function acquire(u,t,moving,dt){
   u.aware=t;
   u.reaction=t?(suppressed(u)?.35:0)+(moving?(u.role==='engineer'?.14:handling.movingReaction):handling.reaction):0
  }
- u.reaction=u.watch&&!suppressed(u)?0:Math.max(0,u.reaction-dt);
+ u.reaction=onWatch(u)&&!suppressed(u)?0:Math.max(0,u.reaction-dt);
  return u.reaction>0?null:t
 }
 const turnRate=16.5;
@@ -2464,7 +2489,7 @@ function aimPose(u,t,moving,dt){
  const remember=b=>{if(!u.rest.has(b))u.rest.set(b,b.quaternion.clone());return b};
  u.kick=Math.max(0,(u.kick||0)-dt);
  const peek=corner(u);
- u.raise=clamp((u.raise||0)+(t||u.watch||peek?dt:-dt),0,.133);
+ u.raise=clamp((u.raise||0)+(t||onWatch(u)||peek?dt:-dt),0,.133);
  sample(u,moving,remember);
  if(u.seat){seatPose(u,remember);return}
  if(u.stationJob&&!moving){(u.stationJob.own?relayPose:operation.workPose)(u,remember);return}
@@ -2533,7 +2558,7 @@ function aimPose(u,t,moving,dt){
   if(u.reload||u.cycle||u.building)clearHandset(u);
   else if(radioIdle(u,remember,dt,!busy&&!moving&&!u.path.length&&!u.watch&&!u.kneel&&!u.slot&&!u.stationJob&&!u.repairing&&!u.openCase))return
  }
- idleMotion(u,!busy&&!u.aid&&!u.reload&&!peek&&!moving&&!u.path.length&&!u.watch&&(!u.kneel||u.sheltered)&&Math.abs(u.turnSpeed)<.05,dt,remember);
+ idleMotion(u,!busy&&!u.aid&&!u.reload&&!peek&&!moving&&!u.path.length&&!onWatch(u)&&(!u.kneel||u.sheltered)&&Math.abs(u.turnSpeed)<.05,dt,remember);
  if(operation||ambush||practice||creek||layout)fieldPose(u,remember);
  if(u.building){buildPose(u,remember);return}
  if(u.role==='bazooka'&&!kids){
@@ -2778,15 +2803,15 @@ function protection(slot,from){
  if(b.row)return b.row.some(v=>!v.destroyed&&Math.abs(cross.x-v.x)<=v.w/2+.015&&Math.abs(cross.z-v.z)<=v.d/2+.015);
  return Math.abs(cross.x-b.x)<=b.w/2+.015&&Math.abs(cross.z-b.z)<=b.d/2+.015
 }
-function vacant(u,s){
- return !units.some(v=>v!==u&&v.hp>0&&(v.slot===s||D(s.p,v.p)<.83))
+function vacant(u,s,mates){
+ return !units.some(v=>v!==u&&!mates?.includes(v)&&v.hp>0&&(v.slot===s||D(s.p,v.p)<.83))
 }
-function chooseCover(u,near,radius,enemy,wall,edge,reserved){
+function chooseCover(u,near,radius,enemy,wall,edge,reserved,mates){
  let best,score=Infinity;
  for(const s of slots){
   if(s.b.destroyed)continue;
   const d=D(s.p,near);
-  if(reserved?.has(s)||d>radius||wall&&wall!==s.b&&!wall.row?.includes(s.b)||edge&&edge.dot(s.normal)<.99||!vacant(u,s))continue;
+  if(reserved?.has(s)||d>radius||wall&&wall!==s.b&&!wall.row?.includes(s.b)||edge&&edge.dot(s.normal)<.99||!vacant(u,s,mates))continue;
   // A ground order beside a building should stay put until a threat appears.
   if(!wall&&!enemy&&s.full&&!u.enemy)continue;
   if(enemy&&!fightingPosition(s,enemy))continue;
@@ -2928,7 +2953,7 @@ function releaseHull(u){
 function takeCover(u,t){
  if(u.role==='engineer'&&operation?.repairAt?.(u.p))return;
  if(u.slot?.escort)return;
- if(u.watch||u.holdBack||u.tank||u.actor||u.aid||u.yielding||clock<u.manualUntil)return;
+ if(onWatch(u)||u.holdBack||u.tank||u.actor||u.aid||u.yielding||clock<u.manualUntil)return;
  if(practice&&u.station===drills[5]&&!u.station.ordered)return;
  if(!t&&u.threat?.expires>clock)t=u.threat;
  if(!t&&u.aware)return;
@@ -2972,7 +2997,7 @@ function stance(u,t,dt,moving,remember){
  const low=settled&&(!s.full||s.b.tank)&&!u.rearAim;
  const brace=!moving&&!s?.full&&(u.holdBack&&!u.path.length||suppressed(u)||clock<(u.alarm||0)&&!u.tower||u.role==='gunner'&&(t||u.aware));
  const mark=t||u.aware,scout=u.role==='scout'&&mark&&!moving;
- const down=u.prone||u.repairing||u.openCase?.low&&!moving||u.watch||brace||low||scout&&!s?.full;
+ const down=u.prone||u.repairing||u.openCase?.low&&!moving||onWatch(u)||brace||low||scout&&!s?.full;
  const kneel=down&&(!scout||u.prone||scoutLane(u,mark,.935));
  u.kneel=clamp((u.kneel||0)+(kneel?dt:-dt)*3.6,0,1);
  u.flat=clamp((u.flat||0)+(u.prone?dt:-dt)*2.7,0,1);
@@ -3426,6 +3451,7 @@ function update(dt){
   if(!u.tower&&(operation||ambush||practice||layout||u.role==="medic"||u.role==="engineer")){releaseHull(u);traffic(u,trafficTanks);support(u,dt)}
   fieldCalls(u);
   if(u.recovery)recover(u);
+  if(u.path.length)u.stillAt=clock;else u.stillAt??=clock;
   u.cd-=dt;u.scan-=dt;u.coverCheck=(u.coverCheck||0)-dt;
   if(u.toss){
    animateThrow(u,dt);u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy;continue
@@ -3480,7 +3506,7 @@ function update(dt){
   if(!t||!targets.includes(t))t=(u.tank&&targets.find(o=>o.tank))||targets[0];
   if(practice&&(!u.station?.started||u.station.manual||u.tank))t=u.focus&&targets.includes(u.focus)?u.focus:null;
   if(u.absorbed){absorbedTick(u,friends,dt);if(u.absorbed)t=null}
-  if(u.holdFire||clock<u.startled)t=null;
+  if(u.holdFire||clock<u.startled||holding(u,t))t=null;
   if(u.forced)t=forceAim(u);
   // Flat on the ground he settles in place again before he shoots.
   if(u.prone&&u.role==='scout'&&!u.enemy){if(u.path.length)t=null;else if(!u.fleeing)u.watch=true}
@@ -3604,7 +3630,7 @@ function toggleSpread(){
 }
 // Use the queued leg's start when turning a formation around a waypoint.
 // Rear ranks apply to formation moves only. Explicit attacks, cover and solo orders win.
-function rearRank(u){return u.role==='medic'||u.keepBack}
+function rearRank(u){return u.role==='medic'||!!u.keepBack}
 function marchFormation(list,p,queue){
  const foot=list.filter(u=>!u.tank&&!u.slot?.escort);
  const rear=foot.filter(rearRank),line=foot.filter(u=>!rearRank(u));
@@ -3625,6 +3651,39 @@ function marchFormation(list,p,queue){
  const gap=Math.max(2.3,spacing);
  rank(rear,(rows-1)/2*spacing+gap);
  return {offsets,dir,side,line,gap}
+}
+// Room one unit takes up along a line.
+const frontage=u=>u.tank?tkSide(1.95):u.spreadOut?2.6:1.28;
+// Places along a line the player has drawn. The front rank fills the whole line, and anyone
+// it has no room for forms up behind it, on the side the group is coming from.
+function lineUp(list,{from,to},queue){
+ const start=u=>queue&&u.path.length?u.path.at(-1):u.p;
+ const men=list.filter(u=>!(u.slot?.escort&&list.includes(u.slot.b.tank))).sort((a,b)=>rearRank(a)-rearRank(b));
+ const spots=new Map(),along=to.clone().sub(from);along.y=0;
+ const length=along.length();along.normalize();
+ const back=V(along.z,-along.x),center=men.reduce((a,u)=>a.add(start(u)),V(0,0)).divideScalar(men.length||1);
+ if(center.sub(from).dot(back)<0)back.negate();
+ const free=(u,q)=>!hit(q.x,q.z,girth(u))&&outOfPlay(q)<=0&&(!(ambush||harbor)||insideMap(q.x,q.z,1))&&[...spots].every(([o,p])=>D(p,q)>(u.tank||o.tank?tkSide(1.92):.88));
+ const gap=(a,b)=>(frontage(a)+frontage(b))/2;
+ let depth=0,slack=Infinity;
+ while(men.length){
+  const row=[men.shift()];
+  for(let wide=0;men.length&&(wide+=gap(row.at(-1),men[0]))<=length+.01;)row.push(men.shift());
+  row.sort((a,b)=>start(a).dot(along)-start(b).dot(along));
+  const wide=row.slice(1).reduce((n,u,i)=>n+gap(row[i],u),0);
+  slack=Math.min(slack,row.length>1?Math.max(0,(length-wide)/(row.length-1)):Infinity);
+  let x=(length-wide-(row.length>1?slack*(row.length-1):0))/2;
+  row.forEach((u,i)=>{
+   if(i)x+=gap(row[i-1],u)+slack;
+   const q=from.clone().addScaledVector(along,x).addScaledVector(back,depth);
+   // Blocked places move back first, so nobody ends up on the far side of a wall.
+   let spot=q;
+   for(let j=1;j<=70&&!free(u,spot);j++)spot=j<=8?q.clone().addScaledVector(back,j*.4):q.clone().add(V(Math.sin(j*2.4),Math.cos(j*2.4)).multiplyScalar(.52*Math.sqrt(j-8)));
+   spots.set(u,groundV(spot.x,spot.z))
+  });
+  depth+=Math.max(...row.map(frontage))
+ }
+ return spots
 }
 function spreadOffsets(group){
  const cols=Math.ceil(Math.sqrt(group.length)),rows=Math.ceil(group.length/cols);
@@ -3716,7 +3775,12 @@ function refresh(){
  const commander=foot.find(u=>u.role==='commander');
  if(commander&&!practice)button('Stay back',()=>{commander.keepBack=!commander.keepBack;refresh()},commander.keepBack).title='Keep the Commander in the rear on future group moves';
  if(foot.length)button('X  Spread out',toggleSpread,foot.every(u=>u.spreadOut));
- if(foot.length)button('O  Overwatch',overwatch,foot.every(u=>u.watch&&!u.prone));
+ if(foot.length)button('O  Overwatch',overwatch,foot.every(u=>u.watch&&!u.prone)).title='Crouch, hold this exact spot and react at once. He will not run to cover or step aside until you move him.';
+ if(!tutorial){
+  const armed=list.filter(u=>u.role!=='butler');
+  if(armed.length)button('H  Return fire only',toggleReturnFire,armed.every(u=>u.passive)).title='Stay quiet until shot at, then shoot back. Attack orders still work.';
+  if(foot.length)button('Auto Overwatch',toggleAutoWatch,autoWatch).title='For the whole team: soldiers who stop moving go on Overwatch by themselves. They react at once but hold their spot instead of running to cover.'
+ }
  const scouts=foot.filter(u=>u.role==='scout');
  if(scouts.length)button('Z  Prone',toggleProne,scouts.every(u=>u.prone)).title='Lie down for 30% more range. Orders make him crawl until you press Z again.';
  const carriers=(thrower?[thrower]:foot).filter(fragLimit);
@@ -3771,6 +3835,42 @@ function orderTargetAt(x,y,medics=null){
  }
  return best
 }
+// Which side of the cover an order means. A click on a face means that face. The top of a
+// wall, or a row of sandbags, could mean either side, so enemies in view decide.
+function coverSide(p,wall,need){
+ const foes=p.top||wall.sand?units.filter(v=>v.enemy&&!v.lost&&alive(v)&&v.root.visible&&D(v.p,p)<45):[],sides=[];
+ for(const s of slots){
+  if(s.b.destroyed||s.b!==wall&&!wall.row?.includes(s.b))continue;
+  const d=D(s.p,p);if(d>3.5)continue;
+  let e=sides.find(e=>e.normal.dot(s.normal)>.99);
+  if(!e)sides.push(e={normal:s.normal,d:Infinity,room:0});
+  e.room++;if(d<e.d){e.d=d;e.at=s.p}
+ }
+ // A narrow end with too little room for the group gives way to the long side beside it.
+ for(const e of sides)e.cost=e.d+Math.min(1,.3*Math.max(0,need-e.room))+(p.top?3:1.2)*foes.filter(v=>v.p.clone().sub(p).dot(e.normal)>0).length/(foes.length||1);
+ return sides.sort((a,b)=>a.cost-b.cost)[0]
+}
+// Everyone the wall has no room for stays on the same side of it: first at other cover close
+// by that faces the same way, then in rows behind the wall.
+function coverSpares(plan,list,side,wall,reserved){
+ const {normal,at}=side,across=V(normal.z,-normal.x),taken=[...reserved].map(s=>s.p);
+ const parts=wall.row||[wall],ends=parts.flatMap(b=>{const c=V(b.x,b.z).sub(at).dot(across),h=Math.abs(across.x)*b.w/2+Math.abs(across.z)*b.d/2;return [c-h,c+h]});
+ const low=Math.min(...ends)+.3,high=Math.max(low,Math.max(...ends)-.3);
+ const free=q=>taken.every(o=>D(o,q)>.83)&&!units.some(v=>!list.includes(v)&&alive(v)&&D(v.p,q)<.83)&&clear(at,q,.01);
+ const rows=[];
+ for(let row=1;row<=8;row++)for(let i=0;i<9;i++){
+  const x=(i%2?-1:1)*Math.ceil(i/2)*1.15;if(x<low&&i||x>high&&i)continue;
+  const q=at.clone().addScaledVector(normal,row*1.2).addScaledVector(across,clamp(x,low,high));
+  if(!hit(q.x,q.z,.31)&&(!(ambush||harbor)||insideMap(q.x,q.z,1))&&outOfPlay(q)<=0)rows.push(groundV(q.x,q.z))
+ }
+ list.forEach((u,i)=>{
+  if(u.tank||plan[i])return;
+  const s=slots.filter(s=>!s.b.destroyed&&s.normal.dot(normal)>.99&&D(s.p,at)<5.5&&s.p.clone().sub(at).dot(normal)>-1.2&&!reserved.has(s)&&free(s.p)).sort((a,b)=>D(a.p,at)-D(b.p,at))[0];
+  if(s){plan[i]=s;reserved.add(s);taken.push(s.p);return}
+  const q=rows.find(free);
+  if(q){plan[i]={spare:true,p:q};taken.push(q)}
+ })
+}
 function coverPlan(p,list){
  if(list.some(u=>!u.tank)){
   const t=p.coverTank||units.find(v=>v.tank&&!v.enemy&&alive(v)&&v.station===list[0].station&&D(v.p,p)<tkSide(1.55));
@@ -3779,14 +3879,17 @@ function coverPlan(p,list){
  const wall=hit(p.x,p.z,.72)||bagsAt(p,.83);
  if(!wall||!list.length)return [];
  if(wall.h>1.35&&(Math.abs(p.x-wall.x)>wall.w/2+.42||Math.abs(p.z-wall.z)>wall.d/2+.42))return [];
- const edge=chooseCover(list[0],p,3.5,null,wall)?.normal;
- if(!edge)return [];
- const reserved=new Set();
- return list.map(u=>{
-  const s=chooseCover(u,p,Math.max(1.65,list.length*1.15),null,wall,edge,reserved);
-  if(s)reserved.add(s);
-  return s
- })
+ const foot=list.filter(u=>!u.tank);
+ const side=coverSide(p,wall,foot.length);
+ if(!side)return [];
+ // The group's own soldiers never block a place, since they are all about to move. Medics pick last.
+ const reserved=new Set(),plan=list.map(()=>undefined);
+ for(const u of foot.sort((a,b)=>rearRank(a)-rearRank(b))){
+  const s=chooseCover(u,side.at,Math.max(1.65,list.length*1.15),null,wall,side.normal,reserved,list);
+  if(s){reserved.add(s);plan[list.indexOf(u)]=s}
+ }
+ coverSpares(plan,list,side,wall,reserved);
+ plan.anchor=side.at;return plan
 }
 // Pick the actual surface under the mouse. A ground-plane projection alone
 // can land several metres behind a building at this camera angle.
@@ -3812,7 +3915,8 @@ function orderPoint(x,y){
   nearest=dist;
   const dx=p.x-b.x,dz=p.z-b.z;
   const horizontal=b.w/2-Math.abs(dx)<b.d/2-Math.abs(dz);
-  result=horizontal?V(b.x+Math.sign(dx||1)*(b.w/2+.36),p.z):V(p.x,b.z+Math.sign(dz||1)*(b.d/2+.36))
+  result=horizontal?V(b.x+Math.sign(dx||1)*(b.w/2+.36),p.z):V(p.x,b.z+Math.sign(dz||1)*(b.d/2+.36));
+  result.top=p.y>box.max.y-.001
  }
  return result
 }
@@ -3847,6 +3951,27 @@ function shield(s,preview=false){
  if(!s.full){ctx.fillStyle='#fff4d3';ctx.fillRect(-10,-1,20,1.5)}
  ctx.restore();
 }
+// A ring on the ground where one unit will stand.
+function spotMark(p,tank){
+ const [x,y]=at(p,.05),r=Math.max(5,(tank?tk(1.2):.42)*height/zoom);
+ ctx.beginPath();ctx.ellipse(x,y,r,r*cameraRise/Math.hypot(55,cameraRise),0,0,7);
+ ctx.fillStyle='#ffe58633';ctx.fill();ctx.strokeStyle='#321e10ce';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='#ffe586';ctx.lineWidth=2.5;ctx.stroke()
+}
+// Range rings for weapons, grenades and queued throws, drawn the same way for all of them.
+// Where several overlap only the outside is drawn.
+function rangeRings(list){
+ ctx.save();ctx.lineJoin='round';ctx.beginPath();
+ for(const c of list){
+  const n=Math.max(64,Math.ceil(2*Math.PI*c.r/.9));let open=false;
+  for(let i=0;i<=n;i++){
+   const a=i*2*Math.PI/n,x=c.p.x+c.r*Math.cos(a),z=c.p.z+c.r*Math.sin(a);
+   if(list.some(o=>o!==c&&Math.hypot(x-o.p.x,z-o.p.z)<o.r)){open=false;continue}
+   const xy=at(groundV(x,z),.055);if(open)ctx.lineTo(...xy);else ctx.moveTo(...xy);open=true
+  }
+ }
+ ctx.setLineDash([9,7]);ctx.lineWidth=4;ctx.strokeStyle='#16190ebb';ctx.stroke();
+ ctx.lineWidth=2;ctx.strokeStyle='#fff2aa';ctx.stroke();ctx.restore()
+}
 function targetMark(u,active){
  const [x,y]=at(u.p,.92+u.model.position.y*.55);
  const h=clamp(height/zoom*.77,19,115),w=h*.67;
@@ -3866,6 +3991,7 @@ function targetMark(u,active){
 }
 function hoverOrders(){
  previewStation=false;
+ if(grab||drawing()){highlightObject(null);canvas.style.cursor=grab?'grabbing':'crosshair';if(!grab&&!paused)lineOverlay();return}
  const list=chosen();
  const aim=pointer&&list.length&&!paused&&!drag&&!grenading&&!plotting;
  if(practice&&pointer&&!paused&&!drag&&!grenading&&instructorAt(pointer.x,pointer.y)){highlightObject(null);canvas.style.cursor='pointer';return}
@@ -3898,8 +4024,8 @@ function hoverOrders(){
  if(!aim||target)return;
  if(towerHint(pointer.x,pointer.y))return;
  const plan=coverPlan(orderPoint(pointer.x,pointer.y),list).filter(Boolean);
- previewStation=plan.some(s=>s.b.x===-10&&s.full);
- for(let i=plan.length-1;i>=0;i--)shield(plan[i],true)
+ previewStation=plan.some(s=>s.b?.x===-10&&s.full);
+ for(let i=plan.length-1;i>=0;i--)if(plan[i].spare)spotMark(plan[i].p);else shield(plan[i],true)
 }
 // An in-range target can still be hidden by a wreck. Walk only as far
 // along a real route as necessary to get a clear shot.
@@ -3959,11 +4085,14 @@ function order(p,target,queue,pendingHero=null){
  }
  if(!target&&!pendingHero&&!p.coverTank&&!p.tower&&outOfPlay(p)>boundSlack)return refuseOrder(p);
  if(p.tower&&!target)return towerOrder(p.tower,list,queue);
- const resupply=!target&&truckOpen()&&D(p,cargo.zone)<2.6;
- const repair=!target&&operation?.repairAt?.(p),worker=repair&&list.find(u=>u.role==='engineer');
+ const line=!target&&p.line&&lineUp(list,p.line,queue);
+ const resupply=!target&&!line&&truckOpen()&&D(p,cargo.zone)<2.6;
+ const repair=!target&&!line&&operation?.repairAt?.(p),worker=repair&&list.find(u=>u.role==='engineer');
  if(repair&&!worker)say(repair.prompt||'Send an engineer to repair this substation.');
- const plan=target||resupply||worker?[]:coverPlan(p,list);
- const march=!target&&!resupply&&!plan.some(s=>s?.escort)&&marchFormation(list,p,queue);
+ const plan=target||resupply||worker||line?[]:coverPlan(p,list);
+ // Nobody in a group is sent to the other side of a wall from where it was ordered.
+ const anchor=plan.anchor||p,walled=!hit(anchor.x,anchor.z,.01);
+ const march=!target&&!resupply&&!line&&!plan.some(s=>s?.escort)&&marchFormation(list,p,queue);
 
  const destinations=[];
  if(target&&activeDrill&&target.station===activeDrill){
@@ -4018,16 +4147,17 @@ function order(p,target,queue,pendingHero=null){
    }
    q=target.p.clone().addScaledVector(delta.normalize(),unitRange(u)-2)
   }
-  if(plan[i]&&!u.tank){u.slot=plan[i];q=u.slot.p.clone()}
+  if(plan[i]&&!u.tank){q=plan[i].p.clone();if(!plan[i].spare)u.slot=plan[i]}
+  if(line&&line.has(u))q=line.get(u).clone();
   if(practice&&u.station===drills[5]&&u===u.station.units[1]){
    const d=u.station,foes=d.units.filter(v=>v.enemy&&alive(v));
    d.ordered=d.started&&u.slot?.b===d.props[1];
    d.coveredBound=!!(d.ordered&&foes.length&&foes.every(suppressed))
   }
   if(u===worker)q=repair.work.clone();
-  else if(!plan[i]&&list.length>1){
-   const available=v=>(!worker||D(v,repair.work)>.88)&&!hit(v.x,v.z,girth(u))&&(!(ambush||harbor)||insideMap(v.x,v.z,1))&&destinations.every(o=>D(v,o.p)>(u.tank||o.tank?tkSide(1.92):.88));
-   if(!available(q))for(let j=1;j<=64;j++){
+  else if(!plan[i]&&!line&&list.length>1){
+   const available=v=>(target||!walled||clear(anchor,v,.01))&&(!worker||D(v,repair.work)>.88)&&!hit(v.x,v.z,girth(u))&&(!(ambush||harbor)||insideMap(v.x,v.z,1))&&destinations.every(o=>D(v,o.p)>(u.tank||o.tank?tkSide(1.92):.88));
+   if(!available(q))for(let j=1;j<=160;j++){
     const trial=q.clone().add(V(Math.sin(j*2.4),Math.cos(j*2.4)).multiplyScalar(.52*Math.sqrt(j)));
     if(available(trial)){q=trial;break}
    }
@@ -4064,10 +4194,31 @@ window.addEventListener?.('keydown',unlockSound);
 canvas.onpointermove=e=>pointer={x:e.clientX,y:e.clientY,ctrlKey:e.ctrlKey};
 canvas.onpointerleave=()=>pointer=null;
 canvas.oncontextmenu=e=>e.preventDefault();
+// Middle button held: the ground follows the mouse. Right button held: a formation line.
+let grab=null,drawn=null;
+canvas.onmousedown=e=>{if(e.button===1)e.preventDefault()};
+const drawing=()=>drawn&&Math.hypot(drawn.x-drawn.a,drawn.y-drawn.b)>=14;
+// A right press on open ground or cover with a group waits for the release, in case it turns into a line.
+function canDraw(x,y){
+ const list=chosen();
+ return !tutorial&&list.length>1&&!orderTargetAt(x,y)&&!operation?.gateAt?.(x,y)&&!sceneryPick(x,y,false)&&!(leftOrders?friendAt(x,y):orderTargetAt(x,y,list))
+}
+function drawnLine(){
+ const from=point(drawn.x,drawn.y),to=point(drawn.a,drawn.b),p=from.clone().lerp(to,.5);
+ p.line={from,to};return p
+}
+function lineOverlay(){
+ const {line}=drawnLine();
+ ctx.save();ctx.beginPath();ctx.moveTo(...at(line.from,.05));ctx.lineTo(...at(line.to,.05));
+ ctx.strokeStyle='#321e10ce';ctx.lineWidth=6;ctx.stroke();ctx.setLineDash([9,7]);ctx.strokeStyle='#ffe586';ctx.lineWidth=3;ctx.stroke();ctx.setLineDash([]);
+ for(const [u,p] of lineUp(chosen(),line,drawn.queue))spotMark(p,u.tank);
+ ctx.restore()
+}
 canvas.onpointerdown=e=>{
  if(insert||operation?.cinematic||paused||!ready||ridge.flight||ambush&&!phase)return;
 
  let x=e.clientX,y=e.clientY;
+ if(e.button===1){grab={x,y};return}
  if(plotting){drag=null;return plotThrow(x,y)}
  if(e.ctrlKey&&!grenading&&(e.button===0||e.button===2)){
   const list=chosen();drag=null;
@@ -4086,6 +4237,7 @@ canvas.onpointerdown=e=>{
  }
  if(grenading)return order(throwPoint(x,y),orderTargetAt(x,y),false);
  if(e.button===2){
+  if(!e.finger&&canDraw(x,y)){drawn={x,y,a:x,b:y,queue:e.shiftKey};return}
   // With left-click orders, the right button only does something to a friend.
   if(leftOrders&&!onPhone&&!e.finger&&!(chosen().length&&friendAt(x,y))){select([]);return}
   orderAt(x,y,e.shiftKey)
@@ -4156,8 +4308,25 @@ function easeView(dt){
   if(Math.abs(zoom-wheelGoal)<.001){zoom=wheelGoal;wheelGoal=null}
  }
 }
-window.onpointermove=e=>{if(drag){drag.a=e.clientX;drag.b=e.clientY}};
-window.onpointerup=e=>{if(!drag)return;let {x,y,a,b}=drag;drag=null;
+window.onpointermove=e=>{
+ if(drag){drag.a=e.clientX;drag.b=e.clientY}
+ if(grab&&!(e.buttons&4))grab=null;
+ if(drawn&&!(e.buttons&2))drawn=null;
+ if(drawn){drawn.a=e.clientX;drawn.b=e.clientY}
+ if(grab){
+  if(!paused&&!insert&&!operation?.cinematic){viewMove=viewBack=null;dragView(e.clientX-grab.x,e.clientY-grab.y)}
+  grab.x=e.clientX;grab.y=e.clientY
+ }
+};
+window.onpointerup=e=>{
+ if(grab){grab=null;return}
+ if(drawn){
+  const {x,y,queue}=drawn,p=drawing()&&drawnLine();drawn=null;
+  if(paused||ended||operation?.cinematic||!chosen().length)return;
+  if(p)order(p,null,queue);else if(leftOrders)select([]);else orderAt(x,y,queue);
+  return
+ }
+ if(!drag)return;let {x,y,a,b}=drag;drag=null;
  const click=Math.hypot(x-a,y-b)<6;
  let arr=team().filter(u=>{let [i,j]=at(u.p,.94);return click?near(u,x,y):(i-a)*(i-x)<=0&&(j-b)*(j-y)<=0});
  if(click&&arr.length){
@@ -4198,7 +4367,7 @@ function pause(show){
  if(!show&&operation?.intro){operation.intro();operation.intro=null}
  paused=show;$('dialog').hidden=!show;$('pause').textContent=show?'Resume':'Pause';
  if(show){
- $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>Double-click</b> every unit of that type on screen · <b>F</b> select all · <b>Tab</b> next unit, <b>Shift + Tab</b> previous<br><b>Right click</b> move or target · <b>Shift</b> add a waypoint<br><b>V</b> queue orders for later: move, attack, throw and use abilities as usual and each order is numbered instead of carried out. <b>Enter</b> executes them all together, <b>Shift + Enter</b> only the selection. <b>Backspace</b> undoes the last one. A unit must be within '+planRadius+' m of where its orders start.<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>WASD</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click beside a wall to spread out along it. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
+ $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>Double-click</b> every unit of that type on screen · <b>F</b> select all · <b>Tab</b> next unit, <b>Shift + Tab</b> previous<br><b>Right click</b> move or target · <b>Shift</b> add a waypoint · <b>Hold right and drag</b> draw a line for the group to form up on<br><b>V</b> queue orders for later: move, attack, throw and use abilities as usual and each order is numbered instead of carried out. <b>Enter</b> executes them all together, <b>Shift + Enter</b> only the selection. <b>Backspace</b> undoes the last one. A unit must be within '+planRadius+' m of where its orders start.<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release. Auto Overwatch does it for everyone who stops.<br><b>H</b> toggle Return fire only. Those units stay quiet until shot at.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>WASD</b> or <b>hold the middle button</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click a wall to spread out along that side of it. Anyone it has no room for waits behind on the same side. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
  if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+foeText(operation.brief)+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
  if(ambush)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Ambush</h2>Find the four squads and the gunner. Medics move beside their patients to restore 30% every 6.5 seconds. Select the gunner and press B to build permanent sandbags. Use the Behemoth and grenades to break through. Stop at the cargo truck’s tailgate to refill grenades. Keep the Commander alive. Keep the Commander inside the LZ for two uninterrupted seconds. Clear enemies within seven metres.<p><b>C</b> Commander '+(kids?'bubble pipe':'cigar')+' heals up to 50% over 12 seconds. Combat halves the remaining recovery. Cooldown is 30 seconds.<br>');
  if(tutorial)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Squad training</h2>Take the Commander to each sergeant and follow his orders. Reset beside a drill restores it, any time you like. Space centers the camera on the selected soldier. Tab switches to the next one.<p>');
@@ -4259,7 +4428,7 @@ onkeydown=e=>{
  if(k==='tab'&&!paused)e.preventDefault();
  if(e.repeat)return;
  if(insert){if(k===' ')insert(Infinity);return}
- if(k==='escape'){if(!paused&&planEscape())return;if(grenading||thrower?.toss?.approach){cancelThrow()}else pause(!paused)}
+ if(k==='escape'){if(drawn){drawn=null;return}if(!paused&&planEscape())return;if(grenading||thrower?.toss?.approach){cancelThrow()}else pause(!paused)}
  if(paused)return;
  if(operation?.cinematic)return;
  if(ridge.flight){if(k===' ')finish(true);return}
@@ -4274,6 +4443,7 @@ onkeydown=e=>{
  if(k==='x'){toggleSpread();return}
  if(k==='z'&&!e.repeat){toggleProne();return}
  if(k==='o'){overwatch();return}
+ if(k==='h'){toggleReturnFire();return}
  if(k==='b'&&(operation||ambush||practice||layout))deployBags();
  if(k==='c'&&(operation||ambush||practice||layout))useCigar();
  if(k==='r'&&!e.repeat)reloadSelected();
@@ -4283,7 +4453,7 @@ onkeydown=e=>{
  if(k===' '&&chosen().length){viewMove=viewBack=null;focus.copy(chosen()[0].p);if(practice)focus.y=1}
  refresh()
 }
-onkeyup=e=>{keys[e.key.toLowerCase()]=false;if(pointer&&e.key==='Control')pointer.ctrlKey=false};onblur=()=>{pointer=null;for(let k in keys)keys[k]=false;drag=null};
+onkeyup=e=>{keys[e.key.toLowerCase()]=false;if(pointer&&e.key==='Control')pointer.ctrlKey=false};onblur=()=>{pointer=grab=drawn=null;for(let k in keys)keys[k]=false;drag=null};
 function contactPin(p,danger=false,lift=2.5,screen){
  const [x,y]=screen||at(p,lift+.18*Math.sin(clock*2.6+p.x));
  function draw(c,x,y,r){
@@ -4362,7 +4532,8 @@ function unitTag(u,x,y,col,tags){
  if(badge){
   ctx.fillStyle=badge==='+'?'#75ffc1':u.enemy?'#bfe4ff':'#fff1b6';ctx.font='bold 10px Segoe UI';ctx.textAlign='center';ctx.fillText(badge,x-w/2+10,y+3.5)
  }
- if(u.watch){ctx.strokeStyle='#7ff0d6';ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-1,y-h/2-1,w+2,h+2);if(u.prone){ctx.fillStyle='#7ff0d6';ctx.font='bold 10px Segoe UI';ctx.textAlign='center';ctx.fillText('Z',x+w/2+7,y+3.5)}}
+ if(u.passive){const i=x+w/2+(u.prone?14:4);ctx.fillStyle='#1b1a16d9';ctx.fillRect(i-1,y-6,10,12);ctx.fillStyle='#ffc45b';ctx.fillRect(i+1,y-4,2,8);ctx.fillRect(i+5,y-4,2,8)}
+ if(onWatch(u)){ctx.strokeStyle='#7ff0d6';ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-1,y-h/2-1,w+2,h+2);if(u.prone){ctx.fillStyle='#7ff0d6';ctx.font='bold 10px Segoe UI';ctx.textAlign='center';ctx.fillText('Z',x+w/2+7,y+3.5)}}
  if(creek&&relay.carrier===u&&hold<6)fuseBadge(x,y-h/2-13);
  return y
 }
@@ -4396,6 +4567,7 @@ function hud(){
  const medics=grenading?[]:chosen().filter(u=>u.role==='medic'||u.role==='engineer');
  ctx.clearRect(0,0,width,height);
  if(showVision)drawEnemyVision();
+ if(showRange&&!grenading&&!plotting)rangeRings(chosen().map(u=>({p:u.p,r:unitRange(u)})));
  if(truckOpen()&&(clearFog||team().some(u=>D(u.p,cargo.zone)<visionRange(u)))){
   const [x,y]=at(cargo.zone,.1);
   const label=cargo.runner?'Retrieving supplies…':creek?'Recover fuse':kids?'Refill balloons':'Refill grenades';
@@ -4500,7 +4672,7 @@ function hud(){
  if(drag){ctx.strokeStyle='#fff1b3';ctx.strokeRect(drag.x,drag.y,drag.a-drag.x,drag.b-drag.y)}
  $('hint').hidden=practice&&clock>=notice&&!grenading&&!planMode;
  if(harbor&&operation.impact())$('hint').innerText=operation.goal();
- else if(clock>notice)$('hint').innerText=plotting?'Click to mark the throw   |   Esc cancels':planMode?'Orders are being queued   |   Enter execute   |   Backspace undo   |   V back to immediate orders':grenading&&thrower===ridge.butler?'Tangerine   |   Direct hit · 1 damage   |   Esc cancels':grenading?'Click to throw   |   '+throwRange(grenadierAt(aimPoint()))+' m range   |   Inner ring = full effect   |   Esc cancels':'Right-click order   |   Tab next unit   |   V queue orders   |   O overwatch   |   Q / E rotate 45°   |   Esc pause';
+ else if(clock>notice)$('hint').innerText=plotting?'Click to mark the throw   |   Esc cancels':planMode?'Orders are being queued   |   Enter execute   |   Backspace undo   |   V back to immediate orders':grenading&&thrower===ridge.butler?'Tangerine   |   Direct hit · 1 damage   |   Esc cancels':grenading?'Click to throw   |   '+throwRange(grenadierAt(aimPoint()))+' m range   |   Inner ring = full effect   |   Esc cancels':'Right-click order   |   Right-drag line   |   Tab next unit   |   V queue orders   |   O overwatch   |   Q / E rotate 45°   |   Esc pause';
 }
 function frame(dt){
  if(!ridge.flight)boundsFrame();

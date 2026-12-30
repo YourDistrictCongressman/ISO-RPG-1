@@ -68,7 +68,7 @@ function changeMode(enabled){
  if(!practice&&!operation)$('brief').querySelector('small').textContent=(kids?'SPLASH TEAM':ambush?'TEXANS CAMPAIGN':'ORANGE ALARM')+(ambush?' / 02':battle?' / SKIRMISH':' / 01')
 }
 function currentPrefs(){
- return {kids,volume:Math.round(100*volume),...graphics,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,newTank,oldTankSize,difficulty,leftOrders}
+ return {kids,volume:Math.round(100*volume),...graphics,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,newTank,oldTankSize,difficulty,leftOrders,autoWatch,rangeLine:showRange}
 }
 function savePrefs(){
  const prefs=currentPrefs();
@@ -85,6 +85,7 @@ function gameSettings(){
  <label>Difficulty <output id="setLevelRead"></output><input id="setLevel" type="range" min="0" max="2" step="1"></label>
  <label>Sound volume<input id="setVolume" type="range" min="0" max="100"></label>
  ${onPhone?'':'<label>Left-click orders (Classic RTS)<input id="setLeft" type="checkbox"></label><p>Left-click a unit to pick it, then left-click to move or attack. Right-click clears the selection.</p>'}
+ <label>Auto Overwatch<input id="setWatch" type="checkbox"></label><p>Soldiers who stop moving go on Overwatch. They react at once but hold their spot instead of running to cover.</p>
  ${qualityPanel()}
  <label>Show all units above mini-map<input id="setRoster" type="checkbox"></label>
  <label>FPS counter<input id="setFps" type="checkbox"></label>
@@ -92,6 +93,7 @@ function gameSettings(){
  ${cheats?`<div id="cheats"><small>CHEATS AND DEBUG</small>
  <label>God mode<input id="setGod" type="checkbox"></label>
  <label>Enemy vision<input id="setVision" type="checkbox"></label>
+ <label>Weapon range line<input id="setRange" type="checkbox"></label>
  <label>Clear fog of war<input id="setFog" type="checkbox"></label>
  <label>Auto-contact separated units<input id="setContact" type="checkbox"></label>
  <label>Old sight and weapon range<input id="setReach" type="checkbox"></label>
@@ -103,16 +105,18 @@ function gameSettings(){
  $('setLevel').value=difficulty;$('setLevelRead').value=levels[difficulty][0];
  $('setLevel').oninput=e=>{difficulty=+e.target.value;$('setLevelRead').value=levels[difficulty][0];for(const u of units)if(!u.enemy&&!u.dummy&&u.hp>0)toughen(u);refresh();savePrefs()};
  $('setVolume').value=volume*100;$('setVolume').oninput=e=>{volume=e.target.value/100;savePrefs()};
+ $('setWatch').checked=autoWatch;$('setWatch').onchange=toggleAutoWatch;
  $('setRoster').checked=showAllUnits;$('setRoster').onchange=e=>{showAllUnits=e.target.checked;refresh();savePrefs()};
  if(cheats){
   $('setGod').checked=godMode;$('setGod').onchange=e=>{godMode=e.target.checked;savePrefs()};
   $('setVision').checked=showVision;$('setVision').onchange=e=>{showVision=e.target.checked;savePrefs()};
+  $('setRange').checked=showRange;$('setRange').onchange=e=>{showRange=e.target.checked;savePrefs()};
   $('setFog').checked=clearFog;$('setFog').onchange=e=>{clearFog=e.target.checked;syncEnemyVisibility();savePrefs()};
   $('setContact').checked=autoContact;$('setContact').onchange=e=>{autoContact=e.target.checked;contactSeparatedUnits();savePrefs()};
   $('setReach').checked=oldReach;$('setReach').onchange=e=>{oldReach=e.target.checked;savePrefs()};
   $('setTank').checked=newTank;$('setTank').onchange=e=>{newTank=e.target.checked;refitTanks();savePrefs()};
   $('setTankSize').checked=oldTankSize;$('setTankSize').onchange=e=>{oldTankSize=e.target.checked;refitTanks();savePrefs()};
-  $('hideCheats').onclick=()=>{const refit=newTank||oldTankSize;cheats=godMode=oldReach=showVision=clearFog=autoContact=newTank=oldTankSize=false;if(refit)refitTanks();syncEnemyVisibility();savePrefs();gameSettings()}
+  $('hideCheats').onclick=()=>{const refit=newTank||oldTankSize;cheats=godMode=oldReach=showVision=showRange=clearFog=autoContact=newTank=oldTankSize=false;if(refit)refitTanks();syncEnemyVisibility();savePrefs();gameSettings()}
  }
  if(!onPhone){$('setLeft').checked=leftOrders;$('setLeft').onchange=e=>{leftOrders=e.target.checked;savePrefs()}}
  let flips=0;

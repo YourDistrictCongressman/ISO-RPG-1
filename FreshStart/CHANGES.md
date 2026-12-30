@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 2026-12-29 22:25 -08:00 | Claude | 0.98.0: squad controls from Chuck's feedback
+- Files: README.md, CHANGES.md, game.js, queue.js, settings.js, menu.js, tools/sim.cjs, tools/squad-test.js, mission.html
+- What and why:
+  - Cover orders keep the whole group on one side of the wall (`coverSide`, `coverSpares`). A group's own soldiers no longer block places at the wall they are about to leave. Ground moves next to a wall keep everyone on that side too.
+  - Middle mouse button held pans. Right button held draws a formation line (`lineUp`). With a group selected, a right-click on ground or cover now acts on release. Attack clicks still act on press.
+  - Return fire only (H, `u.passive`) and Auto Overwatch (`autoWatch`, `resting`). Both start off.
+  - Weapon range line under Cheats and debug, off. It, the grenade range and queued throws share `rangeRings`.
+- Good to know: use `onWatch(u)` to ask if someone is on Overwatch by either route. `u.watch` is only the O button and scripts. A cover plan can hold `{spare:true,p}` entries, which have no wall.
+
 ### 2026-12-29 21:38 -08:00 | Claude | 0.97.6: fog of war redraws less often and fades
 - Files: README.md, CHANGES.md, base.js, menu.js, quality.js, vision.js, mission.html
 - What and why:

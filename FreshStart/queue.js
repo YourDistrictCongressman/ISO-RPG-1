@@ -64,7 +64,7 @@ function planOrder(p,target){
    done:u=>!alive(target)||u.focus!==target});
   return true
  }
- const goal=p.coverTank||p.tower?p:p.clone();
+ const goal=p.coverTank||p.tower?p:Object.assign(p.clone(),{top:p.top,line:p.line});
  addStep(list,{kind:'move',label:p.tower?'Climb':'Move',p:goal,
   run(){if(goal.coverTank)goal.copy(goal.coverTank.p);order(goal,null,false)},
   done(u){
@@ -300,7 +300,7 @@ function planOverlay(){
   const p=throwPoint(pointer.x,pointer.y),u=p&&plotter(p);
   if(u){
    const from=planSpot(u),far=D(from,p)>throwRange(u),color=far?amber:kids?'#9bffff':'#ffe889';
-   groundRing(from,throwRange(u),'#fff2aa',true);groundRing(p,outer,color);groundRing(p,inner,color);
+   rangeRings([{p:from,r:throwRange(u)}]);groundRing(p,outer,color);groundRing(p,inner,color);
    const [x,y]=at(p,.05),text=far?'Will move to throw':'Click to queue';
    ctx.font='bold 13px Segoe UI';const w=(ctx.measureText(text).width||90)+16;
    chip(x-w/2,y-42,w,22,'#171c1bee');ctx.fillStyle=color;ctx.fillText(text,x,y-26)
