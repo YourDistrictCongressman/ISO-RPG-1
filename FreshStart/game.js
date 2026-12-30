@@ -11,7 +11,7 @@ let clearFog=options.get('clearFog')==='true',autoContact=options.get('autoConta
 const practice=options.get('mission')==='range';
 const tutorial=practice&&options.get('tutorial')==='1';
 // The south edge of the test range. Raise it to add another row of pens.
-const rangeSouth=54;
+const rangeSouth=74;
 const ambush=options.get('mission')==='ambush';
 // Blank maps made in the level editor play as a plain skirmish.
 const battle=!practice&&(options.get('editor')||options.get('test'))==='blank';
@@ -1062,7 +1062,8 @@ function advance(u,aim,dt,path=u.yielding?.path||u.path){
  const error=Math.abs(face(u,yaw,dt));
  let top=u.tank?tankTopSpeed:infantrySpeed(u);
  const march=path[0].march;
- if(march&&rearRank(u)){
+ if(march?.squad){if(march.squad.together)top=squadPace(u,march,top)}
+ else if(march&&rearRank(u)){
   // Let the riflemen pass on a reversal. Keep making progress on detours.
   let lead=Infinity;
   for(const v of march.line)if(alive(v)&&v.path[0]?.march===march&&D(u.p,v.p)<8)
@@ -2349,7 +2350,7 @@ function overwatch(){
 // With Auto Overwatch on, anyone who has stood still for a second counts as being on
 // Overwatch. It is not the same as `watch`: medics still treat, and nobody blocks a tank.
 function resting(u){
- return autoWatch&&!tutorial&&!u.enemy&&!u.tank&&u.role!=='butler'&&!u.path.length&&clock-u.stillAt>1&&
+ return (autoWatch||u.squadUp?.watch)&&!tutorial&&!u.enemy&&!u.tank&&u.role!=='butler'&&!u.path.length&&clock-u.stillAt>1&&
   !(u.fleeing||u.holdBack||u.yielding||u.aid||u.climb||u.tower||u.toss||u.recovery||u.stationJob||u.slot&&(u.slot.escort||u.slot.full&&!u.slot.out))
 }
 const onWatch=u=>u.watch||resting(u);
@@ -2357,7 +2358,8 @@ function toggleAutoWatch(){autoWatch=!autoWatch;savePrefs();refresh()}
 // Combat stance. On Return fire only, a unit shoots at what it is ordered to, or at anyone
 // for a few seconds after being hit or narrowly missed.
 const returnTime=6;
-const holding=(u,t)=>u.passive&&t!==u.focus&&!(clock-u.shotAt<returnTime);
+// A squad answers as one: a shot at any of them lets them all shoot back.
+const holding=(u,t)=>u.passive&&t!==u.focus&&!squadmates(u).some(v=>clock-v.shotAt<returnTime);
 function toggleReturnFire(){
  const group=chosen().filter(u=>u.role!=='butler');
  if(tutorial||!group.length)return;
@@ -3623,6 +3625,7 @@ function toggleSpread(){
  if(planToggle('Spread out','spreadOut',group,u=>u.spreadOut,toggleSpread))return;
  const wide=group.some(u=>!u.spreadOut);
  for(const u of group)u.spreadOut=wide;
+ if(wholeSquad(group)){reshape(group);return refresh()}
  // Do not break cover, escort, or ongoing orders when changing spacing.
  const free=group.filter(u=>!u.slot&&!u.path.length&&!u.watch&&!u.toss&&!u.aid&&!u.focus);
  if(wide&&free.length>1){
@@ -3760,13 +3763,14 @@ function refresh(){
    }
    el=rows.get(id)
   }
-  const label=u.role==='butler'?'Mr. Bell':({scout:'SC',bazooka:'AT',engineer:'ENG',tank:'TANK',gunner:'MG',commander:'CO',medic:'MED'}[u.role]||'R')+(ambush?'':String(i+1).padStart(2,'0'));
-  button(label+(creek&&relay.carrier===u&&hold<6?' · Fuse':'')+'<i style="width:'+100*u.hp/(u.max||100)+'%"></i>',()=>{if(doubled(u))return select(sameType(u));select([u]);focus.copy(u.p);viewMove=viewBack=null},u.selected)
+  const label=u.role==='butler'?'Mr. Bell':({scout:'SC',bazooka:'AT',engineer:'ENG',tank:'TANK',gunner:'MG',commander:'CO',medic:'MED'}[u.role]||'R')+(ambush?'':String(i+1).padStart(2,'0'))+(u.squadUp?' ['+u.squadUp.n+']':'');
+  button(label+(creek&&relay.carrier===u&&hold<6?' · Fuse':'')+'<i style="width:'+100*u.hp/(u.max||100)+'%"></i>',()=>{if(doubled(u)&&!u.squadUp)return select(sameType(u));select([u]);focus.copy(u.p);viewMove=viewBack=null},u.selected)
  });
  if(practice){el=range;practiceButtons(button)}
  el=actions;
  if(operation)operation.actions?.(button);
  if(!list.length)return;
+ squadButtons(button,list);
  if((operation||ambush||practice||layout)&&phase&&list.includes(activeHero())){button('',useCigar).id='recover';cigarButton()}
  if((operation||ambush||practice||layout)&&foot.some(v=>v.role==='gunner'))button('B  Sandbags',deployBags);
  if(foot.some(u=>u.role==='engineer')){
@@ -3799,7 +3803,8 @@ function refresh(){
  }
  if(carriers.length)button((kids?'G Balloon  ':'G Frag  ')+(carriers.length===1?carriers[0].frags+'/'+fragLimit(carriers[0]):carriers.filter(u=>u.frags).length+' ready'),toggleThrow,grenading)
 }
-// A second click on the same soldier takes everyone of that type on the screen.
+// A second click on the same soldier takes everyone of that type on the screen. In a
+// squad the first click takes all of it and the second only him.
 let lastPick=null;
 function doubled(u){
  const now=performance.now(),again=lastPick?.u===u&&now-lastPick.at<380;
@@ -3810,7 +3815,7 @@ function sameType(u){
  return selectableUnits().filter(v=>{
   if(v===u)return true;
   const [x,y]=at(v.p,.94);
-  return unitType(v)===unitType(u)&&x>=0&&x<=width&&y>=0&&y<=height
+  return !v.squadUp&&unitType(v)===unitType(u)&&x>=0&&x<=width&&y>=0&&y<=height
  })
 }
 function select(list){
@@ -4034,6 +4039,7 @@ function hoverOrders(){
  if(towerHint(pointer.x,pointer.y))return;
  const plan=coverPlan(orderPoint(pointer.x,pointer.y),list).filter(Boolean);
  previewStation=plan.some(s=>s.b?.x===-10&&s.full);
+ if(!plan.length)squadPreview(orderPoint(pointer.x,pointer.y),list);
  for(let i=plan.length-1;i>=0;i--)if(plan[i].spare)spotMark(plan[i].p);else shield(plan[i],true)
 }
 // An in-range target can still be hidden by a wreck. Walk only as far
@@ -4070,6 +4076,7 @@ function order(p,target,queue,pendingHero=null){
  if(ambush&&!phase)return;
  if(!pendingHero&&!grenading&&planOrder(p,target))return;
  const list=pendingHero?[pendingHero]:chosen();if(!list.length)return say('Select a rifleman first. F selects the section.');
+ if(!pendingHero&&!grenading&&orderSquads(p,target,queue))return;
  if(tutorial&&activeDrill===drills[6]&&list.includes(activeDrill.units[0])){
   if(target)return say('Tank guns disabled for this drill.');
   if(!activeDrill.started&&!p.coverTank&&D(p,activeDrill.units[0].p)>=tkSide(1.55))return say('Place all three riflemen behind the tank first.')
@@ -4102,7 +4109,9 @@ function order(p,target,queue,pendingHero=null){
  if(repair?.fuse)plan[list.indexOf(worker)]=undefined;
  // Nobody in a group is sent to the other side of a wall from where it was ordered.
  const anchor=plan.anchor||p,walled=!hit(anchor.x,anchor.z,.01);
- const march=!target&&!resupply&&!line&&!plan.some(s=>s?.escort)&&marchFormation(list,p,queue);
+ const squad=wholeSquad(list);
+ const march=!target&&!resupply&&!plan.some(s=>s?.escort)&&(squad?squadFormation(list,p,queue,squad):!line&&marchFormation(list,p,queue));
+ if(squad&&march&&!line)squad.dir=march.dir;
 
  const destinations=[];
  if(target&&activeDrill&&target.station===activeDrill){
@@ -4180,7 +4189,7 @@ function order(p,target,queue,pendingHero=null){
    leg=firingRoute(u,from,target,radius);
    if(!leg.length)say('No clear firing position.')
   }else leg=route(from,q,radius);
-  if(march&&rearRank(u)&&march.line.some(v=>{
+  if(march&&!march.squad&&rearRank(u)&&march.line.some(v=>{
    const rel=v.p.clone().sub(from);
    return rel.dot(march.dir)<0&&Math.abs(rel.dot(march.side))<.76&&rel.length()<4
   })){
@@ -4341,8 +4350,8 @@ window.onpointerup=e=>{
  let arr=team().filter(u=>{let [i,j]=at(u.p,.94);return click?near(u,x,y):(i-a)*(i-x)<=0&&(j-b)*(j-y)<=0});
  if(click&&arr.length){
   const u=arr.sort((p,q)=>{const [a,b]=at(p.p,.94),[c,d]=at(q.p,.94);return Math.hypot(a-x,b-y)-Math.hypot(c-x,d-y)})[0];
-  if(doubled(u))arr=sameType(u)
- }else lastPick=null;
+  arr=doubled(u)?u.squadUp?[u]:sameType(u):withSquad(arr)
+ }else{lastPick=null;arr=withSquad(arr)}
  // A plain left click away from the squad is an order.
  const asked=click&&leftOrders&&!onPhone&&!e.finger&&tutorial&&nextClick();
  if(asked&&asked.text==='RIGHT-CLICK'){const [i,j]=at(asked.p,Math.min(asked.rise,1));if(Math.hypot(i-x,j-y)<30)return orderAt(x,y,e.shiftKey)}
@@ -4358,14 +4367,14 @@ canvas.onwheel=e=>{
  if(paused||insert||operation?.cinematic)return;
  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
  viewBack=null;
- const size=clamp((viewMove?.size??wheelGoal??zoom)*Math.exp(delta*.001),practice?1.35:4.5,ambush||harbor?83:practice?Math.max(128,116*height/width):Math.max(41,fieldLimit*1.05));
+ const size=clamp((viewMove?.size??wheelGoal??zoom)*Math.exp(delta*.001),practice?1.35:4.5,ambush||harbor?83:practice?Math.max(144,116*height/width):Math.max(41,fieldLimit*1.05));
  if(viewMove)viewMove.size=size;else wheelGoal=size
 };
-function mapScale(){return harbor?300/192:ambush?ridge.scale:practice?300/146:creek?2.5:fieldScale}
+function mapScale(){return harbor?300/192:ambush?ridge.scale:practice?300/(tutorial?146:156):creek?2.5:fieldScale}
 $('map').onclick=e=>{
  viewMove=viewBack=null;
  const r=e.target.getBoundingClientRect(),span=300/mapScale();
- focus=V(((e.clientX-r.left)/r.width-.5)*span,(practice?-13:creek?creekMid:0)+((e.clientY-r.top)/r.height-.5)*span)
+ focus=V(((e.clientX-r.left)/r.width-.5)*span,(practice?tutorial?-13:-2:creek?creekMid:0)+((e.clientY-r.top)/r.height-.5)*span)
 };
 function speedUI(){
  $('speed').value=speeds.indexOf(rate);
@@ -4381,7 +4390,7 @@ function pause(show){
  if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+foeText(operation.brief)+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
  if(ambush)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Ambush</h2>Find the four squads and the gunner. Medics move beside their patients to restore 30% every 6.5 seconds. Select the gunner and press B to build permanent sandbags. Use the Behemoth and grenades to break through. Stop at the cargo truck’s tailgate to refill grenades. Keep the Commander alive. Keep the Commander inside the LZ for two uninterrupted seconds. Clear enemies within seven metres.<p><b>C</b> Commander '+(kids?'bubble pipe':'cigar')+' heals up to 50% over 12 seconds. Combat halves the remaining recovery. Cooldown is 30 seconds.<br>');
  if(tutorial)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Squad training</h2>Take the Commander to each sergeant and follow his orders. Reset beside a drill restores it, any time you like. Space centers the camera on the selected soldier. Tab switches to the next one.<p>');
- else if(practice)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Test Range</h2>1-5 inspect units. Snake pen visits the rattlesnakes. Reset snakes restores the snakes and their shelters. Choose Awebo pen and right-click inside to visit the flock. Fire lane attacks the left target. Fire 10x attacks the right target with ten times the HP. Dummies reset after two seconds. Specialists opens the Scout, Engineer and Demolitions lanes. Neighbors shows the ranch hands, pilot, cow and dog. SSF targets in the original lanes never fire and return after seven seconds. Choose a tactics station to the right. Position the team, then Start drill for live opposition. Reset restarts just that station. The medic automatically heals the green target, which loses 50 HP three seconds after a full heal. B deploys sandbags. C activates recovery.<p>');
+ else if(practice)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Test Range</h2><b>U</b> ties the selected units into a squad or splits it up. <b>Y</b> changes the squad’s shape. Control pens has a lesson for each of the newer controls. 1-5 inspect units. Snake pen visits the rattlesnakes. Reset snakes restores the snakes and their shelters. Choose Awebo pen and right-click inside to visit the flock. Fire lane attacks the left target. Fire 10x attacks the right target with ten times the HP. Dummies reset after two seconds. Specialists opens the Scout, Engineer and Demolitions lanes. Neighbors shows the ranch hands, pilot, cow and dog. SSF targets in the original lanes never fire and return after seven seconds. Choose a tactics station to the right. Position the team, then Start drill for live opposition. Reset restarts just that station. The medic automatically heals the green target, which loses 50 HP three seconds after a full heal. B deploys sandbags. C activates recovery.<p>');
  if(battle)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,layout.name+'</h2>Keep your team standing. <p>');
  if(kids)$('dialog').innerHTML=$('dialog').innerHTML.replace('riflemen','friends').replaceAll('grenade','water balloon').replace('Riflemen fire','Friends splash').replace('Soldiers','Friends').replace('Flank to get a clear shot.','');
  $('dialog').innerHTML=mouseWords($('dialog').innerHTML);
@@ -4452,6 +4461,8 @@ onkeydown=e=>{
  if(k==='f'&&!e.shiftKey)select(selectableUnits());
  if(k==='x'){toggleSpread();return}
  if(k==='z'&&!e.repeat){toggleProne();return}
+ if(k==='u'){toggleSquad();return}
+ if(k==='y'){nextShape();return}
  if(k==='o'){overwatch();return}
  if(k==='h'){toggleReturnFire();return}
  if(k==='b'&&(operation||ambush||practice||layout))deployBags();
@@ -4546,6 +4557,7 @@ function unitTag(u,x,y,col,tags){
  if(u.passive){const i=x+w/2+(u.prone?14:4);ctx.fillStyle='#1b1a16d9';ctx.fillRect(i-1,y-6,10,12);ctx.fillStyle='#ffc45b';ctx.fillRect(i+1,y-4,2,8);ctx.fillRect(i+5,y-4,2,8)}
  if(onWatch(u)){ctx.strokeStyle='#7ff0d6';ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-1,y-h/2-1,w+2,h+2);if(u.prone){ctx.fillStyle='#7ff0d6';ctx.font='bold 10px Segoe UI';ctx.textAlign='center';ctx.fillText('Z',x+w/2+7,y+3.5)}}
  if(creek&&relay.carrier===u&&hold<6)fuseBadge(x,y-h/2-13);
+ if(u.squadUp)squadBadge(u,x-w/2-9,y);
  return y
 }
 function pin(p,label,color='#ffbf4b',placed,warning=false){
@@ -4587,7 +4599,7 @@ function hud(){
   ctx.fillStyle='#ffdb70';ctx.fillText(label,x,y+26);ctx.restore()
  }
  mini.fillStyle='#342e23';mini.fillRect(0,0,300,300);
- const scale=mapScale(),mz=z=>150+(z-(practice?-13:creek?creekMid:0))*scale,mx=x=>150+(x)*scale;if(chart)mini.drawImage(chart,0,0,300,300);else if(ambush)ridgeMap();
+ const scale=mapScale(),mz=z=>150+(z-(practice?tutorial?-13:-2:creek?creekMid:0))*scale,mx=x=>150+(x)*scale;if(chart)mini.drawImage(chart,0,0,300,300);else if(ambush)ridgeMap();
  if(creek&&!chart){mini.fillStyle="#ae8050";mini.fillRect(75,0,150,300);mini.fillStyle="#76533b";mini.fillRect(140,0,20,300)}
  if(!chart)for(let b of blocks){if(b.destroyed)continue;mini.fillStyle='#997f57';mini.fillRect(mx(b.x-b.w/2),mz(b.z-b.d/2),b.w*scale,b.d*scale)}
  if(flag.visible){mini.strokeStyle='#ffce45';mini.lineWidth=3;mini.beginPath();mini.arc(mx(flag.position.x),mz(flag.position.z),creek?8:16,0,7);mini.stroke()}

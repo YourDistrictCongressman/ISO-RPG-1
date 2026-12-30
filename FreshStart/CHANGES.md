@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 01:39 -08:00 | Claude | 0.98.13: squad-up prototype in the Test Range
+- Files: README.md, CHANGES.md, squads.js (new), pens.js, ambush.js, game.js, menu.js, touch.js, tools/mission-shell.html, tools/sim.cjs, tools/pens-test.js, mission.html, splash.html
+- What and why: Matt asked for a Test Range area where a group is selected and moved as one unit and can be configured. U ties units into a squad and Y picks wedge, line or column. Keep together and Squad watch are per squad. Four new pens teach it: Squad up, Squad shapes, Squad settings and Two squads. The Control pens button switches the panel between the older drills and the pens, and the panel may be taller, because its last row was cut off at 960 by 600.
+- Tested: `range 43 --lessons --squads` and `--controls` (new), 8 other scripted cases on the range, Dry Creekbed, Ambush and the base, menu and quality checks, and the full build with route scans. In Chrome a script with a real mouse and keyboard that only follows the arrows finished all four pens with no page errors. On a phone-sized screen, tapping and double-tapping were checked, not the whole lessons.
+- Good to know: `canSquadUp` in squads.js keeps this in the Test Range. `u.squadUp` is the squad; `u.squad` is still Ambush's own number. Overview, the minimap and the zoom limit cover the new row.
+
 ### 2026-12-30 00:59 -08:00 | Claude | 0.98.12: short hair for the soldiers
 - Files: README.md, CHANGES.md, effects.js, gun.js, menu.js, mission.html
 - What and why: Matt said the soldiers' hair looked like plastic. The smooth swoop is now a short, choppy cut with a rough, dull surface. Under the Engineer's cap only the sides and back are drawn, so no hair pokes through the front. Matt approved the cut. The Commander's hair and the Medic's and Demolitions Expert's faces are unchanged, as Matt asked.

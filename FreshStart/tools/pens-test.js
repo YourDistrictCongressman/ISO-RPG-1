@@ -1,3 +1,4 @@
+// --squads plays only the squad-up row and --controls only the other one.
 // Plays every squad control pen the way its text says, then breaks a few on purpose.
 function check(){
  const assert=(v,msg)=>{if(!v)throw Error(msg)},tick=n=>{while(n--)update(1/30)};
@@ -17,20 +18,39 @@ function check(){
    togglePlan();until(d,1);const men=d.units.filter(u=>!u.enemy),f=d.units.find(u=>u.enemy);
    select(men.slice(0,2));order(spot(d,-5.4,-3.6),null,false);until(d,2);
    select(men.slice(2));order(spot(d,5.4,-3.6),null,false);until(d,3);
-   select(men);order(f.p,f,false);until(d,4);assert(men.every(u=>!u.path.length),'nobody moved yet');runPlan()}
+   select(men);order(f.p,f,false);until(d,4);assert(men.every(u=>!u.path.length),'nobody moved yet');runPlan()},
+  'Squad up'(d){
+   all(d);toggleSquad();until(d,2);tick(1);assert(!chosen().length,'let go');select(withSquad([d.units[2]]));until(d,3);assert(chosen().length===5,'one brings all');
+   order(spot(d,0,-2.5),null,false);until(d,4);const medic=d.units[4];assert(d.units.every(u=>u===medic||u.p.z<medic.p.z-.5),'medic at the back');
+   assert(sameType(d.units[0]).length===1,'type pick leaves squads whole');select([d.units[0]]);until(d,5);select(d.units);toggleSquad()},
+  'Squad shapes'(d){
+   tick(1);const s=d.units[0].squadUp,to=shape=>{for(let i=0;i<3&&s.shape!==shape;i++)nextShape();assert(s.shape===shape,shape)};select(d.units);until(d,1);to('Column');until(d,2);
+   order(spot(d,0,-3),null,false);until(d,3);const z=d.units.map(u=>u.p.z);assert(d.units.every(u=>Math.abs(u.p.x-d.x)<.6)&&Math.max(...z)-Math.min(...z)>5.5,'single file');
+   assert(Math.max(...z.slice(0,4))<Math.min(...z.slice(4)),'rear men last');to('Line');until(d,4);toggleSpread()},
+  'Squad settings'(d){
+   tick(1);const [scout,,mg]=d.units;select(d.units.filter(u=>!u.enemy));
+   const apart=p=>{let most=0;order(p,null,false);for(let i=0;i<60;i++){tick(1);most=Math.max(most,Math.abs(D(scout.p,p)-D(mg.p,p)))}return most};
+   const loose=apart(spot(d,3.6,-3.4));until(d,1);setSquad('together',true);const tight=apart(spot(d,-3.8,3.8));console.log('apart',loose.toFixed(1),tight.toFixed(1));assert(tight<loose-.8,'keeps together');
+   until(d,2);toggleReturnFire();until(d,3);setSquad('watch',true);until(d,4)},
+  'Two squads'(d){
+   select(d.units.slice(0,4));toggleSquad();until(d,1);select(d.units.slice(4));toggleSquad();until(d,2);assert(d.units[0].squadUp.n===1&&d.units[4].squadUp.n===2,'numbers');
+   all(d);order(spot(d,0,-2.5),null,false);assert(!acting,'hands back the selection');until(d,3);
+   assert(Math.max(...d.units.slice(0,4).map(u=>u.p.x))<Math.min(...d.units.slice(4).map(u=>u.p.x)),'side by side')}
  };
- const pens=drills.filter(d=>d.steps);
- assert(pens.length===7&&pens.every(d=>play[d.name]),'seven pens');
+ const pens=drills.filter(d=>d.steps),row=process.argv.includes('--squads')?pens.slice(7):process.argv.includes('--controls')?pens.slice(0,7):pens;
+ assert(pens.length===11&&pens.every(d=>play[d.name]),'every pen has a script');
  for(const d of pens){
   for(const [x,z] of [[0,-8],[0,8],[-7,0],[7,0]])assert(outOfPlay(spot(d,x,z))<0,'in bounds '+d.name);
   for(const b of blocks)assert(!b.natural||Math.abs(b.x-d.x)>7.3+b.w/2||Math.abs(b.z-d.z)>8+b.d/2,'clear of scenery '+d.name);
  }
- for(let run=0;run<4;run++)for(const {name} of pens){
+ for(let run=0;run<4;run++)for(const {name} of row){
   const d=start(name);if(name==='Auto watch')autoWatch=false;
   play[name](d);until(d,d.steps.length,1500);
   assert(d.done&&penBrief(d).startsWith('Done.')&&!d.units.some(u=>u.enemy&&alive(u)),'finished '+name);
   console.log(run,name,'done',d.memo.report||'',d.units.filter(u=>!u.enemy&&alive(u)).length+' standing');autoWatch=false
  }
+ if(row.includes(pens[7]))squadRules(pen('Squad up'));
+ if(!row.includes(pens[0]))return console.log('Squad pens passed');
  // A pen is not over while an enemy stands, and going too early is a reset.
  let d=start('Hold fire');all(d);const f=d.units.find(u=>u.enemy);order(f.p,f,false);tick(60);assert(d.lost&&penBrief(d).includes('Reset'),'too early');
  d=start('Hold fire');assert(!d.lost&&!d.step,'reset clears it');
@@ -42,4 +62,21 @@ function check(){
  assert(penBrief(d).includes('Press V'),'way back');openDrill(d,true);assert(!planned.length&&!running.length,'no leftovers');tick(1);assert(!planMode,'queue closed');
  assert(!drills.slice(0,10).some(d=>d.steps)&&drills[9].name==='Splash','older drills keep their numbers');
  console.log('Pens passed')
+ // What a squad does outside the lessons.
+ function squadRules(d){
+  openDrill(d,true);const men=d.units;select(men);toggleSquad();const s=wholeSquad();
+  // One shot at anybody frees everybody.
+  toggleReturnFire();assert(men.every(u=>holding(u,{})),'quiet');men[0].shotAt=clock;assert(men.every(u=>!holding(u,{})),'answers as one');men[0].shotAt=-99;toggleReturnFire();
+  // A queued move keeps the squad's shape too.
+  togglePlan();order(spot(d,0,-2.5),null,false);runPlan();tick(240);assert(men.every(u=>D(u.p,spot(d,0,-2.5))<4.5)&&wholeSquad(men)===s,'queued');
+  // Taking one out, a fallen man, and a squad of one.
+  select([men[0]]);toggleSquad();assert(!men[0].squadUp&&squadmates(men[1]).length===4,'one out');
+  men[1].hp=0;assert(squadmates(men[2]).length===3&&wholeSquad(men.slice(2))===s,'fallen');
+  select(men.slice(2,4));toggleSquad();assert(men.every(u=>!u.squadUp||!alive(u)),'nobody is a squad alone');
+  // A tank leads and the men keep clear of it.
+  const t=drills[8];openDrill(t,true);const crew=t.units.filter(u=>!u.enemy);select(crew);toggleSquad();
+  for(const shape of squadShapes){setSquad('shape',shape);const f=squadFormation(crew,V(t.x,t.z-5),false,wholeSquad()),o=[...f.offsets];
+   for(const [u,a] of o)for(const [v,b] of o)assert(u===v||a.distanceTo(b)>(u.tank||v.tank?tkSide(1.92):.88),shape+' overlap')}
+  console.log('Squad rules passed')
+ }
 }

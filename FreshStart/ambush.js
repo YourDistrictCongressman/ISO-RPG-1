@@ -1581,7 +1581,7 @@ function drillCamera(d){
 }
 function openDrill(d,reset=false){
  if(reset)clearDrill(d);
- activeDrill=d;
+ activeDrill=d;if(!d.manual)penMenu=!!d.steps;
  populateDrill(d);
  drillCamera(d);select(tutorial||d.steps?[]:d.units.filter(u=>!u.enemy&&alive(u)))
 }
@@ -1632,8 +1632,11 @@ function drillLabels(click){
  }
  return false
 }
+let penMenu=false;
 function stationButtons(button){
- for(const d of drills.filter(d=>!d.manual)){
+ // The two sets of pens take turns on the panel, so that it fits a small window.
+ button('Control pens',()=>{penMenu=!penMenu;refresh()},penMenu);
+ for(const d of drills.filter(d=>!d.manual&&!!d.steps===penMenu)){
   button(d.name,()=>openDrill(d),d===activeDrill);
   if(d===activeDrill)button('Reset '+d.name,()=>openDrill(d,true))
  }
@@ -1663,7 +1666,7 @@ function stationButtons(button){
  return true
 }
 // A wide screen has room to slide the pens clear of the panels.
-const rangeOverview=()=>width>1.5*height?rangeView(V(14,22),128,Math.PI/2):rangeView(V(3,-3),Math.max(112,116*height/width),Math.PI/2);
+const rangeOverview=()=>width>1.5*height?rangeView(V(14,30),144,Math.PI/2):rangeView(V(3,-3),Math.max(112,116*height/width),Math.PI/2);
 function drillBrief(){
  if(tutorial)return '';
  const d=activeDrill;

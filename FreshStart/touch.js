@@ -32,7 +32,7 @@ function dragView(dx,dy,scale=zoom/height){
  focus.x-=c*dx+s*dy;focus.z-=-s*dx+c*dy
 }
 function zoomTo(size,x,y){
- size=clamp(size,practice?1.35:4.5,ambush||harbor?83:practice?Math.max(128,116*height/width):Math.max(41,fieldLimit*1.05));
+ size=clamp(size,practice?1.35:4.5,ambush||harbor?83:practice?Math.max(144,116*height/width):Math.max(41,fieldLimit*1.05));
  // Keep whatever is between the fingers between the fingers.
  dragView(width/2-x,height/2-y,(zoom-size)/height);zoom=size
 }
@@ -53,7 +53,7 @@ function tap(x,y){
  const alone=own&&own.u.selected&&chosen().length===1;
  if(own&&(!foe||own.d<=foe.d)){
   const again=doubled(own.u);
-  if(again||!alone)return select(again?sameType(own.u):[own.u])
+  if(again||!alone)return select(again?own.u.squadUp?[own.u]:sameType(own.u):squadmates(own.u))
  }else lastPick=null;
  if(!chosen().length)return say('Tap a soldier to select him.');
  if(foe)[x,y]=at(foe.u.p,.95+foe.u.model.position.y*.55);
@@ -162,7 +162,7 @@ const touchManual=()=>`<b>Tap</b> a soldier to select him · <b>Double-tap</b> f
 <b>Queue orders</b> numbers each order instead of carrying it out. <b>Execute</b> starts them all together. A unit must be within ${planRadius} m of where its orders start.<br>
 <b>${kids?'Balloon':'Frag'}</b> then hold, slide and let go to throw. The inner ring has full effect. Tap the button again to cancel.<br>
 <b>Tap the mini-map</b> to look elsewhere · tap the mission panel to open it</p>`;
-const ability=name=>({G:()=>kids?'Balloon':'Frag',O:()=>'Overwatch',C:()=>kids?'Bubbles':'Cigar',B:()=>'Sandbags',Z:()=>'Prone',V:()=>'Queue orders',K:()=>kids?'Mist':'Smoke',X:()=>'Spread out',F:()=>'Select all',H:()=>'Return fire only'}[name.toUpperCase()]?.()||name);
+const ability=name=>({G:()=>kids?'Balloon':'Frag',O:()=>'Overwatch',C:()=>kids?'Bubbles':'Cigar',B:()=>'Sandbags',Z:()=>'Prone',V:()=>'Queue orders',K:()=>kids?'Mist':'Smoke',X:()=>'Spread out',F:()=>'Select all',H:()=>'Return fire only',U:()=>'Squad up',Y:()=>'Shape'}[name.toUpperCase()]?.()||name);
 const wording=[
  [/^Drag to select .*zoom$|^Right-click order .*pause$/,()=>clock<40?'Tap to select, move or attack   |   Hold to aim first   |   Drag to look around':''],
  [/^Orders are being queued.*/,'Orders are being queued   |   Tap Execute to start them'],

@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.12
+# Orange Alarm / Texans campaign v0.98.13
 
 ## Campaign route checks
 
@@ -156,11 +156,18 @@ Open Test Range and choose Overview. Both teams are present at each station. Cli
 ## Squad control pens
 A second row on the south side of the Test Range teaches the newer controls: Tab + camera, Group cover, Line up, Spread out, Hold fire, Auto watch and Order queue. Click a pen's label or its button to begin. The mission panel gives one step at a time and a gold arrow points at who to select or what to click, without selecting for you. Reset starts the pen over. Pens with enemies finish when the enemies are dead, and the others when the last step is done. A tick by the name marks a finished pen until you reset it. In Spread out, Blast bunched up and Blast spread out set off the same grenade on both formations. Auto Overwatch is a setting for the whole team, so it stays on after its pen until you switch it off. Phones leave out Tab + camera and Line up, which need a mouse.
 
-The pens are in `pens.js`, one list of steps each, built on the same drills as the older pens. `node tools/sim.cjs range 43 --lessons` plays them all. To add a pen, push another drill with `steps`. The next free row is south of this one: put it at z 56 and raise `rangeSouth` in game.js. The tutorial does not use these pens yet, because it switches off drawn lines, Return fire only, Auto Overwatch and the order queue.
+The pens are in `pens.js`, one list of steps each, built on the same drills as the older pens. `node tools/sim.cjs range 43 --lessons` plays them all. To add a pen, push another drill with `steps`. The squad-up pens fill the row at z 56. For another row, raise `rangeSouth` in game.js again. On the Test Range panel, Control pens switches between the older drills and both rows of pens. The tutorial does not use these pens yet, because it switches off drawn lines, Return fire only, Auto Overwatch and the order queue.
 
 Destroyed tanks settle into darkened steel wrecks with patches of oxidation, with flames near the turret for 30 seconds and smoke for two minutes, thinning during the second minute. The firing lanes still replace casualties after seven seconds. Kid's Mode uses sleeping tanks instead.
 
 A second hit within 1.6 seconds can trigger a warning. Below 40% health a soldier can call to a medic who sees him. Spotting uses sight range, even outside firing range. Call-outs are text above friendly infantry. Scripted lines and retreats take priority.
+
+## Squad-up prototype
+Only in the Test Range for now. Select two or more units and press U to tie them into a squad. A click, tap or box on any member selects all of it. Double-click, Tab or a roster button picks one soldier, and U then takes only him out. U on a whole squad splits it up.
+
+A squad moves in a wedge, line or column that faces the way it is going, with Medics and the Commander at the back and tanks in front. Y changes the shape. Rings under the pointer show each place. Keep together sets one pace so that everyone arrives at the same time. Squad watch puts that squad on Overwatch when it stops. Spread out and Return fire only work on the squad, and with Return fire only a shot at one member lets all of them shoot back. Orders into cover use the normal cover rules. Several squads ordered together go side by side. A new squad starts with the settings used last, until the page is reloaded.
+
+Four pens teach it: Squad up, Squad shapes, Squad settings and Two squads. The code is in `squads.js`, and `canSquadUp` decides where it is available. `node tools/sim.cjs range 43 --lessons --squads` tests this row and `--controls` the other.
 
 ## Test Range
 Choose **Test Range → Snake pen** to watch two rattlesnakes coil and shelter under rocks or inside a hollow saguaro. Try 0.25× speed and Q/E for a closer look. Ctrl-click the cactus with a Behemoth to destroy it. Reset snakes restores both snakes and their shelters.
