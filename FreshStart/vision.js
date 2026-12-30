@@ -12,10 +12,12 @@ function inTeamSight(friends,p){return clearFog||friends.some(u=>canSee(u,p))}
 // (rubble, torn sacks, cloned wreckage) can glow in the dark. A surface that lights
 // itself opts out with userData.selfLitInSight.
 const daylight=new THREE.DataTexture(new Uint8Array([255,255,255]),1,1,THREE.RGBFormat),sightMap={value:daylight},sightSpan={value:80};
+// The fog fades from the map before to the newest one. 1 shows only the newest.
+const sightPast={value:daylight},sightFade={value:1};
 daylight.needsUpdate=true;
 const openShadows=THREE.ShaderChunk?.lights_fragment_begin.replace(/\? (getShadow\( directionalShadowMap.*?\)) : 1\.0;/,'? mix( 1.0, $1, seen ) : 1.0;');
 function addSight(shader){
- shader.uniforms.sightMap=sightMap;shader.uniforms.sightSpan=sightSpan;
+ shader.uniforms.sightMap=sightMap;shader.uniforms.sightSpan=sightSpan;shader.uniforms.sightPast=sightPast;shader.uniforms.sightFade=sightFade;
  shader.vertexShader='varying vec2 mapSight;uniform float sightSpan;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
       vec4 sightPoint = vec4(transformed,1.);
       #ifdef USE_INSTANCING
@@ -23,7 +25,7 @@ function addSight(shader){
       #endif
       mapSight = (modelMatrix*sightPoint).xz / sightSpan + .5;`);
  // Ground out of sight carries no shadows, so none can pop in there as the view moves.
- shader.fragmentShader='uniform sampler2D sightMap; varying vec2 mapSight;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>','float seen = texture2D(sightMap,mapSight).r;\n'+openShadows).replace('#include <tonemapping_fragment>',`
+ shader.fragmentShader='uniform sampler2D sightMap,sightPast; uniform float sightFade; varying vec2 mapSight;\n'+shader.fragmentShader.replace('#include <lights_fragment_begin>','float seen = mix(texture2D(sightPast,mapSight).r,texture2D(sightMap,mapSight).r,sightFade);\n'+openShadows).replace('#include <tonemapping_fragment>',`
       vec3 shade = vec3(.17,.25,.36)*mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.5,.2))),.43);
       gl_FragColor.rgb = mix(shade,gl_FragColor.rgb,seen);
       #include <tonemapping_fragment>`)
@@ -49,12 +51,21 @@ function cliffTable(){
 }
 function installVision(){
  const cliff=ambush?cliffTable():null;
- const mask=document.createElement('canvas'),size=harbor||ambush||creek||operation?512:256,span=harbor?232:ambush?272:creek?160:operation?fieldLimit*2+20:80;
- mask.width=mask.height=size;
- const c=mask.getContext('2d'),texture=new T.CanvasTexture(mask);
- texture.flipY=false;texture.minFilter=T.LinearFilter;texture.generateMipmaps=false;
- sightMap.value=texture;sightSpan.value=span;fogObject(scene);
- let next=-1,signature='',job=null;
+ const size=harbor||ambush||creek||operation?512:256,span=harbor?232:ambush?272:creek?160:operation?fieldLimit*2+20:80,sheet=()=>{const s=document.createElement('canvas');s.width=s.height=size;return s.getContext('2d')};
+ // Two fog maps take turns: one is on show while the next is painted.
+ const maps=[0,1].map(()=>{
+  const c=sheet(),texture=new T.CanvasTexture(c.canvas);
+  texture.flipY=false;texture.minFilter=T.LinearFilter;texture.generateMipmaps=false;return {c,texture}
+ });
+ sightMap.value=maps[0].texture;sightSpan.value=span;fogObject(scene);
+ // Milliseconds between redraws, and how long each one takes to fade in.
+ const pace=200;let turned=-pace;
+ function show(paint,fade){
+  maps.reverse();const {c,texture}=maps[0];
+  paint(c);texture.needsUpdate=true;
+  sightPast.value=sightMap.value;sightMap.value=texture;sightFade.value=fade?0:1;turned=performance.now()
+ }
+ let signature='',job=null;
  const outlines=new WeakMap();
  // What one soldier can see, as a closed outline. Kept until they or the scenery move.
  function outline(u){
@@ -74,7 +85,11 @@ function installVision(){
     const tx=b.x/x,tz=b.z/z,hx=b.w/ax,hz=b.d/az,enter=Math.max(tx-hx,tz-hz);
     if(enter>0&&enter<r&&enter<=Math.min(tx+hx,tz+hz))r=enter+.1
    }
-   if(climbs)for(let d=.4;d<r;d+=.4)if(cliff(a.x+x*d,a.z+z*d)>a.y+1.36){r=d;break}
+   if(climbs){
+    // Only the slope can block, so skip the flat ground before it and stop just past it.
+    const foot=(ridge.foot-a.z)/z,top=(ridge.crest-a.z)/z,near=Math.max(0,Math.min(foot,top)),far=Math.min(r,Math.max(foot,top)+.8);
+    for(let n=Math.max(1,Math.floor(near/.4)),d;(d=n*.4)<far;n++)if(cliff(a.x+x*d,a.z+z*d)>a.y+1.36){r=d;break}
+   }
    points[2*i]=a.x+x*r;points[2*i+1]=a.z+z*r
   }
   outlines.set(u,{key,points})
@@ -82,14 +97,14 @@ function installVision(){
  return ()=>{
   if(clearFog||insert||operation?.cinematic){
    if(signature!=='clear'){
-    c.fillStyle='white';c.fillRect(0,0,size,size);texture.needsUpdate=true;
-    signature='clear';next=-1
+    show(c=>{c.shadowBlur=0;c.fillStyle='white';c.fillRect(0,0,size,size)});signature='clear'
    }
    job=null;return
   }
+  const age=performance.now()-turned;
+  if(sightFade.value<1)sightFade.value=Math.min(1,age/pace);
   if(!job){
-   if(clock<next)return;
-   next=clock+.12;
+   if(signature&&signature!=='clear'&&age<pace)return;
    const observers=team();
    const key=sceneryVersion+':'+observers.map(u=>[Math.round(sight(u).x*5),Math.round(sight(u).z*5),visionRange(u)].join(',')).join('|');
    if(key===signature)return;
@@ -101,15 +116,19 @@ function installVision(){
    outline(job.observers[job.at++]);
    if(!job.whole&&performance.now()>=stop)return
   }
-  c.fillStyle='black';c.fillRect(0,0,size,size);
-  c.save();c.translate(size/2,size/2);c.scale(size/span,size/span);
-  c.fillStyle='white';c.shadowColor='white';c.shadowBlur=size/span*1.45;
-  for(const u of job.observers){
-   const p=outlines.get(u).points;
-   c.beginPath();for(let i=0;i<288;i+=2)c.lineTo(p[i],p[i+1]);
-   c.closePath();c.fill()
-  }
-  c.restore();texture.needsUpdate=true;job=null
+  // One shape for the whole team, so its soft edge is worked out once and not for each soldier.
+  show(c=>{
+   c.shadowBlur=0;c.fillStyle='black';c.fillRect(0,0,size,size);
+   c.save();c.translate(size/2,size/2);c.scale(size/span,size/span);
+   c.fillStyle=c.shadowColor='white';c.shadowBlur=size/span*1.45;c.beginPath();
+   for(const u of job.observers){
+    const p=outlines.get(u).points;c.moveTo(p[0],p[1]);
+    for(let i=2;i<288;i+=2)c.lineTo(p[i],p[i+1]);
+    c.closePath()
+   }
+   c.fill();c.restore()
+  },!job.whole);
+  job=null
  }
 }
 

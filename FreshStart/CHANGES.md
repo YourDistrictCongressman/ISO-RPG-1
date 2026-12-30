@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 2026-12-29 21:38 -08:00 | Claude | 0.97.6: fog of war redraws less often and fades
+- Files: README.md, CHANGES.md, base.js, menu.js, quality.js, vision.js, mission.html
+- What and why:
+  - The fog redraws at most 5 times a second (was about 8) and fades from the last picture to the new one, so it looks smoother. Two fog maps take turns (`sightPast`, `sightMap`, `sightFade`).
+  - The whole team's view is filled as one shape, so the soft edge is worked out once and not once per soldier.
+  - Sight lines on Ambush check the cliff only where they cross the slope. Same picture. It saves almost nothing on top of the 0.97.5 height table.
+- Good to know: fog is only drawn. Who can see whom is still `canSee`, on every update, and is unchanged. Change the speed with `pace` in `installVision`.
+
 ### 2026-12-29 20:15 -08:00 | Claude | 0.97.5: smoother frames, Ambush cliff stutter fixed
 - Files: README.md, CHANGES.md, ambush.js, game.js, gun.js, menu.js, vision.js, mission.html
 - What and why:
