@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 06:46 -08:00 | Claude | 0.98.22: easier camera twist on phones
+- Files: touch.js, menu.js, README.md, mission.html
+- What and why: Matt had to twist two fingers a long way before the camera turned, and agreed to a smaller twist. The first turn now takes about 15 degrees instead of 26. It takes a little more when the fingers are close together, because close fingers wobble. Each further turn in the same gesture still takes 26, so one twist does not spin the view.
+- Tested: in Chrome's phone simulation, twists from 10 to 70 degrees both close and wide, and pinches in and out with up to 12 degrees of drift, which did not turn the view. Full build with route scans, menu and quality checks. Not yet tried on the phone.
+- Good to know: the `build=` number in menu.js had stayed at 09817 since 0.98.17. Both places now match the version.
+
 ### 2026-12-30 06:48 -08:00 | Claude | 0.98.21: units introduced on their first missions
 - Files: scenes.js (new), ambush.js, ranch.js, base.js, locks.js, game.js, tools/scenes-test.js (new), tools/sim.cjs, tools/ambush.js, tools/mission-shell.html, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt asked for short Red Alert 2 style scenes. Ambush: nearing the Machine Gunner stops your units and shows him stopping a Blue push. Last Bus opens with a long shot by the Scout. Fort Switchback opens with a damaged Blue tank that misses, and an AT soldier who finishes it and stays. Twin Falls: the Behemoth starts at 80% HP with light smoke, and the Engineer repairs it with a line about the objective. Ambush also says "Press C to smoke Cigar and heal" and blinks the cigar button.

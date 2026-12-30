@@ -102,7 +102,10 @@ onFinger('pointermove',e=>{
   dragView(x-pinch.x,y-pinch.y);pinch.x=x;pinch.y=y;
   zoomTo(pinch.zoom*pinch.d/Math.max(30,Math.hypot(a.x-b.x,a.y-b.y)),x,y);
   const now=Math.atan2(b.y-a.y,b.x-a.x),by=wrap(now-pinch.twist);
-  if(Math.abs(by)>.45){turn(by>0?1:-1);pinch.twist=now}
+  // About 15 degrees starts a turn. Close fingers wobble, so they need a little more,
+  // and so does each further turn in the same gesture.
+  const start=pinch.turned?.45:clamp(24/Math.hypot(a.x-b.x,a.y-b.y),.26,.45);
+  if(Math.abs(by)>start){turn(by>0?1:-1);pinch.twist=now;pinch.turned=true}
   return
  }
  if(spent&&!f.moved)return;
