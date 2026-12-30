@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.26
+# Orange Alarm / Texans campaign v0.98.27
 
 ## Campaign route checks
 
@@ -165,11 +165,11 @@ A second hit within 1.6 seconds can trigger a warning. Below 40% health a soldie
 ## Squad-up prototype
 Only in the Test Range for now. Select two or more units and press U to tie them into a squad. A click, tap or box on any member selects all of it. Double-click, Tab or a roster button picks one soldier, and U then takes only him out. U on a whole squad splits it up.
 
-A squad moves in a wedge, line or column that faces the way it is going, with Medics and the Commander at the back and tanks in front. Y changes the shape, even on the way somewhere. In cover or on Overwatch the squad keeps its places until its next move. Rings under the pointer show each place. Keep together sets one pace so that everyone arrives at the same time. Squad watch puts that squad on Overwatch when it stops. Spread out and Hold Fire work on the squad, and with Hold Fire a shot at one member lets all of them shoot back. Orders into cover use the normal cover rules. Several squads ordered together go side by side. A new squad starts with the settings used last, until the page is reloaded.
+A squad moves in a wedge, line or column that faces the way it is going, with Medics and the Commander at the back and tanks in front. Y changes the shape, even on the way somewhere. In cover or on Overwatch the squad keeps its places until its next move. Rings under the pointer show each place. Same speed sets one pace so that everyone arrives at the same time. Overwatch when stopped puts that squad on Overwatch when it stops. Spread out and Hold Fire work on the squad, and with Hold Fire a shot at one member lets all of them shoot back. Orders into cover use the normal cover rules. Several squads ordered together go side by side. A new squad starts with the settings used last, until the page is reloaded.
 
 A queued move draws one line for each unit, to the place it will stand. Opening or resetting a drill switches queueing off, so its orders are carried out at once.
 
-Four pens teach it: Squad up, Squad shapes, Squad settings and Two squads. The code is in `squads.js`, and `canSquadUp` decides where it is available. `node tools/sim.cjs range 43 --lessons --squads` tests this row and `--controls` the other.
+Five pens teach it: Squad up, Squad shapes, Same speed, Squad Overwatch and Two squads. The code is in `squads.js`, and `canSquadUp` decides where it is available. `node tools/sim.cjs range 43 --lessons --squads` tests this row and `--controls` the other.
 
 ## Test Range
 Choose **Test Range → Snake pen** to watch two rattlesnakes coil and shelter under rocks or inside a hollow saguaro. Try 0.25× speed and Q/E for a closer look. Ctrl-click the cactus with a Behemoth to destroy it. Reset snakes restores both snakes and their shelters.

@@ -1805,7 +1805,8 @@ function rangeInstructor(d){
  return u
 }
 function instructorAt(x,y){
- if(tutorial&&!expectedStaff())return;
+ // In the range, a soldier standing by the instructor is the one being clicked.
+ if(tutorial?!expectedStaff():friendAt(x,y))return;
  for(const d of tutorial?course:drills){
   const u=d.guide;
   if(!u)continue;

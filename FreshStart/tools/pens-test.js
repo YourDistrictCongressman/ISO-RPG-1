@@ -4,7 +4,7 @@ function check(){
  const assert=(v,msg)=>{if(!v)throw Error(msg)},tick=n=>{while(n--)update(1/30)};
  const pen=name=>drills.find(d=>d.name===name),spot=(d,x,z)=>V(d.x+x,d.z+z);
  const until=(d,step,limit=900)=>{for(let i=0;d.step<step&&!d.lost&&i<limit;i++)tick(1);assert(!d.lost,d.name+' lost: '+d.lost);assert(d.step>=step,d.name+' stuck on '+penBrief(d)+' '+JSON.stringify(d.units.map(u=>[u.enemy,+(u.p.x-d.x).toFixed(1),+(u.p.z-d.z).toFixed(1),u.hp])))};
- const start=name=>{const d=pen(name);openDrill(d,true);assert(!chosen().length,'nobody is picked for the player');tick(2);return d};
+ const start=name=>{const d=pen(name);openDrill(d,true);assert(!chosen().length,'nobody is picked for the player');tick(2);for(const u of d.units)assert(u.enemy||!instructorAt(...at(u.p,.95)),'the instructor takes no clicks meant for a soldier');return d};
  const line=(d,a,z,b)=>{const from=spot(d,a,z),to=spot(d,b,z),p=from.clone().lerp(to,.5);p.line={from,to};order(p,null,false)};
  const all=d=>{select(selectableUnits());tick(1)};
  const play={
@@ -29,18 +29,19 @@ function check(){
    const wide=()=>{const x=d.units.map(u=>u.p.x);return Math.max(...x)-Math.min(...x)},seen=[];
    for(let i=0;i<3;i++){nextShape();tick(150);seen.push(wide())}
    console.log('widths',seen.map(n=>n.toFixed(1)).join(' '));assert(seen[0]>3.5&&seen[1]<.7&&seen[2]>2,'really stands in each shape')},
-  'Squad settings'(d){
-   tick(1);const [scout,,mg]=d.units;select(d.units.filter(u=>!u.enemy));
+  'Same speed'(d){
+   tick(1);const [scout,,mg]=d.units;select(d.units);
    const apart=p=>{let most=0;order(p,null,false);for(let i=0;i<60;i++){tick(1);most=Math.max(most,Math.abs(D(scout.p,p)-D(mg.p,p)))}return most};
-   const loose=apart(spot(d,3.6,-3.4));until(d,1);setSquad('together',true);const tight=apart(spot(d,-3.8,3.8));console.log('apart',loose.toFixed(1),tight.toFixed(1));assert(tight<loose-.8,'keeps together');
-   until(d,2);toggleReturnFire();until(d,3);setSquad('watch',true);until(d,4)},
+   const loose=apart(spot(d,3.6,-3.4));until(d,1);setSquad('together',true);until(d,2);const tight=apart(spot(d,-3.8,3.8));console.log('apart',loose.toFixed(1),tight.toFixed(1));assert(tight<loose-.8,'keeps together')},
+  'Squad Overwatch'(d){
+   tick(1);const red=d.units.filter(u=>!u.enemy);autoWatch=false;select(red);setSquad('watch',true);until(d,1);order(spot(d,1.5,4),null,false);tick(5);assert(!red.some(onWatch),'not while walking');until(d,2);assert(red.every(onWatch),'on watch')},
   'Two squads'(d){
    select(d.units.slice(0,4));toggleSquad();until(d,1);select(d.units.slice(4));toggleSquad();until(d,2);assert(d.units[0].squadUp.n===1&&d.units[4].squadUp.n===2,'numbers');
    all(d);order(spot(d,0,-2.5),null,false);assert(!acting,'hands back the selection');until(d,3);
    assert(Math.max(...d.units.slice(0,4).map(u=>u.p.x))<Math.min(...d.units.slice(4).map(u=>u.p.x)),'side by side')}
  };
  const pens=drills.filter(d=>d.steps),row=process.argv.includes('--squads')?pens.slice(7):process.argv.includes('--controls')?pens.slice(0,7):pens;
- assert(pens.length===11&&pens.every(d=>play[d.name]),'every pen has a script');
+ assert(pens.length===12&&pens.every(d=>play[d.name]),'every pen has a script');
  for(const d of pens){
   for(const [x,z] of [[0,-8],[0,8],[-7,0],[7,0]])assert(outOfPlay(spot(d,x,z))<0,'in bounds '+d.name);
   for(const b of blocks)assert(!b.natural||Math.abs(b.x-d.x)>7.3+b.w/2||Math.abs(b.z-d.z)>8+b.d/2,'clear of scenery '+d.name);

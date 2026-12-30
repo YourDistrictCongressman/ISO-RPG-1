@@ -142,19 +142,24 @@ const pensZ=36,squadPensZ=56;
       // A shape counts once they are standing in it.
       if(s&&s.shape!==m.last&&still(red(d))){m.last=s.shape;m.tried.add(s.shape)}
       return m.tried.size===squadShapes.length}}]},
-  {name:'Squad settings',walls:[],blue:[[4.6,-6.4],[6,-6.4]],red:[[-5,4.4,'scout'],[-3.8,4.4],[-5,5.8,'gunner'],[-3.8,5.8,'medic']],rings:[[3.6,-3.4],[-3.8,3.8]],
-   tip:'Set how the squad walks, when it shoots and what it does when it stops.',win:'Patrol down. A squad keeps its settings until you change them, and the next squad starts with the same ones.',
+  {name:'Same speed',walls:[],blue:[],red:[[-5,4.4,'scout'],[-3.8,4.4],[-5,5.8,'gunner'],[-3.8,5.8,'medic']],rings:[[3.6,-3.4],[-3.8,3.8]],
+   tip:'Units walk at different speeds. Same speed keeps a squad together.',win:'Leave Same speed on to arrive together. Turn it off when the fast ones should run ahead.',
    steps:[
-    {say:'This squad has Keep together off. Click it, right-click the far ring and watch the Scout run ahead of the machine gunner.',
+    {say:'This squad has Same speed off. Click it, then right-click the far ring. The Scout gets there first and the machine gunner last.',
      enter:d=>formed(d,{shape:'Wedge',together:false,watch:false}),at:d=>anyone(d,right(spot(d,3.6,-3.4))),done:d=>arrived(d,3.6,-3.4,4)},
-    {say:'Click Keep together, then right-click the near ring. Everyone matches the slowest man.',
-     at:d=>anyone(d,mine(d)?.together?right(spot(d,-3.8,3.8)):press('Keep together','CLICK')),done:d=>mine(d)?.together&&arrived(d,-3.8,3.8,4)},
-    {say:'Press H. With Hold Fire on, the squad only fires if fired upon, and a shot at one of them lets them all shoot back.',
-     at:d=>anyone(d,press('Hold Fire','PRESS H')),done:d=>red(d).every(u=>u.passive)},
-    {say:'Click Squad watch. From now on this squad goes on Overwatch whenever it stops.',
-     at:d=>anyone(d,mine(d)?.watch?null:press('Squad watch','CLICK')),done:d=>mine(d)?.watch&&red(d).every(onWatch)},
-    {say:'Two SSF are coming. Do nothing. The squad waits for the first shot, then answers together.',at:()=>null,
-     enter:d=>{startDrill(d);foes(d).forEach((u,i)=>u.path=[spot(d,2+i*1.4,-3)])},done:d=>!foes(d).length}]},
+    {say:'Click Same speed in the bottom right. It lights up when it is on.',at:d=>anyone(d,press('Same speed','CLICK')),done:d=>!!mine(d)?.together},
+    {say:d=>mine(d)?.together?'Right-click the near ring. Now they all arrive at the same moment.':'Same speed is off again. Click it once more.',
+     at:d=>anyone(d,mine(d)?.together?right(spot(d,-3.8,3.8)):press('Same speed','CLICK')),done:d=>mine(d)?.together&&arrived(d,-3.8,3.8,4)}]},
+  {name:'Squad Overwatch',walls:[[-4,-1.5,5.6,2.2]],blue:[[-5.6,-3.4],[-4.2,-3.4]],red:[[1,6.2],[2.2,6.2],[3.4,6.2],[2.2,7.2,'medic']],rings:[[1.5,4]],
+   tip:'On Overwatch, soldiers hold still and shoot sooner. A squad can do that by itself every time it stops.',
+   win:'Both down. The squad keeps doing this at every stop until you turn it off. Auto Overwatch is the same thing for single soldiers.',
+   steps:[
+    {say:'Click the squad, then click Overwatch when stopped in the bottom right.',enter:d=>formed(d,{shape:'Wedge',together:true,watch:false}),
+     at:d=>anyone(d,press('Overwatch when stopped','CLICK')),done:d=>!!mine(d)?.watch},
+    {say:d=>mine(d)?.watch?'Right-click the gold ring, then wait. A second after they stop, they go on Overwatch.':'Overwatch when stopped is off again. Click it once more.',
+     at:d=>!mine(d)?.watch?anyone(d,press('Overwatch when stopped','CLICK')):arrived(d,1.5,4,3.5)?null:anyone(d,right(spot(d,1.5,4))),done:d=>mine(d)?.watch&&arrived(d,1.5,4,3.5)&&red(d).every(onWatch)},
+    {say:'Two SSF are coming around the wall. Do nothing. The squad is already on Overwatch and shoots at once.',at:()=>null,
+     enter:d=>{startDrill(d);foes(d).forEach((u,i)=>u.path=[spot(d,.6,-3.4),spot(d,3-i*1.3,-2.6)])},done:d=>!foes(d).length}]},
   {name:'Two squads',walls:[],blue:[],red:[[-5.4,4.6],[-4.2,4.6],[-5.4,5.8,'gunner'],[-4.2,5.8,'medic'],[4.2,4.6],[5.4,4.6],[4.2,5.8,'gunner'],[5.4,5.8,'medic']],rings:[[0,-2.5]],
    tip:'Run two squads side by side.',win:'Each squad answers to one click, and together they keep their own shapes.',
    steps:[
@@ -163,7 +168,7 @@ const pensZ=36,squadPensZ=56;
     {say:()=>planned.length?'That order is queued. Press Enter to carry it out.':'Press F for both squads and right-click the gold ring. They go side by side, each in its own shape.',at:d=>all(d,right(spot(d,0,-2.5))),done:d=>arrived(d,0,-2.5,8)}]}
  ];
  const row=(list,x,z)=>list.forEach((d,i)=>drills.push(Object.assign(d,{x:x+17*i,z,step:0,memo:{}})));
- row(pens,-51,pensZ);row(squadPens,-25.5,squadPensZ);
+ row(pens,-51,pensZ);row(squadPens,-42.5,squadPensZ);
 }
 // Set off the same blast on a bunched or a spread team.
 function blastTrial(d,wide){

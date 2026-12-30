@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 13:41 -08:00 | Claude | 0.98.27: clearer squad settings
+- Files: squads.js, pens.js, ambush.js, menu.js, tools/pens-test.js, README.md, CHANGES.md, mission.html
+- What and why: Matt found the Squad settings pen confusing and chose to keep both switches with clearer names. Keep together is now Same speed, and Squad watch is now Overwatch when stopped. The pen is split into two short ones, Same speed and Squad Overwatch. The code still says `together` and `watch`. In the range, a click on your own soldier now wins over the instructor, whose hidden nameplate used to swallow it.
+- Tested: squad and control pens, `--drills`, menu checks, full build with route scans. Both new pens and Auto watch played in Chrome with a mouse and keyboard, no page errors. Every instructor can still be clicked.
+- Good to know: the squad row has five pens and is staggered against the row in front, so that the labels do not cover each other in Overview.
+
 ### 2026-12-30 13:30 -08:00 | Claude | 0.98.26: squad pen fixes from Matt's playtest
 - Files: squads.js, pens.js, queue.js, game.js, ambush.js, menu.js, tools/pens-test.js, README.md, CHANGES.md, mission.html
 - What and why:

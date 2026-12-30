@@ -61,8 +61,8 @@ function squadButtons(button,list){
  }
  button('U  Split squad '+s.n,toggleSquad,true).title='Turn this squad back into separate units.';
  button('Y  Shape: '+s.shape,nextShape).title='Wedge, line or column. Medics and the Commander stay at the back.';
- button('Keep together',()=>setSquad('together',!s.together),s.together).title='Everyone walks at a pace that gets the whole squad there at the same time.';
- button('Squad watch',()=>setSquad('watch',!s.watch),s.watch).title='This squad goes on Overwatch by itself whenever it stops.'
+ button('Same speed',()=>setSquad('together',!s.together),s.together).title='Everyone walks at a pace that gets the whole squad there at the same time.';
+ button('Overwatch when stopped',()=>setSquad('watch',!s.watch),s.watch).title='This squad goes on Overwatch by itself whenever it stops.'
 }
 // Where everyone goes for a move to p, in the form marchFormation uses.
 function squadFormation(list,p,queue,s){
@@ -95,7 +95,7 @@ function squadFormation(list,p,queue,s){
  for(const [u,[x,z]] of offsets)offsets.set(u,side.clone().multiplyScalar(x).addScaledVector(dir,center-z));
  return {offsets,dir,side,line,gap:Math.max(2.3,gap),squad:s}
 }
-// Keep together: whoever has the longest walk left sets the time, and the rest fill it.
+// Same speed: whoever has the longest walk left sets the time, and the rest fill it.
 function squadPace(u,march,top){
  const left=v=>{let n=0,a=v.p;for(const b of v.path){n+=D(a,b);a=b}return n};
  let time=0;
