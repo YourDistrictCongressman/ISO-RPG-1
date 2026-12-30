@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 00:27 -08:00 | Claude | 0.98.10: the relay fuse on phones
+- Files: creek.js, game.js, touch.js, menu.js, README.md, mission.html
+- What and why: on Matt's phone the fuse carrier stood in the ring on Dry Creekbed and nothing happened. The likely cause is an enemy behind the mast: anyone within 4 m stops the repair, and the squad in front cannot see or shoot them. The carrier now says so, the relay pin reads CONTESTED, and phones show the reason without the mission panel being opened. An order into the ring sends the carrier to the panel itself, even in a group order. On phones, a tap in a crowded ring is an order while the carrier is selected, and the carrier's button reads "Fuse" instead of "use".
+- Tested: full build with route scans, menu and quality checks, dry 43 to 45, range 43 with tutorial and queue, dry 43 with squad. In Chrome's phone simulation, upright and sideways, and with a mouse on Dry Creekbed: every point tried inside the ring starts the repair with the whole squad selected, and a hidden enemy shows the warning. `combat 43` and `range 43 --reactions` stop at the same place as in 0.98.9. Not yet tried on the phone.
+- Good to know: `relayOrder` in creek.js only applies while the relay is clear, so orders near it during a fight still use cover.
+
 ### 2026-12-30 00:10 -08:00 | Claude | 0.98.9: the bus just needs fuel
 - Files: README.md, CHANGES.md, ranch.js, menu.js, mission.html
 - What and why: Matt pointed out that the SSF emptying the bus driver's tank made no sense. The driver now just says he needs fuel, and the briefing and README agree.

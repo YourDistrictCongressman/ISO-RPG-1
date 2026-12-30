@@ -275,8 +275,13 @@ function repair(friends,dt){
  contested=units.some(u=>u.enemy&&alive(u)&&D(u.p,radio)<4);
  if(hold<repairSeconds)operatePanel(relay.job,dt);
  workers=c&&relay.job.worker===c?1:0;
- if(!relay.job.worker)relay.job.time=0
+ if(!relay.job.worker)relay.job.time=0;
+ // An enemy tucked in behind the mast stops the repair without ever being seen.
+ relay.stuck=hold<repairSeconds&&contested&&c&&D(c.p,radio)<4&&!units.some(u=>u.enemy&&alive(u)&&u.root.visible&&D(u.p,radio)<4)?(relay.stuck||0)+dt:0;
+ if(relay.stuck>1.5&&!(clock<relay.told)){relay.told=clock+14;speak(c,'I can’t fix this with one of them so close. Check behind the mast!',6)}
 }
+// An order into the ring sends whoever has the fuse to the panel itself.
+const relayOrder=(p,list)=>creek&&phase===2&&hold<repairSeconds&&!contested&&relay.carrier&&list.includes(relay.carrier)&&D(p,radio)<3.3?{work:V(9,-60.5),fuse:true}:null;
 // Open the panel, pull the burnt fuse, fit the new one, then bring the set up.
 const repairSpan=(a,b)=>smooth((hold-a)/(b-a));
 function relayPose(u,remember){

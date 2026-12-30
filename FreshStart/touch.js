@@ -47,6 +47,8 @@ function tap(x,y){
  }
  if(forceArmed){press(x,y,{ctrlKey:true});return arm()}
  const own=underFinger(team(),x,y),foe=underFinger(units.filter(u=>u.enemy),x,y);
+ // A crowd at the relay covers the ring. The fuse carrier still gets the order.
+ if(own&&!foe&&creek&&!relay.job?.worker){const p=point(x,y);if(p&&relayOrder(p,chosen())){lastPick=null;return order(groundV(p.x,p.z),null,false)}}
  // The one soldier already selected does not get in the way of an order beside him.
  const alone=own&&own.u.selected&&chosen().length===1;
  if(own&&(!foe||own.d<=foe.d)){
@@ -189,7 +191,7 @@ function rewrite(t){
  }
  return out
 }
-const shortLabel=t=>t.replace(/^(?:[A-Z]|Enter) {1,2}(?=[A-Z])/,'').replace(' · F','').replace('Execute selected','Selected only');
+const shortLabel=t=>t.replace(/^(?:[A-Z]|Enter) {1,2}(?=[A-Z])/,'').replace(/ · F$/,'').replace('Execute selected','Selected only');
 function relabel(root){
  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  if(root.nodeType===3)return relabelText(root);
@@ -226,7 +228,7 @@ body.touch{-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highl
 .touch #brief{left:10px;top:10px;width:auto;max-width:min(42vw,360px);min-height:46px;padding:6px 12px;pointer-events:auto;font-size:13px;max-height:none;overflow:visible}
 .touch #brief>small,.touch #brief>h1,.touch #brief>#logPanel{display:none}
 .touch #brief:not(.open) #goal{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.touch #brief:not(.open) #detail{display:none}
+.touch #brief:not(.open) #detail:not(.tell){display:none}
 .touch #brief #repair{margin-top:5px;padding-top:4px}.touch #brief #repair strong{font-size:13px}.touch #brief #percent{font-size:13px}.touch #brief #progress{height:8px;margin:4px 0 2px}
 .touch #brief.open{max-width:min(64vw,420px);max-height:calc(100dvh - 20px);overflow:auto;touch-action:pan-y;z-index:4}
 .touch #brief.open>small,.touch #brief.open>h1{display:block}.touch #brief.open>#logPanel:not([hidden]){display:block}

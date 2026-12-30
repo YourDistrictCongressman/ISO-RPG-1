@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.9
+# Orange Alarm / Texans campaign v0.98.10
 
 ## Campaign route checks
 
@@ -237,7 +237,7 @@ Run node tools/sim.cjs motion to check stride continuity and movement through a 
 
 ## Relay fuse
 
-On Dry Creekbed the soldier who takes the fuse from the truck carries it on their pack, with a fuse badge above their health bar. Only they can repair the relay. If they fall, the fuse drops and any soldier on foot can pick it up. The code is in the Relay fuse section of `creek.js`.
+On Dry Creekbed the soldier who takes the fuse from the truck carries it on their pack, with a fuse badge above their health bar. Only they can repair the relay. If they fall, the fuse drops and any soldier on foot can pick it up. An order into the gold ring sends the carrier to the panel itself. If an enemy hidden behind the mast is stopping the repair, the carrier says so, the relay is marked CONTESTED and phones show the reason without opening the mission panel. The code is in the Relay fuse section of `creek.js`.
 
 ## Climbing and towers
 

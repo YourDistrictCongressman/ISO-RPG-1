@@ -3327,6 +3327,7 @@ function briefing(){
  $('repair').hidden=phase!==2;
  if(phase!==2)return;
  $('repairLabel').textContent=hold===6?'Warning sent':contested?'Contested':relay.dropped?'Fuse dropped':!workers?(hold?'Repair paused':'Fuse carrier needed'):'Repairing radio';
+ $('detail').classList.toggle('tell',phase===2&&(contested||!!relay.dropped));
  $('progress').value=hold;
  $('percent').textContent=Math.floor(100*hold/6)+'%';
  $('detail').textContent=hold===6?'Transmission sent':contested?foeText('SSF within 4 m. Check behind the mast.'):relay.dropped?'Send someone to pick it up.':!workers?'Only the soldier with the fuse can fix it.':'Fitting the new fuse';
@@ -4091,9 +4092,10 @@ function order(p,target,queue,pendingHero=null){
  if(p.tower&&!target)return towerOrder(p.tower,list,queue);
  const line=!target&&p.line&&lineUp(list,p.line,queue);
  const resupply=!target&&!line&&truckOpen()&&D(p,cargo.zone)<2.6;
- const repair=!target&&!line&&operation?.repairAt?.(p),worker=repair&&list.find(u=>u.role==='engineer');
+ const repair=!target&&!line&&(relayOrder(p,list)||operation?.repairAt?.(p)),worker=repair&&list.find(u=>repair.fuse?u===relay.carrier:u.role==='engineer');
  if(repair&&!worker)say(repair.prompt||'Send an engineer to repair this substation.');
- const plan=target||resupply||worker||line?[]:coverPlan(p,list);
+ const plan=target||resupply||worker&&!repair.fuse||line?[]:coverPlan(p,list);
+ if(repair?.fuse)plan[list.indexOf(worker)]=undefined;
  // Nobody in a group is sent to the other side of a wall from where it was ordered.
  const anchor=plan.anchor||p,walled=!hit(anchor.x,anchor.z,.01);
  const march=!target&&!resupply&&!line&&!plan.some(s=>s?.escort)&&marchFormation(list,p,queue);
@@ -4668,7 +4670,7 @@ function hud(){
  }
  for(const u of units)if(alive(u)&&u.root.visible&&u.slot&&(!practice||zoom<38||u.station===activeDrill)&&(u.sheltered||u.selected&&u.path.length))shield(u.slot);
  briefing();
- if(operation)fieldMarkers();else if(ambush)ridgePins();else if(!battle&&!practice){if(phase===2&&relay.dropped)pin(relay.dropped.p,'DROPPED FUSE');if(phase)pin(flag.position,phase===1?"02   SPARE FUSE":"03   NORTH RELAY");else contactPin(rally);
+ if(operation)fieldMarkers();else if(ambush)ridgePins();else if(!battle&&!practice){if(phase===2&&relay.dropped)pin(relay.dropped.p,'DROPPED FUSE');if(phase)pin(flag.position,phase===1?"02   SPARE FUSE":relay.stuck>1.5?"CONTESTED":"03   NORTH RELAY");else contactPin(rally);
   const gun=units.find(u=>u.enemy&&u.role==="gunner"&&alive(u));if(gun&&!layout)contactPin(gun.p,true,3.2)}
  if(kids)for(const s of [rangeSnake,farSnake,...penSnakes])if(s?.down&&clock-s.down.at<9)snooze({bones:{head:s.head}});
  hoverOrders();throwOverlay();planOverlay();if(!practice||zoom<38)dialogue();
