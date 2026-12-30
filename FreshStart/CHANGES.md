@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 00:10 -08:00 | Claude | 0.98.9: the bus just needs fuel
+- Files: README.md, CHANGES.md, ranch.js, menu.js, mission.html
+- What and why: Matt pointed out that the SSF emptying the bus driver's tank made no sense. The driver now just says he needs fuel, and the briefing and README agree.
+- Tested: full build with route scans, menu checks, and Copper Ranch in Chrome with the new line on screen, no page errors.
+- Good to know: text only. `build=` in menu.js was still 0986 and is now 0989, so browsers fetch the new version. The objectives and timing are the same.
+
 ### 2026-12-30 00:05 -08:00 | Claude | 0.98.8: collars light up with the soldier
 - Files: README.md, CHANGES.md, interaction.js, menu.js, mission.html
 - What and why: Matt saw one side of the collar stay dark when healing. The heal and target colors only covered front faces, and collars are drawn from both sides. The color now follows each part's own material, which also fixes the Commander's chest strap and hair and the sleeves, trousers and plates of the bomb suit.

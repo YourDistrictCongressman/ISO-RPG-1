@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.8
+# Orange Alarm / Texans campaign v0.98.9
 
 ## Campaign route checks
 
@@ -81,7 +81,7 @@ The instructors share the rifleman’s skeleton, cloth atlas and idle movements.
 
 | Mission | Orders |
 | --- | --- |
-| 03 · Last Bus at Copper Ranch | Free three hands from the barn, reach the fourth at the windpump and carry a can of diesel to the drained bus, in any order. Then cover the bus while everyone boards. |
+| 03 · Last Bus at Copper Ranch | Free three hands from the barn, reach the fourth at the windpump and carry a can of diesel to the bus, in any order. Then cover the bus while everyone boards. |
 | 04 · Dead Freight | Retake the yard and get the Commander aboard Train 404. |
 | 05 · Fort Switchback | Train 404's cargo is crossing the pass in three trucks. Keep the uplink on the air until they arrive, through four attacks. The board at the bottom of the screen shows the convoy, your supplies and every recruit in training. |
 | 06 · Twin Falls | Floodwater holds the lift bridge up by its sunken counterweights. Each pump drains one side. Run both to lower the span, then escort the Behemoth to the north road exit. Losing the tank ends the mission. A Blue tank attacks from the east once you are over the canal. |
