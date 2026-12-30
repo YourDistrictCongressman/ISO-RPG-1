@@ -308,7 +308,7 @@ function check(){
    assert(has(trainees[i],name)&&!has(trainees[i],'Canvas roll'),'loadout '+name);
   assert(has(trainees[1],'Ammunition frame')===!kids&&has(at,'Rocket carrier')===!kids,'heavy packs');
   assert(trainees[2].model.getObjectByName('Field pack').scale.x===.8&&!has(trainees[2],'Aid roll'),'compact medic pack');
-  assert(has(trainees[2],'Pistol thumb')===!kids,'medic wrist');
+  assert(has(trainees[2],'Pistol grip')===!kids,'medic wrist');
   lightUp(at);assert(!at.smoke,'sealed EOD helmet');
   if(!kids){
    at.reload={start:clock,duration:reloadTime(at),wait:0};

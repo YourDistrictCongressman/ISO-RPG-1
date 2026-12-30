@@ -764,39 +764,146 @@ function bazookaPose(u,remember){
  reachLeft(u,remember,palm,1,V(-1,0,-.65),'R');
  if(r&&t>=1-1e-7){u.reload=null;u.ammo=1}
 }
-// Same wrist transform as the pistol, independent of slide recoil, draw and holstering.
-function pistolThumb(gun){
- if(!equipmentCache.has('Pistol thumb')){
-  const skin=sculpt(99);
-  // From the heel of the palm across the web, then forward alongside the frame.
-  const rows=[[-51,-21,-45,26,29],[-44,-13,-62,28,26],[-24,-10,-74,24,21],
-   [-2,-8,-76,22,17],[20,-6,-72,19,16],[33,-4,-59,17,15],
-   [36,-2,-39,15,13],[36,0,-20,14,12],[35,1,-4,12,10],[35,1,2,7,6],[35,1,4,1,1]];
-  const rings=rows.map(([x,y,z,h,r],i)=>{
-   const a=rows[Math.max(0,i-1)],b=rows[Math.min(i+1,rows.length-1)];
-   const angle=Math.atan2(b[2]-a[2],b[0]-a[0]);
-   return Array.from({length:8},(_,j)=>{
-    const t=j*Math.PI/4,d=r*Math.cos(t);
-    return new T.Vector3(x-Math.sin(angle)*d,y+h*Math.sin(t),z+Math.cos(angle)*d).multiplyScalar(.001)
-   })
-  });
-  for(let i=1;i<rings.length;i++)for(let j=0;j<8;j++){
-   const a=rings[i-1],b=rings[i],k=(j+1)%8;
-   skin.quad(a[j],b[j],b[k],a[k],j<4?0xf19050:0xda733c)
+// The Medic's hands. The Rifleman's are molded round a rifle, so a pistol gets its
+// own pair: the right hand grips, then the left cups over it. All four shapes ride
+// on the wrists, and `medicHands` shows the two that match what he is doing.
+// Shapes are lofted in the pistol's grip space, in thousandths, +X to his left.
+function handLoft(out,rows,palm){
+ // Each row is a center, half the thickness, half the width and the way the back of it faces.
+ const n=palm?10:8,start=out.pos.length/3,p=rows.map(r=>handPoint(r)),lengths=[0];
+ for(let i=1;i<p.length;i++)lengths.push(lengths[i-1]+p[i].distanceTo(p[i-1]));
+ const [u0,uw,v0,v1,mid]=palm?[879,130,686,756,25]:[456,108,957,1021,17],total=lengths[p.length-1];
+ const dir=new T.Vector3(),back=new T.Vector3(),side=new T.Vector3();
+ rows.forEach((r,i)=>{
+  dir.copy(p[Math.min(i+1,p.length-1)]).sub(p[Math.max(i-1,0)]).normalize();
+  back.set(r[5],r[6],r[7]);back.addScaledVector(dir,-back.dot(dir)).normalize();side.crossVectors(dir,back);
+  for(let j=0;j<=n;j++){
+   const a=(j/n-mid/uw)*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+   // A little square in section, so each finger keeps its flats.
+   const k=1/(Math.abs(c)**2.6+Math.abs(s)**2.6)**(1/2.6);
+   const q=p[i].clone().addScaledVector(back,r[3]*c*k).addScaledVector(side,r[4]*s*k).multiplyScalar(.001);
+   out.pos.push(q.x,q.y,q.z);out.uv.push((u0+uw*j/n)/1024,(v0+(v1-v0)*lengths[i]/total)/1024);
+   if(i&&j){const b=start+i*(n+1)+j;out.ids.push(b-n-2,b-n-1,b,b-n-2,b,b-1)}
   }
-  const m=skin.mesh(new T.Group());m.name='Pistol thumb';m.castShadow=false;equipmentCache.set(m.name,m)
+ });
+ for(const [row,turn] of [[0,0],[rows.length-1,1]]){
+  const c=out.pos.length/3,b=start+row*(n+1),q=p[row].clone().multiplyScalar(.001);
+  out.pos.push(q.x,q.y,q.z);out.uv.push((u0+mid)/1024,(row?v1:v0)/1024);
+  for(let j=0;j<n;j++)turn?out.ids.push(c,b+j,b+j+1):out.ids.push(c,b+j+1,b+j)
  }
- const thumb=equipmentCache.get('Pistol thumb').clone();
- thumb.position.copy(gun.position);thumb.quaternion.copy(gun.quaternion);gun.parent.add(thumb)
 }
+const handPoint=a=>new T.Vector3(a[0],a[1],a[2]);
+const pistolWrists={R:[-24,-52,-128],L:[96,-92,-86]};
+// The left wrist's turn against the pistol, from the rifle clip.
+const cupTurn=()=>new T.Quaternion(.5170,-.4227,.2090,.7144).normalize();
+function handShape(out){
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(out.pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(out.uv,2));
+ g.setIndex(out.ids);g.computeVertexNormals();return g
+}
+function flipHand(g){
+ const ids=g.index.array;g.scale(-1,1,1);
+ for(let i=0;i<ids.length;i+=3)[ids[i],ids[i+1]]=[ids[i+1],ids[i]];
+ g.computeVertexNormals();return g
+}
+function gripShape(){
+ const out={pos:[],uv:[],ids:[]},loft=(rows,palm)=>handLoft(out,rows,palm);
+ const [x,y,z]=pistolWrists.R;
+ // Back of the hand: from the wrist, behind the backstrap, to the knuckles on the right.
+ loft([[x,y,z-14,33,35,-.6,.2,-.6],[x,y,z+6,34,38,-.7,.2,-.6],[-26,-52,-98,36,45,-.8,.15,-.5],[-33,-52,-72,31,50,-1,.12,-.35],[-42,-53,-40,21,52,-1,.1,-.1],[-45,-54,-12,17,52,-1,.1,0],[-43,-56,8,12,48,-1,.1,.1]],true);
+ // Heel and thumb mound close the left side, behind the grip panel.
+ loft([[-8,-66,-112,24,30,.3,-.1,-1],[6,-62,-98,24,34,.6,0,-.8],[22,-52,-74,19,34,.9,0,-.4],[32,-46,-50,12,28,1,.05,-.1],[33,-42,-34,6,20,1,.1,0]],true);
+ // The web sits high under the tang. The thumb runs forward just below the slide.
+ loft([[-18,-15,-98,20,24,-.3,.8,-.6],[-2,0,-97,19,24,0,.8,-.6],[17,-1,-85,18,23,.5,.8,-.4],[31,1,-62,15,20,.9,.5,0],[37,8,-36,13,16,1,.3,0],[37,16,-10,13,14.5,1,.3,0],[36,20,12,12,13.5,1,.3,0],[34,22,30,11,13,1,.3,0],[33,22,42,8,10,1,.3,.2],[32,22,47,4,5,1,.3,.4]]);
+ // Three fingers wrap the front strap and press their tips on the left panel.
+ for(const [h,f,r] of [[-57,15,13.6],[-83,7,13.4],[-108,-1,12.4]])
+  loft([[-42,h+3,f-32,r,r*1.02,-1,.1,-.2],[-46,h+2,f-6,r*1.08,r*1.04,-1,.1,.3],[-38,h+1,f+12,r*1.02,r,-.7,0,.8],[-14,h,f+18,r*.96,r*.98,-.1,0,1],[14,h,f+17,r,r*.98,.2,0,1],[33,h,f+8,r*.98,r*.96,.8,0,.7],[40,h+1,f-12,r*.94,r*.92,1,0,.1],[39,h+2,f-26,r*.8,r*.8,1,0,-.1],[37,h+2,f-32,r*.42,r*.5,1,0,-.3]]);
+ // The first finger lies along the frame, then hooks in through the guard.
+ loft([[-41,-20,-22,13.5,15,-1,.2,0],[-43,-13,2,14,14.4,-1,.2,.1],[-41,-8,26,12.6,13,-1,.15,.15],[-37,-6,46,12.2,12.2,-1,.1,.4],[-26,-6,60,11.8,11.6,-.6,0,.9],[-10,-6,63,11.2,11,0,0,1],[5,-6,60,10.4,10.4,.2,0,1],[14,-6,57,7.6,8,.3,0,1],[18,-6,55,3.6,4.4,.4,0,1]]);
+ return handShape(out)
+}
+function cupShape(){
+ const out={pos:[],uv:[],ids:[]},loft=(rows,palm)=>handLoft(out,rows,palm);
+ const [x,y,z]=pistolWrists.L;
+ // The palm covers the gap on the left of the grip and the right hand's fingertips.
+ loft([[x+10,y-5,z-10,34,34,.9,-.2,-.5],[x-3,y+3,z+10,32,38,1,-.2,-.5],[79,-82,-56,25,46,1,-.1,-.4],[70,-77,-28,20,50,1,-.05,-.15],[67,-78,2,18,50,1,0,0],[64,-79,24,14,47,1,0,.2]],true);
+ // Four fingers go round the front of the right hand, under the trigger guard.
+ for(const [h,f,r] of [[-56,15,13.4],[-81,8,13.4],[-105,0,12.8],[-127,-8,11]])
+  loft([[63,h,f-6,r,r*1.02,1,0,.1],[62,h,f+20,r*1.08,r*1.03,1,0,.5],[48,h,f+39,r,r,.6,0,.9],[20,h,f+45,r*.96,r*.98,.1,0,1],[-12,h,f+46,r,r*.98,-.1,0,1],[-44,h,f+39,r*.98,r*.97,-.6,0,.9],[-65,h+1,f+20,r*.95,r*.94,-1,0,.4],[-71,h+2,f-2,r*.86,r*.86,-1,0,0],[-70,h+2,f-14,r*.7,r*.7,-1,0,-.1],[-68,h+2,f-19,r*.36,r*.4,-1,0,-.3]]);
+ // The left thumb points down the frame ahead of the right one.
+ loft([[84,-62,-66,20,25,1,.3,-.3],[77,-40,-46,20,23,1,.4,-.1],[67,-18,-22,16.5,19,1,.4,0],[60,-2,4,14,15.5,1,.35,.1],[52,8,28,13,14,1,.3,.2],[43,14,50,12,13,1,.3,.25],[36,17,70,11,12.4,1,.3,.15],[33,18,84,8.5,9.6,1,.3,.2],[32,18,90,4,5,1,.3,.4]]);
+ return handShape(out)
+}
+// Cut the molded left hand out of the body. Mirrored, it is also an empty right hand.
+const cutHands=new WeakMap();
+const handPatch=(a,b)=>a>=455&&a<=565&&b>=953&&b<=1022||a>=878&&a<=1010&&b>=683&&b<=761;
+function looseHand(u,mesh,side){
+ const src=mesh.geometry;
+ if(!cutHands.has(src))cutHands.set(src,{});
+ const cache=cutHands.get(src);
+ if(cache[side])return cache[side];
+ const {position,uv}=src.attributes,ids=src.index.array,hand=u.bones['hand.'+side];
+ const local=mesh.skeleton.boneInverses[mesh.skeleton.bones.indexOf(hand)].clone().multiply(mesh.bindMatrix);
+ const out={pos:[],uv:[],ids:[]},seen=new Map(),p=new T.Vector3();
+ for(let i=0;i<ids.length;i+=3){
+  const tri=[ids[i],ids[i+1],ids[i+2]];
+  if(!tri.every(k=>position.getX(k)>.4&&handPatch(uv.getX(k)*1024,uv.getY(k)*1024)))continue;
+  if(side==='R')tri.reverse();
+  for(const k of tri){
+   if(!seen.has(k)){
+    seen.set(k,out.pos.length/3);p.fromBufferAttribute(position,k);if(side==='R')p.x*=-1;
+    out.pos.push(...p.applyMatrix4(local).toArray());out.uv.push(uv.getX(k),uv.getY(k))
+   }
+   out.ids.push(seen.get(k))
+  }
+ }
+ return cache[side]=handShape(out)
+}
+const handSkins=new WeakMap();let pistolHands;
+function medicHands(u){
+ let mesh;u.model.traverse(m=>{if(m.isSkinnedMesh&&m.name==='Infantry_1')mesh=m});
+ const atlas=mesh.material.map,gun=u.carbine;
+ if(!handSkins.has(mesh.material))handSkins.set(mesh.material,new T.MeshStandardMaterial({map:atlas,roughness:mesh.material.roughness,metalness:mesh.material.metalness}));
+ const skin=handSkins.get(mesh.material);
+ pistolHands??={R:gripShape(),L:cupShape(),left:flipHand(gripShape())};
+ const add=(name,g,parent)=>{const m=new T.Mesh(g,skin);m.name=name;m.castShadow=m.receiveShadow=true;parent.add(m);return m};
+ const open={R:add('Open right hand',looseHand(u,mesh,'R'),u.bones['hand.R']),L:add('Open left hand',looseHand(u,mesh,'L'),u.bones['hand.L'])};
+ const grip=add('Pistol grip',pistolHands.R,gun.parent),cup=add('Support hand',pistolHands.L,u.bones['hand.L']);
+ grip.position.copy(gun.position);grip.quaternion.copy(gun.quaternion);grip.scale.copy(gun.scale);
+ cup.quaternion.copy(cupTurn()).invert();cup.scale.copy(gun.scale);
+ cup.position.set(...pistolWrists.L).multiplyScalar(-.001*gun.scale.x).applyQuaternion(cup.quaternion);
+ // His rifle hands come off the body.
+ const src=mesh.geometry,{uv}=src.attributes,bare=src.clone(),ids=src.index.array,keep=[];
+ for(let i=0;i<ids.length;i+=3)if(![0,1,2].every(j=>handPatch(uv.getX(ids[i+j])*1024,uv.getY(ids[i+j])*1024)))keep.push(ids[i],ids[i+1],ids[i+2]);
+ bare.setIndex(keep);mesh.geometry=bareHands.get(src)||bareHands.set(src,bare).get(src);
+ // A throw hands the pistol to his left.
+ const left=add('Left pistol grip',pistolHands.left,u.bones['hand.L']),home=gun.parent,wrist=u.bones['hand.L'],a=new T.Vector3(),b=new T.Vector3();
+ u.hands=()=>{
+  const held=gun.visible&&gun.parent===home,swapped=gun.visible&&gun.parent===wrist;
+  grip.visible=held;open.R.visible=!held;left.visible=swapped;
+  if(swapped){left.position.copy(gun.position);left.quaternion.copy(gun.quaternion);left.scale.copy(gun.scale);left.updateWorldMatrix(true,false)}
+  // The left hand is on the pistol whenever its wrist is where the grip puts it.
+  if(held){wrist.updateWorldMatrix(true,false);gun.updateWorldMatrix(true,false);wrist.getWorldPosition(a);gun.localToWorld(b.set(...pistolWrists.L).multiplyScalar(.001))}
+  cup.visible=held&&a.distanceToSquared(b)<4e-4;open.L.visible=!cup.visible&&!swapped
+ };
+ u.hands()
+}
+function pistolToLeft(gun){
+ const [x,y,z]=pistolWrists.R;
+ gun.position.set(-x,y,z).multiplyScalar(-.001*gun.scale.x).applyQuaternion(gun.quaternion)
+}
+const bareHands=new WeakMap();
 function equipWeapon(u,type){
  const old=u.carbine,gun=equipment(type);
  gun.position.copy(old.position);gun.quaternion.copy(old.quaternion);
  old.parent.add(gun);old.parent.remove(old);
  const tip=new T.Object3D();tip.name='Muzzle';
  if(type==='M249')tip.position.set(0,.081,.808);
- else {tip.position.set(0,.071,.202);gun.scale.setScalar(.89);pistolThumb(gun)}
- gun.add(tip);u.muzzle=tip;u.carbine=gun;fitMagazine(u)
+ else {tip.position.set(0,.071,.202);gun.scale.setScalar(.89)}
+ // Bring the pistol forward and across, so the forearm runs straight in behind the grip.
+ if(type==='M1911')gun.position.add(new T.Vector3(-.063,-.056,-.054).sub(new T.Vector3(...pistolWrists.R).multiplyScalar(.001)).multiplyScalar(.89).applyQuaternion(gun.quaternion));
+ gun.add(tip);u.muzzle=tip;u.carbine=gun;fitMagazine(u);
+ if(type==='M1911')medicHands(u)
 }
 
 // Keep each wrist's baked orientation as the elbows move. Solve in world
@@ -810,7 +917,7 @@ function pistolGrip(u,remember){
   const orientation=hand.getWorldQuaternion(new T.Quaternion());
   const start=point(arm),joint=point(fore),wrist=point(hand);
   gun.updateWorldMatrix(true,false);
-  const target=side==='R'?wrist.clone().addScaledVector(forward,.159):gun.localToWorld(new T.Vector3(.067,-.081,-.021));
+  const target=side==='R'?wrist.clone().addScaledVector(forward,.159):gun.localToWorld(new T.Vector3(...pistolWrists.L).multiplyScalar(.001));
   const dir=target.sub(start),a=joint.distanceTo(start),b=joint.distanceTo(wrist);
   const d=clamp(dir.length(),Math.abs(a-b)+.001,a+b-.001);dir.normalize();
   const along=(a*a+d*d-b*b)/(2*d);
@@ -820,6 +927,7 @@ function pistolGrip(u,remember){
   swivel(arm,new T.Quaternion().setFromUnitVectors(joint.sub(start).normalize(),elbow.normalize()));
   const pivot=point(fore);
   swivel(fore,new T.Quaternion().setFromUnitVectors(point(hand).sub(pivot).normalize(),start.addScaledVector(dir,d).sub(pivot).normalize()));
+  if(side==='L')orientation.copy(gun.getWorldQuaternion(new T.Quaternion())).multiply(cupTurn());
   hand.quaternion.copy(fore.getWorldQuaternion(new T.Quaternion()).invert().multiply(orientation))
  }
 }

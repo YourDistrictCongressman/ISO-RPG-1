@@ -57,7 +57,7 @@ function changeMode(enabled){
   units.pop();scene.remove(copy.circle,copy.root);
   if(copy.bags)scene.remove(copy.bags);
   u.root.remove(u.model);u.root.add(copy.model);
-  for(const k of ['model','mixer','clip','carbine','pump','mag','bolt','socketPos','holster','bones','muzzle','rest','spine','neutral','hipY','trim'])u[k]=copy[k];
+  for(const k of ['model','mixer','clip','carbine','hands','pump','mag','bolt','socketPos','holster','bones','muzzle','rest','spine','neutral','hipY','trim'])u[k]=copy[k];
   if(u.recovery){u.recovery.stick=u.recovery.lighter=u.recovery.pipe=null;if(kids)equipPipe(u);else equipCigar(u)}
   u.recoilRest=u.gripRest=u.recoil=u.mode=u.smoke=u.rawHip=u.drop=null;
   if(u.hp<=0){

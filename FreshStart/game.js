@@ -1830,7 +1830,7 @@ function equipThrow(u){
  const grip={hand:gun.parent,pos:gun.position.clone(),rot:gun.quaternion.clone()};
  u.mixer.setTime(0);
  u.bones['hand.L'].attach(gun);
- if(gun.name==='M1911')gun.translateZ(.259);
+ if(gun.name==='M1911')pistolToLeft(gun);
  const m=u===ridge.butler?citrus():throwable();
  u.bones['hand.R'].add(m);if(u===ridge.butler)m.position.set(.084,.114,-.012);else m.position.set(.046,.087,-.012);m.visible=false;
  u.mixer.setTime((releaseFrame-1)/30);

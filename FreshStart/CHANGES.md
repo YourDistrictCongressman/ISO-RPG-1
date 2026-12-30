@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 22:55 -08:00 | Claude | 0.98.3: the Medic's hands on his pistol
+- Files: README.md, CHANGES.md, campaign.js, game.js, gun.js, menu.js, quality.js, settings.js, tools/ambush.js, tools/range.js, mission.html
+- What and why: Matt said the Medic's hand was mangled round the pistol and sent reference photos. He now has his own hands in place of the bent rifle hands. The right one has its web behind the grip, the thumb under the slide, the first finger on the trigger and three fingers round the grip. The left one cups over it with the thumb forward.
+- Tested: `range 43`, `--uniform`, `--drills`, `--stains`, `--hits`, `--neighbors`, `ambush 43` and `--kit`, `combat 43 --wreck`, base and menu checks. Rendered idle, aiming, walking, reloading, healing, a radio call and a grenade throw.
+- Good to know: `medicHands` in gun.js cuts the molded hands off his body and hangs rigid ones on the wrists. `u.hands()` picks which to show and runs for every unit in `renderView`. `pistolWrists` says where each wrist sits on the pistol, in thousandths; move the shapes in `gripShape` and `cupShape` along with it. Kid's Mode keeps the old hands.
+
 ### 2026-12-29 22:30 -08:00 | Claude | 0.98.2: stronger shotgun up close
 - Files: README.md, CHANGES.md, gun.js, menu.js, tools/porch-test.js, mission.html
 - What and why: Matt found the Engineer's shotgun slower to kill than the Medic's pistol at about 20 feet. `pelletDamage` now holds full damage to 5 metres (it used to start fading at 2) and is still spent by 11. Fire rate, pellets, spread and range are unchanged.

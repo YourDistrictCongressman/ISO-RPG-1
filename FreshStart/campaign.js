@@ -699,7 +699,7 @@ function fitRole(u,role){
   }
   if(!cuts.has(src)){
    const g=src.clone(),head=m.skeleton.bones.indexOf(u.bones.head),old=oldHeads.has(role);
-   if(m.name==='Infantry_1'){slimPalm(g,u,m);hookFinger(g,u,m);if(old)graftHead(g)}
+   if(m.name==='Infantry_1'){if(role!=='medic'||kids){slimPalm(g,u,m);hookFinger(g,u,m)}if(old)graftHead(g)}
    const {position:p,uv,skinIndex:s}=g.attributes;
    for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=uv.getX(i)*1024,b=uv.getY(i)*1024;

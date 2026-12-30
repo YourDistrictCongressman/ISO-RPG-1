@@ -134,6 +134,7 @@ function renderView(){
    else if(m.castShadow){unshaded.push(m);m.castShadow=false}
   }
  }
+ for(const u of units)u.hands?.();
  renderer.render(scene,cam);
  for(let i=0;i<leftOut.length;i+=2)leftOut[i].layers.mask=leftOut[i+1];
  for(const m of unshaded)m.castShadow=true;

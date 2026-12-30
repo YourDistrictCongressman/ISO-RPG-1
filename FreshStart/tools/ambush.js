@@ -248,7 +248,7 @@ function check(){
    assert(shots.length&&shots[0].m.position.distanceTo(u.muzzle.getWorldPosition(V(0,0)))<.001,weapon+' muzzle');
    if(u===medic){
     const hand=u.bones['hand.L'].getWorldPosition(V(0,0));
-    assert(u.carbine.worldToLocal(hand).distanceTo(new T.Vector3(.067,-.081,-.021))<.005,'two handed grip');
+    assert(u.carbine.worldToLocal(hand).distanceTo(new T.Vector3(...pistolWrists.L).multiplyScalar(.001))<.005,'two handed grip');
     assert(u.bones.chest.getObjectByName('Field pack'),'pack')
    }
    select([u]);toggleThrow();assert(!u.toss&&!grenading&&u.carbine.parent===u.bones['hand.R'],'non-carrier keeps weapon');
