@@ -202,9 +202,9 @@ function nextClick(){
  return null
 }
 // A bouncing arrow over the next thing to click, or at the edge when it is out of view.
-function clickArrow({p,rise,text,button}){
+function clickArrow({p,rise,text,button,top}){
  let x,y;
- if(button){const r=button.getBoundingClientRect();x=r.left+r.width/2;y=r.top-3}
+ if(button){const r=button.getBoundingClientRect();x=r.left+r.width/2;y=(top??r.top)-3}
  else [x,y]=at(p,rise);
  let turn=0;
  const brief=$('brief').getBoundingClientRect(),under=!button&&x-70<brief.right&&y-72<brief.bottom&&x>40&&y>40;
@@ -219,7 +219,7 @@ function clickArrow({p,rise,text,button}){
  ctx.fillStyle='#ffc22e';ctx.strokeStyle='#241909';ctx.lineWidth=3;ctx.lineJoin='round';ctx.stroke();ctx.fill();ctx.restore();
  ctx.save();ctx.font='bold 13px Segoe UI';ctx.textAlign='center';
  const w=(ctx.measureText(text).width||80)+16,ty=under?y+hop+58:turn?y:y-hop-56;
- ctx.fillStyle='#241909ee';ctx.fillRect(x-w/2,ty-12,w,22);ctx.fillStyle='#ffd45e';ctx.fillText(text,x,ty+4);ctx.restore()
+ ctx.fillStyle='#241909ee';const lx=clamp(x,w/2+4,width-w/2-4);ctx.fillRect(lx-w/2,ty-12,w,22);ctx.fillStyle='#ffd45e';ctx.fillText(text,lx,ty+4);ctx.restore()
 }
 // Finished pens go dark until they are reset. The soldiers in them stay on show.
 function trainingFog(){

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 00:53 -08:00 | Claude | 0.98.11: squad control pens in the Test Range
+- Files: README.md, CHANGES.md, pens.js (new), ambush.js, bounds.js, game.js, menu.js, touch.js, training.js, tools/mission-shell.html, tools/sim.cjs, tools/pens-test.js (new), mission.html, splash.html
+- What and why: Matt wanted a row of pens that teaches the newer controls. Seven new ones on the south side: Tab + camera, Group cover, Line up, Spread out, Hold fire, Auto watch and Order queue. Each goes step by step with an arrow and has its own finish. Overview now shows both rows.
+- Tested: `range 43 --lessons` (new) plays every pen four times. In Chrome with a real mouse and keyboard, a script that only follows the arrows finished all seven with no page errors. Full build with route scans, menu and quality checks, `range 43` with `--drills`, `--tutorial` and others, `dry 43 --squad` and `--queue`. `range 43 --climb` stops at "clamber", as on plain 0.98.10. On a phone-sized screen the layout and wording were checked, not played through.
+- Good to know: a pen is a drill with `steps`, explained at the top of pens.js. Drills 0 to 9 keep their numbers. `rangeSouth` in game.js is the range's south edge, and the row at z 56 is free for squad-up. `camera()` stands farther back when zoomed far out, because `point()` returned null at the bottom of the screen and stopped the frame. Phones have no Tab + camera or Line up pen.
+
 ### 2026-12-30 00:27 -08:00 | Claude | 0.98.10: the relay fuse on phones
 - Files: creek.js, game.js, touch.js, menu.js, README.md, mission.html
 - What and why: on Matt's phone the fuse carrier stood in the ring on Dry Creekbed and nothing happened. The likely cause is an enemy behind the mast: anyone within 4 m stops the repair, and the squad in front cannot see or shoot them. The carrier now says so, the relay pin reads CONTESTED, and phones show the reason without the mission panel being opened. An order into the ring sends the carrier to the panel itself, even in a group order. On phones, a tap in a crowded ring is an order while the carrier is selected, and the carrier's button reads "Fuse" instead of "use".

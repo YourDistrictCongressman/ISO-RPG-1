@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.10
+# Orange Alarm / Texans campaign v0.98.11
 
 ## Campaign route checks
 
@@ -152,6 +152,11 @@ Open Test Range and choose Overview. Both teams are present at each station. Cli
 - Extraction starts a wounded rifleman outside cover. His first move starts the firefight. Move him behind the wall to receive treatment.
 - Bounding pairs a machine gunner with a rifleman against two defending machine gunners. Press Start drill and wait for both enemies to show Suppressed. Right-click the gold ring with the automatically selected rifleman. The drill records his health on arrival. Use MG hold fire before starting to compare an unsupported run.
 - Armor starts three riflemen following a Behemoth. Right-click the gold ring. The tank calls out “Protecting” and limits its speed to the slowest attached infantry even when ordered to move alone. The Behemoth reaches 4.5 m/s in four seconds on a straight run. Riflemen run at 3.55 m/s. The infantry follow inside the width of the tracks and kneel behind the rear deck when it stops. The two outside escorts lean around the tracks and fire as the tank advances when they have a clear shot. Moving increases shot spread. Stop the tank for better accuracy. The center escort stays low and holds fire until moved out of formation. Tank armor and wrecks block small-arms fire in both directions. Move a rifleman to a flank for a clear line of fire. Give the tank a direct attack order to fire. An individual move order breaks formation. In-range attack orders keep the escort in position. To rejoin, select up to three infantry and right-click the friendly tank. This works in Ambush too.
+
+## Squad control pens
+A second row on the south side of the Test Range teaches the newer controls: Tab + camera, Group cover, Line up, Spread out, Hold fire, Auto watch and Order queue. Click a pen's label or its button to begin. The mission panel gives one step at a time and a gold arrow points at who to select or what to click, without selecting for you. Reset starts the pen over. Pens with enemies finish when the enemies are dead, and the others when the last step is done. A tick by the name marks a finished pen until you reset it. In Spread out, Blast bunched up and Blast spread out set off the same grenade on both formations. Auto Overwatch is a setting for the whole team, so it stays on after its pen until you switch it off. Phones leave out Tab + camera and Line up, which need a mouse.
+
+The pens are in `pens.js`, one list of steps each, built on the same drills as the older pens. `node tools/sim.cjs range 43 --lessons` plays them all. To add a pen, push another drill with `steps`. The next free row is south of this one: put it at z 56 and raise `rangeSouth` in game.js. The tutorial does not use these pens yet, because it switches off drawn lines, Return fire only, Auto Overwatch and the order queue.
 
 Destroyed tanks settle into darkened steel wrecks with patches of oxidation, with flames near the turret for 30 seconds and smoke for two minutes, thinning during the second minute. The firing lanes still replace casualties after seven seconds. Kid's Mode uses sleeping tanks instead.
 

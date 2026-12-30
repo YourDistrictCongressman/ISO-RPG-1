@@ -10,6 +10,8 @@ let showAllUnits=options.get('showAllUnits')==='true';
 let clearFog=options.get('clearFog')==='true',autoContact=options.get('autoContact')==='true';
 const practice=options.get('mission')==='range';
 const tutorial=practice&&options.get('tutorial')==='1';
+// The south edge of the test range. Raise it to add another row of pens.
+const rangeSouth=54;
 const ambush=options.get('mission')==='ambush';
 // Blank maps made in the level editor play as a plain skirmish.
 const battle=!practice&&(options.get('editor')||options.get('test'))==='blank';
@@ -67,7 +69,9 @@ function camera(){
  }
  let a=zoom*width/height/2;Object.assign(cam,{left:-a,right:a,top:zoom/2,bottom:-zoom/2});
  const yaw=angle+cameraOffset;
- cam.position.copy(focus).add(V(55*Math.sin(yaw),55*Math.cos(yaw),cameraRise));cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ // Zoomed far out, stand farther back. Otherwise the bottom of the view starts under the ground.
+ const back=Math.max(1,zoom/105);cam.far=180*back;
+ cam.position.copy(focus).add(V(55*Math.sin(yaw),55*Math.cos(yaw),cameraRise).multiplyScalar(back));cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
 }
 onresize=()=>{width=innerWidth;height=innerHeight;renderer.setSize(width,height);ctx.canvas.width=width;ctx.canvas.height=height;camera()};onresize();
 const sun=new T.DirectionalLight(0xffdfad,.79);sun.position.set(-23,32,16);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,near:.2,far:100});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.026;sun.shadow.bias=-.00025;
@@ -1227,7 +1231,7 @@ function route(a,b,r=.29){
   const path=roundRoute(a,ridgeRoute(a,b,r),r);
   return r<.5?quickRoute(a,b,path,r):path
  }
- b.x=clamp(b.x,practice?-61:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?25:creek?creekArea[3]:fieldLimit);
+ b.x=clamp(b.x,practice?-61:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?rangeSouth:creek?creekArea[3]:fieldLimit);
  if(clear(a,b,r))return [b]
  const path=gridRoute(a,b,r);
  if(r>=.5)return path;
@@ -1278,7 +1282,7 @@ function gridRoute(a,b,r,vaults){
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    if(!i&&!j)continue;
    let x=Math.round(2*p.x)+i,z=Math.round(2*p.z)+j,key=x*512+z,q=V(x/2,z/2),c=cur.c+D(p,q);
-   if((practice?Math.abs(x)>122:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>50:creek?z< -140||z>creekArea[3]*2:Math.abs(z)>fieldLimit*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
+   if((practice?Math.abs(x)>122:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>2*rangeSouth:creek?z< -140||z>creekArea[3]*2:Math.abs(z)>fieldLimit*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
    seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
   }
   if(vaults)for(const v of vaults){
@@ -1289,7 +1293,7 @@ function gridRoute(a,b,r,vaults){
    seen.set(key,c);push({p:v.end.clone(),c,key,vault:{wall:v.wall,start,end:v.end,dir},f:c+1.14*D(v.end,b),prev:cur})
   }
   if(!cur.prev&&!open.length){
-   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:Math.abs(v.x)<=(practice?61:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?25:creek?creekArea[3]:fieldLimit)&&clear(a,v,r),r)){
+   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:Math.abs(v.x)<=(practice?61:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?rangeSouth:creek?creekArea[3]:fieldLimit)&&clear(a,v,r),r)){
     const c=D(a,q),key=q.x*1024+q.z*2;seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
    }
   }
@@ -3708,7 +3712,7 @@ function nextUnit(step){
  const held=list.filter(u=>u.selected),i=list.indexOf(held[0]);
  // From a whole group, the first press picks its first member.
  const u=held.length>1?held[step>0?0:held.length-1]:list[i<0?(step>0?0:list.length-1):(i+step+list.length)%list.length];
- select([u]);
+ select([u]);activeDrill?.memo?.tabs?.add(u);
  bringNear(u.p)
 }
 // Slide the view until a point is inside the middle half of the screen each way, and no
@@ -4354,7 +4358,7 @@ canvas.onwheel=e=>{
  if(paused||insert||operation?.cinematic)return;
  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
  viewBack=null;
- const size=clamp((viewMove?.size??wheelGoal??zoom)*Math.exp(delta*.001),practice?1.35:4.5,ambush||harbor?83:practice?Math.max(116,102*height/width):Math.max(41,fieldLimit*1.05));
+ const size=clamp((viewMove?.size??wheelGoal??zoom)*Math.exp(delta*.001),practice?1.35:4.5,ambush||harbor?83:practice?Math.max(128,116*height/width):Math.max(41,fieldLimit*1.05));
  if(viewMove)viewMove.size=size;else wheelGoal=size
 };
 function mapScale(){return harbor?300/192:ambush?ridge.scale:practice?300/146:creek?2.5:fieldScale}
@@ -4574,7 +4578,7 @@ function hud(){
  const medics=grenading?[]:chosen().filter(u=>u.role==='medic'||u.role==='engineer');
  ctx.clearRect(0,0,width,height);
  if(showVision)drawEnemyVision();
- if(showRange&&!grenading&&!plotting)rangeRings(chosen().map(u=>({p:u.p,r:unitRange(u)})));
+ if((showRange||activeDrill?.rangeLine)&&!grenading&&!plotting)rangeRings(chosen().map(u=>({p:u.p,r:unitRange(u)})));
  if(truckOpen()&&(clearFog||team().some(u=>D(u.p,cargo.zone)<visionRange(u)))){
   const [x,y]=at(cargo.zone,.1);
   const label=cargo.runner?'Retrieving supplies…':creek?'Recover fuse':kids?'Refill balloons':'Refill grenades';
@@ -4697,7 +4701,7 @@ function frame(dt){
  pan(x,z,dt);
  if(harbor){focus.x=clamp(focus.x,-92,92);focus.z=clamp(focus.z,-104,92)}
  else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-61:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?61:creek?creekArea[1]+2:fieldLimit+2);
- if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?25:creek?creekArea[3]+1:fieldLimit+2);camera();
+ if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?rangeSouth:creek?creekArea[3]+1:fieldLimit+2);camera();
  const step=operation?.cinematic?dt:dt*rate;
  const n=Math.max(1,Math.ceil(step*30));for(let i=0;i<n&&!ended;i++)update(step/n)
  }
@@ -4746,7 +4750,7 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
  }
  if(practice){
   document.body.classList.add('battle','practice');document.querySelector('#brief h1').textContent='Test Range';
-  $('brief').querySelector('small').textContent='FIELD TEST  /  13 LANES + 10 DRILLS';document.title='Orange Alarm / Test Range';
+  $('brief').querySelector('small').textContent='FIELD TEST  /  13 LANES + '+drills.length+' DRILLS';document.title='Orange Alarm / Test Range';
   if(tutorial){document.querySelector('#brief h1').textContent='Squad training';$('brief').querySelector('small').textContent='TEXANS  /  TUTORIAL';document.title='Orange Alarm / Tutorial'}
  }
  if(battle){

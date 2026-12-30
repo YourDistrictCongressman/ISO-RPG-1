@@ -1407,6 +1407,7 @@ function startDrill(d){
  refresh()
 }
 function drillResult(d){
+ if(d.steps)return penBrief(d);
  const red=d.units.filter(u=>!u.enemy),blue=d.units.filter(u=>u.enemy);
  if(d===drills[7])return !d.props[0].destroyed?d.tip:alive(blue[0])?'Breach open! Take out the exposed guard.':'Guard down. Reset to repeat.';
  if(d.manual){
@@ -1510,8 +1511,8 @@ function buildDrills(){
  surface.wrapS=surface.wrapT=T.RepeatWrapping;surface.repeat.set(7,2.2);surface.anisotropy=4;
  penSand=surface.clone();penSand.repeat.set(1.3,1.2);penSand.needsUpdate=true;
  if(!tutorial){
- const desert=surface.clone();desert.repeat.set(10,10);desert.needsUpdate=true;
- const surround=new T.Mesh(new T.PlaneGeometry(262,262),new T.MeshStandardMaterial({map:desert,color:0xbca489}));
+ const desert=surface.clone();desert.repeat.set(16,16);desert.needsUpdate=true;
+ const surround=new T.Mesh(new T.PlaneGeometry(420,420),new T.MeshStandardMaterial({map:desert,color:0xbca489}));
  surround.position.y=-.07;surround.rotation.x=-Math.PI/2;surround.receiveShadow=true;scene.add(surround);
  }
  const pad=new T.Mesh(new T.PlaneGeometry(tutorial?124:122,tutorial?64:44),new T.MeshStandardMaterial({map:surface}));
@@ -1529,7 +1530,7 @@ function buildDrills(){
   }
   const half=tutorial?5.85:d.manual?6.6:7.3;
   const back=z-(d.length?28:8),front=z+8;
-  if(d.manual){
+  if(d.manual||d.steps){
    const sand=new T.Mesh(new T.PlaneGeometry(half*2,front-back),new T.MeshStandardMaterial({map:penSand}));
    sand.rotation.x=-Math.PI/2;sand.position.set(x,.008,z);sand.receiveShadow=true;scene.add(sand)
   }
@@ -1545,9 +1546,12 @@ function buildDrills(){
   if(d.mark){
    const mark=ring(d===drills[2]?.72:1.2,0xffb129);mark.position.set(x+d.mark[0],.04,z+d.mark[1])
   }
+  for(const [dx,dz] of d.rings||[])ring(1.2,0xffb129).position.set(x+dx,.04,z+dz);
+  d.build?.(d)
  }
 }
 function clearDrill(d){
+ if(d.steps)resetPenSteps(d);
  clearCases(d);
  for(let i=pickups.length-1;i>=0;i--)if(pickups[i].station===d){
   const {m,marker}=pickups.splice(i,1)[0];scene.remove(m,marker);marker.geometry.dispose();marker.material.dispose()
@@ -1579,7 +1583,7 @@ function openDrill(d,reset=false){
  if(reset)clearDrill(d);
  activeDrill=d;
  populateDrill(d);
- drillCamera(d);select(tutorial?[]:d.units.filter(u=>!u.enemy&&alive(u)))
+ drillCamera(d);select(tutorial||d.steps?[]:d.units.filter(u=>!u.enemy&&alive(u)))
 }
 function populateDrill(d){
  if(!d.units.length){
@@ -1623,13 +1627,13 @@ function drillLabels(click){
   ctx.save();ctx.textAlign='center';ctx.font='bold 12px Segoe UI';
   ctx.fillStyle='#19201cf5';ctx.fillRect(x-74,y-13,90,26);
   ctx.fillStyle='#ffb457';ctx.fillRect(x+16,y-13,58,26);
-  ctx.fillStyle='#fff1ca';ctx.fillText(d.name,x-29,y+4);
+  ctx.fillStyle='#fff1ca';ctx.fillText((d.steps&&d.done?'✓ ':'')+d.name,x-29,y+4,86);
   ctx.fillStyle='#251e13';ctx.fillText('Reset',x+45,y+4);ctx.restore()
  }
  return false
 }
 function stationButtons(button){
- for(const d of drills.slice(0,8)){
+ for(const d of drills.filter(d=>!d.manual)){
   button(d.name,()=>openDrill(d),d===activeDrill);
   if(d===activeDrill)button('Reset '+d.name,()=>openDrill(d,true))
  }
@@ -1644,6 +1648,7 @@ function stationButtons(button){
    mg.holdFire=!mg.holdFire;mg.focus=null;refresh()
   },!!mg.holdFire)
  }
+ if(activeDrill.blast)for(const wide of [false,true])button(wide?'Blast spread out':'Blast bunched up',()=>blastTrial(activeDrill,wide));
  if(activeDrill===drills[9])button('Fire one salvo',()=>{
   const d=activeDrill,t=d.units[5];
   if(!alive(t))return say('Reset Splash for a fresh group.');
@@ -1653,10 +1658,12 @@ function stationButtons(button){
   const tank=activeDrill.units.at(-1);
   if(alive(tank))order(tank.p,tank,false)
  });
- if(!activeDrill.manual&&![drills[3],drills[4],drills[7]].includes(activeDrill)&&!activeDrill.started&&activeDrill.units.some(u=>u.enemy&&alive(u)))button('Start drill',()=>startDrill(activeDrill),true);
- button('Overview',()=>{activeDrill=null;select([]);rangeView(V(3,-19),Math.max(108,106*height/width),Math.PI/2)});
+ if(!activeDrill.manual&&!activeDrill.steps&&![drills[3],drills[4],drills[7]].includes(activeDrill)&&!activeDrill.started&&activeDrill.units.some(u=>u.enemy&&alive(u)))button('Start drill',()=>startDrill(activeDrill),true);
+ button('Overview',()=>{activeDrill=null;select([]);rangeOverview()});
  return true
 }
+// A wide screen has room to slide the pens clear of the panels.
+const rangeOverview=()=>width>1.5*height?rangeView(V(14,22),128,Math.PI/2):rangeView(V(3,-3),Math.max(112,116*height/width),Math.PI/2);
 function drillBrief(){
  if(tutorial)return '';
  const d=activeDrill;
@@ -1664,7 +1671,7 @@ function drillBrief(){
  if(!d&&D(focus,penCenter)<6)return 'Snake pen   ·   Q / E orbit   ·   Wheel to zoom   ·   Use 0.25× to study a coil.';
  if(!d&&rangeBank===2)return 'Scout • 26 m sight, 15 m fire, 5-round DMR. Engineer • Service restores armor and grenades within 4 m every 24 s. Demolitions Expert • Bomb suit shrugs off most of a blast. Slow reload, strongest against rear armor.';
  if(!d&&zoom>=38)return 'Click a station name to visit, or Reset for a fresh team.';
- if(!d)return 'Fire lane or Fire 10x to shoot. Click a gold Instructor on the right for a drill. Scroll or use Overview to see all ten.';
+ if(!d)return 'Fire lane or Fire 10x to shoot. Click a gold Instructor on the right for a drill. Scroll or use Overview to see them all.';
  return drillResult(d)
 }
 function buildRange(){
@@ -1855,6 +1862,7 @@ function instructorLabels(){
   else if(step?.at!==guide&&(!log.childElementCount||guide!==log.speaker))pin(guide.p,expectedStaff()?'REPORT HERE':'SERGEANT');
   return
  }
+ penGuide();
  for(const d of drills){
   if(!d.guide||d.guide.line?.until>clock)continue;
   const [x,y]=at(d.guide.p,2.34);
@@ -1973,6 +1981,7 @@ function deployRange(template,clips){
 
 }
 function rangeTick(dt){
+ penTick();
  if(activeDrill===drills[7]&&!activeDrill.started&&activeDrill.props[0].destroyed){
   startDrill(activeDrill);
   const guard=activeDrill.units.at(-1);
@@ -2048,7 +2057,7 @@ function practiceButtons(button){
  }
  button('Dummies',()=>showBank(0),!activeDrill&&!rangeBank);button('SSF',()=>showBank(1),!activeDrill&&rangeBank===1);
  button('Specialists',()=>showBank(2),!activeDrill&&rangeBank===2);
- for(const d of drills.slice(8)){
+ for(const d of drills.filter(d=>d.manual)){
   button(d.name,()=>openDrill(d),d===activeDrill);
   if(d===activeDrill)button('Reset '+d.name,()=>openDrill(d,true))
  }
@@ -2077,7 +2086,7 @@ function practiceButtons(button){
  button('Fire lane',()=>engage(0));
  button('Fire 10x',()=>engage(10));
  button('Cease fire',()=>{for(const u of chosen()){takeControl(u);u.focus=u.aware=null;u.path=[]}});
- button('Overview',()=>rangeView(V(3,-19),Math.max(108,106*height/width),Math.PI/2))
+ button('Overview',rangeOverview)
 }
 function dummyLabel(d){
  const [x,y]=at(d.p,d.hp>0?(d.endurance?2.32:1.94):.55);

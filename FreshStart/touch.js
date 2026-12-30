@@ -32,7 +32,7 @@ function dragView(dx,dy,scale=zoom/height){
  focus.x-=c*dx+s*dy;focus.z-=-s*dx+c*dy
 }
 function zoomTo(size,x,y){
- size=clamp(size,practice?1.35:4.5,ambush||harbor?83:practice?Math.max(116,102*height/width):Math.max(41,fieldLimit*1.05));
+ size=clamp(size,practice?1.35:4.5,ambush||harbor?83:practice?Math.max(128,116*height/width):Math.max(41,fieldLimit*1.05));
  // Keep whatever is between the fingers between the fingers.
  dragView(width/2-x,height/2-y,(zoom-size)/height);zoom=size
 }
@@ -162,7 +162,7 @@ const touchManual=()=>`<b>Tap</b> a soldier to select him · <b>Double-tap</b> f
 <b>Queue orders</b> numbers each order instead of carrying it out. <b>Execute</b> starts them all together. A unit must be within ${planRadius} m of where its orders start.<br>
 <b>${kids?'Balloon':'Frag'}</b> then hold, slide and let go to throw. The inner ring has full effect. Tap the button again to cancel.<br>
 <b>Tap the mini-map</b> to look elsewhere · tap the mission panel to open it</p>`;
-const ability=name=>({G:()=>kids?'Balloon':'Frag',O:()=>'Overwatch',C:()=>kids?'Bubbles':'Cigar',B:()=>'Sandbags',Z:()=>'Prone',V:()=>'Queue orders',K:()=>kids?'Mist':'Smoke',X:()=>'Spread out'}[name.toUpperCase()]?.()||name);
+const ability=name=>({G:()=>kids?'Balloon':'Frag',O:()=>'Overwatch',C:()=>kids?'Bubbles':'Cigar',B:()=>'Sandbags',Z:()=>'Prone',V:()=>'Queue orders',K:()=>kids?'Mist':'Smoke',X:()=>'Spread out',F:()=>'Select all',H:()=>'Return fire only'}[name.toUpperCase()]?.()||name);
 const wording=[
  [/^Drag to select .*zoom$|^Right-click order .*pause$/,()=>clock<40?'Tap to select, move or attack   |   Hold to aim first   |   Drag to look around':''],
  [/^Orders are being queued.*/,'Orders are being queued   |   Tap Execute to start them'],
@@ -172,6 +172,7 @@ const wording=[
  [/right-click (the tank|a damaged tank) to/gi,(m,t)=>(m[0]==='R'?'Hold':'hold')+' a finger on '+t+' to'],
  [/Rotate with Q or E/g,'Twist two fingers'],[/Q \/ E orbit/g,'Twist to orbit'],[/Wheel to zoom/g,'Pinch to zoom'],[/\bScroll or\b/g,'Pinch or'],
  [/[Pp]ress G, then click/g,(m)=>(m[0]==='P'?'Tap ':'tap ')+ability('G')+', then hold and let go on'],[/([Pp])ress G and click/g,(m,p)=>(p==='P'?'Tap ':'tap ')+ability('G')+' and then'],
+ [/\b[Pp]ress Enter\b/g,'Tap Execute'],[/PRESS ENTER/g,'TAP EXECUTE'],[/ with a box or Shift \+ click/g,' with Box select'],[/SHIFT \+ CLICK/g,'BOX SELECT'],[/, or drag a box around them/g,''],
  [/Ctrl \+ right-click cover/g,'Tap Force fire, then cover,'],[/Ctrl \+ (?:right-)?click/gi,m=>m==='CTRL + RIGHT-CLICK'?'FORCE FIRE, THEN TAP':'tap Force fire, then'],[/hold Ctrl and right-click/g,'tap Force fire, then'],
  [/\bPRESS ([A-Z])\b/g,(m,k)=>'TAP '+ability(k).toUpperCase()],[/\b([Pp])ress ([A-Z])\b(?! again)/g,(m,p,k)=>(p==='P'?'Tap ':'tap ')+ability(k)],[/press Z again/g,'tap Prone again'],
  [/\bC heals\b/g,()=>ability('C')+' heals'],[/\bB deploys\b/g,'Sandbags deploys'],[/\bC activates\b/g,()=>ability('C')+' activates'],[/1-5 inspect units\. /g,''],
