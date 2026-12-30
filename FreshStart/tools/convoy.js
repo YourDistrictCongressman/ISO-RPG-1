@@ -33,7 +33,9 @@ async function convoyMap(){
  const p=V(0,0);
  for(let i=0;i<pos.count;i++){
   p.fromBufferAttribute(pos,i).applyMatrix4(toArm);
-  patch.setXYZ(i,p.x,p.y-.155,p.z)
+  // Only cloth that moves with the arm takes the band, so none of it lands on his ribs.
+  let hold=0;for(const k of ['X','Y','Z','W'])if(shirt.skeleton.bones[g.attributes.skinIndex['get'+k](i)].name.endsWith('L'))hold+=g.attributes.skinWeight['get'+k](i);
+  patch.setXYZ(i,p.x,p.y-(hold>.25?.155:1.155),p.z)
  }
  g.setAttribute('sleevePoint',patch);
  shirt.material=shirt.material.clone();
@@ -447,7 +449,8 @@ async function convoyMap(){
 // Use the posed animation frames as a base, keeping the feet in their marks.
 function animateConvoy(actors,tank,wheel,lens){
  const [rifle,mg,doc,co]=actors,base=actors.map(snapshot);
- const {call}=fieldHandset(doc);
+ // He already carries a radio from his first pose. A second one would stay in its holder.
+ const {call,ready}=doc.handset??=fieldHandset(doc);
  const noStore=b=>b;
  const pulse=(x,start,end,fade)=>smooth((x-start)/fade)*smooth((end-x)/fade);
  const drops=[];
@@ -565,7 +568,10 @@ function animateConvoy(actors,tank,wheel,lens){
    u.bones.chest.rotateX(.024*breath);
    u.bones.neck.rotateY(.12*scan);u.bones.head.rotateY(.28*scan+.059*Math.sin(q*.7));
    u.bones.head.rotateX(.032*Math.sin(q*1.2)-.018*breath);
-   if(u===doc)call(t%37,noStore);
+   if(u===doc){
+    // The same steps as in a mission: both hands on the pistol, then the call.
+    ready();pistolGrip(u,noStore);call(Math.max(0,(t+31)%37-1),noStore);u.hands()
+   }
    else smoke(u,t);
    if(!u.smoke&&!(clock<u.flickEnd)&&(u===rifle||u===mg))spit(u,u===mg?(t+54)%61:(t+21)%54)
   });

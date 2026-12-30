@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 2026-12-30 12:58 -08:00 | Claude | 0.98.23: the Medic's aid bag and radio call
+- Files: gun.js, tools/convoy.js, menu.js, README.md, CHANGES.md, mission.html
+- What and why: Matt saw the Medic's red cross bag clip at his hip on the main menu, and said the radio idle was still flawed.
+  - The bag sat on top of a belt pouch, in the path of his left arm. It now hangs on two straps behind his left hip. The belt pouch that was under the radio holder is gone, for the Medic only.
+  - The main menu made him a second radio, so one stayed in the holder while he used the other. It also never switched his hands, so he kept a pistol grip on nothing. Both fixed. He now holds the pistol in both hands on the menu, and waits a few seconds before the call.
+  - During the call his left hand was not closed on the radio, and at his ear the radio floated above it. He has a new hand shaped to the case (`radioShape` in gun.js). The free arm hangs at his side while he listens.
+- Tested: range 43 (plain, --uniform, --drills, --radio), ambush 43 (plain, --kit), base 43 and menu-check pass. Range and Ambush load in Chrome without page errors. Looked at the Medic in the live menu scene through the call, and in aim, idle, walk and reload from three sides.
+- Good to know: the Engineer shares `fieldHandset` and keeps his old hands and timing. His radio now stays in its holder when he leans. The menu backdrop is tools/convoy.js, which poses the squad itself, so a change to a pose in game.js or gun.js needs a look there too.
+
 ### 2026-12-30 06:46 -08:00 | Claude | 0.98.22: easier camera twist on phones
 - Files: touch.js, menu.js, README.md, mission.html
 - What and why: Matt had to twist two fingers a long way before the camera turned, and agreed to a smaller twist. The first turn now takes about 15 degrees instead of 26. It takes a little more when the fingers are close together, because close fingers wobble. Each further turn in the same gesture still takes 26, so one twist does not spin the view.

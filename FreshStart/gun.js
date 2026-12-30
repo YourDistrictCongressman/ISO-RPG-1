@@ -480,16 +480,27 @@ function equipment(type){
    block(steel,.018,y,-.355,.04,.028,.007)
   }
  }else if(type==='Aid satchel'){
-  // The sling runs from the right shoulder to the bag and up behind the pack.
+  // The sling runs from the right shoulder down to a bag behind the left hip, clear
+  // of the belt pouches, the radio and the arms, and up behind the pack.
   for(let i=0;i<30;i++){
    const {p,tilt}=chestLoop(i/30,-1);
+   
    block(0x6d4d2a,p.x,p.y,p.z,.038,.034,.006,tilt.x,tilt.y,tilt.z);
    block(0x94703f,p.x,p.y,p.z,.039,.024,.0085,tilt.x,tilt.y,tilt.z)
   }
-  soft(0xb09663,.175,-.104,.13,.164,.141,.087,.024);
-  block(0xffe8bb,.175,-.104,.176,.091,.091,.01);
-  block(0xb02219,.175,-.104,.183,.024,.072,.005);
-  block(0xb02219,.175,-.104,.183,.072,.024,.005)
+  // Two drops with brass rings carry the bag on the back of his hip, behind the radio.
+  const turn=2.42,sx=Math.sin(turn),cx=Math.cos(turn),at=(u,y,o)=>[.126+u*cx+o*sx,y,-.136-u*sx+o*cx];
+  for(const s of [-1,1]){
+   const [x,y,z]=s>0?[.182,.028,-.079]:[.190,.022,-.066],a=at(s*-.050,-.152,0),d=[a[0]-x,a[1]-y,a[2]-z],l=Math.hypot(...d);
+   const lean=new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(Y,new T.Vector3(...d).divideScalar(l)).multiply(new T.Quaternion().setFromAxisAngle(Y,turn))),mid=[0,1,2].map(i=>[x,y,z][i]+d[i]/2);
+   block(0x6d4d2a,...mid,.034,l+.02,.008,lean.x,lean.y,lean.z);block(0x94703f,...mid,.022,l+.02,.011,lean.x,lean.y,lean.z);
+   block(0xd9a348,a[0],a[1]+.012,a[2],.040,.018,.016,0,turn)
+  }
+  soft(0xb09663,...at(0,-.228,0),.150,.140,.080,.024,0,turn);
+  soft(0xc2a873,...at(0,-.192,.007),.158,.076,.082,.022,0,turn);
+  block(0xffe8bb,...at(0,-.220,.045),.088,.088,.010,0,turn);
+  block(0xb02219,...at(0,-.220,.052),.023,.069,.005,0,turn);
+  block(0xb02219,...at(0,-.220,.052),.069,.023,.005,0,turn)
  }else if(type==='Canvas roll'){
   const roll=(x,d,len,c)=>part(tube,c,x,.251,-.178,d,len,d,0,0,Math.PI/2);
   roll(0,.142,.355,0xaf9157);
@@ -851,6 +862,23 @@ function cupShape(){
  handBone(out,'thumb',125,[[82,-70,-72,1,.4,-.2],[76,-44,-44,1,.4,-.1],[69,-22,-20,1,.4,0],[61,-5,2,1,.35,.1],[52,8,28,1,.3,.2],[43,14,52,1,.3,.25],[36,17,72,1,.3,.2],[30,18,100,1,.3,.2]]);
  return handShape(out)
 }
+// The left hand on his radio, in the radio's own space: the palm behind the case, the
+// thumb up one edge and four fingertips round the other.
+const radioWrist=[-66,-104,-64];
+function radioShape(){
+ const out={pos:[],uv:[],ids:[]},real=rows=>rows.map(r=>r.map((v,i)=>i<3||r.length>6&&i<5?v/.89:v));
+ handLoft(out,real([[-82,-118,-64,28,30,0,0,-1],[-66,-104,-64,29,33,0,0,-1],[-46,-87,-66,27,40,0,0,-1],[-26,-70,-67,23,46,0,0,-1],[-8,-55,-66,18,49,0,0,-1],[4,-45,-64,14,47,0,0,-1],[13,-37,-62,9,42,0,0,-1]]),true);
+ handLoft(out,real([[-74,-108,-58,16,22,-.8,.2,-.6],[-70,-92,-52,18,24,-.9,.2,-.4],[-66,-72,-46,16,21,-1,.2,-.3],[-64,-54,-42,9,13,-1,.2,-.2]]),true);
+ const finger=(l,x,y,rise,z)=>handBone(out,'finger',l,real([[x-14,y-8,-64,0,0,-1],[x+12,y+rise*.3,-64,0,0,-1],[44,y+rise*.8,-61,.2,0,-1],[62,y+rise,-51,.7,0,-.7],[70,y+rise+1,-32,1,0,-.1],[69,y+rise+2,z,1,0,.1],[67,y+rise+2,z+45,1,0,.2]]));
+ finger(100,-12,-19,18,-8);finger(106,1,-37,15,-6);finger(100,14,-55,12,-4);finger(86,25,-72,9,-4);
+ handBone(out,'thumb',118,real([[-66,-88,-52,-1,.1,-.4],[-71,-62,-40,-1,.1,-.3],[-72,-34,-28,-1,0,-.1],[-71,-6,-18,-1,0,0],[-69,22,-10,-1,0,0],[-67,60,-4,-1,0,0]]));
+ return handShape(out)
+}
+// How the left hand's bone sits when it holds the case.
+const radioTurn=(fingers=new T.Vector3(.76,.65,-.02),back=new T.Vector3(0,0,-1))=>{
+ const y=fingers.normalize(),x=back.clone();x.addScaledVector(y,-x.dot(y)).normalize();
+ return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,x.clone().cross(y)))
+};
 // Cut the molded left hand out of the body. Mirrored, it is also an empty right hand.
 const cutHands=new WeakMap();
 const handPatch=(a,b)=>a>=455&&a<=565&&b>=953&&b<=1022||a>=878&&a<=1010&&b>=683&&b<=761;
@@ -891,8 +919,11 @@ function medicHands(u){
  cup.position.set(...pistolWrists.L).multiplyScalar(-.001*gun.scale.x).applyQuaternion(cup.quaternion);
  // His rifle hands come off the body.
  const src=mesh.geometry,{uv}=src.attributes,bare=src.clone(),ids=src.index.array,keep=[];
- for(let i=0;i<ids.length;i+=3)if(![0,1,2].every(j=>handPatch(uv.getX(ids[i+j])*1024,uv.getY(ids[i+j])*1024)))keep.push(ids[i],ids[i+1],ids[i+2]);
+ const at=src.attributes.position,pouch=k=>uv.getX(k)>.7&&uv.getY(k)>.74&&uv.getY(k)<.88&&at.getX(k)>.13&&at.getY(k)>.9&&at.getY(k)<1.09;
+ // So does the pouch on his left hip, where his radio rides.
+ for(let i=0;i<ids.length;i+=3)if(![0,1,2].every(j=>handPatch(uv.getX(ids[i+j])*1024,uv.getY(ids[i+j])*1024))&&![0,1,2].every(j=>pouch(ids[i+j])))keep.push(ids[i],ids[i+1],ids[i+2]);
  bare.setIndex(keep);mesh.geometry=bareHands.get(src)||bareHands.set(src,bare).get(src);
+ u.skin=skin;
  // A throw hands the pistol to his left.
  const left=add('Left pistol grip',pistolHands.left,u.bones['hand.L']),home=gun.parent,wrist=u.bones['hand.L'],a=new T.Vector3(),b=new T.Vector3();
  u.hands=()=>{
@@ -901,7 +932,7 @@ function medicHands(u){
   if(swapped){left.position.copy(gun.position);left.quaternion.copy(gun.quaternion);left.scale.copy(gun.scale);left.updateWorldMatrix(true,false)}
   // The left hand is on the pistol whenever its wrist is where the grip puts it.
   if(held){wrist.updateWorldMatrix(true,false);gun.updateWorldMatrix(true,false);wrist.getWorldPosition(a);gun.localToWorld(b.set(...pistolWrists.L).multiplyScalar(.001))}
-  cup.visible=held&&a.distanceToSquared(b)<4e-4;open.L.visible=!cup.visible&&!swapped
+  cup.visible=held&&a.distanceToSquared(b)<4e-4;open.L.visible=!cup.visible&&!swapped&&!u.radioHand?.visible
  };
  u.hands()
 }
@@ -1632,6 +1663,8 @@ function fieldHandset(doc){
  const sleeve=new T.Group();doc.bones.pelvis.add(sleeve);
 
  sleeve.name='Radio belt sleeve';
+ // The Medic keeps the back of the case outward, so it comes up facing him.
+ const facing=new T.Quaternion().setFromAxisAngle(Y,oneHand?0:Math.PI);
  sleeve.position.set(.218,.112,.008);sleeve.rotation.set(.06,1.48,0);
  // Two webbing tabs bridge the back of the sleeve to the waist.
  for(const x of [-.034,.034]){
@@ -1645,10 +1678,23 @@ function fieldHandset(doc){
  prop(0,.052,-.028,.016,.01,.016,0xc89942,ball,sleeve);
  // The case and sleeve never come apart, so each draws as one piece. The dial, light and aerial move.
  weld(radio,radio.children.filter(m=>![light,dial,aerial,cap].includes(m)));weld(sleeve);
+ let hold;
+ if(!oneHand&&doc.skin){
+  hold=doc.radioHand=new T.Mesh(radioShape(),doc.skin);hold.name='Radio hand';hold.visible=false;
+  hold.castShadow=hold.receiveShadow=true;radio.add(hold)
+ }
+ const turnL=radioTurn(),dipL=radioTurn(new T.Vector3(0,-.97,.24),X);
  const belt=doc.holster;
  const gun=doc.carbine,home=gun.position.clone(),rest=gun.quaternion.clone();
  const parked=gun.clone();if(belt)belt.add(parked);parked.position.set(0,.03,-.04);parked.rotation.set(Math.PI/2,0,0);parked.visible=false;
  const pulse=(x,start,end,fade)=>smooth((x-start)/fade)*smooth((end-x)/fade);
+ // How the right hand hangs from its forearm when it holds nothing.
+ const slack=new T.Quaternion();
+ doc.model.traverse(m=>{
+  if(!m.isSkinnedMesh||m.name!=='Infantry_1')return;
+  const {bones,boneInverses}=m.skeleton,at=n=>boneInverses[bones.indexOf(doc.bones[n])];
+  slack.setFromRotationMatrix(at('forearm.R').clone().multiply(at('hand.R').clone().invert()))
+ });
  function call(t,remember){
   const step=(a,b)=>smooth((t-a)/(b-a));
   const reach=step(.45,1.35)-step(10.78,11.78);
@@ -1661,12 +1707,12 @@ function fieldHandset(doc){
   const press=pulse(t,3.42,3.9,.21)+pulse(t,3.94,4.29,.16);
   const nod=pulse(t,6.72,7.55,.39);
   const holster=localPoint(sleeve,V(0,0,.001));
-  const stowed=sleeve.getWorldQuaternion(new T.Quaternion());
+  const stowed=sleeve.getWorldQuaternion(new T.Quaternion()).multiply(facing);
   gun.position.copy(home);gun.quaternion.copy(rest);
   gun.visible=draw<.999;parked.visible=!gun.visible;
   if(!t){
    if(radio.parent!==sleeve)sleeve.add(radio);
-   radio.position.set(0,.001,0);radio.quaternion.identity();radio.scale.setScalar(.79);radio.visible=true;
+   radio.position.set(0,.001,0);radio.quaternion.copy(facing);radio.scale.setScalar(.79);radio.visible=true;if(hold)hold.visible=false;
    aerial.scale.y=.01;aerial.position.y=.175;cap.position.y=.18;light.visible=false;
    return
   }
@@ -1689,22 +1735,36 @@ function fieldHandset(doc){
   // Match the grille to the ear, keeping the long edge down the cheek.
   const ear=localPoint(head,V(.116,.009,.079)).sub(V(0,.039,.059).applyQuaternion(atEar));
   const rotation=work.slerp(atEar,listen);
-  const target=holster.clone().lerp(localPoint(doc.root,V(.085,.46,1.185)),lift);
-  target.y+=.06*Math.sin(lift*Math.PI);
+  // The holder may have moved with his body since the top of the frame.
+  holster.copy(localPoint(sleeve,V(0,0,.001)));stowed.copy(sleeve.getWorldQuaternion(new T.Quaternion())).multiply(facing);
+  // For the Medic the case comes straight up out of the holder before it swings across.
+  const across=oneHand?lift:smooth((lift-.4)/.6);
+  const target=holster.clone().lerp(localPoint(doc.root,V(.085,oneHand?.46:.44,oneHand?1.185:1.2)),across);
+  target.y+=oneHand?.06*Math.sin(lift*Math.PI):.115*smooth(lift/.4)*(1-across);
   target.lerp(ear,listen);
   target.add(V(.13,.081,.02).applyQuaternion(doc.root.quaternion).multiplyScalar(Math.sin(listen*Math.PI)));
   // Keep the forearm in front of the plate carrier on the way to the belt.
+  const turned=stowed.clone().slerp(rotation,step(1.6,2.45)-step(10,10.65)),carried=target.clone();
   target.add(V(.05,.03,.13).applyQuaternion(doc.root.quaternion).multiplyScalar(Math.sin(reach*Math.PI)*(1-lift)));
-  const wristOffset=V(-.096,-.046,-.098).lerp(V(.075,-.102,-.119),listen).applyQuaternion(rotation);
-  reachLeft(doc,remember,target.add(wristOffset),reach,V(.65,.62+.82*listen,-1.35));
+  // The Medic slides his fingers down the outside of the case and lifts it, then takes
+  // the grip that is shaped to it. From there his wrist follows the case exactly.
+  const own=smooth((lift-.12)/.5);
+  const wristOffset=hold?V(.072,-.02,.075).applyQuaternion(doc.root.quaternion).lerp(new T.Vector3(...radioWrist).multiplyScalar(.001).applyQuaternion(turned),own)
+   :V(-.096,-.046,-.098).lerp(V(.075,-.102,-.119),listen).applyQuaternion(rotation);
+  reachLeft(doc,remember,target.add(wristOffset),reach,hold?V(.7,-.9,-.5).lerp(V(.65,.62+.82*listen,-1.35),lift):V(.65,.62+.82*listen,-1.35));
   const desired=doc.root.quaternion.clone().multiply(new T.Quaternion().setFromUnitVectors(Y,V(-.81,.24,.54).normalize()));
   desired.slerp(atEar.clone().multiply(new T.Quaternion().setFromUnitVectors(Y,V(-.7,.53,.49).normalize())),listen);
+  if(hold)desired.copy(doc.root.quaternion).multiply(dipL).slerp(turned.clone().multiply(turnL),own);
   hand.quaternion.slerp(hand.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(desired),reach);
   const held=step(1.28,1.47)-step(10.69,10.88);
   radio.scale.setScalar(.79+.21*lift);
   radio.position.copy(holster).lerp(worldPos(hand).sub(wristOffset),held);
   radio.quaternion.copy(stowed).slerp(rotation,held);
-  aerial.scale.y=.01+.245*(step(2.45,3.08)-step(9.16,9.89));
+  if(hold){
+   hold.visible=own>.6;hold.scale.setScalar(.89/radio.scale.x);
+   radio.quaternion.copy(turned);radio.position.copy(held>.99?worldPos(hand).sub(wristOffset):carried)
+  }
+  aerial.scale.y=.01+(oneHand?.245:.18)*(step(2.45,3.08)-step(9.16,9.89));
   aerial.position.y=.17+aerial.scale.y/2;cap.position.y=.17+aerial.scale.y;
   dial.rotation.y=2.4*step(3.46,3.87)-.75*step(3.94,4.28);
   light.visible=listen>.2||press>.45;
@@ -1720,17 +1780,18 @@ function fieldHandset(doc){
   const knob=localPoint(dial,V(0,0,.012)),tip=worldPos(cap);
   const index=doc.root.quaternion.clone().multiply(new T.Quaternion().setFromUnitVectors(Y,V(.75,.57,.34+.24*press).normalize()));
   const grip=tip.lerp(knob,step(3.09,3.51)-step(5,5.4)).sub(V(.012,.016,.14).applyQuaternion(index));
-  const hip=localPoint(belt,V(-.038,.035,.158)).lerp(localPoint(doc.root,V(-.24,.28,1.1)),listen);
+  // Between jobs the free hand waits in front of him. While he listens it hangs at his side.
+  const hip=localPoint(doc.root,V(-.2,.33,1.1)).lerp(localPoint(doc.root,V(-.40,.07,.965)),listen);
   const right=remember(doc.bones['hand.R']),turn=o=>o.getWorldQuaternion(new T.Quaternion());
   // Swing the muzzle down outside the hip instead of through the body.
   const heading=turn(gun).slerp(turn(parked),draw),seat=worldPos(gun).lerp(worldPos(parked),draw);
   seat.add(V(-.17,.09,.05).applyQuaternion(doc.root.quaternion).multiplyScalar(Math.sin(draw*Math.PI)));
   const wrist=heading.clone().multiply(rest.clone().invert());
   const carry=seat.clone().sub(home.clone().applyQuaternion(wrist));
-  const relaxed=turn(right);
-  reachLeft(doc,remember,carry.lerp(hip,free).lerp(grip,two),Math.min(1,draw*8),V(-.86,.44,-1.1),'R');
-  const pose=wrist.slerp(relaxed,free).slerp(index,two);
+  const elbow=V(-.86,.1,-1.1).lerp(V(-.8,-.6,-.55),free).lerp(V(-.4,-.1,-1),listen*free);
+  reachLeft(doc,remember,carry.lerp(hip,free).lerp(grip,two),Math.min(1,draw*8),elbow,'R');
   right.updateWorldMatrix(true,false);
+  const pose=wrist.slerp(turn(right.parent).multiply(slack),free).slerp(index,two);
   right.quaternion.copy(turn(right.parent).invert().multiply(pose));
   if(gun.visible&&draw>0){
    right.updateWorldMatrix(true,false);
