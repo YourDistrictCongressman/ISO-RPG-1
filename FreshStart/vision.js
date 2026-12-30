@@ -6,7 +6,37 @@ const farSight=()=>practice||oldReach?1:1.5,farFire=()=>practice||oldReach?1:1.4
 // A tower sees and shoots farther. Both are measured along the ground.
 function unitRange(u){return groundRange(u)*(u.role==='butler'?1:farFire())*(aloft(u)?towerRange:1)}
 function visionRange(u){return (u.role==='scout'?26:u.tank?22.5:17.5)*farSight()*(aloft(u)?towerSight:1)}
-function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&clear(sight(u),p,.01,true)&&(!v||clearArmor(u,v))}
+// Smoke stands as a row of round puffs. Nobody sees or aims through one from either side, though
+// two people within arm's reach still see each other. Bullets, blasts and throws pass through.
+const screens=[],smokeReach=2;
+function smoked(a,b){
+ if(!screens.length||D(a,b)<smokeReach)return false;
+ const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz;
+ return screens.some(s=>{
+  if(!s.on)return false;
+  const k=clamp(((s.x-a.x)*dx+(s.z-a.z)*dz)/len,0,1);
+  return Math.hypot(a.x+dx*k-s.x,a.z+dz*k-s.z)<s.r
+ })
+}
+const sightline=(a,b,r)=>clear(a,b,r,true)&&!smoked(a,b);
+// How far a ray along the unit direction x, z gets before it meets smoke, for the drawn outlines.
+function smokeEdge(a,x,z,r){
+ for(const s of screens){
+  if(!s.on)continue;
+  const cx=s.x-a.x,cz=s.z-a.z,along=cx*x+cz*z,half=s.r*s.r-cx*cx-cz*cz+along*along;
+  if(half>0&&along+Math.sqrt(half)>0)r=Math.min(r,Math.max(smokeReach,along-Math.sqrt(half)))
+ }
+ return r
+}
+// The outlines redraw when sceneryVersion moves, so smoke arriving or clearing counts as scenery.
+function screenTick(){
+ for(let i=screens.length-1;i>=0;i--){
+  const s=screens[i];
+  if(clock>=s.until){screens.splice(i,1);sceneryVersion++}
+  else if(!s.on&&clock>=s.from){s.on=true;sceneryVersion++}
+ }
+}
+function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&sightline(sight(u),p,.01)&&(!v||clearArmor(u,v))}
 function inTeamSight(friends,p){return clearFog||friends.some(u=>canSee(u,p))}
 // Every lit material dims with the sight map by default, so nothing spawned later
 // (rubble, torn sacks, cloned wreckage) can glow in the dark. A surface that lights
@@ -74,6 +104,7 @@ function installVision(){
     const tx=b.x/x,tz=b.z/z,hx=b.w/ax,hz=b.d/az,enter=Math.max(tx-hx,tz-hz);
     if(enter>0&&enter<r&&enter<=Math.min(tx+hx,tz+hz))r=enter+.1
    }
+   r=smokeEdge(a,x,z,r);
    if(climbs)for(let d=.4;d<r;d+=.4)if(cliff(a.x+x*d,a.z+z*d)>a.y+1.36){r=d;break}
    points[2*i]=a.x+x*r;points[2*i+1]=a.z+z*r
   }
@@ -151,6 +182,7 @@ function sampleVision(u,state,tanks){
    const enter=Math.max(tx-hx,tz-hz);
    if(enter<r&&Math.min(tx+hx,tz+hz)>=Math.max(0,enter))r=Math.max(0,enter)
   }
+  r=smokeEdge(o,x,z,r);
   p.set(o.x+x*r,0,o.z+z*r);
   if(ambush&&Math.min(o.z,p.z)<ridge.foot&&Math.max(o.z,p.z)>ridge.crest&&!mountainSight(o,p)){
    let lo=0,hi=r;

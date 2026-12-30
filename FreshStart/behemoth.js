@@ -356,6 +356,50 @@ function driveTank(u,dt,travel){
  u.body.rotation.z=clamp(u.body.rotation.z+dt*u.rollKick,-.10,.10)
 }
 
+// ---- Smoke launchers. Six canisters lay a half circle of smoke ahead of the turret.
+// smoked() in vision.js is what stops people seeing and aiming through it.
+const smokeWait=60,smokeTime=15;
+function popSmoke(){
+ const tanks=chosen().filter(u=>u.tank);
+ if(!tanks.length||tutorial||!phase||paused||ended)return;
+ if(planAbility(kids?'Mist':'Smoke',tanks,popSmoke,1.5))return;
+ const loaded=tanks.filter(u=>!(u.smokeAt>clock));
+ if(!loaded.length)return say((kids?'Mist':'Smoke')+' ready in '+smokeLeft(tanks)+'s');
+ loaded.forEach(laySmoke);smokeButton()
+}
+const smokeLeft=tanks=>Math.max(0,Math.ceil(Math.min(...tanks.map(u=>u.smokeAt||0))-clock));
+function smokeButton(){
+ const b=$('smoke'),tanks=b&&chosen().filter(u=>u.tank);
+ if(!tanks?.length)return;
+ const wait=smokeLeft(tanks);
+ let label=(kids?'K  Mist':'K  Smoke')+(wait?'  '+wait+'s':'');if(window.touchLabel)label=touchLabel(label);
+ if(b.textContent!==label)b.textContent=label;
+ // It can still be queued while it reloads.
+ b.disabled=!!wait&&!planning();
+ b.title='A half circle in front of the turret. Neither side can see or aim through it for '+smokeTime+' seconds. 60 second cooldown.'
+}
+function laySmoke(u){
+ u.smokeAt=clock+smokeWait;
+ const yaw=u.root.rotation.y+u.turret.rotation.y,reach=tk(6),flight=.7,from=clock+1.5,until=from+smokeTime;
+ const spot=k=>groundV(u.p.x+reach*Math.sin(yaw+(k-.5)*Math.PI),u.p.z+reach*Math.cos(yaw+(k-.5)*Math.PI));
+ for(let i=0;i<6;i++){
+  // The left launcher covers the left half. The tubes sit farther back on the older turret.
+  const start=localPoint(u.turret,V(i<3?-1.1:1.1,(newTank?-.15:-.75)-.13*(i%3),.75)),v=spot((i+.5)/6).sub(start).divideScalar(flight);
+  v.y+=5*flight;
+  const m=prop(start.x,start.z,start.y,.11,.11,.2,kids?teal:iron);
+  effects.push({m,v,ttl:flight});
+  billow(start,v.clone().multiplyScalar(.2),'screen',1.5,1.1,.6,u.station,0,true)
+ }
+ const layers=smokeScale()<1?2:3;
+ for(let i=0;i<13;i++){
+  const p=spot(i/12);screens.push({x:p.x,z:p.z,r:1.7,from,until});
+  for(let j=0;j<layers;j++){
+   const q=p.clone().add(V((Math.random()-.5)*1.3,(Math.random()-.5)*1.3,1+.75*j));
+   billow(q,V((Math.random()-.5)*.8,(Math.random()-.5)*.8,.4),'screen',4.6+Math.random(),smokeTime+2.6,.85,u.station,flight+.03*Math.abs(i-6),true)
+  }
+ }
+ report('grenade',u.p,'',.6)
+}
 // Share one projectile mesh across both guns and all salvos. Local +Z is forward.
 let shellMesh;
 function shellModel(){

@@ -619,7 +619,8 @@ function billow(p,v,kind,size,life,opacity,station,delay=0,extra=false){
 // Fire and smoke out of the squad's sight dim like the ground under them.
 function stepBillow(e,dt){
  shapeBillow(e,dt);
- if(clearFog||practice||insert||operation?.cinematic)return;
+ // A smoke screen hides its own middle, so it is never dimmed for being out of sight.
+ if(e.kind==='screen'||clearFog||practice||insert||operation?.cinematic)return;
  if(!(clock<e.lookAt)){e.lookAt=clock+.35;e.unseen=!inTeamSight(team(),e.m.position)}
  if(e.unseen)e.m.material.color.multiplyScalar(e.kind==='flame'?.025:.27)
 }
@@ -628,6 +629,15 @@ function shapeBillow(e,dt){
  const t=life-e.ttl+dt;
  if(t<=0)return;
  const k=clamp(t/life,0,1),hot=kind==='flame'||kind==='jet',dust=kind==='dust';
+ if(kind==='screen'){
+  const grow=smooth(t/Math.min(1.2,life*.4));
+  m.position.addScaledVector(e.v,dt*Math.exp(-1.8*t));
+  m.material.rotation+=dt*e.spin*.09;
+  m.scale.setScalar(size*(.16+.84*grow+.05*Math.sin(t*.7+e.spin*3)));
+  if(kids)m.material.color.setRGB(.55,.8,.95);else m.material.color.setScalar(e.shade??=.64+.1*Math.random());
+  m.material.opacity=e.opacity*smooth(t*5)*smooth((life-t)/Math.min(3.6,life*.6));
+  return
+ }
  const rise=hot?0:dust?.16:.87;
  m.position.addScaledVector(e.v,dt*Math.exp(-(hot?14:4.2)*t));
  m.position.y+=rise*dt;

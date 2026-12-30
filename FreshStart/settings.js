@@ -31,7 +31,7 @@ function changeMode(enabled){
  for(const b of butts)scene.remove(b.m);
  butts.length=0;
  for(const e of effects)retireEffect(e);
- effects.length=0;
+ effects.length=0;screens.length=0;sceneryVersion++;
  for(const s of shots){
   if(s.fruit)continue;
   if(s.bomb){

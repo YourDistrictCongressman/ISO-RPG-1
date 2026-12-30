@@ -23,6 +23,30 @@ function check(){
   assert(m.instanceMatrix.array[i*16+13]===-1000,'gravel cleared');
   return
  }
+ if(process.argv.includes('--smoke')){
+  // Out in the open on the empty side of the range, with the turret turned off the hull.
+  const u=trainees.find(v=>v.tank),foe=units.find(v=>v.rangeBlue),at=(a,r)=>groundV(u.p.x+r*Math.sin(a),u.p.z+r*Math.cos(a));
+  blocks.length=0;cells.clear();u.root.rotation.y=.4;u.turret.rotation.y=1.1;
+  const yaw=1.5,seen=(a,r)=>[canSee(u,at(a,r)),canSee({...foe,p:at(a,r),exposed:null},u.p)],both=(a,r,on,msg)=>assert(seen(a,r).every(v=>v===on),msg+' '+seen(a,r));
+  select([u]);both(yaw,12,true,'open before');
+  popSmoke();assert(screens.length===13,'laid');both(yaw,12,true,'canisters in the air');
+  const version=sceneryVersion;for(let i=0;i<48;i++){clock+=1/30;screenTick()}
+  assert(sceneryVersion>version,'outlines told');
+  for(const a of [-1.5,-.8,0,.8,1.5])both(yaw+a,12,false,'hidden at '+a);
+  for(const a of [2,Math.PI,-2])both(yaw+a,12,true,'open behind '+a);
+  both(yaw,4,true,'inside the ring');
+  assert(sightline(at(yaw,7),at(yaw,8.2),0),'arm\'s reach');
+  assert(clear(u.p,at(yaw,12),0,true),'blasts pass');
+  for(let a=0;a<6.28;a+=.05){
+   const r=smokeEdge(u.p,Math.sin(a),Math.cos(a),14);
+   assert(canSee(u,at(a,r-.05))&&(r===14||!canSee(u,at(a,r+.1))),'drawn edge matches at '+a)
+  }
+  popSmoke();assert(screens.length===13&&smokeLeft([u])>50,'cooldown');
+  for(let i=0;i<460;i++){clock+=1/30;screenTick()}
+  both(yaw,12,true,'cleared');assert(!screens.length,'gone');
+  clock=u.smokeAt+.01;popSmoke();assert(screens.length===13,'reloaded');
+  console.log('Smoke screen passed');return
+ }
  if(process.argv.includes('--hits')){
   const u=trainees[0],b=u.bones;
   select([u]);

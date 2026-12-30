@@ -2054,7 +2054,7 @@ function reactToBlast(p,radius){
  for(const u of units){
   if(!u.enemy||!alive(u)||u.actor||u.tank||u.fleeing||u.climb)continue;
   const d=D(u.p,p);
-  if(d>radius+9||d>radius+1.5&&!clear(sight(u),p,.01,true))continue;
+  if(d>radius+9||d>radius+1.5&&!sightline(sight(u),p,.01))continue;
   if(u.absorbed||clock<u.startled||d>radius+1.5)warn(u,source,.3);
   else{u.warned=null;react(u,source,true,p)}
  }
@@ -2083,7 +2083,7 @@ function alertWitnesses(victim){
  if(!phase)return;
  for(const u of units){
   if(!u.enemy||u.defender&&u.tank||!alive(u)||u===victim||u.aware||u.investigate)continue;
-  if(D(u.p,victim.p)>visionRange(u)||!clear(sight(u),sight(victim),.01,true))continue;
+  if(D(u.p,victim.p)>visionRange(u)||!sightline(sight(u),sight(victim),.01))continue;
   if(outside(u)&&D(u.p,victim.p)<16){warn(u,hunch(victim.p),.35);continue}
   if(u.holdBack||u.watch)continue;
   u.investigate={p:victim.p.clone(),at:clock+.32,until:clock+7}
@@ -2217,7 +2217,7 @@ function retreat(u,from){
 function fightingPosition(s,t){
  if(s.full&&!s.out)return false;
  const origin=s.out?s.p.clone().addScaledVector(s.out,.24):s.p;
- return protection(s,t.p)&&D(origin,t.p)<10.6&&clear(origin,sight(t),.025,true)
+ return protection(s,t.p)&&D(origin,t.p)<10.6&&sightline(origin,sight(t),.025)
 }
 // Only a blast has no point of impact. It leaves pieces, and so does a second one.
 function tearLivestock(u,p){if(u.torn)return;u.torn=true;u.tear(p||u.p)}
@@ -2839,7 +2839,7 @@ function hullSlot(u,t){
    const p=tank.p.clone().addScaledVector(normal,end?tkEnd(2.43):tkSide(1.82)).addScaledVector(out,end?tkSide(.53):tkEnd(1.29));
    p.y=heightAt(p.x,p.z);
    const d=D(p,u.p);
-   if(d>cost||!clear(u.p,p,.31)||!clear(p.clone().addScaledVector(out,.28),t.p,0,true)||D(p,t.p)>unitRange(u))continue;
+   if(d>cost||!clear(u.p,p,.31)||!sightline(p.clone().addScaledVector(out,.28),t.p,0)||D(p,t.p)>unitRange(u))continue;
    if(t.model&&!clearArmor({...u,p,exposed:p.clone().addScaledVector(out,.28)},t))continue;
    const slot={p,normal,out,full:true,b:{tank,origin:tank.p.clone(),yaw:tank.root.rotation.y}};
    if(!vacant(u,slot)||!protection(slot,t.p))continue;
@@ -2977,7 +2977,7 @@ function takeCover(u,t){
 // stands gives it a moment, then walks to the nearest place that has one.
 function balk(u,t){if(u.focus===t&&!u.enemy&&!u.prone&&!u.tower&&!u.slot?.escort)u.balked??=clock}
 function shotSpot(u,t){
- const reach=unitRange(u)-.6,up=V(0,0,1.25),open=p=>D(p,t.p)<reach&&clear(p,t.p,0,true)&&scoutLane({p},t,1.25)&&!armorHit(p.clone().add(up),t.p.clone().add(up),u,t);
+ const reach=unitRange(u)-.6,up=V(0,0,1.25),open=p=>D(p,t.p)<reach&&sightline(p,t.p,0)&&scoutLane({p},t,1.25)&&!armorHit(p.clone().add(up),t.p.clone().add(up),u,t);
  const spots=[];for(const r of [1.2,2.2,3.5,5,7,10])for(let i=0;i<16;i++){const a=i*Math.PI/8;spots.push(groundV(u.p.x+r*Math.sin(a),u.p.z+r*Math.cos(a)))}
  return spots.find(p=>outOfPlay(p)<0&&!hit(p.x,p.z,.34)&&!units.some(v=>v!==u&&alive(v)&&D(v.p,p)<.7)&&open(p)&&route(u.p,p).length)
 }
@@ -3293,6 +3293,7 @@ function objectiveLog(final=false){
  return rows(main)+(extras?'<strong>Optional</strong>'+extras:'')
 }
 function briefing(){
+ smokeButton();
  if((!practice||tutorial)&&!battle){
   const log=$('missionLog'),html=objectiveLog();
   if(log.lastHTML!==html){log.innerHTML=html;log.lastHTML=html;log.parentElement.hidden=false}
@@ -3398,7 +3399,7 @@ function update(dt){
  if(!(dt>0))return;
  if(insert){insert(dt);return}
  for(const f of flashes)if(clock>=f.until)f.light.intensity=0;
- clock+=dt;
+ clock+=dt;screenTick();
  if(!ridge.flight&&!operation?.cinematic){wreckPlumes();barricadeTick();stepCases(dt);updateStains();rotor.rotation.z+=dt*.46}
  if(ridge.flight){pickupTick(dt);carryOn(dt);worldLife(dt);return}
  if((operation||ambush)&&ridge.hero.defeatAt&&clock+1e-7>=ridge.hero.defeatAt){
@@ -3474,7 +3475,7 @@ function update(dt){
   const rear=u.slot,spotter=rear?.escort&&rear.b.tank;
   const supported=spotter&&alive(spotter)&&D(u.p,rear.p)<1.65;
   if(t&&!u.tower&&!u.enemy&&!practice&&!u.fleeing&&!u.yielding&&!u.climb&&!u.toss&&u.role!=='butler'){
-   const ready=D(u.p,t.p)<unitRange(u)&&clearArmor(u,t)&&(clear(sight(u),sight(t),0,true)||corner(u)&&fightingPosition(u.slot,t));
+   const ready=D(u.p,t.p)<unitRange(u)&&clearArmor(u,t)&&(sightline(sight(u),sight(t),0)||corner(u)&&fightingPosition(u.slot,t));
    if(ready&&!(u.path.length&&u.path===u.stepping)){
     if(u.pursuing===u.path)u.path=[];
     u.pursuing=null;
@@ -3499,7 +3500,7 @@ function update(dt){
     u.path=firingRoute(u,u.p,v,.29);u.chaseAt=clock+.5
    }
   }
-  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&D(u.p,o.p)<unitRange(u)&&clear(sight(u),sight(o),0,true)&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
+  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&D(u.p,o.p)<unitRange(u)&&sightline(sight(u),sight(o),0)&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
   if(u.role==="butler")targets=targets.filter(v=>!v.tank);
   if(u.moving&&u.path.length&&!u.tank&&u.role!=='butler'&&!u.focus&&!u.forced)
    targets=targets.filter(v=>Math.abs(bearing(u,v))<=movingArc);
@@ -3783,6 +3784,7 @@ function refresh(){
   if(armed.length)button('H  Return fire only',toggleReturnFire,armed.every(u=>u.passive)).title='Stay quiet until shot at, then shoot back. Attack orders still work.';
   if(foot.length)button('Auto Overwatch',toggleAutoWatch,autoWatch).title='For the whole team: soldiers who stop moving go on Overwatch by themselves. They react at once but hold their spot instead of running to cover.'
  }
+ if(!tutorial&&list.some(u=>u.tank)){button('',popSmoke).id='smoke';smokeButton()}
  const scouts=foot.filter(u=>u.role==='scout');
  if(scouts.length)button('Z  Prone',toggleProne,scouts.every(u=>u.prone)).title='Lie down for 30% more range. Orders make him crawl until you press Z again.';
  const carriers=(thrower?[thrower]:foot).filter(fragLimit);
@@ -4038,7 +4040,7 @@ function firingRoute(u,from,target,r){
   const side=Y.clone().cross(target.p.clone().sub(from)).normalize();
   for(let i=1;i<=14;i++)for(const sign of [-1,1]){
    const p=from.clone().addScaledVector(side,sign*i*.5);p.y=heightAt(p.x,p.z);
-   if(D(p,target.p)>=unitRange(u)-.1||!clear(from,p,r)||!clear(p,sight(target),.1,true))continue;
+   if(D(p,target.p)>=unitRange(u)-.1||!clear(from,p,r)||!sightline(p,sight(target),.1))continue;
    const probe={...u,p,exposed:null};
    if(clearArmor(probe,target)&&clearArmor({...u,p:from,exposed:null},probe))return [p]
   }
@@ -4050,7 +4052,7 @@ function firingRoute(u,from,target,r){
   const steps=a.crossing?1:Math.ceil(D(a,b)/.28);
   for(let j=1;j<=steps;j++){
    const p=j===steps?b:a.clone().lerp(b,j/steps);
-   if(D(p,target.p)>unitRange(u)-.25||D(p,target.p)<(u.role==="butler"?.66:1)||!clear(p,sight(target),.12,true))continue;
+   if(D(p,target.p)>unitRange(u)-.25||D(p,target.p)<(u.role==="butler"?.66:1)||!sightline(p,sight(target),.12))continue;
    if(!clearArmor({...u,p,exposed:null},target))continue;
    return [...leg,p]
   }
@@ -4128,12 +4130,12 @@ function order(p,target,queue,pendingHero=null){
    return
   }
   if(target)u.holdFire=false;
-  if(target&&u.slot?.escort&&D(u.p,target.p)<unitRange(u)&&clear(sight(u),sight(target),0,true)){
+  if(target&&u.slot?.escort&&D(u.p,target.p)<unitRange(u)&&sightline(sight(u),sight(target),0)){
    u.forced=null;u.focus=u.slot.center?null:target;return
   }
   if(target&&u.tower){takeControl(u);u.focus=target;if(D(u.p,target.p)>unitRange(u)&&list.length===1)say('Out of range from up here.');return}
   takeControl(u);u.focus=target;u.pursuing=null;u.lastAim=target?.p.clone();u.chaseAt=clock+.45;u.balked=null;
-  if(target&&(u.watch||u.slot)&&clearArmor(u,target)&&D(u.p,target.p)<unitRange(u)&&(clear(sight(u),sight(target),0,true)||corner(u)&&fightingPosition(u.slot,target)))return;
+  if(target&&(u.watch||u.slot)&&clearArmor(u,target)&&D(u.p,target.p)<unitRange(u)&&(sightline(sight(u),sight(target),0)||corner(u)&&fightingPosition(u.slot,target)))return;
   u.watch=false;u.slot=null;u.coverCheck=0;if(!queue)u.path=[];
   if(u.role==='gunner')u.post=false;
   const cols=list.length>4?Math.ceil(Math.sqrt(list.length)):2;
@@ -4142,7 +4144,7 @@ function order(p,target,queue,pendingHero=null){
   else if(spacing?.has(u))q=p.clone().add(spacing.get(u));
   if(target){
    const delta=u.p.clone().sub(target.p);
-   if(delta.length()<unitRange(u)-.1&&clear(sight(u),sight(target),0,true)&&clearArmor(u,target))return;
+   if(delta.length()<unitRange(u)-.1&&sightline(sight(u),sight(target),0)&&clearArmor(u,target))return;
    if(approach&&wide.includes(u)){
     const rank=wide.indexOf(u)-(wide.length-1)/2;
     delta.copy(approach).applyAxisAngle(Y,rank*Math.min(2.6/(unitRange(u)-2),Math.PI/wide.length))
@@ -4168,7 +4170,7 @@ function order(p,target,queue,pendingHero=null){
   const from=u.path.at(-1)||u.climb?.end||u.p;
   const radius=girth(u);
   let leg;
-  if(target&&!practice&&(!clearArmor(u,target)||!clear(q,sight(target),.06,true)||hit(q.x,q.z,radius)||!clear(from,sight(target),0,true))){
+  if(target&&!practice&&(!clearArmor(u,target)||!sightline(q,sight(target),.06)||hit(q.x,q.z,radius)||!sightline(from,sight(target),0))){
    leg=firingRoute(u,from,target,radius);
    if(!leg.length)say('No clear firing position.')
   }else leg=route(from,q,radius);
@@ -4369,7 +4371,7 @@ function pause(show){
  if(!show&&operation?.intro){operation.intro();operation.intro=null}
  paused=show;$('dialog').hidden=!show;$('pause').textContent=show?'Resume':'Pause';
  if(show){
- $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>Double-click</b> every unit of that type on screen · <b>F</b> select all · <b>Tab</b> next unit, <b>Shift + Tab</b> previous<br><b>Right click</b> move or target · <b>Shift</b> add a waypoint · <b>Hold right and drag</b> draw a line for the group to form up on<br><b>V</b> queue orders for later: move, attack, throw and use abilities as usual and each order is numbered instead of carried out. <b>Enter</b> executes them all together, <b>Shift + Enter</b> only the selection. <b>Backspace</b> undoes the last one. A unit must be within '+planRadius+' m of where its orders start.<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release. Auto Overwatch does it for everyone who stops.<br><b>H</b> toggle Return fire only. Those units stay quiet until shot at.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>WASD</b> or <b>hold the middle button</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click a wall to spread out along that side of it. Anyone it has no room for waits behind on the same side. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
+ $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>Double-click</b> every unit of that type on screen · <b>F</b> select all · <b>Tab</b> next unit, <b>Shift + Tab</b> previous<br><b>Right click</b> move or target · <b>Shift</b> add a waypoint · <b>Hold right and drag</b> draw a line for the group to form up on<br><b>V</b> queue orders for later: move, attack, throw and use abilities as usual and each order is numbered instead of carried out. <b>Enter</b> executes them all together, <b>Shift + Enter</b> only the selection. <b>Backspace</b> undoes the last one. A unit must be within '+planRadius+' m of where its orders start.<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends or snakes. Tanks can bombard terrain.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release. Auto Overwatch does it for everyone who stops.<br><b>H</b> toggle Return fire only. Those units stay quiet until shot at.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>K</b> Behemoth smoke. A half circle in front of the turret hides both sides from each other for '+smokeTime+' seconds. Ready again after a minute.<br><b>WASD</b> or <b>hold the middle button</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click a wall to spread out along that side of it. Anyone it has no room for waits behind on the same side. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
  if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+foeText(operation.brief)+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
  if(ambush)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Ambush</h2>Find the four squads and the gunner. Medics move beside their patients to restore 30% every 6.5 seconds. Select the gunner and press B to build permanent sandbags. Use the Behemoth and grenades to break through. Stop at the cargo truck’s tailgate to refill grenades. Keep the Commander alive. Keep the Commander inside the LZ for two uninterrupted seconds. Clear enemies within seven metres.<p><b>C</b> Commander '+(kids?'bubble pipe':'cigar')+' heals up to 50% over 12 seconds. Combat halves the remaining recovery. Cooldown is 30 seconds.<br>');
  if(tutorial)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Squad training</h2>Take the Commander to each sergeant and follow his orders. Reset beside a drill restores it, any time you like. Space centers the camera on the selected soldier. Tab switches to the next one.<p>');
@@ -4451,6 +4453,7 @@ onkeydown=e=>{
  if(k==='r'&&!e.repeat)reloadSelected();
  if(k==='t'&&chosen().includes(ridge.butler))bellLine();
  if(k==='g')toggleThrow();
+ if(k==='k')popSmoke();
  if(k==='q'||k==='e'){e.preventDefault();turn(k==='q'?-1:1)}
  if(k===' '&&chosen().length){viewMove=viewBack=null;focus.copy(chosen()[0].p);if(practice)focus.y=1}
  refresh()

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-29 23:45 -08:00 | Claude | 0.98.7: Behemoth smoke launchers
+- Files: README.md, CHANGES.md, behemoth.js, effects.js, game.js, interaction.js, menu.js, reactions.js, settings.js, touch.js, vision.js, tools/range.js, mission.html
+- What and why: Matt asked for the turret canisters to launch smoke. K or the Smoke button lays a half circle 7.5 m ahead of the turret for 15 seconds, on a 60 second cooldown per tank. It blocks sight and aimed fire both ways. Only the player's Behemoths use it, and it is off in the tutorial.
+- Tested: `range 43 --smoke` (new, also with `--kids`), full build with route scans, menu checks, 19 other scripted cases, and Chrome: Ambush under fire with both Behemoth models, Test Range in Kid's Mode and on a phone-sized touch screen, no page errors. `combat 43`, `combat 43 --noise`, `range 43 --reactions`, `ranch 43` and `tactics 43` stop at the same checks on plain 0.98.6.
+- Good to know: use `sightline(a, b, r)` (vision.js) for anything about seeing or aiming. Plain `clear(..., true)` ignores smoke and is right for blasts, throws and reach. `smokeWait` and `smokeTime` in behemoth.js set the times.
+
 ### 2026-12-29 23:50 -08:00 | Claude | 0.98.6: cracked craters
 - Files: README.md, CHANGES.md, effects.js, menu.js, mission.html
 - What and why: Matt found the craters too simple and sent a picture. Each blast now leaves a torn black middle with broken crust in it, soft soot streaks, forking cracks and scattered flakes. The ground itself stays flat.

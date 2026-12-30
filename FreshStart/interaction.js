@@ -452,7 +452,7 @@ function forceAim(u){
   if(!u.path.length)u.forced=null;
   return null
  }
- if(!t.ground&&!clear(sight(u),sight(t),0,true))return null;
+ if(!t.ground&&!sightline(sight(u),sight(t),0))return null;
  return t
 }
 function forceCursor(t,x,y){

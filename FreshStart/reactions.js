@@ -1,7 +1,7 @@
 // How a soldier answers being shot at. A man who can shoot back does. One who is
 // outranged picks between cover, the ground, falling back and rushing the shooter,
 // and warns whoever is close by.
-function answers(u,p){return D(u.p,p)<unitRange(u)&&clear(sight(u),p,0,true)}
+function answers(u,p){return D(u.p,p)<unitRange(u)&&sightline(sight(u),p,0)}
 function outside(u){return u.enemy&&alive(u)&&!u.tank&&!u.actor&&!u.absorbed&&!u.climb&&!u.dummy&&!practice&&!(ambush&&!phase)}
 function shelter(u,source,radius){
  const list=[];
