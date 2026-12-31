@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 23:19 -08:00 | Claude | 0.98.46: new Bigfoot model, rig and motions
+- Files: bigfoot.js (new), animals.js, zoo.js, tools/mission-shell.html, tools/sim.cjs, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt asked for better Bigfoot rigging and animation, shared by every map that has one. `sasquatchModel` moved from animals.js to bigfoot.js. It has one furred skin that bends at the joints, a jaw, gripping hands and red eyes that can light up, with run, lean, roar, smash, swipe, hold and death poses. Fort Switchback and the zoo use it now. Ambush and the bonus mission follow.
+- Tested: `range 43 --zoo` with and without `--kids`, `base 43`, menu checks, full build with route scans. Every pose, and the Fort Switchback one with its crate, looked at in Chrome.
+- Good to know: the attack poses and red eyes are not used on any map yet. The first Bigfoot on a map takes about half a second to build while it loads. Not timed on a phone.
+
 ### 2026-12-30 23:15 -08:00 | Claude | 0.98.45: car door lines and helicopter roof parts
 - Files: scenery.js, huey.js, missions.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt saw a thin piece floating over a car wheel, two blobs behind the helicopter windshield and a row of rectangles on its spine. Door lines now stop at the wheel arch on every car and wreck (`sillAt` in `carShape`). The body meets the ground line at both ends of each arch, which closes gaps beside the wheels. The ambulance's red stripe sits above its wheels. The blobs and rectangles are gone from the Huey and its wreck.

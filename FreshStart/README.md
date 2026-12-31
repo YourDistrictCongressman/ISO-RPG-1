@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.45
+# Orange Alarm / Texans campaign v0.98.46
 
 ## Campaign route checks
 
@@ -288,6 +288,10 @@ On Twin Falls the Behemoth starts at 80% HP and the Engineer takes the wrench of
 ## Zoo
 
 `zoo.js` puts every flavor animal in one yard west of the snake and awebo pens: cow, dog, Bigfoot, fish, frogs, pelicans and crabs, with a rifleman whose grenades do not run out. It is an ordinary drill, so **Reset Zoo** works like the other resets and brings every animal back. `quarry` in `animals.js` puts an animal on the list that clicks, bullets and blasts look through, and `burst` takes one apart. Koi and frogs come from `pondKoi` and `pondFrog` in `falls.js`, so those in Twin Falls can be shot too. `rangeWest` in `game.js` is the west edge of the range. Check it with `node tools/sim.cjs range 43 --zoo`.
+
+## Bigfoot
+
+`sasquatchModel` in `bigfoot.js` builds Bigfoot for Fort Switchback, the zoo and any later map: one furred skin over a jointed body, with `silver` for an old grey-backed one. The motions are poses, applied with `apply` and blended with `mix`: `idle`, `run` (add speed × time ÷ `stride(speed)` to its phase), `lean`, `roar`, `smash`, `swipe`, `hold` and `die`. `ember` lights the eyes red. The first one takes about half a second to build, so make it while the map loads.
 
 ## Shore life
 

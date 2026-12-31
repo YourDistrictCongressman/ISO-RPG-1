@@ -71,29 +71,24 @@ function zooDog(x,z){
   const [head,tail,...legs]=limbs;head.rotation.set(.3*slack+.06*shake,0,side*.25*slack);tail.rotation.set(-.3*slack,.3*side*slack,0);legs.forEach((l,i)=>l.rotation.x=slack*(i%2?-.35:.3)+.1*shake)
  }
 }
-// Out of the woods and on show: it paces, looks at whoever comes close and waves.
+// Out of the woods and on show: it paces, looks at whoever comes close and waves. A bullet makes it roar.
 function zooBigfoot(x,z){
- const {root,body,head,arms,legs,stand,HEEL}=sasquatchModel(x,z);root.name='Bigfoot';let t=0,gait=0,pace=0,wave=0,way=1,flinch=0,end,torn;root.rotation.y=.2;
- quarry(root,handle(body,.45),'bigfoot',.75,1.35,(p,blast)=>{
-  end=0;if(blast&&!kids){torn=true;burst(root,body.children.find(o=>o.isMesh),[head,...arms.map(a=>a.arm),...legs.map(l=>l.leg)],p,3.4,'y')}else{sound(70,.4,.7);if(!kids)spray(body.localToWorld(new T.Vector3(0,.5,.2)),false,1,p)}
- },6,()=>{flinch=1;sound(92,.2,.5)});
+ const m=sasquatchModel(x,z),{root,body}=m;root.name='Bigfoot';let t=0,phase=0,pace=0,wave=0,way=1,hurt=9,end,torn;root.rotation.y=.2;
+ quarry(root,handle(body,.45),'bigfoot',.8,1.35,(p,blast)=>{
+  end=0;if(blast&&!kids){torn=true;m.tear(p)}else{sound(70,.4,.7);if(!kids)spray(body.localToWorld(new T.Vector3(0,.5,.2)),false,1,p)}
+ },6,()=>{hurt=0;sound(92,.2,.5)});
  return dt=>{
   if(torn)return;t+=dt;
-  if(end!=null){
-   // Straight back like a felled tree, arms thrown wide.
-   end+=dt;const k=clamp((end-.25)/.75,0,1)**2,e=smooth(end/.8),bump=end>1?Math.exp(-6*(end-1))*Math.abs(Math.sin(14*(end-1))):0;
-   root.rotation.order='YXZ';root.rotation.x=-1.5*k+.05*bump;root.position.y=.26*k;body.rotation.set(0,0,0);head.rotation.set(-.3*e,.3*e,0);
-   arms.forEach(({arm,fore},i)=>{const q=i?1:-1;arm.rotation.set(-.4*e,0,q*(.1+1.25*e));fore.rotation.set(-.3,0,0)});legs.forEach(({leg,shin,foot},i)=>{leg.rotation.x+=((i?-.25:-.05)-leg.rotation.x)*e;shin.rotation.x+=((i?.4:.12)-shin.rotation.x)*e;foot.rotation.x+=(.35-foot.rotation.x)*e});return
-  }
-  const guest=shoreVisitor(root.position,8),beat=t%14,walking=!guest&&beat>6;
-  pace=near1(pace,walking?1:0,dt*1.6);wave=near1(wave,guest&&guest.d<6.5&&t%5<2.4?1:0,dt*3);flinch=Math.max(0,flinch-dt*1.8);
+  if(end!=null){end+=dt;return m.die(end)}
+  hurt+=dt;
+  const guest=shoreVisitor(root.position,8),walking=!guest&&t%14>6&&hurt>1.6;
+  pace=near1(pace,walking?1:0,dt*1.6);wave=near1(wave,guest&&guest.d<6.5&&t%5<2.4&&hurt>1.6?1:0,dt*3);
   if(walking&&Math.abs(root.position.x-x)>2.4&&Math.sign(root.position.x-x)===way)way=-way;
-  const aim=guest?Math.atan2(guest.u.p.x-root.position.x,guest.u.p.z-root.position.z):walking?way*Math.PI/2:.2,before=root.rotation.y;root.rotation.y=turnTo(before,aim,dt*2.2);
-  const off=Math.abs(wrap(aim-root.rotation.y)),turning=clamp(off*2,0,1),v=1.15*pace*(1-turning);root.position.x+=v*dt*Math.sin(root.rotation.y);root.position.z+=(z-root.position.z)*Math.min(1,dt*pace);
-  gait+=dt*(v/1.2+.8*turning*(off>.05?1:0));const stride=.3*pace*(1-turning),lean=.1+.12*flinch,height=1.08+.012*Math.sin(t*1.9)-.03*pace-.1*flinch;
-  body.position.y=height;body.rotation.x=lean;body.rotation.z=.04*Math.sin(t*.62)*(1-pace)+.03*Math.sin(gait*2*Math.PI)*pace;
-  for(const i of [0,1]){const u=(gait+i*.5)%1,s=u<.5?0:(u-.5)*2,lift=Math.sin(Math.PI*s)*(.18*pace+.1*turning);stand(i,{f:stride*(u<.5?1-4*u:2*smooth(s)-1),u:HEEL+lift},-.25*lift,lean,height)}
-  const swing=.5*pace*Math.sin(gait*2*Math.PI);head.rotation.set(-.12-.3*flinch,guest?0:.5*Math.sin(t*.7)*(1-pace),0);
-  arms.forEach(({arm,fore,hand},i)=>{const q=i?1:-1,up=i?wave:0,s=q*swing;arm.rotation.set(s-.02-2.5*up,0,q*(.1+.35*up));fore.rotation.set(-.3-.35*Math.max(0,-s)-.3*up,0,up*.45*Math.sin(t*7));hand.rotation.set(.12,0,-q*.12+up*.2*Math.sin(t*7-.6))})
+  const aim=guest?Math.atan2(guest.u.p.x-root.position.x,guest.u.p.z-root.position.z):walking?way*Math.PI/2:.2;root.rotation.y=turnTo(root.rotation.y,aim,dt*2.2);
+  const off=Math.abs(wrap(aim-root.rotation.y)),turning=clamp(off*2,0,1)*(off>.05?1:0),v=1.15*pace*(1-turning);root.position.x+=v*dt*Math.sin(root.rotation.y);root.position.z+=(z-root.position.z)*Math.min(1,dt*pace);
+  phase+=dt*(v/m.stride(v)+.55*turning);
+  const P=m.mix(m.idle(t),m.run(phase,Math.max(v,.35*turning)),Math.max(pace*(1-turning),turning*.8)),arm=P.arms[1];
+  if(guest)P.head[1]=0;arm[0]-=2.5*wave;arm[2]+=.35*wave;arm[5]+=wave*.45*Math.sin(t*7);arm[8]+=wave*.2*Math.sin(t*7-.6);P.grip[1]*=1-wave;
+  m.apply(hurt<1.6?m.mix(P,m.roar(hurt/1.6),1-smooth((hurt-1.3)/.3)):P)
  }
 }
