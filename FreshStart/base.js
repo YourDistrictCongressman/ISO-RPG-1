@@ -280,17 +280,19 @@ function lookout(x,z,name='Road overlook'){
 // The switchyard is the only defensible patch of level ground between three passes.
 function baseMission(){
  const hub=V(0,4.7),radius=2.2,caches=[],drops=[],wheels=[];
- let deadline=112,shown=false,late=0;
+ let deadline=116,shown=false,late=0;
  const waves=[
   [16,'North road',{N:'rrrrr'}],
   [39,'West pass',{W:'rrgrr',N:'rr'}],
   [62,'Both flanks',{W:'grrr',E:'rrgrr'}],
   [87,'Armor north + both flanks',{N:'trrr',E:'rrgr',W:'rgrr'}]
  ];
- const gates={N:[-5.5,-32.5],W:[-32.5,-7],E:[32.5,9.5]};
+ const gates={N:[-8.6,-46.5],W:[-46.5,-6.2],E:[46.5,5.2]};
+ // Prints lead from the raided cache through the timber to whatever took the supplies.
+ const den=[-40,-38],prints=[[-19.6,-6.6],[-21.6,-9.6],[-20.4,-13],[-22.4,-16.4],[-20.8,-20.5],[-21.4,-25],[-23,-29.6],[-22.4,-34],[-26,-37.6],[-31,-36.8]];
  const roster=[['rifle','Rifle',2,4],['medic','Medic',3,5],['gunner','Gunner',4,6],['bazooka','Demolitions',5,7]];
  let probed=false,lurkers=[],credits=6,wave=0,breach=0,losing=false,queue=[],armor=false,door,dish,beacon,zone,signal=0,convoy,departed,stash,board,hermit,overlook,spotted=false,serial=0,fallen=0,calls=0;
- const radio=[[27,'Convoy: “Three trucks, no headlights. Tell us where the road is.”'],[51,'Convoy: “Past the washout. That was close.”'],[76,'Convoy: “We can see your dish from here. Keep talking.”'],[103,'Convoy: “Last bend. Clear the yard!”']];
+ const radio=[[27,'Convoy: “Three trucks, no headlights. Tell us where the road is.”'],[51,'Convoy: “Past the washout. That was close.”'],[76,'Convoy: “We can see your dish from here. Keep talking.”'],[107,'Convoy: “Last bend. Clear the yard!”']];
  // Three passes climb out of the yard. The convoy road runs behind the barracks.
  const convoyZ=x=>21+5*smooth((-12-x)/26)-4*smooth((x-13)/24);
  const convoyLine=x=>convoyZ(x)+(Math.abs(x)>40?5*Math.sin((Math.abs(x)-40)*.06):0);
@@ -366,6 +368,16 @@ function baseMission(){
   beacon=part(0,-2.22,2.53,.33,.31,.26,ivory,ball);
   beacon.material=new T.MeshBasicMaterial({color:0xffbf44});return hut
  }
+ // Close timber in the northwest, thinner everywhere else past the yard. The prints and the last look at the den stay clear.
+ function timber(){
+  const roll=sceneryRandom(48),line=new T.CatmullRomCurve3([...prints,den].map(([a,b])=>V(a,b))).getPoints(90),put=[];
+  for(let i=0;i<5000&&put.length<190;i++){
+   const x=(roll()-.5)*92,z=(roll()-.5)*92,wood=x<-12&&z<-10,p=V(x,z);
+   if(!wood&&(Math.max(Math.abs(x),Math.abs(z))<34||x>10&&z<-6&&roll()<.6)||nearRoute(routes,x,z)<1.6||D(p,V(...den))<3||line.some(q=>D(q,p)<(z>q.z?2.3:1.5))
+    ||put.some(q=>D(q,p)<(wood?2.9:5))||blocks.some(b=>Math.abs(b.x-x)<b.w/2+1.3&&Math.abs(b.z-z)<b.d/2+1.3))continue;
+   put.push(p);fieldProp('tree',x,z)
+  }
+ }
  function build(){
   landscape();barracks(0,15,true);
   // The west side is wooded. The east side was cut back for a quarry.
@@ -373,6 +385,9 @@ function baseMission(){
    [14,-6],[10,-14],[31,1],[29,-4],[19,14],[25,13],[29.6,13.3],[16,17],[12,-27],[17,-31],[27,-30],[8,-32],[-6,-14],[32.6,-10.4],[-23.6,-25.4],[-26.2,-27.2],[-29.6,-26.6],[-30.4,-21.4],[-29,-18.6]])if(!blocks.some(b=>Math.hypot(b.x-x,b.z-z)<1.5))fieldProp('tree',x,z);
   for(const [x,z] of [[-12,-6],[-16,11],[-25.4,.8],[8,-8],[15,-1.5],[12,14.5]])fieldProp('rock',x,z);
   for(const [x,z,w,d,h] of [[24,-22,9,5,3.4],[18,-24,4,6,2.6],[29,-17,5,8,3],[21,-13,3.4,2.6,1.7],[-32,-29,6,6,3.4],[-16,-33,5,3,2.4],[33,24,5,7,3],[-32,31.6,5,4,2.6]])outcrop(x,z,w,d,h,0x8d8070);
+  for(const [x,z,w,d,h] of [[38,-34,7,6,3.6],[43,-14,4,7,2.8],[-41,38,6,5,3],[24,40,7,4,2.6],[8,-42,5,4,2.4]])outcrop(x,z,w,d,h,0x8d8070);
+  for(const [x,z] of [[-2,-37],[-16,-40],[-37,-10.5],[-39,-2],[38,1],[40,10.4]])fieldProp('rock',x,z);
+  timber();
   overlook=lookout(16.5,1.9);
   for(const [x,z,turn] of [[-5.9,5.65,1],[6.1,4.6,1],[.4,1.35,0],[-9.6,12.6,1],[9.4,13,1],[-13,.4,1],[13,9.6,1],[-2.5,-11.5,0],[5.4,-15,0]])fieldProp('sand',x,z,turn);
   fieldProp('crate',-7.9,11);fieldProp('crate',8.2,9.4);fieldProp('drum',6.7,12);fieldProp('drum',-6.4,11.4);fieldProp('drum',9.7,9.5);
@@ -403,7 +418,7 @@ function baseMission(){
   t.bar([-.02,.8,.12],[.13,.8,.24],.05,0x1f231c);t.mesh(desk);desk.name='Uplink radio';
   prop(-.17,-.13,1.06,.07,.03,.07,ivory,ball,desk).material=beacon.material;
   // Something from the timber line has been at the stores.
-  hermit=sasquatch(-27.4,-23.6,[[-19.6,-6.6],[-21.6,-9.6],[-20.4,-13],[-22.4,-16.4],[-25.4,-19],[-26.8,-21.6]],[[-30,-24.2],[-34,-23.6],[-38.4,-26],[-44,-32],[-51,-36.4],[-59,-38],[-68,-40.5],[-84,-43]])
+  hermit=sasquatch(...den,prints,[[-43,-38.6],[-47,-38.2],[-51.4,-40.6],[-57,-46.6],[-64,-51],[-72,-52.6],[-81,-55],[-97,-57.6]])
  }
  function deploy(){
   speak(fieldUnit('commander',0,6.2),'Our trucks are crossing the pass blind. This uplink is their eyes. Nobody touches it.',6);
@@ -508,12 +523,12 @@ function baseMission(){
    }
   }
   // On Hard, a small group probes from the southwest before the third attack.
-  if(onHard()&&wave===2&&!probed&&clock>51+late){probed=true;say('Movement on the southwest road!');raidFrom(-32.6,25,[[-5,13],[-1.2,6.1],[-6,9]])}
+  if(onHard()&&wave===2&&!probed&&clock>51+late){probed=true;say('Movement on the southwest road!');raidFrom(-46.6,27.6,[[-5,13],[-1.2,6.1],[-6,9]])}
   for(const u of lurkers)if(!u.patrol&&!u.path.length&&!u.watch&&!u.fleeing)u.watch=u.prone=true;
   if(wave<waves.length&&clock>=waves[wave][0]){
    attack(waves[wave++]);credits+=3;
    if(wave===3&&onHard()){
-    raidFrom(-24,-32,[[-11,-9,'gunner'],[-13,-7]]);lurkers=units.slice(-2)
+    raidFrom(-17,-46.4,[[-11,-9,'gunner'],[-13,-7]]);lurkers=units.slice(-2)
    }
    if(wave===1)speak(ridge.hero,'Get flak jackets early. Have a Demolitions Expert ready for wave four!',6)
   }

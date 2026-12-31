@@ -12,6 +12,22 @@ function check(){
   clock=16;operation.tick(0);clock=39;operation.tick(0);clock=56;assert(operation.markers().filter(m=>m[4]).length===2,'flank alerts');
   return
  }
+ if(process.argv.includes('--bigfoot')){
+  // Follow the prints from the raided cache. He must show before he bolts, and leave the crate.
+  const h=operation.hermit(),start=operation.stock();let shown=0,met=0;
+  for(const [x,z] of [[-19.6,-6.6],[-20.4,-13],[-22.4,-16.4],[-21.4,-25],[-22.4,-34],[-31,-36.8],[-38.4,-37.8]]){
+   send(scout,x,z);
+   for(let i=0;i<600&&(scout.path.length||i<3);i++){
+    clock=5;moveUnit(scout,0,1/30);operation.syncSight([scout]);
+    if(h.root.visible&&!shown)shown=D(scout.p,h.root.position);
+    if(!met){h.update(1/30,[scout]);if(h.found)met=D(scout.p,h.root.position)}
+   }
+   assert(D(scout.p,V(x,z))<1.6||met,'trail blocked near '+x+','+z);
+  }
+  assert(met&&shown>met,'seen from '+shown+', bolts at '+met);
+  for(let i=0;i<2000&&!h.gone;i++){clock+=1/30;h.update(1/30,[scout])}
+  assert(h.gone,'gone over the rim');console.log('Bigfoot shows at',shown.toFixed(1),'and bolts at',met.toFixed(1));return
+ }
  if(process.argv.includes('--bazooka')){
   train('Bazooka');
   for(let i=0;i<220;i++)update(1/30);
@@ -52,7 +68,7 @@ function check(){
 
  for(let t=0;t<160&&!ended;t++){
   if(deploy){
-   if(t===113){select(team());order(V(0,6),null,false)}
+   if(t===117){select(team());order(V(0,6),null,false)}
    if(t===8){
     assert(operation.markers().filter(m=>m[2]==='+3 SUPPLIES').length===1,'Quartermaster cache');
     send(scout,4.6,6)

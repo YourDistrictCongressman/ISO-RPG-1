@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 15:44 -08:00 | Claude | 0.98.82: a bigger Fort Switchback and a longer Bigfoot trail
+- Files: base.js, game.js, animals.js, tools/base-test.js, menu.js, README.md, CHANGES.md
+- What and why: Matt found the map claustrophobic. It is now 96 m on a side instead of 68, 40% longer each way. The yard is unchanged. Attacks start at the new edge and the convoy comes 4 s later to match. The prints still start at the raided cache but run 49 m instead of 20, through close timber in the northwest (`timber`, `prints` and `den` in base.js), and Bigfoot moved to their end. He shows from 13 m instead of 10 and bolts at 9.5 m instead of 7.5.
+- Tested: base 43 (plain, --bigfoot, --idle, --withdraw, --armor, --bazooka, --cache, --scenes, --kids, --easy, --cues, --squad, --reactions, --paths, --roads), 2, 7, 9 and 45, menu-check; the map, the trail and the den in Chrome.
+- Good to know: `--bigfoot` is new and walks a Scout along the prints. The scripted run still loses on --hard, as before. Nobody timed the frame rate.
+
 ### 2026-12-31 15:34 -08:00 | Claude | 0.98.81: Campaign 1 and Campaign 2 on the main menu
 - Files: menu.js, index.html, tools/menu-check.cjs, README.md, CHANGES.md
 - What and why: Matt wants two campaigns. Campaign 1 is the existing one. Campaign 2 (base building, bigger battles) is listed as coming soon and cannot be opened yet. The main menu's title and rows are a little tighter, because it already ran off the bottom of the screen and gained a row.

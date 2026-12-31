@@ -34,7 +34,7 @@ function toughen(u){
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:34,rail:43,harbor:90,tanks:56,bigfoot:74})[fieldId]||22;
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:48,rail:43,harbor:90,tanks:56,bigfoot:74})[fieldId]||22;
 // Twin Falls runs a little farther to the south than to the other sides.
 const fieldSouth=({locks:50})[fieldId]||fieldLimit,fieldScale=150/(fieldSouth+2);
 const harbor=fieldId==='harbor';
