@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 14:36 -08:00 | Claude | 0.98.74: painted throat and chest on the soldiers
+- Files: campaign.js, menu.js, README.md, CHANGES.md
+- What and why: Matt wanted the detailed tan neck carried down into the chest, not the plain orange chest carried up. The painted neck is back, and its shading runs on past the join and fades out over the collarbones. The upper chest has collarbones, a notch, a breastbone and muscle shading.
+- Tested: range 43 (plain, --uniform, --kit, --remains), ambush 45, ambush 43 --kit, base 43, radar 43, menu-check; range and ambush load in Chrome without errors; close pictures of the units with open collars on both teams.
+- Good to know: `cleanNeck` repairs the neck art, and `chestSkin` starts its paint from the bottom rows of that art, so the two match all the way round. `neckTone` covers the ring behind the collar.
+
 ### 2026-12-31 14:45 -08:00 | Claude | 0.98.73: new Mr. Bell and helicopter pilots
 - Files: models/npcs.js, gun.js, huey.js, ambush.js, game.js, people.js, tools/ambush.js, menu.js, README.md, CHANGES.md
 - What and why: Matt approved all the hand-painted characters, and these were the last three. Mr. Bell wears his new model on the soldiers' bones, moved to his own joints, so every order, throw, punch and fall still works. When he ran, he lay on his back, because his pose skipped the squad's run. He now uses it. The rescue helicopter has its own pilot and copilot at the controls. A "map is undefined" warning from 0.98.72 is gone.

@@ -679,7 +679,7 @@ function rolePaint(src,enemy,role){
  if(oldHeads.has(role)){paintHead(g,role,src);dullEyes(g,[[411,516,30,16],[521,516,30,16]])}else roleFace(g,role);
  const map=src.clone();map.image=c;map.needsUpdate=true;return map
 }
-const neckTone='#d06f3a';
+const neckTone='#c97842';
 // The neck is a separate tube pushed into the chest. Light both as one surface where they meet,
 // curving from the side of the neck to the top of the chest.
 function joinNeck(g){
@@ -694,25 +694,78 @@ function joinNeck(g){
  }
  n.needsUpdate=true
 }
+// The painted neck: skin where the art showed a shirt or orange sides, the throat's own detail elsewhere.
+function cleanNeck(g){
+ const x0=560,y0=236,w=262,h=87,im=g.getImageData(x0,y0,w,h),d=im.data,src=d.slice();
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const v=y+y0,a=Math.abs(x+x0-627),edge=Math.min(43,v<280?43:24+Math.max(0,316-v)*.9),side=smooth((a-edge+7)/8)*smooth((v-240)/14);
+  // Tan at the sides, a little darker round the back.
+  const i=(y*w+x)*4,s=(.99-.12*smooth((a-50)/55))*(.76+.24*smooth((v-244)/32));
+  // The art is coarse here. Soften its stepped edges and take the orange glare off the throat.
+  const low=smooth((v-262)/10)*smooth((56-a)/8),glare=.45*low*smooth((src[i]-205)/45);
+  for(let c=0;c<3;c++){
+   let sum=0,n=0;
+   for(let q=-2;q<=2;q++)for(let r=-1;r<=1;r++){const X=x+q,Y=y+r;if(X<0||X>=w||Y<0||Y>=h)continue;const k=(3-Math.abs(q))*(2-Math.abs(r));sum+=k*src[(Y*w+X)*4+c];n+=k}
+   d[i+c]=src[i+c]+(sum/n-src[i+c])*low;
+   d[i+c]+=glare*([214,130,76][c]-d[i+c])
+  }
+  const tone=d[i]*.5+d[i+1]*.4+d[i+2]*.1;
+  for(let c=0;c<3;c++){
+   d[i+c]+=.75*low*(tone*[1.29,.775,.44][c]-d[i+c]);
+   d[i+c]+=side*([204,122,69][c]*s-d[i+c])
+  }
+ }
+ g.putImageData(im,x0,y0);return im
+}
+// The upper chest, 152 across and 54 down from the join. It starts as the bottom of the neck, so the
+// throat and its two muscles run on down to the notch between the collarbones and fade into the chest.
+function chestSkin(neck){
+ const c=document.createElement('canvas');c.width=152;c.height=54;
+ const g=c.getContext('2d'),shape=(color,...points)=>{g.beginPath();for(const [x,y] of points)g.lineTo(x,y);g.closePath();g.fillStyle=color;g.fill()};
+ const base=g.createLinearGradient(0,4,0,50);base.addColorStop(0,neckTone);base.addColorStop(.5,'#d58045');base.addColorStop(1,'#d98548');
+ g.fillStyle=base;g.fillRect(0,0,152,54);g.translate(76,0);
+ for(const s of [-1,1]){
+  // Collarbone: shade above it, light along it, shade below. Then the rise of the chest muscle.
+  g.filter='blur(1.5px)';
+  shape('#8f4a2680',[s*8,20],[s*30,13],[s*60,9],[s*60,13],[s*30,17.5],[s*9,24]);
+  g.filter='blur(.9px)';
+  shape('#f0a76bcc',[s*5,24],[s*14,20.5],[s*32,16.5],[s*58,13],[s*58,15.5],[s*32,20],[s*14,24.5],[s*6,26.5]);
+  g.filter='blur(1.3px)';
+  shape('#97502a90',[s*6,27.5],[s*15,25.5],[s*33,21],[s*58,17],[s*58,20],[s*33,24.5],[s*14,29.5]);
+  g.filter='blur(2.6px)';
+  shape('#eca06390',[s*5,33],[s*17,30],[s*33,27],[s*24,38],[s*7,46]);
+  shape('#93492868',[s*34,24],[s*52,20],[s*52,34],[s*8,54],[s*4,51]);
+  // Two strands of muscle fanning out below the bone.
+  g.filter='blur(1px)';
+  shape('#a55a3058',[s*8,38],[s*25,29.5],[s*25.6,30.6],[s*8.6,39.4]);
+  shape('#a55a3048',[s*6,44],[s*20,36],[s*20.5,37],[s*6.6,45.2])
+ }
+ g.filter='blur(1px)';
+ shape('#8a432470',[-1.6,29],[1.6,29],[1.1,52],[-1.1,52]);
+ shape('#7d3c2090',[-4.5,22.5],[4.5,22.5],[2,28],[-2,28]);g.filter='none';
+ const im=g.getImageData(0,0,152,54),d=im.data,roll=sceneryRandom(91);
+ const at=(x,y,c)=>{const i=clamp(Math.floor(x),0,neck.width-2),j=clamp(Math.floor(y),0,neck.height-2),f=clamp(x-i,0,1),k=clamp(y-j,0,1),q=(a,b)=>neck.data[(b*neck.width+a)*4+c];return (q(i,j)*(1-f)+q(i+1,j)*f)*(1-k)+(q(i,j+1)*(1-f)+q(i+1,j+1)*f)*k};
+ for(let y=0;y<54;y++)for(let x=0;x<152;x++){
+  const i=(152*y+x)*4,from=(1-smooth((y-10)/15)),out=smooth((Math.abs(x-75.5)-50)/20)*(1-smooth((y-12)/10)),grain=.985+.03*roll();
+  for(let k=0;k<3;k++){
+   const above=from&&at(67+(x-75.5)*16/34,48.5+Math.max(0,y-4.5)*1.45,k);
+   d[i+k]=(d[i+k]+(above-d[i+k])*from)*grain;d[i+k]+=out*([201,120,66][k]-d[i+k])
+  }
+ }
+ g.putImageData(im,0,0);return c
+}
 // The shirt is open at the neck. The Gunner wears an undershirt below it.
 function openThroat(g,vest){
  const shape=(color,...points)=>{g.beginPath();for(const [x,y] of points)g.lineTo(x,y);g.closePath();g.fillStyle=color;g.fill()};
  g.save();g.translate(141.75,0);
  g.fillStyle='#65652f';g.fillRect(-76,1,152,40);
  shape('#2f2b14',[-74,1],[74,1],[52,22],[3,54],[-3,54],[-52,22]);
- const skin=g.createLinearGradient(0,1,0,48);
- skin.addColorStop(0,neckTone);skin.addColorStop(.12,neckTone);skin.addColorStop(.6,'#e07d43');skin.addColorStop(1,'#ea8a4d');
- // The skin runs out under the collar, so no shirt shows inside it.
- shape(skin,[-76,1],[76,1],[76,11],[60,16],[49,22],[0,50],[-49,22],[-60,16],[-76,11]);
- // So does the whole ring round the neck: a strip of painted shirt there reads as a second collar.
+ // The skin runs out under the collar, and round the whole neck: a strip of painted shirt there
+ // reads as a second collar.
  g.fillStyle=neckTone;g.fillRect(76,1,341,10);g.fillRect(-141.75,1,66,10);
- // Soft collarbones and breastbone, with no hard edges.
- g.filter='blur(1.6px)';
- shape('#ffb27a55',[-5,12],[-24,17],[-9,23]);shape('#ffb27a55',[5,12],[24,17],[9,23]);
- shape('#a3522c70',[-1.2,18],[1.2,18],[1.6,36],[-1.6,36]);g.filter='none';
- // The neck comes down into the same skin: shaded under the jaw, one color where they meet.
- const neck=g.createLinearGradient(0,238,0,284);neck.addColorStop(0,'#94451f');neck.addColorStop(.45,'#b75a2e');neck.addColorStop(1,neckTone);
- g.fillStyle=neck;g.fillRect(560-141.75,236,262,87);
+ const chest=chestSkin(cleanNeck(g));
+ g.save();g.beginPath();for(const [x,y] of [[-76,1],[76,1],[76,11],[60,16],[49,22],[0,50],[-49,22],[-60,16],[-76,11]])g.lineTo(x,y);g.closePath();g.clip();
+ g.drawImage(chest,-76,0);g.restore();
  // Undershirt across the bottom of the opening.
  if(vest){shape('#c9bb93',[-37,28],[0,33],[37,28],[0,50]);shape('#8b7d59',[-37,28],[0,33],[37,28],[34,30],[0,35.5],[-34,30]);}
  // Button band below it.
