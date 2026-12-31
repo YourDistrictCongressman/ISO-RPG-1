@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const elements={showAllUnits:{type:"checkbox"},clearFog:{type:'checkbox'},autoContact:{type:'checkbox'},godMode:{type:'checkbox'},hideCheats:{},enemyVision:{type:'checkbox'},fps:{type:"checkbox"},kids:{type:'checkbox'},speed:{},volume:{},page:{},art:{append(frame){this.frame=frame}},foot:{}};
+const elements={showAllUnits:{type:"checkbox"},clearFog:{type:'checkbox'},autoContact:{type:'checkbox'},godMode:{type:'checkbox'},hideCheats:{},enemyVision:{type:'checkbox'},bonusOpen:{type:'checkbox'},fps:{type:"checkbox"},kids:{type:'checkbox'},speed:{},volume:{},page:{},art:{append(frame){this.frame=frame}},foot:{}};
 global.window={matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener(){}};
 const document={createElement:()=>({classList:{contains:()=>false},setAttribute(){},getAttribute(k){return this[k]},remove(){}}),body:{classList:{toggle(){}}},getElementById:id=>elements[id]};
 const location={hash:''};
@@ -25,7 +25,9 @@ assert(!elements.page.innerHTML.includes('God mode'));
 for(let i=0;i<4;i++)elements.fps.oninput();
 assert(elements.page.innerHTML.includes('God mode'));
 elements.enemyVision.checked=true;elements.enemyVision.oninput();
-elements.hideCheats.onclick();assert(!elements.page.innerHTML.includes('God mode'));
+elements.bonusOpen.checked=true;elements.bonusOpen.oninput();
+location.hash='';first();assert(elements.page.innerHTML.includes('Bonus Content'));location.hash='#settings';first();
+elements.hideCheats.onclick();location.hash='';first();assert(!elements.page.innerHTML.includes('Bonus Content'));location.hash='#settings';first();assert(!elements.page.innerHTML.includes('God mode'));
 localStorage.getItem=()=>JSON.stringify({cheats:true,kids:true,fps:true,enemyVision:true,clearFog:true,autoContact:true});
 const render=new Function('document','location','localStorage','let onhashchange,onkeydown;'+fs.readFileSync('quality.js','utf8')+fs.readFileSync('menu.js','utf8')+';return menu')(document,location,localStorage);
 for(const view of ['campaign','select'])for(const team of ['Texans','Blue','Green']){
@@ -48,4 +50,10 @@ for(const view of ['campaign','select'])for(const team of ['Texans','Blue','Gree
 localStorage.getItem=()=>'rail';location.hash='#campaign';render();assert(elements.page.innerHTML.includes('Continue · Dead Freight'));
 location.hash='#tutorial';render();assert(elements.page.innerHTML.includes('mission=range&tutorial=1'));
 location.hash='';render();assert(elements.page.innerHTML.includes('&mission=range"><b>04</b>Test Range</a>'));
+// Bonus Content appears once the campaign has been won.
+const plain=won=>{localStorage.getItem=k=>k==='oa.bonus'&&won?'1':null;return new Function('document','location','localStorage','let onhashchange,onkeydown;'+fs.readFileSync('quality.js','utf8')+fs.readFileSync('menu.js','utf8')+';return menu')(document,location,localStorage)};
+plain(false)();assert(!elements.page.innerHTML.includes('Bonus Content')&&elements.page.innerHTML.includes('<b>04</b>Test Range'));
+location.hash='#bonus';plain(false)();assert(!elements.page.innerHTML.includes('mission=bigfoot'));
+location.hash='';plain(true)();assert(elements.page.innerHTML.includes('<b>04</b>Bonus Content')&&elements.page.innerHTML.includes('<b>05</b>Test Range'));
+location.hash='#bonus';plain(true)();assert(elements.page.innerHTML.includes('&mission=bigfoot"'));
 console.log('Menu checks passed')

@@ -1,5 +1,7 @@
 'use strict';
 const campaignIds=['dry','ambush','ranch','rail','base','locks','porch','airfield','radar','harbor'];
+// Played from Bonus Content once the campaign is won.
+const bonusIds=['bigfoot'];
 const fieldDispatch={
  ambush:'The helicopter crew spotted a county bus at Copper Ranch. Four ranch hands are still missing.',
  ranch:'A ranch hand recognized the freight cars on the north line. Train 404 is carrying the supplies the SSF took from our convoy.',

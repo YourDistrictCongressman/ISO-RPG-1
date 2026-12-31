@@ -15,7 +15,7 @@ const weapons={
 // the pose so a center hit isn't mistaken for a hit on the near arm.
 function hitMultiplier(u,p,velocity){
  const b=u.bones;
- if(!b)return 1;
+ if(!b||u.beast)return 1;
  const ray=new T.Ray(p,velocity.clone().normalize());
  const head=worldPos(b.head);
  head.y+=.145;

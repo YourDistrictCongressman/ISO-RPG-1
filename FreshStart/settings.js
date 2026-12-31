@@ -70,7 +70,7 @@ function changeMode(enabled){
  if(!practice&&!operation)$('brief').querySelector('small').textContent=(kids?'SPLASH TEAM':ambush?'TEXANS CAMPAIGN':'ORANGE ALARM')+(ambush?' / 02':battle?' / SKIRMISH':' / 01')
 }
 function currentPrefs(){
- return {kids,volume:Math.round(100*volume),...graphics,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,newTank,oldTankSize,difficulty,leftOrders,autoWatch,reachLine:showRange}
+ return {kids,volume:Math.round(100*volume),...graphics,speed:rate,fps:showFPS,enemyVision:showVision,clearFog,autoContact,showAllUnits,cheats,godMode,oldReach,newTank,oldTankSize,bonusOpen:cheats&&options.get('bonusOpen')==='true',difficulty,leftOrders,autoWatch,reachLine:showRange}
 }
 function savePrefs(){
  const prefs=currentPrefs();
@@ -101,6 +101,7 @@ function gameSettings(){
  <label>Old sight and weapon range<input id="setReach" type="checkbox"></label>
  <label>New Behemoth model<input id="setTank" type="checkbox"></label>
  <label>Original Behemoth size<input id="setTankSize" type="checkbox"></label>
+ <label>Unlock Bonus Content<input id="setBonus" type="checkbox"></label>
  <button id="hideCheats">Turn off and hide</button></div>`:''}
  <button class="active" id="continueGame">Resume</button><button id="backPause">Back</button>`;
  $('setKids').checked=kids;$('setKids').onchange=e=>{changeMode(e.target.checked);savePrefs()};
@@ -118,6 +119,7 @@ function gameSettings(){
   $('setReach').checked=oldReach;$('setReach').onchange=e=>{oldReach=e.target.checked;savePrefs()};
   $('setTank').checked=newTank;$('setTank').onchange=e=>{newTank=e.target.checked;refitTanks();savePrefs()};
   $('setTankSize').checked=oldTankSize;$('setTankSize').onchange=e=>{oldTankSize=e.target.checked;refitTanks();savePrefs()};
+  $('setBonus').checked=options.get('bonusOpen')==='true';$('setBonus').onchange=e=>{options.set('bonusOpen',e.target.checked);savePrefs()};
   $('hideCheats').onclick=()=>{const refit=newTank||oldTankSize;cheats=godMode=oldReach=showVision=clearFog=autoContact=newTank=oldTankSize=false;showRange=true;if(refit)refitTanks();syncEnemyVisibility();savePrefs();gameSettings()}
  }
  if(!onPhone){$('setLeft').checked=leftOrders;$('setLeft').onchange=e=>{leftOrders=e.target.checked;savePrefs()}}

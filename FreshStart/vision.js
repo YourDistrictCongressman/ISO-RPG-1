@@ -5,7 +5,7 @@ const groundRange=u=>u.role==='butler'?1.26:u.tank?u.kind?.range||16:u.role==='b
 const farSight=()=>practice||oldReach?1:1.5,farFire=()=>practice||oldReach?1:1.4;
 // A tower sees and shoots farther. Both are measured along the ground.
 function unitRange(u){return groundRange(u)*(u.role==='butler'?1:farFire())*(aloft(u)?towerRange:1)}
-function visionRange(u){return (u.role==='scout'?26:u.tank?22.5:17.5)*farSight()*(aloft(u)?towerSight:1)}
+function visionRange(u){return (u.role==='scout'?26:u.tank?22.5:17.5)*farSight()*(aloft(u)?towerSight:1)*(operation?.sight||1)}
 // Smoke stands as a row of round puffs. Nobody sees or aims through one from either side, though
 // two people within arm's reach still see each other. Bullets, blasts and throws pass through.
 const screens=[],smokeReach=2;
@@ -289,6 +289,8 @@ function unitSilhouettes(){
    m.renderOrder=.5;m.onAfterRender=unmark;
    m.onBeforeRender=(r,s,c,g,mat)=>{if(alive(u)){mat.stencilWrite=true;mat.stencilRef=1;mat.stencilZPass=THREE.ReplaceStencilOp}}
   }
+  // Trees hide a beast for real, and nobody shows through the hands that hold them.
+  if(u.beast||u.beheld)return;
   // Tread links and small attachments occlude the hull, but never
   // generate a second silhouette of their own.
   if(m.isInstancedMesh||!m.castShadow||!m.material.isMeshStandardMaterial)return;

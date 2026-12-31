@@ -1,8 +1,8 @@
 'use strict';
 const page=document.getElementById('page'),foot=document.getElementById('foot');
 const teams={Texans:'#ff5743',Blue:'#50b3ff',Green:'#83cf58'};
-const prefs={showAllUnits:false,enemyVision:false,clearFog:false,autoContact:false,fps:false,kids:false,volume:100,speed:1,difficulty:1,cheats:false,godMode:false,oldReach:false,newTank:false,oldTankSize:false,leftOrders:false,autoWatch:false,reachLine:true};
-const cheatKeys=['godMode','enemyVision','reachLine','clearFog','autoContact','oldReach','newTank','oldTankSize'];
+const prefs={showAllUnits:false,enemyVision:false,clearFog:false,autoContact:false,fps:false,kids:false,volume:100,speed:1,difficulty:1,cheats:false,godMode:false,oldReach:false,newTank:false,oldTankSize:false,bonusOpen:false,leftOrders:false,autoWatch:false,reachLine:true};
+const cheatKeys=['godMode','enemyVision','reachLine','clearFog','autoContact','oldReach','newTank','oldTankSize','bonusOpen'];
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('orange-prefs')))}catch{}
 Object.assign(prefs,readQuality(k=>prefs[k]));delete prefs.shadows;delete prefs.quality;
 const incoming=new URLSearchParams(location.search||"");
@@ -21,7 +21,7 @@ function backdrop(){
  const art=document.getElementById('art');
  // A phone shows a still picture here and keeps its memory for the mission.
  document.body.classList.toggle('phone',onPhone);if(onPhone)return;
- const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09851'+(motion?.matches?'&freeze=1':'');
+ const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09852'+(motion?.matches?'&freeze=1':'');
  if(portrait?.getAttribute('src')===src)return;
  portrait?.remove();portrait=null;
  if(!src)return;
@@ -39,11 +39,12 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.98.50'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.98.52'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
-function link(dest,title,lead=''){return '<a href="#'+dest+'">'+lead+title+'</a>'}
 function badge(t){return '<span class="mark" style="--team:'+teams[t]+'"></span>'}
+// Winning the campaign opens Bonus Content. So does its cheat, for testing.
+function bonus(){try{return prefs.bonusOpen||localStorage.getItem('oa.bonus')==='1'}catch{return prefs.bonusOpen}}
 function menu(){
  const [view,which]=location.hash.slice(1).split('/');
  const team=Object.hasOwn(teams,which)?which:'Texans';
@@ -53,7 +54,7 @@ function menu(){
  let html='';
  const listing=view==='select'||view==='campaign';
  document.body.classList.toggle('listing',listing);
- const start='mission.html?build=09851&'+new URLSearchParams(prefs);
+ const start='mission.html?build=09852&'+new URLSearchParams(prefs);
  if(listing){
   html='<h2>'+(view==='campaign'?'Campaign':'Mission Select')+'</h2>';
   html+='<div class="tabs">'+names.map(t=>'<a aria-current="'+(team===t?'page':'false')+'" style="--team:'+teams[t]+'" href="#'+view+'/'+t+'">'+badge(t)+t+'</a>').join('')+'</div>';
@@ -94,19 +95,21 @@ function menu(){
    <label>Old sight and weapon range<input id="oldReach" type="checkbox"></label>
    <label>New Behemoth model<input id="newTank" type="checkbox"></label>
    <label>Original Behemoth size<input id="oldTankSize" type="checkbox"></label>
+   <label>Unlock Bonus Content<input id="bonusOpen" type="checkbox"></label>
+   <p>Adds Bonus Content to the main menu without winning the campaign.</p>
    <button id="hideCheats">Turn off and hide</button>`:''}
    ${qualityPanel()}
    <label>Game speed<select id="speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option></select></label>`+back()
  }else if(view==='tutorial'){
   html='<h2>Tutorial</h2><p>Report to the first drill sergeant as the Commander. Learn the controls and lead your squad through eight tactical drills.</p><a class="go" href="'+start+'&mission=range&tutorial=1">Begin training</a>'+back()
+ }else if(view==='bonus'&&bonus()){
+  html='<h2>Bonus Content</h2><p>A night drill in the high timber. Something in there knocks on the trees, and it knows you are coming.</p><a class="go" href="'+start+'&mission=bigfoot"><b>01</b>Bigfoot Hunt</a>'+back()
  }else if(view==='quit'){
   html='<h2>Quit game?</h2><p id="exitText">Close Orange Alarm and end this session?</p><button id="exit">Quit</button>'+back()
  }else{
-  html=['Tutorial','Campaign','Mission Select','Test Range','Level Editor','Settings','Quit'].map((t,i)=>{
-   const label='<b>0'+(i+1-(onPhone&&i>4))+'</b>';
-   return i===4?'<a href="'+start+'&editor=dry">'+label+t+'</a>':i===3?'<a href="'+start+'&mission=range">'+label+t+'</a>':link(['tutorial','campaign','select',null,null,'settings','quit'][i],t,label)
   // Placing scenery needs a mouse, and a phone closes its own tabs.
-  }).filter((_,i)=>!onPhone||i!==4&&i!==6).join('')
+  html=[['Tutorial','#tutorial'],['Campaign','#campaign'],['Mission Select','#select'],bonus()&&['Bonus Content','#bonus'],['Test Range',start+'&mission=range'],
+   !onPhone&&['Level Editor',start+'&editor=dry'],['Settings','#settings'],!onPhone&&['Quit','#quit']].filter(Boolean).map(([t,to],i)=>'<a href="'+to+'"><b>0'+(i+1)+'</b>'+t+'</a>').join('')
  }
  page.innerHTML=html;
  if(view==='settings')for(const key of Object.keys(prefs)){

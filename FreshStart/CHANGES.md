@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 2026-12-30 23:51 -08:00 | Claude | 0.98.52: Bigfoot Hunt bonus mission and Bonus Content
+- Files: hunt.js (new), tools/bigfoot-test.js (new), audio/soundbank.js, game.js, campaign.js, vision.js, effects.js, gun.js, sounds.js, menu.js, settings.js, tools/menu-check.cjs, tools/path-scan.cjs, tools/sim.cjs, tools/mission-shell.html, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt asked for bonus content for players who finish the campaign, starting with a near-horror Bigfoot hunt.
+  - Bigfoot Hunt is a night drill gone wrong: knocks, a whoop, faint tracks to a wrecked camp and three fights. Bigfoot stalks, charges, smashes and swipes, and can lift a soldier and rip them in half. Its eyes glow red once it hunts. In Kid's Mode it hugs, and nobody comes apart.
+  - Winning Last Tide in the campaign shows a notice and adds Bonus Content to the main menu. Unlock Bonus Content in the cheats section adds it for testing.
+  - `u.beast` marks a hostile Bigfoot in the unit list. `damage` hands its hits to `hurt` in hunt.js. `breakApart` can leave two halves.
+- Tested: `bigfoot 43` with and without `--kids`, three more seeds, `base 43`, `ambush 43`, `radar 43`, `range 43 --zoo`, menu checks, full build with route scans. Stepped through by script in Chrome: every attack but the swipe, the tracks, the notice and the in-mission switch were looked at.
+- Good to know: the scripted squad throws no grenades and lost about one run in three on Medium. The sounds are edited from CC0 recordings and add 0.7 MB. The well-known claimed Bigfoot recordings are under copyright, and Matt plans to supply others. README says how to swap one. Not timed on a phone. The main menu's version line still said 0.98.50 after 0.98.51, and is right again.
+
 ### 2026-12-30 23:50 -08:00 | Claude | 0.98.51: temporary Tank Test map
 - Files: tanktest.js (new), tools/tanks.js (new), ambush.js, behemoth.js, editor.js, effects.js, game.js, settings.js, vision.js, tools/mission-shell.html, tools/sim.cjs, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt asked to drive and shoot all the light tank concepts and every past Behemoth on one temporary map, to choose which to promote. It holds 45 tanks, 15 of which an Engineer climbs into, plus targets. Tanks 21 (Prairie Dog) and 22 (Pronghorn) are new. Tank Test is in Mission Select under Universal Maps.

@@ -9,12 +9,13 @@ const recordings={
  gunnerseat:[.48,'gunnerseat'],gunnerrack:[.4,'gunnerrack'],gunnerlock:[.46,'gunnerlock'],
  shellseat:[.36,'shellseat1','shellseat2'],shellrack:[.42,'shellrack'],shelllock:[.44,'shelllock'],
  impact:[.17,'impact1','impact2','impact3'],metal:[.16,'metal1','metal2'],splat:[.34,'splat1','splat2'],splash:[.4,'splash1','splash2'],reel:[.34,'reel'],
- rattle:[.33,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge'],signal:[.3,'signal'],notice:[.34,'notice'],bus:[.95,'busleave'],bushorn:[.5,'bushorn'],train:[.85,'trainhorn'],boat:[.42,'boathorn']
+ rattle:[.33,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge'],signal:[.3,'signal'],notice:[.34,'notice'],knock:[1.1,'knock1','knock2','knock3'],whoop:[.8,'whoop1','whoop2'],howl:[.9,'howl'],beastroar:[1.25,'beastroar1','beastroar2'],beastgrowl:[.9,'beastgrowl1','beastgrowl2'],beastgrunt:[.8,'beastgrunt'],
+ smash:[1.1,'smash1','smash2'],rend:[1,'rend'],limb:[.8,'limb1','limb2'],tread:[.5,'tread2'],bus:[.95,'busleave'],bushorn:[.5,'bushorn'],train:[.85,'trainhorn'],boat:[.42,'boathorn']
 };
 const clips=new Map(),reportBuffers=new Map(),lastTake={},lastPlayed={};
 let limiter;
 // How loud each looping sound is at its source.
-const bedLevels={fire:.112,river:.15,falls:.45,sea:.7};
+const bedLevels={fire:.112,river:.15,falls:.45,sea:.7,night:.3};
 // A mission navigation can lose the menu click's audio permission.
 function unlockSound(){
  if(!window.AudioContext)return;
@@ -45,7 +46,7 @@ function emit(buffer,level,p,rate=1){
 // action names the weapon family for the steps of a reload.
 function report(kind,p,action='',gain=1){
  if(!ac||!volume||p&&ac.state!=='running')return;
- if(kids&&!['bus','bushorn','train','boat','signal'].includes(kind))return waterReport(kind,p);
+ if(kids&&!['bus','bushorn','train','boat','signal','knock','whoop','howl','beastroar','beastgrowl','beastgrunt','smash','limb','tread'].includes(kind))return waterReport(kind,p);
  const key=recordings[action+kind]?action+kind:kind,[level,...takes]=recordings[key]||recordings.impact;
  // Two of the same sound in one frame only add up to a louder click.
  if(ac.currentTime-(lastPlayed[key]??-1)<.022)return;

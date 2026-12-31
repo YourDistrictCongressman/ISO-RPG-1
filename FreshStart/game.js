@@ -34,12 +34,12 @@ function toughen(u){
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:34,rail:43,harbor:90,tanks:56})[fieldId]||22;
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:34,rail:43,harbor:90,tanks:56,bigfoot:50})[fieldId]||22;
 // Twin Falls runs a little farther to the south than to the other sides.
 const fieldSouth=({locks:50})[fieldId]||fieldLimit,fieldScale=150/(fieldSouth+2);
 const harbor=fieldId==='harbor';
-const operation=typeof campaignIds!=='undefined'&&campaignIds.indexOf(fieldId)>=2?
- ({ranch:()=>ranchMission(),rail:()=>railMission(),base:()=>baseMission(),locks:()=>locksMission(),porch:()=>porchMission(),airfield:()=>airfieldMission(),radar:()=>radarMission(),harbor:()=>harborMission()})[fieldId]():null;
+const operation=typeof campaignIds!=='undefined'&&(campaignIds.indexOf(fieldId)>=2||bonusIds.includes(fieldId))?
+ ({ranch:()=>ranchMission(),rail:()=>railMission(),base:()=>baseMission(),locks:()=>locksMission(),porch:()=>porchMission(),airfield:()=>airfieldMission(),radar:()=>radarMission(),harbor:()=>harborMission(),bigfoot:()=>huntMission()})[fieldId]():null;
 const creek=!ambush&&!practice&&!battle&&!operation;
 const layout=readLayout(options);
 if(layout?.editing||tankTest)clearFog=true;
@@ -2325,6 +2325,7 @@ function tearLivestock(u,p){if(u.torn)return;u.torn=true;u.tear(p||u.p)}
 function damage(u,power,source,heavy=false,forced=false,impact=null){
  // Nobody on the player's side gets hurt while a scene has the controls.
  if(insert&&!u.enemy)return;
+ if(u.beast)return u.hurt(power,source);
  if(u.civilian){
   if(u.hp<=0)return;
   if(u.livestock){
@@ -2395,7 +2396,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
   if((operation||ambush)&&u===ridge.hero)u.defeatAt=clock+1;
   if(u.enemy)operation?.drop?.(u.p);
   leaveTruck(u);dropFrag(u);clearHandset(u);u.impact=snapshot(u);if(u.toss)endThrow(u);
-  if(heavy&&!kids){breakApart(u);refresh();return}
+  if(heavy&&!kids){breakApart(u,false,false,u.rent);refresh();return}
   if(!kids&&detachHelmets&&!fixedHelmet(u))breakApart(u,true);
   clearHandset(u);fogObject(u.root);u.death=chooseFall(u);u.walls=fallWalls(u);restore(u);cigarette(u,false);refresh()}
 }
@@ -3571,10 +3572,10 @@ function stepShots(dt){
     if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
     // Wild animals also stop stray rounds. The rest are only hit on purpose.
     const prey=awebos.find(t=>(t.wild||t===s.forced)&&t.hp&&D(t.p,p)<.8&&aweboHit(t,p));if(prey){prey.awebo.kill(s.u.p);s.ttl=0;break}
-    let victim=units.find(o=>alive(o)&&(o.enemy!==s.u.enemy||o===s.forced)&&o.station===s.u.station&&!o.tank&&!(o.tower&&p.y<o.p.y-.05)&&(o.exposed&&p.y>o.p.y+1?D(o.exposed,p)<.225:D(o.p,p)<.34-.035*(o.kneel||0)));
+    let victim=units.find(o=>alive(o)&&(o.enemy!==s.u.enemy||o===s.forced)&&o.station===s.u.station&&!o.tank&&!(o.tower&&p.y<o.p.y-.05)&&(o.exposed&&p.y>o.p.y+1?D(o.exposed,p)<.225:D(o.p,p)<(o.beast?.55:.34-.035*(o.kneel||0))));
     victim??=operation?.civilians?.find(w=>alive(w)&&D(w.p,p)<(w.livestock?.52:.27)&&p.y>w.p.y);
     if(victim){
-      if(p.y<victim.p.y+(victim.livestock?1.48:1.79+victim.model.position.y-.5*(victim.flat||0))){
+      if(p.y<victim.p.y+(victim.beast?2.4:victim.livestock?1.48:1.79+victim.model.position.y-.5*(victim.flat||0))){
        const power=Math.round((s.pelletOrigin?pelletDamage(D(s.pelletOrigin,p)):s.power?s.power[0]:bulletDamage(s.u,false))*(s.rocket?victim.role==='bazooka'?weapons.suit[0]/weapons.suit[1]:1:hitMultiplier(victim,p,s.v)));
        damage(victim,power,s.u.p,false,s.forced===victim,p);s.struck=victim
       }
@@ -3717,7 +3718,7 @@ function update(dt){
     u.path=firingRoute(u,u.p,v,.29);u.chaseAt=clock+.5
    }
   }
-  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&D(u.p,o.p)<unitRange(u)&&(u.kind?.over||sightline(sight(u),sight(o),0))&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
+  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&(!o.beast||o.root.visible)&&D(u.p,o.p)<unitRange(u)&&(u.kind?.over||sightline(sight(u),sight(o),0))&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
   if(u.role==="butler")targets=targets.filter(v=>!v.tank);
   if(u.moving&&u.path.length&&!u.tank&&u.role!=='butler'&&!u.focus&&!u.forced)
    targets=targets.filter(v=>Math.abs(bearing(u,v))<=movingArc);
@@ -4601,6 +4602,11 @@ function eggStatus(){
  // A Super Secret Easter Egg is only ever named once it has been found.
  return (found===undefined?'':line('Easter Eggs Found '+Number(found)+'/'+total,found>=total))+(ridge.bigfoot?.found?line('Super Secret Easter Egg Found: Bigfoot',true):'')
 }
+// The campaign is won. The main menu looks for this to show Bonus Content.
+function unlockBonus(){
+ let kept=true;try{localStorage.setItem('oa.bonus','1')}catch{kept=false}
+ $('dialog').querySelector('h2').insertAdjacentHTML('afterend','<p class="bonus" style="border:1px solid #ffb14f;padding:10px 12px"><strong style="color:#ffb14f">Bonus content unlocked</strong><br>'+(kept?'You finished the campaign. Bigfoot Hunt is waiting under Bonus Content on the main menu.':'You finished the campaign, but this browser would not save the unlock. Allow site storage and win again to keep it.')+'</p>')
+}
 function finish(win){
  const next=nextMission(win);
  if(next)checkpoint(campaignIds[campaignIds.indexOf(fieldId)+1]);
@@ -4612,6 +4618,7 @@ function finish(win){
   message.textContent='Radio • '+foeText(fieldDispatch[fieldId]);
   $('dialog').querySelector('h2').after(message)
  }
+ if(win&&fieldId==='harbor'&&!layout&&options.get('campaign')==='texans')unlockBonus();
  if(next)$('nextMission').onclick=()=>location.assign(next)
 }
 let turnFrom=angle,turnClock=0,turnDuration=.72;
@@ -4943,7 +4950,7 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
  trimShadows(scene);ready=true;speedUI();if(kids)$('brief').querySelector('small').textContent='SPLASH TEAM  /  01';refresh();let last=performance.now();
  if(operation){
   document.querySelector('#brief h1').textContent=operation.title;
-  $('brief').querySelector('small').textContent='TEXANS CAMPAIGN / '+String(campaignIds.indexOf(fieldId)+1).padStart(2,'0');
+  $('brief').querySelector('small').textContent=operation.series||'TEXANS CAMPAIGN / '+String(campaignIds.indexOf(fieldId)+1).padStart(2,'0');
   document.title='Orange Alarm / '+operation.title
  }
  if(creek){document.body.classList.add('creek');if(!kids)$('brief').querySelector('small').textContent='TEXANS CAMPAIGN / 01'}
@@ -4978,7 +4985,7 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
    'Your warning reached the convoy too late, and the SSF was waiting in the pass. Survive the ambush, regroup with the scattered squads and reach the plateau. Hold the helipad with the Commander for two seconds.':
    'The north relay went silent halfway through a warning. SSF troops have crossed the border from Mexico. Our maps mark them in blue. You were walking the line alone. Meet your squad at its Humvee south of town, then get the warning out.');
   pause(true);
-  $('dialog').innerHTML='<small>TEXANS CAMPAIGN &nbsp; / &nbsp; '+String(ambush?2:creek?1:campaignIds.indexOf(fieldId)+1).padStart(2,'0')+'</small><h2>'+title+'</h2>'+foeText(brief)+'<p>'+(creek?'Find the gold star. Right-click to move.':'Keep the Commander alive. Press C to heal.')+' Esc opens the field manual.</p><button id="resume" class="active">Begin mission</button>';
+  $('dialog').innerHTML='<small>'+(operation?.series||'TEXANS CAMPAIGN &nbsp; / &nbsp; '+String(ambush?2:creek?1:campaignIds.indexOf(fieldId)+1).padStart(2,'0'))+'</small><h2>'+title+'</h2>'+foeText(brief)+'<p>'+(creek?'Find the gold star. Right-click to move.':'Keep the Commander alive. Press C to heal.')+' Esc opens the field manual.</p><button id="resume" class="active">Begin mission</button>';
   $('resume').onclick=()=>pause(false)
  }
  start();

@@ -151,6 +151,7 @@ function trimJoint(tris,origin,axis,depth,marks){
 }
 function tearRegion(u,key,tris,marks){
  const joint=name=>u.bones[name].getWorldPosition(V(0,0));
+ if(key==='top'||key==='legs'){marks.push(joint('pelvis').lerp(joint('neck'),.22));return tris}
  if(key==='body'){
   for(const name of ['neck','upper_arm.L','upper_arm.R','thigh.L','thigh.R'])marks.push(joint(name));
   return tris
@@ -299,8 +300,9 @@ function flopStraps(e,dt){
   strap.quaternion.setFromUnitVectors(strap.userData.dir,dir.applyQuaternion(inverse))
  }
 }
-function breakApart(u,helmetOnly=false,grounded=false){
- const separate=detachHelmets&&!fixedHelmet(u);
+// `torn` leaves two pieces, parted at the waist, instead of coming apart at every joint.
+function breakApart(u,helmetOnly=false,grounded=false,torn=false){
+ const separate=!torn&&detachHelmets&&!fixedHelmet(u);
  if(separate&&!grounded){
   if(!helmetOnly)closeEyes(u);
   indexHelmet(u)
@@ -312,7 +314,7 @@ function breakApart(u,helmetOnly=false,grounded=false){
   const g=m.geometry,{skinIndex,skinWeight,uv,position}=g.attributes;
   const helmet=separate&&helmetVertices.get(g);
   const labels=[],points=[],indices=new Map(),pose=poser(m),weight=skinWeight.array;
-  const regions=m.skeleton.bones.map(({name})=>/head|neck|strap/.test(name)?'head':/arm|hand/.test(name)?'arm'+name.slice(-1):/foot|shin/.test(name)?'boot'+name.slice(-1):/thigh/.test(name)?name:'body');
+  const regions=m.skeleton.bones.map(({name})=>torn?/pelvis|thigh|shin|foot|toe/.test(name)?'legs':'top':/head|neck|strap/.test(name)?'head':/arm|hand/.test(name)?'arm'+name.slice(-1):/foot|shin/.test(name)?'boot'+name.slice(-1):/thigh/.test(name)?name:'body');
   for(let i=0;i<position.count;i++){
    // The helmet is an island of its own, so when only it comes off the rest can wait.
    if(helmetOnly&&!helmet?.[i]){labels.push('');points.push(null);continue}
@@ -456,7 +458,7 @@ function settlePiece(e,dt){
 }
 function stepPiece(e,dt){
  const {m,v,spin}=e;
- if(!dt)return;
+ if(!dt||e.held)return;
  for(const part of m.children)for(const mark of part.userData.stains||[])if(mark.w)mark.w=.5+.5*smooth((e.ttl-1)/5);
  if(e.rest){
 

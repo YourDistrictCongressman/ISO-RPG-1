@@ -1,6 +1,6 @@
 // Deterministic walkthrough using the actual mission simulation in Node.
 const fs=require("fs"), THREE=require("../vendor/three.min.js");
-const field=["ranch","rail","base","locks","porch","airfield","radar","harbor"].includes(process.argv[2]);
+const field=["ranch","rail","base","locks","porch","airfield","radar","harbor","bigfoot"].includes(process.argv[2]);
 // The game rolls its dice with rand() and Math.random. Tie both to the seed, so a run repeats exactly
 // and another seed is another battle. 43 keeps the game's own rand(). Ambush always picks its own,
 // because its opening is staged.
@@ -39,7 +39,7 @@ const bytes=fs.readFileSync('models/frag.glb');
 new THREE.GLTFLoader().parse(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'',frag=>{
 new THREE.GLTFLoader().parse(bodyData('models/rifleman.glb'),'',rifle=>{
  new THREE.GLTFLoader().parse(bodyData('models/infantry.glb'),'',g=>{
- new Function('g','frag','rifle','dice',['gun.js','scenery.js','suit.js','sounds.js','vision.js','motion.js','interaction.js','reactions.js','queue.js','debris.js','bounds.js','effects.js','models/behemoth-kit.js','behemoth.js','ambush.js','training.js','quality.js','settings.js','squads.js','cues.js','scenes.js','pens.js','zoo.js','tanktest.js','editor.js','campaign.js','missions.js','falls.js','locks.js','port.js','harbor.js','people.js','animals.js','bigfoot.js','shore.js','ranch.js','rail.js','base.js','airfield.js','radar.js','creek.js','houses.js','huey.js','towers.js','soundrange.js','arcade.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+game+'\nrifleModel=rifle.scene;fragModel=frag.scene;soldierAsset=g;deploy(g.scene,g.animations);if(dice&&!ambush)seed=dice;\n'+logic+'\ncheck()')(g,frag,rifle,number===43?0:dice);
+ new Function('g','frag','rifle','dice',['gun.js','scenery.js','suit.js','sounds.js','vision.js','motion.js','interaction.js','reactions.js','queue.js','debris.js','bounds.js','effects.js','models/behemoth-kit.js','behemoth.js','ambush.js','training.js','quality.js','settings.js','squads.js','cues.js','scenes.js','pens.js','zoo.js','tanktest.js','editor.js','campaign.js','missions.js','falls.js','locks.js','port.js','harbor.js','people.js','animals.js','bigfoot.js','shore.js','ranch.js','rail.js','base.js','airfield.js','radar.js','hunt.js','creek.js','houses.js','huey.js','towers.js','soundrange.js','arcade.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n')+'\n'+game+'\nrifleModel=rifle.scene;fragModel=frag.scene;soldierAsset=g;deploy(g.scene,g.animations);if(dice&&!ambush)seed=dice;\n'+logic+'\ncheck()')(g,frag,rifle,number===43?0:dice);
  },err=>{console.error(err);process.exitCode=1});
 },err=>{console.error(err);process.exitCode=1});
 });
