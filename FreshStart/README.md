@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.71
+# Orange Alarm / Texans campaign v0.98.72
 
 ## Campaign route checks
 
@@ -188,7 +188,7 @@ Five pens teach it: Squad up, Squad shapes, Same speed, Squad Overwatch and Two 
 ## Test Range
 Choose **Test Range → Snake pen** to watch two rattlesnakes coil and shelter under rocks or inside a hollow saguaro. Try 0.25× speed and Q/E for a closer look. Ctrl-click the cactus with a Behemoth to destroy it. Reset snakes restores both snakes and their shelters.
 
-Open Test Range on the main menu. Choose Neighbors to inspect the campaign's civilians and sailors. Choose Zoo for the animals. Choose Arcade and click the cabinet to play a tiny Dry Creekbed. Choose Awebo pen and right-click inside the fence to visit the twelve ptarmigans. Up to three defenders can call at once, with staggered starts. Dummies selects the five left lanes. Blues selects the matching squad on the right facing four passive riflemen and a Behemoth. Press 1 through 5 for the rifleman, gunner, medic, Commander or Behemoth. Close-up smoothly lowers the camera to frame the selected model. Wheel zoom keeps the current angle. Rotate with Q and E and use the wheel to zoom. Specialists selects the Scout, Engineer and Demolitions lanes. Overview returns to all thirteen lanes.
+Open Test Range on the main menu. Choose Neighbors to inspect the campaign's civilians and sailors. Their painted models are packed in models/npcs.js. Choose Zoo for the animals. Choose Arcade and click the cabinet to play a tiny Dry Creekbed. Choose Awebo pen and right-click inside the fence to visit the twelve ptarmigans. Up to three defenders can call at once, with staggered starts. Dummies selects the five left lanes. Blues selects the matching squad on the right facing four passive riflemen and a Behemoth. Press 1 through 5 for the rifleman, gunner, medic, Commander or Behemoth. Close-up smoothly lowers the camera to frame the selected model. Wheel zoom keeps the current angle. Rotate with Q and E and use the wheel to zoom. Specialists selects the Scout, Engineer and Demolitions lanes. Overview returns to all thirteen lanes.
 
 Right-click a range target or Blue unit, or use Fire lane to order each selected unit to attack its assigned target. Fire 10x assigns the gold endurance targets with ten times normal HP. Watch ammo and reload time above selected infantry. Cease fire cancels the selected orders. Each 100 HP bullseye folds down at zero and resets two seconds later. Blues respawn after seven seconds. Firing requires a new order. The green practice patient loses 50 HP three seconds after reaching full health. The left medic walks over to treat it. Troops are protected from damage in practice.
 

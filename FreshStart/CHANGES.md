@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 14:15 -08:00 | Claude | 0.98.72: new civilians and sailors, with a better walk
+- Files: models/npcs.js (new), people.js, game.js, tools/mission-shell.html, tools/sim.cjs, tools/ranch-test.js, menu.js, README.md, CHANGES.md
+- What and why: Matt approved the new hand-painted characters. Sixteen replace the old civilians and sailors: four ranch hands, the bus driver, two dock workers, the train conductor, the freight hopper, the courier pilot and six of the ship's crew. Their walk was stiff, so civilians now use the squad's stride, with a proper walk at low speed, turning hips and shoulders that answer them.
+- Tested: ranch 43 (plain, --east, --lane, --stance), rail 43, base 43, airfield 43, harbor 45, menu-check, full build with the route scan; the characters and their walk in Chrome.
+- Good to know: `model:` on a look in people.js picks a character from models/npcs.js. Without a match the old figure is built, so removing the file brings the old ones back. Each character has its own joint positions (`p.J`), so use those instead of `personJoints`. The file adds 2.6 MB to mission.html. The models are generated, not edited by hand; the source is in the project's shared folder, base-body-3d. Mr. Bell and the helicopter pilots are not swapped yet.
+
 ### 2026-12-31 14:00 -08:00 | Claude | 0.98.71: no seam between neck and chest
 - Files: game.js, campaign.js, menu.js, README.md, CHANGES.md
 - What and why: Matt saw a visible seam and a stark color difference between the soldiers' necks and chests. Both sides are repainted to meet in one color, and the light now runs smoothly across the join.

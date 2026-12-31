@@ -5028,7 +5028,7 @@ function fpsMeter(el,enabled,start){
 function loadGLB(data){
  return new Promise((resolve,reject)=>new T.GLTFLoader().parse((Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0))).buffer,'',resolve,reject))
 }
-Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE),loadCivilianFaces()]).then(async([g,frag,rifle])=>{
+Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE),loadCivilianFaces(),loadCast()]).then(async([g,frag,rifle])=>{
  rifleModel=rifle.scene;trimCrown(rifleModel);
  for(const s of [rifleModel,g.scene])s.traverse(m=>{if(m.isSkinnedMesh&&m.name==='Infantry_1')recutHand(m.geometry)});
  rifleModel.traverse(m=>{if(m.isSkinnedMesh)joinNeck(m.geometry)});

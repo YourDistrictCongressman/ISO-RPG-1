@@ -8,6 +8,39 @@ const personBuilds={
  stout:{chest:1,waist:1.12,seat:1.06,depth:1.1,belly:.05,arm:1,leg:1.06,calf:.98},
  portly:{chest:1,waist:1.12,seat:1.06,depth:1.1,belly:.05,arm:.98,leg:1.06,calf:.94,straight:true}
 };
+// Painted characters bring their own mesh, texture and joint positions (models/npcs.js).
+const castModel=look=>window.NPCS?.[look.model];
+function loadCast(){
+ return Promise.all(Object.values(window.NPCS||{}).map(n=>{
+  const image=new Image();image.src=n.paint;
+  n.map=new T.Texture(image);n.map.flipY=false;n.map.encoding=T.sRGBEncoding;
+  return image.decode().then(()=>{n.map.needsUpdate=true})
+ }))
+}
+// Unpack the points, joints and paint positions, and work out the shading from the faces.
+function castShape(n){
+ if(n.shape)return n.shape;
+ const raw=Uint8Array.from(atob(n.mesh),c=>c.charCodeAt(0)),[points,corners,faces]=n.size,at=3*(points+corners);
+ const u=new Uint16Array(raw.buffer,0,at+3*faces),skin=raw.subarray(2*u.length),soft=Array.from({length:points},()=>new T.Vector3());
+ const spots=soft.map((_,i)=>new T.Vector3(...[0,1,2].map(k=>n.lo[k]+n.span[k]*u[3*i+k]/65535)));
+ const corner=i=>3*(points+u[at+i]),flat=[],a=new T.Vector3(),b=new T.Vector3();
+ for(let f=0;f<faces;f++){
+  const [x,y,z]=[0,1,2].map(k=>u[corner(3*f+k)]),face=a.subVectors(spots[y],spots[x]).cross(b.subVectors(spots[z],spots[x])).clone();
+  for(const i of [x,y,z])soft[i].add(face);
+  flat.push(face.normalize())
+ }
+ for(const s of soft)s.normalize();
+ const position=[],normal=[],uv=[],skinIndex=[],skinWeight=[];let f=0;
+ for(const [count,round] of n.runs)for(const end=f+count;f<end;f++)for(let k=0;k<3;k++){
+  const c=corner(3*f+k),i=u[c],[j,l,p,q,r]=skin.subarray(5*i);
+  position.push(...spots[i].toArray());normal.push(...a.copy(flat[f]).lerp(soft[i],round).normalize().toArray());
+  uv.push(u[c+1]/65535,u[c+2]/65535);
+  skinIndex.push(j&15,j>>4,l&15,l>>4);skinWeight.push((255-p-q-r)/255,p/255,q/255,r/255)
+ }
+ n.shape=new T.BufferGeometry();
+ for(const [name,list,size] of [['position',position,3],['normal',normal,3],['uv',uv,2],['skinIndex',skinIndex,4],['skinWeight',skinWeight,4]])n.shape.setAttribute(name,new T.Float32BufferAttribute(list,size));
+ return n.shape
+}
 const personShapes=new Map(),personPaint=new Map(),undressed=[];
 let personFolds,civilianFaces;
 function loadCivilianFaces(){
@@ -16,32 +49,32 @@ function loadCivilianFaces(){
  return civilianFaces.decode()
 }
 function person(x,z,look){
- const J=personJoints,root=new T.Group(),figure=new T.Group(),bones=[],arms=[],legs=[];
+ const own=castModel(look),J=own?.joints||personJoints,root=new T.Group(),figure=new T.Group(),bones=[],arms=[],legs=[];
  root.name='Ranch hand';root.position.set(x,0,z);root.add(figure);scene.add(root);
  figure.scale.setScalar(look.scale||1);
  const joint=(parent,x,y,z=0)=>{const b=new T.Bone();b.position.set(x,y,z);parent.add(b);bones.push(b);return b};
  const body=joint(figure,0,0),torso=joint(body,0,J.torso),head=joint(torso,0,J.head-J.torso,.004);
- const build=personBuilds[look.build||'lean'],across=J.shoulder[0]*build.chest-.004;
+ const build=personBuilds[look.build||'lean'],across=own?J.shoulder[0]:J.shoulder[0]*build.chest-.004;
  for(const s of [-1,1]){
   const arm=joint(torso,s*across,J.shoulder[1]-J.torso),elbow=joint(arm,0,-J.upper),hand=joint(elbow,0,-J.fore);
   arms.push({arm,elbow,hand});
   const thigh=joint(body,s*J.thigh[0]*.93,J.hip),knee=joint(thigh,0,-J.thigh[1]),ankle=joint(knee,0,-J.shin);
   legs.push({thigh,knee,ankle})
  }
- const p={root,figure,body,torso,head,arms,legs,joints:bones,look,pose:(t,moving,mood)=>personPose(p,t,moving,mood)};
- headgear(p);p.pose(0,false);
+ const p={J,root,figure,body,torso,head,arms,legs,joints:bones,look,pose:(t,moving,mood)=>personPose(p,t,moving,mood)};
+ if(!own)headgear(p);p.pose(0,false);
  if(soldierAsset)dressPerson(p);else undressed.push(p);
  return p
 }
 // Maps and their casts are built before the infantry model has loaded.
 function dressPeople(){while(undressed.length)dressPerson(undressed.pop())}
 function dressPerson(p){
- const {look,root,figure,joints:bones}=p,kind=look.build||'lean',J=personJoints;
+ const {look,root,figure,joints:bones}=p,kind=look.build||'lean',own=castModel(look);
  const id=civilianPortrait(look),key=kind+id+(look.longBeard?'beard':'');
- if(!personShapes.has(key))personShapes.set(key,personShape(personBuilds[kind],id,look.longBeard));
- const mat=new T.MeshStandardMaterial({map:personCloth(look),roughness:.84,side:T.DoubleSide,skinning:true});
+ if(!own&&!personShapes.has(key))personShapes.set(key,personShape(personBuilds[kind],id,look.longBeard));
+ const mat=new T.MeshStandardMaterial({map:own?own.map:personCloth(look),roughness:.84,side:own?T.FrontSide:T.DoubleSide,skinning:true});
  if(p.collar)p.collar.material.map=mat.map;
- const mesh=new T.SkinnedMesh(personShapes.get(key),mat);
+ const mesh=new T.SkinnedMesh(own?castShape(own):personShapes.get(key),mat);
  mesh.name='Civilian';mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;figure.add(mesh);
  // The shape was sculpted with straight limbs. Bind it to that stance.
  const parent=root.parent,at=root.position.clone(),turn=root.quaternion.clone(),size=root.scale.clone();
@@ -874,53 +907,60 @@ function headgear(p){
 }
 // Walk, idle, frightened and seated stances. Feet stay planted because the
 // hips are raised to whichever leg reaches lower.
-// Civilians run on the infantry stride. The step follows the ground they cover, so
-// a planted shoe stays put, and the knees are solved from where each ankle goes.
+// Civilians move on the infantry stride, and walk on its walking one. The step follows
+// the ground they cover, so a planted shoe stays put. The hips turn, tip and slide over
+// the standing leg, the shoulders turn the other way, and the knees are solved from
+// where each ankle goes.
 function personRun(p,dt){
- const {body,torso,head,arms,legs}=p,J=personJoints,at=p.root.getWorldPosition(new T.Vector3());
+ const {body,torso,head,arms,legs}=p,J=p.J,at=p.root.getWorldPosition(new T.Vector3());
  const speed=p.was&&dt?Math.min(6,Math.hypot(at.x-p.was.x,at.z-p.was.z)/dt):0;
  p.pace+=((speed>.4?speed:2.6)-p.pace)*Math.min(1,dt*8);
- const stride=clamp(1.1+.4*p.pace,1.2,2.6),reach=stride/2.5,lift=.4+.6*reach;
+ const ease=smooth((2.1-p.pace)/.7),mix=(run,walk)=>run+(walk-run)*ease,stride=clamp(1.1+mix(.4,.26)*p.pace,1.2,2.6),reach=stride/2.5,lift=.4+.6*reach;
  p.step=(p.step+dt*p.pace/stride)%1;
- const w=p.step*Math.PI*2,hip=J.hip-.05-.026*lift*Math.cos(2*w-1.9),z=[];
- body.position.y=hip-J.hip;body.position.x=.012*Math.cos(w-.95);
+ const w=(p.step+.04)*Math.PI*2,sway=Math.cos(w-mix(.95,1.95)),z=[];
+ // The body joint sits on the ground, so turn it about the hips.
+ const hips=new T.Vector3(mix(.016,.026)*sway,J.hip-mix(.05,.02)-mix(.026*lift,.016)*Math.cos(2*w-mix(1.9,0)),0);
+ body.rotation.set(mix(.06,.02),-.21*mix(reach,.75)*Math.cos(w+.16),-mix(.045,.06)*sway);
+ body.position.set(0,-J.hip,0).applyQuaternion(body.quaternion).add(hips);
+ const square=body.quaternion.clone().invert();
  for(const [i,{thigh,knee,ankle}] of legs.entries()){
-  const s=i?1:-1,[ahead,up,pitch]=strideAt(p.step+.04+(i?0:.5)),a=J.thigh[1],b=J.shin;z.push(ahead);
-  const y=hip-J.ankle-up*lift,x=ahead*reach,d=clamp(Math.hypot(x,y),.2,a+b-.004);
-  const front=Math.atan2(x,y)+Math.acos(clamp((a*a+d*d-b*b)/(2*a*d),-1,1)),bend=Math.PI-Math.acos(clamp((a*a+b*b-d*d)/(2*a*b),-1,1)),roll=pitch*(.35+.65*reach);
-  thigh.rotation.set(-front,s*.04,-s*.03,'YZX');knee.rotation.set(bend,0,0);ankle.rotation.set(roll+front-bend,s*.05,s*.03)
+  const s=i?1:-1,phase=p.step+.04+(i?0:.5),[ahead,up,pitch]=strideAt(phase).map((v,k)=>ease?mix(v,strideAt(phase,walkKeys)[k]):v),a=J.thigh[1],b=J.shin;z.push(ahead);
+  const to=new T.Vector3(s*(.8*Math.abs(thigh.position.x)+.077*Math.min(.3,up)),J.ankle+up*lift,ahead*reach).sub(hips).applyQuaternion(square);to.x-=thigh.position.x;
+  const d=clamp(to.length(),.2,a+b-.004),front=Math.atan2(to.z,Math.hypot(to.x,to.y))+Math.acos(clamp((a*a+d*d-b*b)/(2*a*d),-1,1)),bend=Math.PI-Math.acos(clamp((a*a+b*b-d*d)/(2*a*b),-1,1));
+  thigh.rotation.set(-front,0,Math.atan2(to.x,-to.y),'YZX');knee.rotation.set(bend,0,0);
+  ankle.quaternion.setFromEuler(new T.Euler(pitch*(.35+.65*reach),s*.05,0)).premultiply(body.quaternion.clone().multiply(thigh.quaternion).multiply(knee.quaternion).invert())
  }
- const twist=Math.cos(w-.18),lag=Math.sin(2*w-2.5),lean=.1+.02*p.pace;
- torso.rotation.set(lean+.03*lag,.2*reach*twist,.03*Math.cos(w-1.1));
- head.rotation.set(-lean*.8-.03*lag,-.18*reach*twist,-.02*Math.cos(w-1.1));
+ const twist=Math.cos(w-.18),lag=Math.sin(2*w-2.5),roll=Math.cos(w-1.1),lean=mix(.05+.02*p.pace,.02),turn=mix(reach,.7);
+ torso.rotation.set(lean+.04*lag,.37*turn*twist,mix(.05,.075)*roll);
+ head.rotation.set(-lean*.8-mix(.05,.02)-.035*lag,-.17*turn*twist,-.03*roll);
  for(const [i,{arm,elbow,hand}] of arms.entries()){
-  const s=i?1:-1,k=z[1-i]*reach*1.5;
-  arm.rotation.set(-k+.12,0,s*.14);elbow.rotation.set(-1.25-.45*k,0,-s*.12);hand.rotation.set(-.12,0,0)
+  const s=i?1:-1,k=z[1-i]*reach*mix(1.4,.95);
+  arm.rotation.set(-k+mix(.12,.04)+.04*lag,0,s*.14);elbow.rotation.set(mix(-1.25,-.38)-mix(.45,.3)*k,0,-s*mix(.12,.04));hand.rotation.set(-.12,0,0)
  }
 }
 function personPose(p,t,moving,mood){
- const {body,torso,head,arms,legs}=p,J=personJoints,parts=[body,torso,head,...arms.flatMap(a=>[a.arm,a.elbow,a.hand]),...legs.flatMap(l=>[l.thigh,l.knee,l.ankle])];
+ const {body,torso,head,arms,legs}=p,J=p.J,parts=[body,torso,head,...arms.flatMap(a=>[a.arm,a.elbow,a.hand]),...legs.flatMap(l=>[l.thigh,l.knee,l.ankle])];
  const dt=clamp(t-(p.at??t),0,.07);p.at=t;p.step??=0;p.pace??=2.6;
  // Ease from the last pose into a new kind of pose.
  const kind=(moving?'run':'still')+(mood||'');
- if(p.kind!==undefined&&p.kind!==kind){p.from=parts.map(b=>b.quaternion.clone());p.fromY=body.position.y;p.ease=0}
+ if(p.kind!==undefined&&p.kind!==kind){p.from=parts.map(b=>b.quaternion.clone());p.fromAt=body.position.clone();p.ease=0}
  p.kind=kind;
  personStance(p,t,moving,mood,dt);
  p.was=p.root.getWorldPosition(p.was||new T.Vector3());
  if(p.from){
   p.ease+=dt/.22;const k=smooth(p.ease);
-  parts.forEach((b,i)=>b.quaternion.copy(p.from[i].clone().slerp(b.quaternion,k)));body.position.y=p.fromY+(body.position.y-p.fromY)*k;
+  parts.forEach((b,i)=>b.quaternion.copy(p.from[i].clone().slerp(b.quaternion,k)));body.position.lerpVectors(p.fromAt,body.position.clone(),k);
   if(p.ease>=1)p.from=null
  }
 }
 function personStance(p,t,moving,mood,dt){
- const {body,torso,head,arms,legs}=p,J=personJoints;
+ const {body,torso,head,arms,legs}=p,J=p.J;
  const seated=mood==='seat',afraid=mood==='fear',breath=Math.sin(t*3.3);
  if(moving)personRun(p,dt);
  else{
  torso.rotation.set(.012+.012*Math.sin(t*2),0,.018*Math.sin(t*1.7));
  head.rotation.set(-.02+.025*Math.sin(t*2),.16*Math.sin(t*1.2),0);
- let hip=0;body.position.x=0;
+ let hip=0;body.position.set(0,0,0);body.rotation.set(0,0,0);
  for(const [i,{arm,elbow,hand}] of arms.entries()){
   const s=i?1:-1,wave=!!i;
   arm.rotation.set(wave?-1.05:.08,0,s*(wave?.96:.13));
@@ -942,7 +982,7 @@ function personStance(p,t,moving,mood,dt){
  if(mood==='climb'){
   // Hand over hand, one foot per rung, timed by height.
   const w=p.root.position.y*Math.PI*2/.46;
-  body.position.set(0,0,0);torso.rotation.set(.12,.08*Math.sin(w),0);head.rotation.set(-.35,0,0);
+  body.position.set(0,0,0);body.rotation.set(0,0,0);torso.rotation.set(.12,.08*Math.sin(w),0);head.rotation.set(-.35,0,0);
   for(const [i,{arm,elbow,hand}] of arms.entries()){
    const k=.5+.5*Math.sin(w+(i?0:Math.PI)),l=legs[i],o=1-k;
    arm.rotation.set(-1.7-.75*k,0,(i?1:-1)*.1);elbow.rotation.set(-1.15+.75*k,0,0);hand.rotation.set(-.2,0,0);
@@ -967,31 +1007,31 @@ function personStance(p,t,moving,mood,dt){
  }
 }
 const tradeLooks={
- pilot:{kind:'pilot',shirt:0x2a3350,trim:0x232b45,pants:0x2a3350,build:'tidy',sleeve:'long',hat:'pilot',hatColor:0x2a3350,boots:0x4a4648},
- conductor:{kind:'conductor',shirt:0xd9d3c2,waistcoat:0x2c3a55,pants:0x2f3646,sleeve:'long',hat:'conductor',hatColor:0x2c3a55,build:'portly',beard:.9,pockets:false,boots:0x6a5a54,buttons:0xe0b45c},
- hopper:{kind:'hopper',shirt:0x71808a,check:0x33404a,pants:0x5a4b3b,sleeve:'long',hat:'knit',hatColor:0x51603f,scarf:0xa94127,beard:1,longBeard:true,boots:0xb49a80},
- driver:{kind:'driver',shirt:0x91a7ac,pants:0x4a4238,hat:'flat',hatColor:0x5d6870,build:'portly',beard:.85,waistcoat:0x6f5237}
+ pilot:{model:'courier',kind:'pilot',shirt:0x2a3350,trim:0x232b45,pants:0x2a3350,build:'tidy',sleeve:'long',hat:'pilot',hatColor:0x2a3350,boots:0x4a4648},
+ conductor:{model:'conductor',kind:'conductor',shirt:0xd9d3c2,waistcoat:0x2c3a55,pants:0x2f3646,sleeve:'long',hat:'conductor',hatColor:0x2c3a55,build:'portly',beard:.9,pockets:false,boots:0x6a5a54,buttons:0xe0b45c},
+ hopper:{model:'hopper',kind:'hopper',shirt:0x71808a,check:0x33404a,pants:0x5a4b3b,sleeve:'long',hat:'knit',hatColor:0x51603f,scarf:0xa94127,beard:1,longBeard:true,boots:0xb49a80},
+ driver:{model:'bus',kind:'driver',shirt:0x91a7ac,pants:0x4a4238,hat:'flat',hatColor:0x5d6870,build:'portly',beard:.85,waistcoat:0x6f5237}
 };
 // Ship's company. Dungarees and whites for the deck, a helmet and life jacket for
 // the guns, khaki for the officer.
 const navyLooks=[
- {kind:'sailor',hat:'dixie',shirt:0x7f9dbb,pants:0x2c3a58,belt:0x23262c,build:'lean',hair:0x302523,boots:0x4c4a4c,buttons:0xe9e6db,under:0xf3f0e6,rate:1,portrait:3},
- {kind:'whites',hat:'dixie',shirt:0xeeeade,pants:0xeeeade,jumper:0x27396b,sleeve:'long',build:'tidy',hair:0x574438,boots:0x3c3a3c,rate:2,portrait:1},
- {kind:'guncrew',hat:'steel',hatColor:0x6f7f8c,shirt:0x34476a,pants:0x2b3850,sleeve:'long',kapok:0xb5a67e,build:'lean',hair:0x241d1a,boots:0x4c4a4c,skin:0xb98a70,pockets:false,portrait:3},
- {kind:'sailor',hat:'dixie',shirt:0x7f9dbb,pants:0x2c3a58,belt:0x23262c,build:'stout',hair:0x7a5a3a,boots:0x4c4a4c,buttons:0xe9e6db,under:0xf3f0e6,rate:3,portrait:2},
- {kind:'whites',hat:'dixie',shirt:0xeeeade,pants:0xeeeade,jumper:0x27396b,sleeve:'long',build:'tidy',hair:0x241d1a,skin:0x8f6d5a,boots:0x3c3a3c,rate:1,portrait:3},
- {kind:'officer',hat:'conductor',hatColor:0xb59a68,shirt:0xb59a68,pants:0xa88d5c,belt:0x1f1d1c,sleeve:'long',build:'portly',hair:0x9a948a,boots:0x4c3a30,buttons:0x6a5633,under:0x23222a,boards:3,portrait:1}
+ {model:'seaman',kind:'sailor',hat:'dixie',shirt:0x7f9dbb,pants:0x2c3a58,belt:0x23262c,build:'lean',hair:0x302523,boots:0x4c4a4c,buttons:0xe9e6db,under:0xf3f0e6,rate:1,portrait:3},
+ {model:'signalman',kind:'whites',hat:'dixie',shirt:0xeeeade,pants:0xeeeade,jumper:0x27396b,sleeve:'long',build:'tidy',hair:0x574438,boots:0x3c3a3c,rate:2,portrait:1},
+ {model:'guncrew',kind:'guncrew',hat:'steel',hatColor:0x6f7f8c,shirt:0x34476a,pants:0x2b3850,sleeve:'long',kapok:0xb5a67e,build:'lean',hair:0x241d1a,boots:0x4c4a4c,skin:0xb98a70,pockets:false,portrait:3},
+ {model:'boatswain',kind:'sailor',hat:'dixie',shirt:0x7f9dbb,pants:0x2c3a58,belt:0x23262c,build:'stout',hair:0x7a5a3a,boots:0x4c4a4c,buttons:0xe9e6db,under:0xf3f0e6,rate:3,portrait:2},
+ {model:'quartermaster',kind:'whites',hat:'dixie',shirt:0xeeeade,pants:0xeeeade,jumper:0x27396b,sleeve:'long',build:'tidy',hair:0x241d1a,skin:0x8f6d5a,boots:0x3c3a3c,rate:1,portrait:3},
+ {model:'officer',kind:'officer',hat:'conductor',hatColor:0xb59a68,shirt:0xb59a68,pants:0xa88d5c,belt:0x1f1d1c,sleeve:'long',build:'portly',hair:0x9a948a,boots:0x4c3a30,buttons:0x6a5633,under:0x23222a,boards:3,portrait:1}
 ];
 function sailor(x,z,i=0){return person(x,z,navyLooks[i%navyLooks.length])}
 // Ranch hands differ in hat, build and whiskers as well as shirt color.
 const ranchLooks=[
- {hat:'straw',braces:0x5a3524,beard:1,longBeard:true,pants:0x3f4e69},
- {hat:'felt',hatColor:0x6d4a31,check:0x2f4b63,pants:0x4d4438,scarf:0xb8402a,beard:.45},
- {hat:'straw',hatColor:0xd5a24e,braces:0x2f2a28,build:'stout',pants:0x4b5a70,beard:.8},
- {hat:'felt',hatColor:0xb39a72,pants:0x3c4860,scarf:0x3e6d78,skin:0xdbb39c}
+ {model:'ranch1',hat:'straw',braces:0x5a3524,beard:1,longBeard:true,pants:0x3f4e69},
+ {model:'ranch2',hat:'felt',hatColor:0x6d4a31,check:0x2f4b63,pants:0x4d4438,scarf:0xb8402a,beard:.45},
+ {model:'ranch3',hat:'straw',hatColor:0xd5a24e,braces:0x2f2a28,build:'stout',pants:0x4b5a70,beard:.8},
+ {model:'ranch4',hat:'felt',hatColor:0xb39a72,pants:0x3c4860,scarf:0x3e6d78,skin:0xdbb39c}
 ];
 function ranchHand(x,z,shirt,hair=0xd4cdc1,trade){
  const style=trade?0:hair===0x644436?1:hair===0x897566?2:hair===0x574438?3:0;
- const base=trade==='dock'?{kind:'dock',hat:'hard',vest:hair===0x302523?0xff681a:0xd8ea35,pants:0x454b52,sleeve:'long',build:hair===0x302523?'lean':'stout',beard:hair===0x302523?0:.28,skin:hair===0x302523?0xcba28c:0xffffff,boots:0xc9a884}:tradeLooks[trade]||{kind:'ranch',...ranchLooks[style]};
+ const base=trade==='dock'?{model:hair===0x302523?'dock2':'dock1',kind:'dock',hat:'hard',vest:hair===0x302523?0xff681a:0xd8ea35,pants:0x454b52,sleeve:'long',build:hair===0x302523?'lean':'stout',beard:hair===0x302523?0:.28,skin:hair===0x302523?0xcba28c:0xffffff,boots:0xc9a884}:tradeLooks[trade]||{kind:'ranch',...ranchLooks[style]};
  return person(x,z,{shirt,...base,hair})
 }

@@ -3,7 +3,7 @@ function check(){
  const east=process.argv.includes('--east'),debug=process.argv.includes('--verbose');
  const lane=process.argv.includes('--lane'),bus=scene.getObjectByName('County bus');
  if(process.argv.includes('--stance')){
-  for(const npc of [ranchHand(0,0,0xebe4d4),courierPilot(0,0),ranchHand(0,0,0x374459,0x302523,'dock')]){
+  for(const npc of [ranchHand(0,0,0xebe4d4),ranchHand(0,0,0,0x644436),ranchHand(0,0,0,0x897566),ranchHand(0,0,0,0x574438),courierPilot(0,0),ranchHand(0,0,0x374459,0x302523,'dock')]){
    const body=npc.root.getObjectByName('Civilian');
    if(body){
     const {position,skinWeight,skinIndex}=body.geometry.attributes;
@@ -17,7 +17,7 @@ function check(){
    for(let j=0;j<36;j++){
     npc.pose(j/30,j>=3,j===1?'fear':'safe');npc.root.updateMatrixWorld(true);
     // Soles sit a fixed distance below the ankle joint while a foot is flat.
-    const heights=npc.legs.map(({ankle})=>ankle.getWorldPosition(new T.Vector3()).y-personJoints.ankle);
+    const heights=npc.legs.map(({ankle})=>ankle.getWorldPosition(new T.Vector3()).y-npc.J.ankle);
     assert(Math.min(...heights)>-.03&&Math.min(...heights)<.12,'feet off ground '+heights);
     if(j<3)assert(Math.max(...heights)<.035,'unbalanced stance '+heights)
    }
