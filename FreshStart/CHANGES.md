@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 02:00 -08:00 | Claude | 0.98.62: Reset stays up by the zoo
+- Files: ambush.js, menu.js, tools/range.js, tools/sim.cjs, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt saw the Reset button go away by the zoo. `drillLabels` left out the zoo's floating label while the zoo was open, to keep it off the pond. It now stays at the front fence, between the animal names, or right above the panel.
+- Tested: `range 43` with --zoo (a new check for this Reset), --zoo --kids, --lessons and --tutorial, `dry 43`, menu checks, full build with route scans. The Reset of every pen was clicked by script in Chrome at 2560x1440 and 1366x768, and the zoo's on a phone size.
+- Good to know: 0.98.61 kept `build=09860` in menu.js, so a browser could go on showing 0.98.60. Both numbers are 09862 now. `getBoundingClientRect` returns a plain box in tools/sim.cjs now, so code that reads a panel's place can run there. On a phone the unit list covers a little of the Armor pen's Reset.
+
 ### 2026-12-31 01:36 -08:00 | Claude | 0.98.61: Night Training, Bigfoot is glimpsed, not shown
 - Files: hunt.js, bigfoot.js, scenes.js, tools/bigfoot-test.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt's second round of notes on Night Training.

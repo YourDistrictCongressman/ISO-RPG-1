@@ -10,7 +10,7 @@ global.THREE=THREE;global.location={search:'?kids='+process.argv.includes('--kid
 if(!process.argv.includes('--scenes'))location.search+='&scenes=0';
 if(process.argv.includes('--old'))location.search+='&oldReach=true';
 if(process.argv.includes('--tutorial'))location.search+='&tutorial=1';
-const inert=new Proxy(()=>{}, {get:()=>inert,apply:()=>inert});
+const inert=new Proxy(()=>{}, {get:(_,k)=>k==='getBoundingClientRect'?()=>({left:0,top:660,right:0,bottom:0,width:0,height:0}):inert,apply:()=>inert});
 const world={style:{}},hint={};global.document={body:inert,getElementById:id=>id==='world'?world:id==='hint'?hint:inert,createElement:()=>inert};
 global.onkeydown=global.onkeyup=global.onblur=null;global.window=global;global.innerWidth=1366;global.innerHeight=768;
 const game=fs.readFileSync("game.js","utf8").split('function loadGLB(')[0]

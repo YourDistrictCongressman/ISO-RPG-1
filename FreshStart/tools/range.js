@@ -25,6 +25,9 @@ function check(){
   openDrill(zoo,true);run(1);toggleThrow();tick(32);order(V(zoo.pond.x,zoo.pond.z),null,false);assert(run(12,()=>of('frog').concat(of('fish')).some(t=>!t.hp)),'the pond keeps grenades out');
   assert(zoo.units[0].frags===fragLimit(zoo.units[0]),'grenades run out');
   openDrill(zoo,true);assert(zoo.animals.length===first&&zoo.animals.every(t=>t.hp===t.max)&&awebos.length===all,'reset');
+  // The Reset on the ground stays up while the zoo is open.
+  zoo.animals[0].hp=0;const down=zoo.animals[0],rx=clamp(at(V(zoo.x,zoo.z+8.7))[0],86,width*.5)+45;
+  assert(Array.from({length:Math.ceil(height/10)},(_,i)=>10*i).some(y=>drillLabels({x:rx,y}))&&!zoo.animals.includes(down)&&activeDrill===zoo,'no Reset by the zoo');
   run(9);openDrill(zoo,true);assert(own()<objects+12,'reset leaves '+(own()-objects)+' things behind');
   const t0=performance.now();for(let i=0;i<300;i++)zooTick(1/60);console.log('zoo ok, '+first+' animals',((performance.now()-t0)/300).toFixed(3)+' ms a frame');return
  }

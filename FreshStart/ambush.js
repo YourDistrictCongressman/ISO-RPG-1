@@ -1731,10 +1731,10 @@ function drillLabels(click){
  for(const d of tutorial?[...new Set([live||course[0],...course])]:drills){
   const [sx,sy]=tutorial?at(V(d.x+5,d.z+6.5)):at(V(d.x,d.z+8.7));
   const pinned=tutorial?d===live:d===activeDrill;
-  // Its buttons are on the panel, and a pinned label would cover the pond.
-  if(d===zoo&&pinned)continue;
-  const x=pinned?clamp(sx-79,86,width*.5):sx-79;
-  const y=pinned?clamp(sy,Math.min(208,height*.45),Math.max(height*.46,height*.72-74)):sy;
+  // The zoo's stays between the names on its front fence, or right above the panel. Any higher and it would cover the pond.
+  const wide=pinned&&d===zoo;
+  const x=pinned?clamp(sx-(wide?0:79),86,width*.5):sx-79;
+  const y=pinned?clamp(sy,Math.min(208,height*.45),wide?$('rangeTools').getBoundingClientRect().top-16:Math.max(height*.46,height*.72-74)):sy;
   if(!pinned&&(x<74||x>width-74||y<14||y>height-14))continue;
   if(tutorial){if(pinned)mine={x,y};else if(mine&&Math.abs(mine.x-x)<156&&Math.abs(mine.y-y)<30)continue}
   if(click){
