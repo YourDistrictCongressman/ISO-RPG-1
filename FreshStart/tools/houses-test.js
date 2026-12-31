@@ -7,6 +7,23 @@ function check(){
  const put=p=>{u.tower=u.mount=u.slot=u.focus=null;u.path=[];u.watch=u.prone=false;u.p.copy(p);u.p.y=0};
  const go=p=>{select([u]);order(p,null,false)};
  assert(houses.length,'no buildings here');
+ // Furniture may touch walls, windows, doors and other furniture, but not run through them.
+ let clips=0;const clip=(H,L,...say)=>{clips++;console.log('CLIP',H.name,L.i,...say)},deep=(a,b,by)=>['x','y','z'].every(k=>Math.min(a.max[k],b.max[k])-Math.max(a.min[k],b.min[k])>by);
+ for(const H of houses)for(const L of H.levels){
+  const pieces=new Map();for(const p of L.parts){const k=p.kind+' '+p.a+','+p.b;if(!pieces.has(k))pieces.set(k,[]);pieces.get(k).push(p.box)}
+  const boxOf=(x,y,z,w,h,d)=>new T.Box3(new T.Vector3(x-w/2,y-h/2,z-d/2),new T.Vector3(x+w/2,y+h/2,z+d/2)),list=[...pieces];
+  const walls=(L.i?L.solids:blocks.filter(b=>b.house===H)).filter(b=>b.wall),shell=boxOf(0,L.h/2,0,H.w-2*wallThick,L.h+.2,H.d-2*wallThick);
+  for(const [i,[name,parts]] of list.entries()){
+   if(!parts.every(b=>shell.clone().expandByScalar(.03).containsBox(b)))clip(H,L,name,'through an outside wall');
+   for(const w of walls)if(parts.some(b=>deep(b,boxOf(w.x-H.x,L.h/2,w.z-H.z,w.w,L.h,w.d),.03))){clip(H,L,name,'in the wall at',fix({x:w.x-H.x,z:w.z-H.z}));break}
+   // The space a window needs in front of it.
+   for(const o of L.panes){const v=boxOf(o.alongX?o.c:o.q,(o.low+o.top)/2,o.alongX?o.q:o.c,o.alongX?o.w+.1:.5,o.top-o.low+.1,o.alongX?.5:o.w+.1);if(parts.some(b=>deep(b,v,.03)))clip(H,L,name,'in front of the window at',o.c.toFixed(2),o.side||'')}
+   for(const [other,more] of list.slice(i+1))if(parts.some(a=>more.some(b=>deep(a,b,.012))))clip(H,L,name,'into',other);
+   // Every way a door can swing.
+   for(const o of H.doors)if(o.level===L.i&&!o.roll)for(const f of [-1,1]){let bad=false;for(let k=.25;k<=1&&!bad;k+=.25)for(let r=.15;r<o.w&&!bad;r+=.15){const a=o.rest+f*1.72*k,q=new T.Vector3(o.leaf.position.x-(o.side?H.x:0)+r*Math.cos(a),0,o.leaf.position.z-(o.side?H.z:0)-r*Math.sin(a));bad=parts.some(b=>b.min.y<o.top&&q.x>b.min.x+.02&&q.x<b.max.x-.02&&q.z>b.min.z+.02&&q.z<b.max.z-.02&&b.max.y>.1)}if(bad){clip(H,L,'door',fix({x:o.p.x-H.x,z:o.p.z-H.z}),'swings into',name);break}}
+  }
+ }
+ if(!process.argv.includes('--clips'))assert(!clips,clips+' clips');else return;
  for(const H of houses){
   // Nothing outside pokes in, no furniture pokes out.
   for(const b of blocks)if(b.house!==H)assert(Math.abs(b.x-H.x)>=(b.w+H.w)/2-.02||Math.abs(b.z-H.z)>=(b.d+H.d)/2-.02,H.name+' overlaps '+JSON.stringify([b.x,b.z,b.w,b.d,b.h]));

@@ -55,6 +55,8 @@ function sculpt(seed=1){
    return s
   },
   get count(){return pos.length/3},
+  // The box round everything added since a count.
+  bounds(from=0){const b=new T.Box3(),v=new T.Vector3();for(let i=from*3;i<pos.length;i+=3)b.expandByPoint(v.set(pos[i],pos[i+1],pos[i+2]));return b},
   build(){
    const g=new T.BufferGeometry();
    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 22:45 -08:00 | Claude | 0.98.43: see-through windows and tidier rooms on Dry Creekbed
+- Files: houses.js, scenery.js, quality.js, tools/houses-test.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt sent seven pictures of furniture clipping through walls, windows and other furniture. All of those are fixed, and so are 15 more the new check found. Windows and glass doors can be seen through by the player, but still block units' sight. Shutters are only on the outside. The car lift is a proper two-post hoist, and sinks, toilets, tubs, stoves, fridges, dressers and chairs have more shape.
+- Tested: `--houses` now fails when furniture overlaps a wall, window, door swing or other furniture. Dry Creekbed, field, corners and range checks, menu and quality checks, full build with route scans. Every room looked at in the browser.
+- Good to know: `--houses --clips` lists every overlap without stopping. Glass is a graphics setting, See-through windows, off on Low and Ultra low. It added about 3% to the drawing work in town in a software renderer. It has not been timed on a real graphics card.
+
 ### 2026-12-30 22:06 -08:00 | Claude | 0.98.42: any soldier can be ordered to shoot up sandbags
 - Files: interaction.js, queue.js, game.js, menu.js, tools/reaction-test.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt asked for sandbags to work like the storage tanks on Last Tide. Ctrl + right-click with any soldier selected orders fire on one bay, and the cursor shows how much of it is left. A soldier without a clean line walks to one first. A plain right-click still takes cover.

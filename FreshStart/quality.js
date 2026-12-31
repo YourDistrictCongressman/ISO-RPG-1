@@ -26,6 +26,7 @@ const qualityControls={
  smoke:['Smoke and debris',{0:'Less',1:'Standard',2:'More'},[0,0,1,1,2]],
  grass:['Grass and scrub',{0:'Off',1:'On'},[0,1,1,1,1]],
  lighting:['Surface shine',{0:'Off',1:'On'},[0,1,1,1,1]],
+ glass:['See-through windows',{0:'Off',1:'On'},[0,0,1,1,1]],
  smallProps:['Tiny props when zoomed out',{0:'Hide',1:'Hide the smallest',2:'Show all'},[0,0,1,2,2]],
  frameCap:['Frame rate limit',{30:'30 FPS',60:'60 FPS',0:'None'}]
 };
