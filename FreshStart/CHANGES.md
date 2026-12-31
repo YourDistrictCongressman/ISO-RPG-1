@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 14:44 -08:00 | Claude | 0.98.75: the first run-by in Night Training
+- Files: hunt.js, menu.js, README.md, CHANGES.md
+- What and why: Matt saw Bigfoot appear inside the picture at the start of the run-by. He now starts past the edge of the picture, worked out from the shape of the screen, once the camera has settled. The squad's looking around after a run-by was too fast and too much: lights now swing round slowly, most soldiers keep watching where he went, and nobody turns more than once every two seconds or so. The line "They're deeper here. It was carrying something." is gone, because Matt wants only the dialogue the mission needs.
+- Tested: bigfoot 43 (plain, --kids, --roam, cabin first), 1, 9 --hard; the scene frame by frame in Chrome, and where he starts at 1280x720, 2560x1080, 3840x1080 and 800x1200.
+- Good to know: a clue in `clues` without `text` still counts and marks the next one, but nobody says anything. `shiver` sets how fast they look around, for the later run-bys too.
+
 ### 2026-12-31 14:36 -08:00 | Claude | 0.98.74: painted throat and chest on the soldiers
 - Files: campaign.js, menu.js, README.md, CHANGES.md
 - What and why: Matt wanted the detailed tan neck carried down into the chest, not the plain orange chest carried up. The painted neck is back, and its shading runs on past the join and fades out over the collarbones. The upper chest has collarbones, a notch, a breastbone and muscle shading.

@@ -396,7 +396,7 @@ function huntMission(){
  const clues=[
   {p:[15.4,15],text:'Look at this. Barefoot, and longer than my forearm.'},
   {p:[8.2,6.6],text:'That pine is as thick as my leg. Something snapped it at head height.'},
-  {p:[1.2,-.6],text:'They’re deeper here. It was carrying something.'},
+  {p:[1.2,-.6]},
   {p:[-9.4,.2],text:'Whole trees, roots and all, stood up against each other. You would need a crane.'},
   {p:[-22.6,-7],text:'Our missing marker. And that’s Sergeant Boone’s cap on top of it.'}
  ];
@@ -428,7 +428,7 @@ function huntMission(){
   fright={beast,until:clock+time,who:new Map()};
   for(const [i,u] of team().entries()){
    if(u.actor||u.focus||u.toss)continue;
-   const w={next:clock+.12+.5*Math.random(),scans:i%3===2,path:null,yaw:u.root.rotation.y};
+   const w={next:clock+.12+.5*Math.random(),scans:i%3===2,path:null,yaw:u.root.rotation.y+.59,gaze:u.root.rotation.y+.59};
    if(u.path.length&&!running.length){w.path=u.path;u.path=[]}
    fright.who.set(u,w)
   }
@@ -438,7 +438,7 @@ function huntMission(){
   for(const [u,w] of fright.who){u.turnTo=null;if(w.path&&alive(u)&&!u.path.length&&!u.focus)u.path=w.path}
   fright=null
  }
- function shiver(){
+ function shiver(dt){
   if(!fright)return;if(clock>fright.until)return calm();
   const b=fright.beast,show=clock-b.spotted<.5;
   for(const [u,w] of fright.who){
@@ -446,10 +446,12 @@ function huntMission(){
    if(!alive(u)||u.actor||u.path.length||u.focus||u.aware||u.stationJob){u.turnTo=null;fright.who.delete(u);continue}
    const to=Math.atan2(b.p.x-u.p.x,b.p.z-u.p.z);
    if(clock>=w.next){
-    const look=w.chase||(!w.scans&&show?Math.random()<.86:Math.random()<.3);w.on=look;
-    w.yaw=look?to:to+(Math.random()<.5?-1:1)*(.7+2.1*Math.random());w.next=clock+(look?.9+.9*Math.random():.32+.45*Math.random())
+    const look=w.chase||(!w.scans&&show?Math.random()<.86:Math.random()<(w.scans?.35:.75));w.on=look;
+    w.yaw=look?to:to+(Math.random()<.5?-1:1)*(.5+1.1*Math.random());w.next=clock+(look?1.6+1.4*Math.random():1.9+1.3*Math.random())
    }
-   u.turnTo=(w.on?to:w.yaw)-.59
+   // Quick to follow it, slow to search the dark: a light swings round and settles.
+   const left=wrap((w.on?to:w.yaw)-w.gaze),rate=w.chase||w.on&&show?12:1.9;
+   w.gaze+=clamp(left,-dt*Math.min(rate,.15+4*Math.abs(left)),dt*Math.min(rate,.15+4*Math.abs(left)));u.turnTo=w.gaze-.59
   }
  }
  // Two small stones, a few seconds apart. Nobody sees them thrown: each one is only there for its last
@@ -663,7 +665,7 @@ function huntMission(){
    b.m.position.set(u.p.x,u.p.y+.075,u.p.z);b.m.rotation.y=b.yaw+.03*Math.sin(clock*1.3+u.p.x)
   }
   for(const w of watchers){w.e.visible=!!w.on&&clock>w.on&&Math.sin(clock*.7+w.off*3)>-.93&&!team().some(u=>D(u.p,w.e.position)<9);w.e.position.set(w.x+.1*Math.sin(clock*.4+w.off),1.95+w.off%.4,w.z)}
-  glow.intensity=1.1*(.9+.1*Math.sin(clock*7.3));shiver();fly(dt);
+  glow.intensity=1.1*(.9+.1*Math.sin(clock*7.3));shiver(dt);fly(dt);
   // In a scene nobody is steering them, so they turn here.
   if(insert&&fright)for(const u of fright.who.keys())if(u.turnTo!=null)face(u,u.turnTo,dt);
   for(const u of units)if(u.downed)knocked(u,dt);
@@ -673,24 +675,26 @@ function huntMission(){
  // The first run-by, with the controls held so that nobody misses it. Nothing else is said until it is over.
  function runBy(){
   scene1=true;hush=true;calm();for(const u of team())u.line=null;running=[];
-  const near=center(),others=team().filter(u=>u!==ridge.hero&&!u.actor),who=i=>others[i%Math.max(1,others.length)]||ridge.hero,from=near.x+20,cues=[];
+  const near=center(),others=team().filter(u=>u!==ridge.hero&&!u.actor),who=i=>others[i%Math.max(1,others.length)]||ridge.hero,cues=[];
+  // It starts past the edge of the picture, however wide the screen is, and sets off sooner when it has farther to come.
+  const wide=clamp(27*height/width,20,34),from=Math.min(near.x+9+wide*width/height/2,fieldLimit-6),off=Math.max(.9,1.5-(from-near.x-20)/8.6);
   let passed=0,gone=0;const cue=(at,fn)=>cues.push([at,fn]);
-  cue(1.5,()=>{first.place(from,16.2);first.cross([[from-7,16.5],[from-16,16.1],[from-26,16.6],[from-36,16.2],[from-46,15]],8.6,()=>first.withdraw());report('limb',first.p,'',1.6)});
+  cue(off,()=>{first.place(from,16.2);first.cross([[near.x+13,16.5],[near.x+4,16.1],[near.x-6,16.6],[near.x-16,16.2],[near.x-26,16.4],[near.x-38,15]],8.6,()=>first.withdraw());report('limb',first.p,'',1.6)});
   playScene({cast:[],hold:12.6,talk:true,view:t=>{
    for(let i=cues.length-1;i>=0;i--)if(t>=cues[i][0])cues.splice(i,1)[0][1]();
-   const x=first.state==='cross'?first.p.x:t<1.5?from:near.x-26;
+   const x=first.state==='cross'?first.p.x:t<off?from:near.x-26;
    // Nobody moves until it is level with them. Then every light in the squad goes after it.
    if(!passed&&x<near.x+7){
     passed=t;scare(first,14);for(const w of fright.who.values())w.chase=true;
     cue(t+.35,()=>speak(who(0),'What was that?',1.5));cue(t+1.4,()=>speak(who(3),'There! In the trees!',1.7))
    }
    if(passed&&!gone&&x<near.x-15){
-    gone=t;for(const [i,w] of [...fright.who.values()].entries()){w.chase=false;w.scans=i%3!==0;w.next=clock+.3+.7*Math.random()}
+    gone=t;for(const [i,w] of [...fright.who.values()].entries()){w.chase=false;w.next=clock+.5+.35*i}
     cue(t+.7,()=>speak(voice('medic'),'Where did it go? I lost it!',2.2));cue(t+2.2,()=>report('whoop',V(near.x-44,-2),'',1.3));cue(t+3.1,()=>speak(lead(),'Watch behind us. That was no deer.',3.2))
    }
    // One wide, steady shot: the squad, the timber and the place it comes out of. It leans after the runner
    // without ever letting go of the squad, and closes in on them once there is nothing left to see.
-   const lag=clamp((near.x+5-x)/18,0,1),home=smooth((t-gone-.5)/1.6)*(gone?1:0),wide=clamp(27*height/width,20,34);
+   const lag=clamp((near.x+5-x)/18,0,1),home=smooth((t-gone-.5)/1.6)*(gone?1:0);
    return {p:V(near.x+4.5-7.5*smooth(lag),(near.z+14)/2+.8).lerp(near,home*.85),size:wide-(wide-13)*home,yaw:0}
   },done(t){if(first.state==='cross')first.park();at+=t;for(const e of later)e.at+=t;calm();scare(first,3);hold=clock+3.4;hush=false}})
  }
@@ -753,7 +757,7 @@ function huntMission(){
   if(free)for(const [i,c] of clues.entries())if(!c.found){const u=friends.find(f=>D(f.p,V(...c.p))<4.2);if(u){
    if(stage<2){next(2);after(5.4,()=>speak(lead(),'Forget the markers. The instructors need to hear about this. Follow the tracks.',4.5))}
    for(const o of clues.slice(0,i+1))o.found=true;found=Math.max(found,i+1);sound(520,.04,.2);nag=clock;
-   speak(u,i<4?c.text:rescued?'That’s marker two. And there’s your cap, Sergeant.':marks[1]?c.text:'That’s marker two, a long way from home. And that’s Sergeant Boone’s cap on top of it.',5);
+   if(c.text)speak(u,i<4?c.text:rescued?'That’s marker two. And there’s your cap, Sergeant.':marks[1]?c.text:'That’s marker two, a long way from home. And that’s Sergeant Boone’s cap on top of it.',5);
    if(i===4)capGlint.visible=false;
    // Later in the night they are only a story. On the way to the camp the woods answer.
    if(stage>2)break;
