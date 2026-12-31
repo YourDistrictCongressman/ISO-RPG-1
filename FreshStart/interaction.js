@@ -284,6 +284,8 @@ function handyman(spots,yaw,hold,act,grip){
    if(!job)return;
    const {u,path,p}=job;
    if(!free(u)||u.focus||u.forced||u.path.length&&u.path!==path)return drop();
+   // No sidestep to cover while he has a button to press.
+   u.coverCheck=Math.max(u.coverCheck||0,.2);
    if(u.path.length)return;
    if(D(u.p,p)>.7)return drop();
    // The unit loop turns him. Turning him here as well made the two cancel out, at a crawl.

@@ -3,6 +3,8 @@ function check(){
  function walk(u,b){
   const a=u.p,r=u.tank?tk(1.18):.29;
   if(hit(b.x,b.z,r)||D(a,b)<1)return;
+  // Nobody walks into a hangar whose doors are shut.
+  const H=houseAt(b);if(H&&H.doors.every(o=>o.roll))return;
   const path=route(a,b.clone(),r);
   const v={...u,p:a.clone(),root:new T.Group(),path};
   count++;

@@ -121,7 +121,7 @@ function fieldBuild(){
   if(operation.inField?.(x,z)||nearRoute(routes,x,z)<.5)continue;
   dc.fillStyle=i%3?'#43271007':'#ffedb00c';
   dc.beginPath();dc.ellipse(x,z,.4+rand()*2.7,.25+rand()*.94,rand()*3,0,7);dc.fill();
-  if(blocks.some(b=>Math.abs(b.x-x)<b.w/2+.15&&Math.abs(b.z-z)<b.d/2+.15))continue;
+  if(houseAt({x,z})||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.15&&Math.abs(b.z-z)<b.d/2+.15))continue;
   if(operation.paved?.(x,z))continue;
   for(let j=-1;j<=1;j++){
    const h=.11+rand()*.26;

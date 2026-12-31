@@ -462,7 +462,15 @@ function radarMission(){
    cabin(-55.4,-14.6,9.4,6,0xbfae88,'BARRACKS B',0x626c5a,1,'metal');
    cabin(-55,-3.4,10.4,6.4,0xbda482,'MESS HALL',0x854b35);
    {const g=site(-52.2,-8.8,2.2,1.6,.8),k=sculpt(27);k.box(0,.78,0,2.1,.08,.8,0x8a633f);for(const q of [-1,1]){k.box(0,.46,q*.72,2.1,.07,.3,0x7a5636);for(const a of [-.8,.8]){k.bar([a,0,q*.7],[a,.76,q*.2],.08,0x5e4630);k.box(a,.42,q*.4,.08,.07,.8,0x5e4630)}}k.rod(.4,.88,.1,.1,.14,0xc9d2cc);k.box(-.4,.83,-.1,.3,.02,.22,0xf2e8cf);k.mesh(g)}
-   hangar(22,-46,11,9,1,'MAINTENANCE',0xbfb9a3);hangar(22,-35.4,9,9,1,'HANGAR 1');
+   hangar(22,-46,11,9,1,'MAINTENANCE',0xbfb9a3,({L,t,line,solid})=>{
+    // A jet engine on its cradle, and the hoist that lifted it out.
+    const s=L.s.in,ring=(z,r,y=1.15)=>Array.from({length:16},(_,j)=>{const a=j*Math.PI/8;return new T.Vector3(z,y+r*Math.cos(a),-.4+r*Math.sin(a))});
+    s.loft([[-1.9,.4],[-1.5,.5],[-.9,.5],[-.86,.56],[-.3,.56],[-.26,.44],[.5,.4],[.9,.46],[1.5,.36],[1.75,.3]].map(([z,r])=>ring(z,r)),i=>[0x5b6260,0x9aa3a3,0x9aa3a3,0xb7bdb8,0xb7bdb8,0x8a6a4a,0x7d8584,0x8e9492,0x4b5152,0x33393b][i]);
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;s.bar([-.8,1.15+.6*Math.cos(a),-.4+.6*Math.sin(a)],[.8,1.15+.5*Math.cos(a),-.4+.5*Math.sin(a)],.035,i%2?0xc8a35a:0x4b5152)}
+    for(const x of [-1.1,.9]){for(const q of [-1,1])s.bar([x,.12,-.4+q*.62],[x,.95,-.4+q*.36],.09,0xd6a63d);s.bar([x,.14,-1.05],[x,.14,.25],.1,0xd6a63d)}for(const q of [-.62,.62])s.bar([-1.5,.14,-.4+q],[1.4,.14,-.4+q],.08,0xd6a63d);
+    L.solid(-.1,-.4,3.8,1.4,1.8);
+    line(2,[['bench',2.4],['chest'],['rack'],['lockers',3]]);line(1,[['shelf',1.8,1.8],['tires',5],['barrels',2]]);line(3,[['shelf',2,1.8],['crates',5]])});
+   hangar(22,-35.4,9,9,1,'HANGAR 1',undefined,({line,park})=>{park({span:7.6,color:0x5f6b45,trim:0x4b5637,mark:0x2f5f8a},0,.3);line(2,[['bench',1.8],['chest',0x5b6a4a]]);line(1,[['barrels',3,0x5b6a4a]]);line(3,[['crates',4,0x6a6a4a],['cabinet']])});
    // Air Control clears the road. A second tower watches the runway.
    cabin(-8.6,-42.4,6.9,4,0xc9bd9e,'AIR CONTROL',0x384b51);
    const main=controlTower(.4,-43.6,'AIR CONTROL'),east=controlTower(24.6,-57.2,'NORTH TOWER');for(const c of [main,east])c.beacon.material=new T.MeshBasicMaterial({color:0xffb44a});
@@ -473,7 +481,7 @@ function radarMission(){
    Object.defineProperty(this,'penEntry',{get:()=>gate.penEntry});
    cabin(26,24.6,7.4,4.6,0xa6a184,'FIRE CREW',0x7c3528,1,'metal');
    windsock(39.8,46);windsock(58.6,-20);
-   storageTank(s,23,38,2.3,3.6,0xd9cdb0,{band:0x3b5a66,stair:1});storageTank(s,28.6,38.6,2,3.2,0xd9cdb0,{band:0x3b5a66,stair:2});pipeRun(s,[[23,.4,35.6],[28.6,.4,35.6],[33,.4,35.6]],.13,0xd6a63d);
+   storageTank(s,23,38,2.3,3.6,0xd9cdb0,{band:0x3b5a66,stair:1});storageTank(s,28.6,38.6,2,3.2,0xd9cdb0,{band:0x3b5a66,stair:2});climbTanks.push([{x:23,z:38,r:2.3,h:3.6},1],[{x:28.6,z:38.6,r:2,h:3.2},2]);pipeRun(s,[[23,.4,35.6],[28.6,.4,35.6],[33,.4,35.6]],.13,0xd6a63d);
    blocks.push({x:23,z:38,w:4.2,d:4.2,h:3.6},{x:28.6,z:38.6,w:3.7,d:3.7,h:3.2});
    // Gatehouse with a raised boom, radar masts and trailer generators.
    s.box(5.4,.06,44,2.6,.12,2.6,0x9d9585);s.box(5.4,1.25,44,2,2.3,2,0xb9ad8d);s.box(5.4,2.5,44,2.6,.16,2.6,0x384b51);for(const q of [-1,1]){s.box(5.4+q*1.01,1.55,44,.04,.8,1.4,0x2f4650);s.box(5.4,1.55,44+q*1.01,1.4,.8,.04,0x2f4650)}

@@ -20,14 +20,19 @@ const roofBlocks=(a,b)=>!!houses.length&&(!!storeyOf(a)||houseAt(a)!==houseAt(b)
 const walksThrough=(b,r)=>b.door&&r>.2&&(r<.6||!b.house);
 
 const sideOf={F:[0,1],B:[0,-1],L:[-1,0],R:[1,0]};
-function openHouse(name,x,z,w,d,heights){
- const f=d/2,H={name,x,z,w,d,h:heights.reduce((a,b)=>a+b),levels:[],faders:[],doors:[],view:[-1,-1]};
- const group=(level,part,y)=>{const g=new T.Group();g.name=name+' '+part;g.position.set(x,y,z);scene.add(g);H.faders.push({g,level,part,k:1,mats:[]});return g};
- houses.push(H);let floor=0;
+// upper: {x,z,w,d} for an upper floor smaller than the building, placed from the building's middle.
+// face turns the whole building: 0 looks south, 1 east, 2 north, 3 west. Everything inside is laid out
+// as if it faced south. H.w and H.d are measured on the map, L.w and L.d from its own front.
+function openHouse(name,x,z,w,d,heights,base=0,upper,face=0){
+ const fc=[1,0,-1,0][face],fn=[0,1,0,-1][face],odd=face%2,to=(a,b)=>[a*fc+b*fn,b*fc-a*fn],H={name,x,z,w:odd?d:w,d:odd?w:d,base,to,from:(a,b)=>[a*fc-b*fn,a*fn+b*fc],out:side=>to(...sideOf[side]),odd,thin:1,h:base+heights.reduce((a,b)=>a+b),levels:[],faders:[],doors:[],view:[-1,-1]};
+ const group=(level,part,y,gx=x,gz=z)=>{const g=new T.Group();g.name=name+' '+part;g.position.set(gx,y,gz);g.rotation.y=face*Math.PI/2;scene.add(g);H.faders.push({g,level,part,n:sideOf[part]&&H.out(part),k:1,mats:[]});return g};
+ H.doorway=new T.Group();H.doorway.position.set(x,0,z);H.doorway.rotation.y=face*Math.PI/2;scene.add(H.doorway);
+ houses.push(H);let floor=base;
+ const plan={x,z,w,d};
  for(const [i,h] of heights.entries()){
-  const L={i,h,y:floor,solids:[],groups:{},s:{},glass:{},panes:[],parts:[],later:[],H};floor+=h;H.levels.push(L);
-  for(const [n,part] of ['base','in','F','B','L','R','PX','PZ'].entries()){L.groups[part]=group(i,part,L.y);L.s[part]=sculpt(x*3+z+n*7+i*31);L.glass[part]=sculpt()}
-  L.solid=(a,b,w,d,h)=>{const o={x:x+a,z:z+b,w,d,h:i?9:h,house:H};(i?L.solids:blocks).push(o);return o};
+  const {x,z,w,d}=i&&upper?{...upper,x:plan.x+upper.x,z:plan.z+upper.z}:plan,f=d/2,L={i,h,x,z,w,d,y:floor,solids:[],groups:{},s:{},glass:{},panes:[],parts:[],later:[],H};floor+=h;H.levels.push(L);
+  for(const [n,part] of ['base','in','F','B','L','R','PX','PZ'].entries()){L.groups[part]=group(i,part,L.y,x,z);L.s[part]=sculpt(x*3+z+n*7+i*31);L.glass[part]=sculpt()}
+  L.solid=(a,b,w,d,h)=>{const [p,q]=to(a,b),o={x:x+p,z:z+q,w:odd?d:w,d:odd?w:d,h:i?9:h+base,house:H};(i?L.solids:blocks).push(o);return o};
   // Part of a wall face, cut where the cutaway cuts. u runs along the side, y0 to y1 is its height.
   L.clad=(side,u,wide,y0,y1,out,deep,color)=>L.later.push(()=>{
    const [nx,nz]=sideOf[side],part=(s,a,b)=>b-a>.001&&s.box(nx?nx*(w/2+out):u,(a+b)/2,nz?nz*(f+out):u,nx?deep:wide,b-a,nx?wide:deep,color);
@@ -62,7 +67,7 @@ function openHouse(name,x,z,w,d,heights){
    L.holes=holes;const t=wallThick/2,o=t/2;
    for(const side of 'FBLR'){
     const [nx,nz]=sideOf[side],n=nx||nz;
-    L.wall(!nx,n*((nx?w/2:f)-t),nx?-f+wallThick:-w/2,nx?f-wallThick:w/2,holes[side]||[],[[n*o,t,outer],[-n*o,t,inner]],L.s[side],H.h)
+    L.wall(!nx,n*((nx?w/2:f)-t),nx?-f+wallThick:-w/2,nx?f-wallThick:w/2,holes[side]||[],[[n*o,t,outer],[-n*o,t,inner]],L.s[side],upper?h:H.h)
    }
   };
   L.partition=(alongX,q,from,to,color,holes=[])=>{
@@ -88,13 +93,8 @@ function openHouse(name,x,z,w,d,heights){
   L.window=(side,u,y,wide,tall,o={})=>{const [nx,nz]=sideOf[side],n=nx||nz;L.pane(side,!nx,n*((nx?w/2:f)-wallThick/2),u,y,wide,tall,n,{...o,side})};
   // Furniture. Its front faces a, and a quarter turn swaps its footprint.
   L.put=(kind,a,b,turn=0,...more)=>{
-   const c=Math.cos(turn),n=Math.sin(turn),s=L.s.in,to=(u,o)=>[a+u*c+o*n,b-u*n+o*c];
-   const tool={s,h,
-    // Rounded shapes built from level rings: [height, half width, half depth, color, forward]. power 2 is an oval, more is squarer.
-    oval:(u,o,rows,n=14,power=2)=>{const ring=([y,rx,rz,,dz=0])=>Array.from({length:n},(_,i)=>{const a=(i+.5)*2*Math.PI/n,p=Math.sin(a),q=Math.cos(a),[A,B]=to(u+rx*Math.sign(p)*Math.abs(p)**(2/power),o+dz+rz*Math.sign(q)*Math.abs(q)**(2/power));return new T.Vector3(A,y,B)}),rings=rows.map(ring);for(let i=1;i<rings.length;i++)for(let j=0;j<n;j++){const k=(j+1)%n;s.quad(rings[i-1][j],rings[i-1][k],rings[i][k],rings[i][j],rows[i][3],.97+.06*s.roll())}},
-    disc:(u,y,o,w,h,d,color,rx=0)=>{const [p,q]=to(u,o);s.geo(sceneryRod,p,y,q,w,h,d,color,rx,turn,0,.03)},
-    box:(u,y,o,w,h,d,color,rx=0,ry=0)=>{const [p,q]=to(u,o);s.box(p,y,q,w,h,d,color,rx,turn+ry,0)},rod:(u,y,o,w,h,color)=>{const [p,q]=to(u,o);s.rod(p,y,q,w,h,color)},ball:(u,y,o,w,h,d,color)=>{const [p,q]=to(u,o);s.geo(sceneryBall,p,y,q,w/2,h/2,d/2,color,0,turn,0)},bar:(p,o,w,color)=>{const [a,b]=to(p[0],p[2]),[c,d]=to(o[0],o[2]);s.bar([a,p[1],b],[c,o[1],d],w,color)}};
-   if(houseParts){for(const k of ['box','rod','ball','bar','oval','disc']){const draw=tool[k];tool[k]=(...v)=>{const from=s.count;draw(...v);L.parts.push({kind,a,b,k,box:s.bounds(from)})}}}
+   const tool=pieceTool(L.s.in,a,b,turn),c=Math.cos(turn);
+   if(houseParts){for(const k of ['box','rod','ball','bar','oval','disc']){const draw=tool[k];tool[k]=(...v)=>{const {s}=tool,from=s.count;draw(...v);L.parts.push({kind,a,b,k,box:s.bounds(from)})}}}
    const size=furniture[kind](tool,...more);
    if(size)L.solid(a,b,Math.abs(c)>.5?size[0]:size[1],Math.abs(c)>.5?size[1]:size[0],size[2])
   };
@@ -102,6 +102,15 @@ function openHouse(name,x,z,w,d,heights){
  }
  H.roof=group(heights.length,'roof',0);H.lid=sculpt(x+z*5);
  return H
+}
+// Draws a piece of furniture round (a, b) in any sculpture.
+function pieceTool(s,a,b,turn=0,lift=0){
+  const c=Math.cos(turn),n=Math.sin(turn),to=(u,o)=>[a+u*c+o*n,b-u*n+o*c];
+ return {s,
+  // Rounded shapes built from level rings: [height, half width, half depth, color, forward]. power 2 is an oval, more is squarer.
+  oval:(u,o,rows,n=14,power=2)=>{const ring=([y,rx,rz,,dz=0])=>Array.from({length:n},(_,i)=>{const a=(i+.5)*2*Math.PI/n,p=Math.sin(a),q=Math.cos(a),[A,B]=to(u+rx*Math.sign(p)*Math.abs(p)**(2/power),o+dz+rz*Math.sign(q)*Math.abs(q)**(2/power));return new T.Vector3(A,y+lift,B)}),rings=rows.map(ring);for(let i=1;i<rings.length;i++)for(let j=0;j<n;j++){const k=(j+1)%n;s.quad(rings[i-1][j],rings[i-1][k],rings[i][k],rings[i][j],rows[i][3],.97+.06*s.roll())}},
+  disc:(u,Y,o,w,h,d,color,rx=0)=>{const [p,q]=to(u,o);s.geo(sceneryRod,p,Y+lift,q,w,h,d,color,rx,turn,0,.03)},
+  box:(u,Y,o,w,h,d,color,rx=0,ry=0)=>{const [p,q]=to(u,o);s.box(p,Y+lift,q,w,h,d,color,rx,turn+ry,0)},rod:(u,Y,o,w,h,color)=>{const [p,q]=to(u,o);s.rod(p,Y+lift,q,w,h,color)},ball:(u,Y,o,w,h,d,color)=>{const [p,q]=to(u,o);s.geo(sceneryBall,p,Y+lift,q,w/2,h/2,d/2,color,0,turn,0)},bar:(p,o,w,color)=>{const [a,b]=to(p[0],p[2]),[c,d]=to(o[0],o[2]);s.bar([a,p[1]+lift,b],[c,o[1]+lift,d],w,color)}};
 }
 function finishHouse(H){
  for(const L of H.levels){
@@ -116,6 +125,11 @@ function finishHouse(H){
  // The whole building as one block, for orders pointed at it while it is closed.
  H.hull={x:H.x,z:H.z,w:H.w,d:H.d,h:H.h};
  return H
+}
+// The floor of an upper storey, with the hole its stair comes up through.
+function upperFloor(U,hole,tones,across=.3,along=1.8){
+ const {w,d}=U.H,x=w/2-.05,z=d/2-.05,t=wallThick;
+ for(const [a0,a1,b0,b1] of [[-x,hole.x0,-z,z],[hole.x0,x,-z,hole.z0],[hole.x0,x,hole.z1,z],[hole.x1,x,hole.z0,hole.z1]])if(a1-a0>.02&&b1-b0>.02){U.s.base.box((a0+a1)/2,-.05,(b0+b1)/2,a1-a0,.1,b1-b0,0x7a5a3a);U.floor(tones,Math.max(a0,t-w/2),Math.min(a1,w/2-t),Math.max(b0,t-d/2),Math.min(b1,d/2-t),across,along,.012)}
 }
 // A straight stair along z, from the foot on the ground floor to the landing above.
 function addStairs(H,x,foot,top,wide,wood=0x8a633f){
@@ -136,6 +150,15 @@ function addStairs(H,x,foot,top,wide,wood=0x8a633f){
   solids:U.solids,stairs:new T.Box3(V(H.x+x-wide/2,H.z+Math.min(foot,top),0),V(H.x+x+wide/2,H.z+Math.max(foot,top),U.y+.4))})
 }
 
+// An outside stair to a door on the upper floor. steps are the points up it, from the ground to the
+// landing, and in is where he ends up indoors. All of them are measured from the building's middle.
+function outsideStair(H,steps,inside,wide=.9){
+ const U=H.levels[1],at=([x,y,z])=>V(H.x+x,H.z+z,y),way=[...steps,inside].map(p=>({p:at(p)})),[a,b]=[steps[0],steps.at(-1)],half=wide/2;
+ H.up=addTower({name:'Upstairs',house:U,floor:U.y,base:0,boxes:[],away:V(Math.sign(a[0]-b[0])*(Math.abs(a[0]-b[0])>Math.abs(a[2]-b[2])),Math.sign(a[2]-b[2])*(Math.abs(a[0]-b[0])<=Math.abs(a[2]-b[2]))),way,spots:[at(inside)],solids:U.solids,
+  stairs:new T.Box3(V(H.x+Math.min(a[0],b[0])-half,H.z+Math.min(a[2],b[2])-half,0),V(H.x+Math.max(a[0],b[0])+half,H.z+Math.max(a[2],b[2])+half,U.y+.6)),
+  room:new T.Box3(V(U.x-U.w/2,U.z-U.d/2,U.y),V(U.x+U.w/2,U.z+U.d/2,H.h))})
+}
+
 // Clear glass lets the player look in. Soldiers cannot see through it. With the setting off it is a dark pane.
 let houseParts=globalThis.process?.argv?.includes('--houses');
 const paneMaterial=()=>new T.MeshStandardMaterial({vertexColors:true,roughness:.25,side:T.DoubleSide});
@@ -143,15 +166,16 @@ function glazed(m){m.userData.glass=true;m.castShadow=false;m.material=paneMater
 
 // ---------------------------------------------------------------- Doors
 // kind: 'shop' has glass, 'room' is a plain leaf, 'roll' is a garage shutter that only opens by hand.
-function addDoor(L,alongX,q,c,w,top,{kind='room',color=0x6d4b30,side}={}){
- const {H}=L,leaf=new T.Group(),s=sculpt(c*7+q*3+w),clear=sculpt(),roll=kind==='roll',dark=shadeHex(color,.72);
- leaf.name=H.name+' door';(side?scene:L.groups.in).add(leaf);
- const spot=V((alongX?c:q),(alongX?q:c)),p=V(H.x+spot.x,H.z+spot.z,L.y);
- leaf.position.set(alongX?c-w/2:q,0,alongX?q:c-w/2);if(side)leaf.position.add(V(H.x,H.z));
+function addDoor(L,alongX,q,c,w,top,{kind='room',color=0x6d4b30,side,way=0,draw,trim=true}={}){
+ const {H}=L,leaf=new T.Group(),s=sculpt(c*7+q*3+w),clear=sculpt(),slide=kind==='slide',roll=kind==='roll'||slide,dark=shadeHex(color,.72);
+ leaf.name=H.name+' door';(side?L.i?L.groups.base:H.doorway:L.groups.in).add(leaf);
+ const spot=H.to(alongX?c:q,alongX?q:c),p=V(L.x+spot[0],L.z+spot[1],L.y);
+ leaf.position.set(alongX?c-w/2:q,0,alongX?q:c-w/2);if(side&&!L.i)leaf.position.y=L.y;
  const rest=alongX?0:-Math.PI/2;leaf.rotation.y=rest;
  let grip;
- if(roll){
-  leaf.position.y=top;
+ if(draw)draw(s);
+ else if(roll){
+  leaf.position.y+=top;
   for(let y=.1;y<top;y+=.2)s.box(w/2,-y,0,w-.02,.19,.05,(y*5|0)%2?0x8f9791:0x858d87);
   for(let i=1;i<4;i++)for(const f of [-1,1])s.box(w*i/4,-top+1.72,f*.03,w/6,.28,.02,0x31464d);
   for(const f of [-1,1])s.box(w/2,-top+.3,f*.045,.36,.07,.05,0x3a3c3a)
@@ -165,14 +189,14 @@ function addDoor(L,alongX,q,c,w,top,{kind='room',color=0x6d4b30,side}={}){
    s.box(w-.1,1.02,f*.06,.05,.2,.06,0xe2c27a)
   }
  }
- s.mesh(leaf);if(clear.count)houseGlass.push(glazed(clear.mesh(leaf)));grip=new T.Object3D();grip.position.set(roll?w/2:w-.1,roll?-top+.5:1.02,0);leaf.add(grip);
- if(side){for(const e of [-1,1])L.clad(side,c+e*(w/2+.06),.14,0,top+.12,.03,.14,dark);L.clad(side,c,w+.26,top,top+.14,.03,.14,dark)}
- const block={x:p.x,z:p.z,w:alongX?w:wallThick,d:alongX?wallThick:w,h:roll?H.h:top,door:!roll,shutter:roll,house:H};
- (L.i?L.solids:blocks).push(block);
+ s.mesh(leaf);if(clear.count)houseGlass.push(glazed(clear.mesh(leaf)));grip=new T.Object3D();grip.position.set(roll?w/2:w-.1,roll&&!slide?-top+.5:1.02,0);leaf.add(grip);
+ if(side&&trim){for(const e of [-1,1])L.clad(side,c+e*(w/2+.06),slide?.02:.14,0,top+.12,.03,.14,dark);L.clad(side,c,w+.26,top,top+.14,.03,.14,dark)}
+ const block={x:p.x,z:p.z,w:alongX!==!!H.odd?w:wallThick,d:alongX!==!!H.odd?wallThick:w,h:roll?H.h:top,door:!roll,shutter:roll,house:H};
+ if(!L.i)block.h+=H.base*!roll;(L.i?L.solids:blocks).push(block);
  if(roll)leaf.traverse(m=>{if(m.isMesh)m.material=m.material.clone()});
- const o={H,level:L.i,w,top,p,leaf,rest,roll,block,alongX,side,open:false,held:false,k:0,swing:1,until:0};
+ const o={H,level:L.i,w,top,p,leaf,rest,roll,slide,block,alongX,side,way,open:false,held:false,k:0,swing:way||1,until:0};
  // He stands a pace back from the leaf, on whichever side he can reach.
- const across=alongX?V(0,1):V(1,0),along=alongX?V(1,0):V(0,1);
+ const across=V(...H.to(...alongX?[0,1]:[1,0])),along=V(...H.to(...alongX?[1,0]:[0,1]));
  o.spots=[-1,1].map(f=>p.clone().addScaledVector(across,f*.72).addScaledVector(along,roll?0:w*.2));
  o.hand=L.i?null:handyman(o.spots,v=>Math.atan2(p.x-v.x,p.z-v.z),.35,()=>{o.held=!o.open;moveDoor(o,!o.open,o.hand.spot())},grip);
  houseDoors.push(o);H.doors.push(o);return o
@@ -180,7 +204,7 @@ function addDoor(L,alongX,q,c,w,top,{kind='room',color=0x6d4b30,side}={}){
 function moveDoor(o,open,from){
  if(o.open===open)return;
  // Away from whoever pushes it.
- if(open&&!o.k&&from)o.swing=o.alongX?Math.sign(from.z-o.p.z)||1:-Math.sign(from.x-o.p.x)||-1;
+ if(open&&!o.k&&from&&!o.way){const [a,b]=o.H.from(from.x-o.p.x,from.z-o.p.z);o.swing=o.alongX?Math.sign(b)||1:-Math.sign(a)||-1}
  o.open=open;o.until=clock+3;if(!open)o.held=false;
  if(D(o.p,focus)<zoom*1.3)report(o.roll?'gate':'click',o.p,'',o.roll?1:.5)
 }
@@ -201,7 +225,8 @@ function doorTick(o,dt){
  let blocked=false;
  for(const u of units){
   if(!alive(u)||u.tank||u.lost||Math.abs(u.p.x-o.p.x)>4||Math.abs(u.p.z-o.p.z)>4||levelOf(u)!==o.level)continue;
-  const d=D(u.p,o.p),through=!o.roll&&d<1.7&&passing(u,o),standing=Math.abs(u.p.x-o.p.x)<o.block.w/2+.33&&Math.abs(u.p.z-o.p.z)<o.block.d/2+.33;
+  // An outside stair leads straight in through the door at its head.
+  const d=D(u.p,o.p),through=!o.roll&&d<1.7&&(passing(u,o)||o.level&&o.side&&u.tower.state!=='stay'),standing=Math.abs(u.p.x-o.p.x)<o.block.w/2+.33&&Math.abs(u.p.z-o.p.z)<o.block.d/2+.33;
   if(through&&!o.open)moveDoor(o,true,u.p);
   if(standing){blocked=true;if(o.k&&!o.open)moveDoor(o,true,u.p)}
   // One opened by hand stays open while somebody is near it. Any other shuts behind him.
@@ -211,11 +236,31 @@ function doorTick(o,dt){
  const was=o.k;o.k=clamp(o.k+(o.open?1:-1)*dt*(o.roll?.9:3.4),0,1);
  if(was===o.k)return;
  const k=smooth(o.k),shut=o.k<.3;
- if(o.roll)o.leaf.scale.y=1-.93*k;else o.leaf.rotation.y=o.rest+o.swing*1.72*k;
+ if(o.move)o.move(k);else if(o.slide)o.leaf.scale.x=1-.93*k;else if(o.roll)o.leaf.scale.y=1-.93*k;else o.leaf.rotation.y=o.rest+o.swing*1.72*k;
  if(o.block.destroyed===shut||o.block.destroyed===undefined&&!shut){o.block.destroyed=!shut;sceneryVersion++}
 }
 
 // ---------------------------------------------------------------- What the player sees through
+const isRoom=part=>part==='in'||part==='PX'||part==='PZ';
+// A closed building is drawn as three meshes: its shell, its rooms and its glass. The parts keep
+// their own meshes for when it opens, and share the same points, so nothing is stored twice.
+function closedForm(H){
+ const sets={shell:[],rooms:[],glass:[]},C=H.closed={g:new T.Group(),parts:[]};C.g.name=H.name+' closed';C.g.visible=false;scene.add(C.g);
+ for(const e of H.faders){e.g.updateMatrixWorld(true);for(const m of e.mats)if(m.userData.plain)sets[m.userData.glass?'glass':isRoom(e.part)?'rooms':'shell'].push(m)}
+ for(const kind in sets){
+  const list=sets[kind];if(!list.length)continue;
+  const all=new T.BufferGeometry(),n=list.reduce((k,m)=>k+m.geometry.attributes.position.count,0);
+  for(const name of ['position','normal','color'])all.setAttribute(name,new T.BufferAttribute(new Float32Array(n*3),3));
+  let at=0;
+  for(const m of list){
+   const from=m.geometry,count=from.attributes.position.count,part=new T.BufferGeometry();from.applyMatrix4(m.matrixWorld);
+   for(const name in all.attributes){all.attributes[name].array.set(from.attributes[name].array,at*3);part.setAttribute(name,all.attributes[name])}
+   from.computeBoundingSphere();from.computeBoundingBox();part.boundingSphere=from.boundingSphere;part.boundingBox=from.boundingBox;part.setDrawRange(at,count);at+=count;
+   m.matrixAutoUpdate=false;m.matrix.copy(m.parent.matrixWorld).invert();m.geometry=part;C.parts.push(m);from.dispose()
+  }
+  const m=C[kind]=new T.Mesh(all,kind==='glass'?paneMaterial():sceneryPaint);m.castShadow=kind==='shell';m.receiveShadow=true;C.g.add(m)
+ }
+}
 // The floor someone is on is open to view: no roof or floor above it, and the walls between it and
 // the camera cut down to waist height. With people on both floors the upper one turns half clear.
 function houseTick(friends,dt){
@@ -228,24 +273,30 @@ function houseTick(friends,dt){
   H.tick?.();
   for(const u of friends)if(inFootprint(H,u.p,.05))H.view[levelOf(u)]=clock+.35;
   // Looking in counts only from the doorstep of an open door, or when an enemy inside is in view.
-  if(H.doors.some(o=>o.side&&o.k>.3&&friends.some(u=>D(u.p,o.p)<2.4))||units.some(u=>u.enemy&&alive(u)&&u.root.visible&&inFootprint(H,u.p)))H.view[0]=clock+.35;
+  if(H.doors.some(o=>o.side&&o.k>.3&&friends.some(u=>D(u.p,o.p)<(o.w>4?4:2.4)))||units.some(u=>u.enemy&&alive(u)&&u.root.visible&&inFootprint(H,u.p)))H.view[0]=clock+.35;
   const low=H.view[0]>clock,high=H.view[1]>clock;H.shown=[low,high];
   const step=dt>=1?1:dt*4.5;
   // A shutter between the player and the room is only hinted at.
-  for(const o of H.doors)if(o.roll){const n=sideOf[o.side],see=low&&n[0]*cx+n[1]*cz>.15;if(o.see!==see){o.see=see;o.leaf.traverse(m=>{if(m.isMesh){m.material.transparent=see;m.material.opacity=see?.3:1}})}}
+  for(const o of H.doors)if(o.roll){const n=H.out(o.side),see=low&&n[0]*cx+n[1]*cz>.15;if(o.see!==see){o.see=see;o.leaf.traverse(m=>{if(m.isMesh){m.material.transparent=see;m.material.opacity=see?.3:1}})}}
+  if(!H.closed)closedForm(H);
   for(const e of H.faders){
-   const {part,level}=e,n=sideOf[part],toward=n?n[0]*cx+n[1]*cz>.15:part==='PX'?Math.abs(cz)>.3:part==='PZ'&&Math.abs(cx)>.3;
+   const {part,level,n}=e,toward=n?n[0]*cx+n[1]*cz>.15:part===(H.odd?'PZ':'PX')?Math.abs(cz)>.3:part===(H.odd?'PX':'PZ')&&Math.abs(cx)>.3;
    let goal=1;
    if(part==='roof')goal=low||high?0:1;
    else if(level)goal=low&&!high?0:high?toward?0:low?.45:1:1;
    else if(low)goal=toward?0:1;
+   const room=isRoom(part);
+   if(H.thin<1&&!low&&!high)goal=room?0:H.thin;
    e.k+=clamp(goal-e.k,-step,step);
    // Rooms nobody can look into are not drawn at all. Through glass, the player always can.
-   const room=part==='in'||part==='PX'||part==='PZ',closing=H.faders.at(-1).k<1&&!low&&!high;
+   const closing=H.faders.at(-1).k<1&&!low&&!high;
    e.g.visible=e.k>.02&&(!room||(level?high||low:low)||closing||!!graphics.glass);
-   const look=e.k+10*graphics.glass;if(e.shownAt===look)continue;e.shownAt=look;
-   for(const m of e.mats){const glass=m.userData.glass&&graphics.glass;m.material.transparent=glass||e.k<.995;m.material.opacity=e.k*(glass?.3:1);m.material.depthWrite=!glass&&e.k>.6;m.castShadow=!m.userData.glass&&e.k>.5}
+   const shut=room&&!low&&!high,look=e.k+10*graphics.glass+100*shut;if(e.shownAt===look)continue;e.shownAt=look;
+   for(const m of e.mats){const glass=m.userData.glass&&graphics.glass;m.material.transparent=glass||e.k<.995;m.material.opacity=e.k*(glass?.3:1);m.material.depthWrite=!glass&&e.k>.6;m.castShadow=!m.userData.glass&&e.k>.5&&!shut}
   }
+  const C=H.closed,whole=!low&&!high&&H.faders.every(e=>e.k>.995);
+  if(C.g.visible!==whole){C.g.visible=whole;for(const m of C.parts)m.visible=!whole}
+  if(whole){const see=!!graphics.glass;if(C.rooms)C.rooms.visible=see;if(C.glass&&C.glass.material.transparent!==see){const m=C.glass.material;m.transparent=see;m.opacity=see?.3:1;m.depthWrite=!see}}
  }
 }
 // Which wall blocks the player is looking through or cannot see, so a click passes them by.
@@ -261,9 +312,9 @@ function doorAt(x,y){
  const yaw=angle+cameraOffset;let best=null,near=Math.max(16,.62*height/zoom);
  for(const o of houseDoors){
   if(!o.hand)continue;
-  const n=o.side&&sideOf[o.side],open=o.H.shown?.[0];
+  const n=o.side&&o.H.out(o.side),open=o.H.shown?.[0];
   if(!open&&!(n&&n[0]*Math.sin(yaw)+n[1]*Math.cos(yaw)>.1))continue;
-  const [a,b]=at(o.p,1.1),d=Math.hypot(x-a,y-b);
+  const d=Math.min(...[at(o.p,1.1),...o.button?[at(o.button)]:[]].map(([a,b])=>Math.hypot(x-a,y-b)));
   if(d<near&&(clearFog||o.spots.some(p=>inTeamSight(team(),p)))){near=d;best=o}
  }
  return best
@@ -272,19 +323,19 @@ function workDoor(o){if(!o.hand.send())say('Nobody can reach the door.')}
 function doorHint(){
  const o=pointer&&!paused&&doorAt(pointer.x,pointer.y);if(!o)return;
  const spot=o.hand.spot();if(spot)taskMark(spot);
- pin(o.p.clone().add(V(0,0,1.2)),(leftOrders?'Click':'Right-click')+' to '+(o.open?'close':'open'))
+ pin((o.button||o.p).clone().add(V(0,0,1.2)),(leftOrders?'Click':'Right-click')+' to '+(o.open?'close':'open'))
 }
 // An order aimed at a stair or at the floor above. {t,p} goes up, {down} goes back to the ground.
 function storeyPoint(x,y,list){
  if(!houses.some(H=>H.up)||!list.some(u=>!u.tank))return null;
  point(x,y);const q=new T.Vector3();
  for(const H of houses){
-  const t=H.up;if(!t||!H.shown?.some(Boolean))continue;
-  const above=list.some(u=>u.tower?.t===t),stair=ray.ray.intersectBox(t.stairs,q);
+  const t=H.up;if(!t||!t.room&&!H.shown?.some(Boolean))continue;
+  const above=list.some(u=>u.tower?.t===t),stair=ray.ray.intersectBox(t.stairs,q)||t.room&&!H.shown[1]&&ray.ray.intersectBox(t.room,q);
   if(above&&stair)return {down:t.foot.clone(),stair:true};
-  if(!above&&stair&&H.shown[0])return {t,p:t.top.clone(),stair:true};
+  if(!above&&stair&&(t.room||H.shown[0]))return {t,p:t.top.clone(),stair:true};
   if(!above&&(H.shown[0]||!H.shown[1]))continue;
-  if(ray.ray.intersectPlane(new T.Plane(V(0,0,1),-t.floor),q)&&inFootprint(H,q,-.2))return {t,p:q.clone()}
+  if(ray.ray.intersectPlane(new T.Plane(V(0,0,1),-t.floor),q)&&inFootprint(t.house,q,-.2))return {t,p:q.clone()}
  }
  return null
 }
@@ -357,10 +408,10 @@ const furniture={
   t.box(.2,.93,-.1,.08,.025,.05,0xe7b4a4);t.box(0,1.62,-.2,.5,.66,.03,pine);t.box(0,1.62,-.182,.42,.58,.012,0x9fc0c6);t.box(-.08,1.68,-.174,.07,.36,.004,0xcfe2e4);t.box(.07,1.6,-.174,.025,.36,.004,0xcfe2e4);
   t.box(0,1.24,-.17,.44,.02,.09,0xd9d3c2);t.rod(.14,1.29,-.17,.05,.08,0x7fa39b);t.bar([.14,1.3,-.17],[.16,1.4,-.17],.012,0xb8301f);t.bar([.13,1.3,-.17],[.11,1.39,-.17],.012,0x3f6f8a);return [.62,.46,.9]
  },
- tub(t){
+ tub(t,curtain=true){
   const w=0xf5f3ea;t.oval(0,0,[[.02,.36,.76,enamel],[.1,.34,.74,enamel],[.48,.38,.78,enamel],[.52,.41,.81,w],[.56,.41,.81,w],[.57,.38,.78,w],[.55,.32,.7,w],[.2,.26,.6,0xdfe4e0],[.17,.001,.001,0xcfd8d6]],20,5);
   t.bar([0,.6,-.77],[0,.74,-.77],.04,chrome);t.bar([0,.74,-.77],[0,.72,-.62],.035,chrome);for(const q of [-1,1]){t.rod(q*.14,.63,-.77,.05,.08,chrome);t.box(q*.14,.68,-.77,.09,.018,.02,chrome)}
-  t.box(.36,.6,.3,.06,.05,.1,0xe7b4a4);t.bar([-.36,2.05,-.8],[-.36,2.05,.8],.03,chrome);for(let i=0;i<8;i++){t.rod(-.36,2.03,-.74+i*.085,.05,.02,chrome);t.box(-.36+(i%2?.02:-.02),1.32,-.74+i*.085,.03,1.4,.085,i%2?0x7fa39b:0xd9e4dc)}return [.84,1.64,.6]
+  t.box(.36,.6,.3,.06,.05,.1,0xe7b4a4);if(curtain)t.bar([-.36,2.05,-.8],[-.36,2.05,.8],.03,chrome);for(let i=0;i<(curtain?8:0);i++){t.rod(-.36,2.03,-.74+i*.085,.05,.02,chrome);t.box(-.36+(i%2?.02:-.02),1.32,-.74+i*.085,.03,1.4,.085,i%2?0x7fa39b:0xd9e4dc)}return [.84,1.64,.6]
  },
  stove(t){t.box(0,.47,0,.76,.86,.62,enamel);t.box(0,.03,-.02,.7,.06,.54,0x26282a);t.box(0,.45,.318,.7,.52,.02,0xf5f3ea);t.box(0,.47,.33,.5,.3,.012,0x2c2f30);t.box(0,.11,.318,.7,.13,.02,0xf5f3ea);for(const q of [-1,1])t.box(q*.29,.66,.35,.03,.03,.05,chrome);t.box(0,.66,.375,.62,.03,.025,chrome);
   t.box(0,.91,0,.77,.025,.64,0xf5f3ea);for(const a of [-.18,.18])for(const b of [-.13,.14]){t.rod(a,.927,b,.22,.012,chrome);t.rod(a,.935,b,.13,.02,0x26282a);t.box(a,.95,b,.21,.012,.02,0x26282a);t.box(a,.95,b,.02,.012,.21,0x26282a)}
@@ -382,7 +433,7 @@ const furniture={
  shelf(t,long=1.8,tall=1.8,goods=[0xb4442c,0xd9b23c,0x3f6f8a,0xe9e0cb,0x55733f],both=false,deep=.42){
   const rows=Math.max(2,Math.round(tall/.45)),d=both?deep*1.7:deep;
   for(const q of [-1,1])t.box(q*(long/2-.02),tall/2,0,.04,tall,d,0x8d8672);if(both)t.box(0,tall/2,0,long,tall,.04,0xa49c86);else t.box(0,tall/2,-d/2+.02,long,tall,.03,0xa49c86);
-  for(let j=0;j<rows;j++){const y=.1+j*(tall-.14)/rows;t.box(0,y,0,long,.035,d,0xb8b09a);for(const f of both?[-1,1]:[1])for(let u=-long/2+.12;u<long/2-.08;){const w=.09+.1*t.s.roll(),h=.12+.17*t.s.roll();if(t.s.roll()<.86)t.box(u+w/2,y+.02+h/2,f*(both?d*.27:.03),w*.88,h,d*(both?.38:.6),goods[Math.floor(t.s.roll()*goods.length)]);u+=w}}
+  for(let j=0;j<rows;j++){const y=.1+j*(tall-.14)/rows;t.box(0,y,0,long,.035,d,0xb8b09a);for(const f of both?[-1,1]:[1])for(let u=-long/2+.12;u<long/2-.08;){const w=Math.min(.09+.1*t.s.roll(),long/2-.04-u),h=.12+.17*t.s.roll();if(t.s.roll()<.86)t.box(u+w/2,y+.02+h/2,f*(both?d*.27:.03),w*.88,h,d*(both?.38:.6),goods[Math.floor(t.s.roll()*goods.length)]);u+=w}}
   return [long,d,tall]
  },
  cooler(t,long=2){t.box(0,.98,0,long,1.96,.7,0xdcdcd2);t.box(0,1.88,.02,long,.24,.72,0xb8301f);const n=Math.round(long/.7);for(let i=0;i<n;i++){const u=((i+.5)/n-.5)*long;t.box(u,.94,.352,long/n-.08,1.56,.012,0x9cc4cc);for(let j=0;j<4;j++)for(let k=0;k<4;k++)t.rod(u+(k-1.5)*.13,.34+j*.38,.34,.075,.2,[0xb4442c,0x3f7a4a,0xd9b23c,0x5a3521][(i+j+k)%4]);t.box(u-long/n*.38,.95,.385,.03,.5,.04,chrome)}return [long,.74,2]},
@@ -419,7 +470,190 @@ const furniture={
  lift(t,deck=1.02){const o=0xd9862c,dark=0x3a3c3a;for(const q of [-1,1]){t.box(q*1.42,.03,0,.5,.06,.62,dark);for(const e of [-1,1])t.box(q*1.42,1.3,e*.12,.2,2.54,.07,o);t.box(q*1.5,1.3,0,.05,2.54,.26,shadeHex(o,.8));t.box(q*1.42,2.6,0,.26,.08,.36,o);
   t.box(q*1.3,deck-.12,0,.12,.34,.34,dark);for(const f of [-1,1]){t.bar([q*1.26,deck-.17,f*.1],[q*.62,deck-.17,f*.85],.1,dark);t.rod(q*.62,deck-.1,f*.85,.16,.1,rubber)}for(const e of [-1,1])t.rod(q*1.42,.08,e*.24,.05,.05,chrome)}
   t.box(1.42,1.25,.2,.16,.24,.1,0x6b7065);t.rod(1.42,1.3,.26,.04,.02,0xb8301f);t.box(0,.035,0,2.4,.03,.16,0x6b6358);return null},
+ // Two pieces that belong together are one entry here, so they are placed as one.
+ deskset(t,w=1.4,c){const size=furniture.desk(t,w,c);furniture.swivel(beside(t,0,.68,true));return size},
+ dining(t,w=1.1,d=.8,ends=false,c=pine){const size=furniture.table(t,w,d,c);for(const q of [-1,1]){const n=ends?1:Math.max(1,Math.floor(w/.6));for(let i=0;i<n;i++)furniture.chair(ends?turned(t,q*(w/2+.2),0,-q*Math.PI/2):beside(t,((i+.5)/n-.5)*w*q,q*(d/2+.2),q>0))}return size},
+ bunk(t,quilt=0x5b6a4a){
+  for(const a of [-1,1])for(const b of [-1,1])t.box(a*.43,.8,b*.99,.06,1.6,.06,0x4b5559);
+  for(const y of [.38,1.18]){t.box(0,y,0,.88,.06,2,0x59646a);t.box(0,y+.1,0,.82,.15,1.92,linen);t.box(0,y+.17,.3,.86,.06,1.34,quilt);t.box(0,y+.2,-.7,.52,.1,.32,0xf4efe2);t.box(0,y+.18,-.3,.86,.05,.14,linen)}
+  for(const y of [.7,1.5])for(const b of [-1,1])t.box(0,y,b*.99,.82,.04,.04,0x4b5559);for(let i=0;i<4;i++)t.box(.46,.55+i*.24,.72,.03,.03,.34,0x4b5559);t.box(.1,.14,.7,.5,.2,.4,0x54503c);return [.94,2.06,1.6]
+ },
+ lockers(t,n=3,c=0x5f7470){for(let i=0;i<n;i++){const u=((i+.5)/n-.5)*n*.42;t.box(u,.92,0,.41,1.78,.46,c);t.box(u,.92,.235,.37,1.7,.015,shadeHex(c,i%2?1.12:1.04));for(let k=0;k<3;k++)t.box(u,1.52+k*.06,.246,.22,.02,.008,shadeHex(c,.6));t.box(u+.13,.95,.255,.025,.14,.03,chrome);t.box(u,1.7,.246,.12,.05,.006,linen)}t.box(0,.02,0,n*.42,.05,.42,0x2c2f30);return [n*.42,.5,1.82]},
+ // A motor driving a pump, bolted to a plinth.
+ pump(t,c=0x3f7f84){const dark=shadeHex(c,.7);t.box(0,.12,0,1.7,.24,.8,0x8d8a80);t.disc(-.42,.56,0,.56,.7,.56,c,0);for(let i=0;i<6;i++)t.box(-.42,.3+i*.1,0,.6,.03,.6,dark);t.box(-.42,.95,.0,.26,.12,.26,dark);t.bar([-.1,.52,0],[.3,.52,0],.12,chrome);
+  t.disc(.46,.54,0,.62,.3,.62,shadeHex(c,1.12),1.571);t.disc(.46,.54,.17,.3,.06,.3,dark,1.571);for(let i=0;i<6;i++)t.ball(.46+.22*Math.cos(i*1.047),.54+.22*Math.sin(i*1.047),.17,.05,.05,.05,chrome);t.bar([.62,.7,0],[.62,1.5,0],.2,0x7f8a85);t.disc(.62,1.12,0,.32,.06,.32,dark);t.bar([.62,1.4,0],[.62,1.4,-.38],.18,0x7f8a85);t.disc(.62,1.56,0,.3,.04,.3,0xb8301f);return [1.75,.82,1.2]},
+ vat(t,c=0x9fb0ae){t.oval(0,0,[[.06,.42,.42,shadeHex(c,.8)],[.3,.5,.5,c],[1.6,.5,.5,c],[1.78,.34,.34,shadeHex(c,1.1)],[1.82,.001,.001,c]],16);for(const y of [.4,1.5])t.oval(0,0,[[y,.52,.52,shadeHex(c,.7)],[y+.06,.52,.52,shadeHex(c,.7)]],16);for(let i=0;i<4;i++)t.box((i%2-.5)*.6,.1,(i>1?.3:-.3),.1,.22,.1,0x4b5559);
+  t.disc(0,1.05,.51,.22,.05,.22,linen,1.571);t.box(.03,1.08,.54,.015,.08,.01,0xb8301f);t.bar([.3,1.6,.1],[.3,2,.1],.1,0x7f8a85);t.bar([.3,1.98,.1],[.3,1.98,-.5],.1,0x7f8a85);t.box(0,.42,.53,.26,.16,.01,0xd9b23c);return [1.04,1.06,1.8]},
+ panel(t,c=0x7d8982){t.box(0,1,0,1,1.8,.3,c);t.box(0,.05,0,.94,.1,.28,0x2c2f30);for(const q of [-1,1]){t.box(q*.245,1,.155,.46,1.7,.015,shadeHex(c,1.1));t.box(q*.05,.95,.17,.02,.2,.03,chrome)}for(let i=0;i<4;i++){t.disc(-.36+i*.24,1.6,.17,.15,.03,.15,linen,1.571);t.box(-.35+i*.24,1.62,.19,.012,.07,.005,0xb8301f)}for(let i=0;i<8;i++)t.rod(-.36+(i%4)*.24,1.4-Math.floor(i/4)*.1,.17,.045,.03,[0xb8301f,0x58a55c,0xd9a441][i%3]);t.box(-.24,.55,.166,.24,.2,.006,0xe0b23c);t.bar([.2,1.9,-.05],[.2,2.3,-.05],.06,0x7f8a85);return [1,.34,1.9]},
+ exam(t,c=0x5f8f8a){for(const a of [-1,1])for(const b of [-1,1])t.box(a*.28,.3,b*.8,.05,.6,.05,chrome);t.box(0,.2,0,.56,.03,1.6,chrome);t.box(0,.64,.12,.72,.12,1.64,c);t.box(0,.8,-.8,.72,.12,.56,c,-.55);t.box(0,.71,.2,.5,.012,1.4,0xf4efe2);t.box(0,.9,-.8,.44,.1,.28,0xf4efe2,-.55);t.box(0,.26,.2,.4,.12,.3,0xf4efe2);return [.76,2.1,.8]},
+ medicine(t){t.box(0,.9,0,.9,1.8,.36,0xe4e6df);t.box(0,1.28,.17,.82,.94,.03,0x3f5a5f);for(let j=0;j<3;j++){t.box(0,.86+j*.3,.175,.8,.02,.04,linen);for(let i=0;i<7;i++)t.rod(-.34+i*.113,.94+j*.3,.2,.07,.13,[0xf4efe2,0x9a5a2c,0x7fa39b,0xb8301f,0x3f6f8a][(i*2+j)%5])}for(const q of [-1,1]){t.box(q*.21,.42,.185,.4,.68,.015,0xf4f4ee);t.box(q*.05,.45,.2,.02,.14,.02,chrome)}t.box(0,1.68,.19,.12,.035,.006,0xc82922);t.box(0,1.68,.19,.035,.12,.006,0xc82922);return [.92,.42,1.8]},
+ barrels(t,n=3,c=0x3f6f73){for(let i=0;i<n;i++){const u=((i+.5)/n-.5)*n*.64,k=shadeHex(c,i%2?.86:1.06);t.oval(u,0,[[.02,.28,.28,k],[.28,.28,.28,k],[.3,.3,.3,k],[.33,.28,.28,k],[.58,.28,.28,k],[.6,.3,.3,k],[.63,.28,.28,k],[.88,.28,.28,k],[.9,.29,.29,k],[.86,.26,.26,shadeHex(k,.8)],[.86,.001,.001,shadeHex(k,.8)]],12);t.rod(u+.12,.88,.08,.06,.04,chrome)}return [n*.64,.62,.9]},
+ // Nets heaped over a low rack, with floats along the edge.
+ nets(t,w=1.8,c=0x4c8069){t.box(0,.12,0,w,.08,.9,pine);for(let i=0;i<9;i++)t.ball((i/8-.5)*(w-.5),.3+.12*Math.sin(i*2.3)**2,.12*Math.sin(i*1.7),.6,.42,.72,i%2?c:shadeHex(c,.8));for(let i=0;i<12;i++)t.ball((i/11-.5)*(w-.14),.26+.1*Math.sin(i*3)**2,.4,.11,.11,.11,i%3?0xd9702c:0xf4efe2);return [w,.95,.6]},
+ // Steel table with trays of the catch.
+ sorting(t,w=2.2){t.box(0,.88,0,w,.05,.8,0xa9b4b4);t.box(0,.94,-.38,w,.1,.03,0xa9b4b4);for(const a of [-1,1])for(const b of [-1,1])t.box(a*(w/2-.08),.43,b*.32,.06,.86,.06,chrome);t.box(0,.2,0,w-.1,.03,.7,0x8f9a9a);const n=Math.floor(w/.62);for(let i=0;i<n;i++){const u=((i+.5)/n-.5)*(w-.1);t.box(u,.94,.05,.5,.08,.5,i%2?0x3f7f84:0xd9d3c2);for(let k=0;k<7;k++)t.ball(u-.17+(k%4)*.11,.99,-.06+Math.floor(k/4)*.2,.13,.06,.2,i%2?0xd98a6a:0xa9b9bd)}return [w,.82,.95]},
+ // Gas bottles chained upright.
+ bottles(t,n=3){for(let i=0;i<n;i++){const u=((i+.5)/n-.5)*n*.32,c=[0x2e6d52,0xb0392b,0xd7a43a][i%3];t.oval(u,0,[[.02,.12,.12,c],[1.15,.12,.12,c],[1.28,.06,.06,shadeHex(c,.8)],[1.42,.04,.04,chrome],[1.44,.001,.001,chrome]],10)}for(const y of [.5,1])t.box(0,y,.13,n*.32,.03,.012,0x34383a);t.box(0,.7,-.15,n*.32,1.3,.03,0x4b5559);return [n*.32,.34,1.4]},
+ // A steel table with a frame half welded, its torch laid down beside it.
+ weldtable(t){t.box(0,.82,0,2,.07,1,0x59605f);for(const a of [-1,1])for(const b of [-1,1])t.box(a*.9,.4,b*.4,.09,.8,.09,0x4b5559);for(const b of [-.25,.25])t.box(-.2,.9,b,1.2,.08,.08,0x7e5138);for(const a of [-.75,.35])t.box(a,.9,0,.08,.08,.5,0x7e5138);t.bar([-.75,.95,-.25],[.35,1.25,.25],.06,0x7e5138);t.bar([.6,.88,.3],[.85,.92,.05],.04,0xd7a43a);t.box(.75,.95,-.3,.26,.2,.24,0x2c2f30);t.box(.75,.98,-.17,.18,.1,.02,0x3f6f4a);return [2,1,.95]},
 };
+const turned=(t,u,o,yaw)=>{const c=Math.cos(yaw),n=Math.sin(yaw),at=(a,b)=>[u+a*c+b*n,o-a*n+b*c],put=k=>(a,y,b,w,h,d,color,rx=0,ry=0)=>{const [p,q]=at(a,b);t[k](p,y,q,w,h,d,color,rx,ry+yaw)};
+ return {s:t.s,box:put('box'),rod:(a,y,b,w,h,c)=>{const [p,q]=at(a,b);t.rod(p,y,q,w,h,c)},ball:(a,y,b,...m)=>{const [p,q]=at(a,b);t.ball(p,y,q,...m)},bar:(p,q,w,c)=>{const [a,b]=at(p[0],p[2]),[e,f]=at(q[0],q[2]);t.bar([a,p[1],b],[e,q[1],f],w,c)},oval:(a,b,...m)=>{const [p,q]=at(a,b);t.oval(p,q,...m)},disc:(a,y,b,...m)=>{const [p,q]=at(a,b);t.disc(p,y,q,...m)}}};
+const beside=(t,u,o,round)=>turned(t,u,o,round?Math.PI:0);
+
+// ---------------------------------------------------------------- Furnishing rooms
+// How much space a piece really takes, chairs and taps included.
+function extent(kind,more){
+ const e={u0:9,u1:-9,o0:9,o1:-9,top:0},box=(u,y,o,w,h,d,c,rx=0,ry=0)=>{const a=Math.abs(Math.cos(ry)),b=Math.abs(Math.sin(ry)),W=(w*a+d*b)/2,D=(d*a+w*b)/2+Math.abs(Math.sin(rx))*h/2;e.u0=Math.min(e.u0,u-W);e.u1=Math.max(e.u1,u+W);e.o0=Math.min(e.o0,o-D);e.o1=Math.max(e.o1,o+D);e.top=Math.max(e.top,y+h/2+Math.abs(Math.sin(rx))*d/2)};
+ const size=furniture[kind]({s:{roll:()=>.5},box,ball:box,rod:(u,y,o,w,h)=>box(u,y,o,w,h,w),disc:(u,y,o,w,h,d,c,rx=0)=>box(u,y,o,w,Math.abs(Math.cos(rx))*h+Math.abs(Math.sin(rx))*d,Math.abs(Math.cos(rx))*d+Math.abs(Math.sin(rx))*h),
+  oval:(u,o,rows)=>{for(const [y,a,b,,z=0] of rows)box(u,y,o+z,a*2,0,b*2)},bar:(p,q,w)=>{for(const v of [p,q])box(v[0],v[1],v[2],w,w,w)}},...more);
+ if(size)box(0,0,0,size[0],0,size[1]);return e
+}
+// Sets furniture along the walls of a level's rooms. It keeps clear of doors and their swing, and
+// puts nothing tall in front of a window.
+function furnish(L){
+ const {H}=L,taken=[],over=(a,b)=>a.x0<b.x1-.001&&a.x1>b.x0+.001&&a.z0<b.z1-.001&&a.z1>b.z0+.001,t=wallThick;
+ const keep=(alongX,q,c,w,deep)=>taken.push(alongX?{x0:c-w/2,x1:c+w/2,z0:q-deep,z1:q+deep}:{x0:q-deep,x1:q+deep,z0:c-w/2,z1:c+w/2});
+ for(const side in L.holes)for(const o of L.holes[side]){const [nx,nz]=sideOf[side];keep(!nx,nx*L.w/2+nz*L.d/2,o.c,o.w+.1,t+(o.w>1.5?.9:1.25))}
+ const place=(kind,x,z,turn,more,room,[gx,gz]=[0,0])=>{
+  const e=extent(kind,more),c=Math.round(Math.cos(turn)),n=Math.round(Math.sin(turn)),at=(u,o)=>[x+u*c+o*n,z-u*n+o*c],[a,b]=[at(e.u0,e.o0),at(e.u1,e.o1)];
+  const r={x0:Math.min(a[0],b[0]),x1:Math.max(a[0],b[0]),z0:Math.min(a[1],b[1]),z1:Math.max(a[1],b[1])};
+  if(e.top<.1){L.put(kind,x,z,turn,...more);return true}
+  if(r.x0<room.x0-.001||r.x1>room.x1+.001||r.z0<room.z0-.001||r.z1>room.z1+.001||taken.some(o=>over({x0:r.x0-gx,x1:r.x1+gx,z0:r.z0-gz,z1:r.z1+gz},o)))return false;
+  for(const o of L.panes)if(e.top>o.low-.03&&over(r,o.alongX?{x0:o.c-o.w/2-.06,x1:o.c+o.w/2+.06,z0:o.q-.26,z1:o.q+.26}:{x0:o.q-.26,x1:o.q+.26,z0:o.c-o.w/2-.06,z1:o.c+o.w/2+.06}))return false;
+  taken.push(r);L.put(kind,x,z,turn,...more);return true
+ };
+ const F={keep:(x0,x1,z0,z1)=>taken.push({x0,x1,z0,z1}),
+  // A partition with doors in it. way says which side a door swings to: 1 is towards +x or +z's far side.
+  split(alongX,q,from,to,color,doors=[],paint=0x7a5638){
+   L.partition(alongX,q,from,to,color,doors.map(o=>({c:o.c,w:1.2,top:2.1,bare:o.bare})));
+   for(const o of doors){if(o.bare){keep(alongX,q,o.c,1.2,.8);continue}
+    // The leaf turns into one room only, and the other side needs just a step.
+    const way=o.way||1,s=alongX?-way:way,deep=1.3;L.door(alongX,q,o.c,1.2,2.1,{color:o.color??paint,way});keep(alongX,q,o.c,1.18,.72);
+    keep(alongX,q+s*deep/2,o.c-.08,1.42,deep/2)}
+  },
+  room:(x0,x1,z0,z1)=>({x0,x1,z0,z1}),
+  // Along one wall, from its low end to its high end. A piece with no room there tries the other
+  // walls, and is left out if none has any.
+  line(room,side,items,gap=.04){
+   for(const [kind,...more] of items){
+    const e=extent(kind,more);let done=false;
+    for(const q of side+'BRLF'.replace(side,'')){
+     const [nx]=sideOf[q],turn={B:0,F:Math.PI,L:Math.PI/2,R:-Math.PI/2}[q],a0=nx?room.z0:room.x0,a1=nx?room.z1:room.x1,flip=q==='F'||q==='L',lo=flip?e.u1:-e.u0,hi=flip?-e.u0:e.u1,back=-e.o0+.015;
+     for(let u=a0+lo+.01;u<=a1-hi+.001&&!done;u+=.04)done=place(kind,nx?(q==='L'?room.x0+back:room.x1-back):u,nx?u:(q==='B'?room.z0+back:room.z1-back),turn,more,room,nx?[0,gap]:[gap,0]);
+     if(done)break
+    }
+    if(!done&&houseParts)console.log('NO ROOM',H.name,side,kind)
+   }
+  },
+  at(room,kind,x,z,turn=0,...more){if(!place(kind,x,z,turn,more,room)&&houseParts)console.log('NO ROOM',H.name,'middle',kind)}
+ };
+ return F
+}
+
+// ---------------------------------------------------------------- The buildings most maps share
+// A building drawn elsewhere as one closed shape, opened up. Draw it into `skin` in place of a
+// sculpture: walls, windows and doors become real ones, and every other part goes to the side,
+// floor or roof it belongs to, cut round the openings. Heights are measured from the ground.
+function openShell(name,x,z,w,d,{heights,base=0,upper,face,outer,inner,upstairs=inner,doors,sill=1.6,wx=0,wz=0}){
+ const f=d/2,H=openHouse(name,x,z,w,d,heights,base,upper,face),L=H.levels[0],k=H.lid,eave=H.h,holes={},sill_=(y,tall)=>Math.max(y,wallTop+.05+tall/2);
+ for(const o of doors)(holes[o.side||='F']||=[]).push({c:o.c,w:o.w,top:o.top});
+ for(const U of H.levels)if(!U.i||!upper)U.shell(outer,U.i?upstairs:inner,U.i?{}:holes);
+ for(const o of doors){const [nx,nz]=sideOf[o.side];L.door(!nx,nx*(w/2-wallThick/2)+nz*(f-wallThick/2),o.c,o.w,o.top,o)}
+ const sideAt=(a,b)=>Math.abs(b)-f>Math.abs(a)-w/2?b>0?'F':'B':a>0?'R':'L';
+ const levelAt=y=>H.levels.findLast(U=>y>=U.y-.001)||L,lines=H.levels.flatMap(U=>[U.y,U.y+wallTop]).slice(1);
+ const pick=(a,y,b)=>{if(y>eave-.13)return [k,0];const U=levelAt(y);return [y<U.y+wallTop&&!U.i?U.s.base:U.s[y<U.y+wallTop?'base':sideAt(a,b)],U.y]};
+ // The part of an upright rectangle that no window or door takes away.
+ const cut=(side,u,y,wide,tall)=>{
+  let list=[[u-wide/2,u+wide/2,y-tall/2,y+tall/2]];
+  const gaps=[...(holes[side]||[]).map(o=>[o.c-o.w/2,o.c+o.w/2,-1,base+o.top]),...H.levels.flatMap(U=>U.panes.filter(o=>o.side===side).map(o=>[o.c-o.w/2-.06,o.c+o.w/2+.06,U.y+o.low-.06,U.y+o.top+.06])),...lines.map(y=>[-99,99,y,y])];
+  for(const [a,b,p,q] of gaps)list=list.flatMap(([u0,u1,y0,y1])=>u1<=a||u0>=b||y1<=p||y0>=q?[[u0,u1,y0,y1]]:[[u0,Math.max(u0,a),y0,y1],[Math.min(u1,b),u1,y0,y1],[Math.max(u0,a),Math.min(u1,b),y0,p],[Math.max(u0,a),Math.min(u1,b),q,y1]]).filter(([u0,u1,y0,y1])=>u1-u0>.01&&y1-y0>.004);
+  return list
+ };
+ const skin={roll:L.s.base.roll,
+  box(a,y,b,ww,h,dd,color,rx=0,ry=0,rz=0){
+   a-=wx;b-=wz;
+   if(ww>w-.2&&dd>d-.2&&y<eave-.2){
+    // The body itself is made of walls here. Its footing goes round them.
+    if(h<1)for(const side of 'FBLR')L.later.push(()=>{const [nx,nz]=sideOf[side];for(const [u0,u1,y0,y1] of cut(side,0,y,nx?dd:ww,h))L.s.base.box(nx?nx*(w/2):(u0+u1)/2,(y0+y1)/2-base,nz?nz*f:(u0+u1)/2,nx?.05:u1-u0,y1-y0,nx?u1-u0:.05,color)});return
+   }
+   const side=sideAt(a,b),nx=sideOf[side][0],near=Math.abs(nx?Math.abs(a)-w/2:Math.abs(b)-f)<.2;
+   if(y>eave-.13||!near||Math.max(Math.abs(rx),Math.abs(ry),Math.abs(rz))>.1){L.later.push(()=>{const [s,o]=pick(a,y,b);s.box(a,y-o,b,ww,h,dd,color,rx,ry,rz)});return}
+   L.later.push(()=>{for(const [u0,u1,y0,y1] of cut(side,nx?b:a,y,nx?dd:ww,h)){const u=(u0+u1)/2,m=(y0+y1)/2,[s,o]=pick(a,m,b);s.box(nx?a:u,m-o,nx?u:b,nx?ww:u1-u0,y1-y0,nx?u1-u0:dd,color,rx,ry,rz)}})
+  },
+  bar(p,q,wide,color){
+   const lo=p[1]<q[1]?p:q,hi=lo===p?q:p,at=y=>lo.map((v,i)=>v+(hi[i]-v)*(hi[1]-lo[1]>.001?(y-lo[1])/(hi[1]-lo[1]):y)),marks=[lo[1],...[...lines,eave-.12].filter(y=>y>lo[1]&&y<hi[1]),hi[1]];
+   const run=marks[0]===marks.at(-1)?[[lo,hi]]:marks.slice(1).map((y,i)=>[at(marks[i]),at(y)]);
+   for(const [m,n] of run){const [s,o]=pick((m[0]+n[0])/2-wx,(m[1]+n[1])/2,(m[2]+n[2])/2-wz);s.bar([m[0]-wx,m[1]-o,m[2]-wz],[n[0]-wx,n[1]-o,n[2]-wz],wide,color)}
+  },
+  rod(a,y,b,...m){const [s,o]=pick(a-=wx,y,b-=wz);s.rod(a,y-o,b,...m)},geo(g,a,y,b,...m){const [s,o]=pick(a-=wx,y,b-=wz);s.geo(g,a,y-o,b,...m)},
+  turned(a,b,rows,...m){const [s,o]=pick(a-=wx,rows[0][0],b-=wz);s.turned(a,b,o?rows.map(([y,...q])=>[y-o,...q]):rows,...m)},
+  tri(a,b,c,...m){const v=p=>new T.Vector3(p.x-wx,p.y,p.z-wz);k.tri(v(a),v(b),v(c),...m)},
+  // windowUnit() hands its window over, and painted doors are left out.
+  window(a,y,b,wide,tall,yaw,o={}){a-=wx;b-=wz;const side=Math.abs(Math.sin(yaw))<.1?Math.cos(yaw)>0?'F':'B':Math.sin(yaw)>0?'R':'L',U=levelAt(y);tall=Math.min(tall,1);U.window(side,sideOf[side][0]?b:a,Math.max(sill_(y-U.y,tall),U.i?1.5:Math.min(sill,9)),wide,tall,o)},
+  door:true
+ };
+ return {H,L,k,skin}
+}
+// cabin() in missions.js draws these from buildingShell(). `kind` says how to furnish one without
+// a name, and `more` draws anything built onto it.
+function openCabin(x,z,w,d,c,label,roof,style,{kind,more,face}={}){
+ const n=Math.abs(Math.round(x+z)),f=d/2,roll=style==='metal'&&w>7&&{c:-w*.31,w:w*.22,top:2.3,kind:'roll'},home=style==='house';
+ const inner=home?[0xd9cdb0,0xc9d2c4,0xd8c3a8][n%3]:style==='metal'?0xb4b8ae:0xd3cbb4;
+ const {H,L,k,skin}=openShell(label||kind||'Cottage',x,z,w,d,{heights:[2.62],face,outer:c,inner,sill:home?1.62:1.6,doors:[{c:0,w:1.2,top:2.1,kind:home?'room':'shop',color:home?[0x7c3528,0x2f5361,0x4d5a35,0x6b4427][n%4]:style==='metal'?0x46565b:0x4b5f66},...roll?[roll]:[]]});
+ skin.shutter=a=>roll&&a<0;
+ buildingShell(skin,w,d,c,roof,style,n);more?.(skin,H,L);
+ furnishCabin(H,L,kind||label||'',inner,home&&kind?'office':style);
+ if(label&&style==='office')signBoard(L.groups.F,label,0,f+.14,2.78,Math.min(w*.8,3.2));
+ else if(label&&!more){
+  // Pitched roofs carry the board on posts above the gutter, clear of the slope.
+  const l=Math.min(w*.8,3.6),q=f+.34;signBoard(H.roof,label,0,q+.035,3.13,l);
+  k.box(0,3.13,q,l+.1,l*96/512+.1,.05,0x4b463e);for(const e of [-1,1]){k.bar([e*l*.38,2.5,q-.05],[e*l*.38,3.3,q-.05],.07,0x4b463e);k.bar([e*l*.38,3.25,q-.05],[e*l*.38,2.95,q-.75],.05,0x4b463e)}
+ }
+ return finishHouse(H)
+}
+function furnishCabin(H,L,label,paint,style,at){
+ const {w,d}=L,t=wallThick,X=w/2-t,Z=d/2-t,F=furnish(L),is=(...a)=>a.some(q=>label.includes(q)),wood=[0x9a7046,0x8f673f,0xa47a4e],tile=[0xdfe6e0,0x8fb0ae],concrete=[0x8b8a84,0x868580],vinyl=[0xcfc4a8,0xb9b096];
+ const wash=[['toilet'],['basin']];
+ if(style==='house'){
+  // Living room and kitchen in front. Bathroom and bedroom behind.
+  const pz=-.12*d/5,px=-(.225+.05)*w/2+.03,back=[-Z,pz-.07],front=[pz+.07,Z];
+  F.split(true,pz,-X,X,paint,[{c:px-.69,way:-1},{c:px+.92,way:-1}]);F.split(false,px,-Z,pz-.07,paint);
+  L.floor(wood,-X,X,pz,Z,.3,1.7);L.floor(tile,-X,px,-Z,pz,.4,.4);L.floor([0xa8895e,0xa08158],px,X,-Z,pz,.3,1.6);
+  const bath=F.room(-X,px-.07,...back),bed=F.room(px+.07,X,...back),main=F.room(-X,X,...front),run=X-(px+1.72);
+  F.line(main,'B',[['stove'],['units',Math.max(.8,Math.min(2.2,run-1.72)),true,false],['fridge',[0xd9c98f,0xe4e2d8,0xa9c2bc][Math.abs(Math.round(H.x))%3]]],.02);
+  F.line(main,'F',[['dining',1.1,.75,true]]);F.line({...main,x0:.7},'F',[['sofa',[0x8a6a3a,0x5f7d74,0x8d4a34][Math.abs(Math.round(H.z))%3]]]);
+  F.line(bath,'L',[['tub',false]]);F.line(bath,'B',[['toilet']]);F.line(bath,'R',[['basin']]);
+  F.line(bed,'R',[['bed',1.4,[0x7d3f35,0x3f5f7a,0x5b6a4a][Math.abs(Math.round(H.x+H.z))%3]]]);F.line(bed,'B',[['stand'],['dresser',1,false]]);
+  F.at(main,'rug',.2,(front[0]+front[1])/2+.2,0,1.5,.9,0x4b6a72);return
+ }
+ // Everything else has its washroom at the right, and a second room there if the building is deep enough.
+ const px=at??(.21*w)-.18,deep=d>=5.6,mid=deep?.35:0,side0=px+.07,store=is('WAREHOUSE','SHED','LOFT','CANNERY','CHANDLERY','SERVICE','PUMP','FILTER','FIRE CREW','BARRACKS','BUNK');
+ const doors=deep?[{c:-Z/2-.1,way:-1},{c:Z/2+.1,way:-1}]:[{c:-.25,way:-1}];
+ F.split(false,px,-Z,Z,paint,doors);if(deep)F.split(true,0,side0,X,paint);
+ L.floor(store?concrete:is('CLINIC','AID','MARKET','MESS')?[0xe0ddd0,0xa9bdb8]:wood,-X,px,-Z,Z,store?1.6:is('CLINIC','AID','MARKET','MESS')?.5:.3,store?1.6:is('CLINIC','AID','MARKET','MESS')?.5:1.7);
+ L.floor(tile,px,X,-Z,deep?0:Z,.4,.4);if(deep)L.floor(store?concrete:vinyl,px,X,0,Z,.6,.6);
+ const main=F.room(-X,px-.07,-Z,Z),bath=F.room(side0,X,-Z,deep?-.07:Z),extra=deep&&F.room(side0,X,.07,Z),pair=(side,items,room=main)=>F.line(room,side,items);
+ F.line(bath,'B',wash);
+ const mx=(main.x0+main.x1)/2,boxes=[0x9a7448,0x8a6a42,0xb08a58,0x7a6248];
+ if(is('PUMP')){pair('B',[['pump'],['pump',0x5a7f4a],['panel']]);pair('L',[['barrels',2],['bench',1.8]]);pair('R',[['chest'],['vat']]);if(extra)pair('R',[['deskset',1.2]],extra)}
+ else if(is('FILTER')){for(let i=0;i<3;i++)F.at(main,'vat',-X+.75+i*1.12,-Z+.84,0,i===2?0x7fa09a:undefined);pair('L',[['panel'],['barrels',2,0x5a6f8a]]);pair('R',[['cabinet']]);pair('F',[['bench',1.4]])}
+ else if(is('CANNERY')){pair('B',[['units',2,true,false],['crates',4]]);pair('L',[['barrels',2],['crates',3]]);F.at(main,'sorting',mx-.4,-.35,0,2.6);pair('R',[['shelf',1.2,1.7,boxes]]);if(extra)pair('R',[['deskset',1.2],['cabinet']],extra)}
+ else if(is('LOFT')){pair('B',[['nets',2.2],['nets',1.8,0x3f6f8a],['barrels',2]]);pair('L',[['bench',1.6],['nets',1.4,0x7a5a3a]]);F.at(main,'nets',mx-.5,.1,0,2,0x5a7f4a);pair('R',[['crates',2],['cabinet']]);if(extra)pair('R',[['shelf',1.6,1.7,[0xd9702c,0xe9e0cb,0x3f6f8a]]],extra)}
+ else if(is('WAREHOUSE','SHED','CHANDLERY','SERVICE')){
+  pair('B',is('SERVICE')?[['bench',2],['chest'],['barrels',2]]:[['crates',5],['crates',3],['shelf',1.8,1.9,boxes],['crates',4]]);pair('L',[['shelf',1.8,1.9,boxes],['barrels',2]]);pair('R',[['crates',2],['shelf',1.2,1.9,boxes]]);
+  if(d>6)for(const [i,u] of [-.33,-.02].entries())F.at(main,i?'crates':'shelf',mx+u*(main.x1-main.x0),-.1,0,...i?[4]:[2.2,1.4,is('CHANDLERY')?[0xd9702c,0xe9e0cb,0x3f6f8a,0xd9b23c]:boxes,true]);
+  if(extra)pair('R',[['deskset',1.2],['cabinet']],extra)
+ }else if(is('BUNK')){F.keep(-.95,.95,0,Z);F.at(main,'bunk',-X+.76,-Z+1.32,0,0x7d3f35);pair('B',[['bunk']]);pair('R',[['stove']]);pair('F',[['dining',1.1,.75,true]]);pair('R',[['lockers',3]])}
+ else if(is('BARRACKS')){pair('B',[['bunk'],['stand'],['bunk',0x6a5a42],['lockers',2],['bunk']]);pair('L',[['lockers',3]]);pair('F',[['dining',1.1,.75,true]]);pair('R',[['lockers',2]]);if(extra)pair('R',[['deskset',1.2],['cabinet']],extra)}
+ else if(is('FIRE CREW')){pair('B',[['bunk',0x7d3f35],['lockers',3,0x9a3f2b],['bunk',0x7d3f35]]);pair('L',[['barrels',2,0xb8301f],['deskset',1.1]]);pair('R',[['cabinet'],['shelf',1,1.5,[0xb8301f,0xd9b23c,0x2c2f30]]]);pair('F',[['chest']])}
+ else if(is('MESS')){pair('B',[['stove'],['stove'],['units',2.2,true,false],['fridge',0xb9c2c2]]);for(const [i,u] of [-.3,.18].entries())F.at(main,'dining',mx+u*(main.x1-main.x0)-.1,.35+.25*i,0,1.9,.8);pair('L',[['cabinet']]);pair('F',[['counter',1.4]]);if(extra)pair('R',[['shelf',1.7,1.8],['crates',2]],extra)}
+ else if(is('MARKET')){pair('L',[['cooler',2]]);pair('B',[['shelf',2,1.7],['shelf',1.6,1.7]]);F.at(main,'shelf',mx-.7,-.35,0,1.5,1.2,undefined,true);pair('R',[['counter',1.3,0x8d4a34,0xb9a37c]]);pair('F',[['bin',0xc5542f],['bin',0xd9a441]]);if(!deep)pair('F',[['crates',2]],bath)}
+ else if(is('CLINIC','AID')){pair('L',[['exam'],['exam',0x6f8fa0]]);pair('B',[['medicine'],['stand'],['units',1.4,true,false],['medicine']]);pair('F',[['deskset',1.2]]);pair('R',[['cabinet']])}
+ else if(is('QUARTERMASTER')){pair('B',[['shelf',1.8,1.8,[0x5b6a4a,0x4a4632,0x8d8a66]],['lockers',3,0x5b6a4a],['shelf',1.4,1.8,[0x5b6a4a,0x4a4632,0x8d8a66]]]);F.at(main,'counter',mx-.9,.45,0,1.9,0x6a6a4a,0xb9a37c);pair('L',[['crates',3,0x6a6a4a]]);pair('R',[['cabinet'],['crates',2,0x6a6a4a]])}
+ else if(is('RADIO','AIR CONTROL')){pair('B',[['rack'],['rack'],['deskset',1.3,0x5f6a62],['rack']]);pair('L',[['deskset',1.1]]);pair('R',[['cabinet']]);pair('F',[['sofa',0x5f7d74]])}
+ else{pair('B',[['deskset',1.4],['cabinet'],['cabinet'],['deskset',1.3]]);pair('L',[['shelf',1,1.6,[0xe9e0cb,0x3f6f8a,0xb4442c]],['safe']]);pair('F',[['sofa',0x7a5a3a]]);pair('R',[['cabinet'],['stand']]);if(extra)pair('R',[['deskset',1.4],['cabinet']],extra)}
+}
 
 // ---------------------------------------------------------------- Dry Creekbed
 // Front doors face +z. Returns the open building.

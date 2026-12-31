@@ -191,7 +191,7 @@ function coastGrass(routes,edge){
  });
  for(let i=0,n=0;i<26000&&n<5200;i++){
   const lee=i%5===0,x=(roll()-.5)*181,z=lee?edge(x)+.35+roll()**2*2.4:edge(x)+roll()*(90-edge(x));
-  if(z>90||!lee&&terrainNoise(x,z,13,8)<.3+.3*roll()||nearRoute(routes,x,z)<.35||operation?.paved?.(x,z)&&z>edge(x)+3||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.12&&Math.abs(b.z-z)<b.d/2+.12))continue;
+  if(z>90||!lee&&terrainNoise(x,z,13,8)<.3+.3*roll()||nearRoute(routes,x,z)<.35||operation?.paved?.(x,z)&&z>edge(x)+3||houseAt({x,z})||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.12&&Math.abs(b.z-z)<b.d/2+.12))continue;
   spots.push([x,z,.7+.75*roll(),roll()*6.3]);n++
  }
  const m=new T.InstancedMesh(s.build(),plantPaint(),spots.length),o=new T.Object3D(),c=new T.Color();

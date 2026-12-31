@@ -4309,7 +4309,7 @@ function order(p,target,queue,pendingHero=null){
    }
   }
   destinations.push({p:q,tank:u.tank});
-  const from=u.path.at(-1)||u.climb?.end||(u.tower?.t.cells?u.tower.t.foot:u.p);
+  const from=u.path.at(-1)||u.climb?.end||(u.tower?.t.foot||u.p);
   const radius=girth(u);
   let leg;
   if(target&&!practice&&(!clearArmor(u,target)||!sightline(q,sight(target),.06)||hit(q.x,q.z,radius)||!sightline(from,sight(target),0))){

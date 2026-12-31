@@ -39,26 +39,40 @@ function railMission(){
  const plaque=(g,name,x,z,y,w,color='#263633',turn=0)=>{const b=signBoard(g,name,x,z,y,w,color);b.rotation.y=turn;return b};
  // Dispatch: a clapboard office with a glazed control room upstairs.
  function dispatchOffice(x,z){
-  const w=9.4,d=5.2,g=site(x,z,w,d,5.8),s=sculpt(61),wall=0x4b6f69,lite=0x5a8078,roof=0x3a4546;
+  const w=9.4,d=5.2,g=site(x,z),wall=0x4b6f69,lite=0x5a8078,roof=0x3a4546,cx=2.7,cw=4,cd=4.4,top=3.1,{H,L,k,skin:s}=openShell('DISPATCH',x,z,w,d,{heights:[top,2.2],upper:{x:cx,z:0,w:cw,d:cd},outer:wall,inner:0xd3cbb4,upstairs:0xc9c3a8,doors:[{c:-.4,w:1.2,top:2.1,kind:'shop',color:0x7c4b2f}]});
+  const U=H.levels[1],up=pieceTool(U.s.base,-cx,0,0,-top),out=L.s.base;
   s.box(0,.18,0,w+.1,.36,d+.1,0x746d62);s.box(0,1.6,0,w-.06,3,d-.06,wall);
   for(let y=.5;y<3.05;y+=.24)for(const f of [-1,1]){s.box(0,y,f*(d/2-.01),w,.2,.05,y*7%2<1?wall:lite,f*.08);s.box(f*(w/2-.01),y,0,.05,.2,d,y*7%2<1?wall:lite,0,0,-f*.08)}
-  for(const a of [-1,1])for(const b of [-1,1])s.box(a*(w/2-.05),1.6,b*(d/2-.05),.24,3,.24,cream);
+  for(const a of [-1,1])for(const b of [-1,1])s.box(a*(w/2-.05),1.55,b*(d/2-.05),.24,2.9,.24,cream);
   // Lower roof, pitched to the back, then the control room at the east end.
-  s.box(-1.6,3.2,0,w-2.6,.16,d+.7,roof,.07);for(let i=0;i<14;i++)s.box(-4.6+i*.46,3.31,0,.05,.06,d+.7,0x556263,.07);
-  const cx=2.7,cw=4,cd=4.4;s.box(cx,3.5,0,cw,.9,cd,wall);s.box(cx,3.98,0,cw+.1,.1,cd+.1,cream);s.box(cx,4.5,0,cw-.3,1,cd-.3,glass);
-  for(const f of [-1,1]){for(let i=0;i<=4;i++)s.box(cx-cw/2+.1+i*(cw-.2)/4,4.5,f*(cd/2-.1),.12,1.06,.12,cream);for(let i=1;i<=3;i++)s.box(cx+f*(cw/2-.1),4.5,-cd/2+.1+i*(cd-.2)/4,.12,1.06,.12,cream);
-   for(let i=0;i<4;i++)s.box(cx-cw/2+.5+i*.97,4.58,f*(cd/2-.12),.1,.8,.02,0x7ea0a4,0,0,.35)}
-  s.box(cx,5.12,0,cw+.9,.16,cd+.9,roof);for(const [e,h,o] of [[.4,5.3,.9],[1,5.46,1.7],[1.7,5.6,2.6]])s.box(cx,h,0,cw+.9-o,.18,cd+.9-o,e>1?0x445152:roof);
-  s.bar([cx+1.2,5.4,-1],[cx+1.2,7.7,-1],.06,0x777d78);for(const y of [6.5,7,7.4])s.bar([cx+.8,y,-1],[cx+1.6,y,-1],.03,0x777d78);
-  // Front door under a porch, tall sash windows, an outside stair at the side.
-  s.box(-.4,1.35,d/2+.03,1.1,2.1,.08,0x7c4b2f);s.box(-.4,1.8,d/2+.08,.6,.7,.03,glass);s.box(-.4,.12,d/2+.7,3,.24,1.3,0x8a7a5e);
+  const lap=cx-cw/2+w/2+.35;up.box(-w/2-.35+lap/2,3.2,0,lap,.16,d+.7,roof,.07);for(let i=0;i<12;i++)up.box(-4.6+i*.46,3.31,0,.05,.06,d+.7,0x556263,.07);
+  for(const f of [-1,1])up.box(cx,top+.04,f*(cd/2+.27),cw+.1,.1,.56,roof);
+  U.holes={R:[{c:-1.5,w:1,top:2}]};U.shell(wall,0xc9c3a8,U.holes);U.door(false,cw/2-wallThick/2,-1.5,1,2,{kind:'room',color:0x7c4b2f,side:'R',way:-1});
+  for(const side of 'FBLR')for(let y=.12;y<2.1;y+=.24)U.clad(side,0,side==='F'||side==='B'?cw:cd,y-.1,y+.1,.01,.04,y*7%2<1?wall:lite);
+  const lights={frame:cream,bars:0,curtains:false};for(const f of 'FB')for(let i=0;i<4;i++)U.window(f,(i-1.5)*.94,1.53,.78,.94,lights);
+  for(const q of [-1.3,0,1.3])U.window('L',q,1.53,.95,.94,lights);for(const q of [.1,1.35])U.window('R',q,1.53,.95,.94,lights);
+  U.s.base.box(0,.01,0,cw-.1,.05,cd-.1,0x6e5338);U.floor([0x7a5a3a,0x84623f,0x705234],-cw/2+wallThick,cw/2-wallThick,-cd/2+wallThick,cd/2-wallThick,.3,1.7);
+  k.box(cx,5.38,0,cw+.9,.16,cd+.9,roof);for(const [e,h,o] of [[.4,5.56,.9],[1,5.72,1.7],[1.7,5.86,2.6]])k.box(cx,h,0,cw+.9-o,.18,cd+.9-o,e>1?0x445152:roof);
+  k.bar([cx+1.2,5.66,-1],[cx+1.2,7.9,-1],.06,0x777d78);for(const y of [6.7,7.2,7.6])k.bar([cx+.8,y,-1],[cx+1.6,y,-1],.03,0x777d78);
+  // Front door under a porch and tall sash windows.
+  s.box(-.4,.04,d/2+.7,3,.08,1.3,0x8a7a5e);
   s.box(-.4,2.72,d/2+.75,3.4,.1,1.6,roof,.14);for(const q of [-1,1])s.bar([-.4+q*1.4,.2,d/2+1.3],[-.4+q*1.4,2.6,d/2+1.3],.1,cream);
   for(const q of [-3.7,-2.4,2,3.6])windowUnit(s,q,1.65,d/2,.86,1.2,0,{bars:2});for(const q of [-3,0,3])windowUnit(s,q,1.65,-d/2,.86,1.1,Math.PI,{bars:2});
   for(const q of [-1.2,1.2])windowUnit(s,-w/2,1.65,q,.8,1.1,-Math.PI/2,{});
-  for(let i=0;i<10;i++)s.box(w/2+.5,.3+i*.31,2.3-i*.4,.86,.06,.34,0x6e5b43);for(const q of [.1,.9]){s.bar([w/2+q,.1,2.5],[w/2+q,3.3,-1.5],.1,0x59493a);s.bar([w/2+q,1.1,2.5],[w/2+q,4.2,-1.5],.05,0x59493a)}s.box(w/2+.5,3.28,-1.9,.95,.08,.9,0x6e5b43);
-  s.box(-3.6,3.75,-.8,.6,1,.6,0x8c4a38);s.box(-3.6,4.28,-.8,.74,.12,.74,0x74402f);
-  s.mesh(g);blocks.push({x:x+w/2+.55,z:z+.2,w:1.1,d:4.8,h:3.3});
-  plaque(g,'DISPATCH',-3.45,d/2+.16,2.72,2.3);const b=plaque(g,'YARD CONTROL',cx,cd/2+.1,3.52,3,'#8d3527');return b
+  up.box(-3.6,3.75,-.8,.6,1,.6,0x8c4a38);up.box(-3.6,4.28,-.8,.74,.12,.74,0x74402f);
+  // The outside stair climbs the east end to the control room door.
+  const sx=w/2+.53,z0=2.55,z1=-1,n=14;
+  for(let i=0;i<n;i++)out.box(sx,top*(i+1)/(n+1)-.03,z0+(z1-z0)*(i+.5)/n,.9,.06,.32,i%2?0x6e5b43:0x79654b);
+  for(const q of [-.45,.45]){out.bar([sx+q,.05,z0+.1],[sx+q,top-.12,z1],.1,0x59493a);out.bar([sx+.45,1,z0],[sx+.45,top+.95,z1],.05,0x59493a)}
+  out.box(sx,top-.04,-1.65,.95,.08,1.3,0x6e5b43);for(const z of [-2.26,-1.05])out.bar([sx+.42,0,z],[sx+.42,top+.95,z],.09,0x59493a);out.bar([sx+.42,top+.95,-2.26],[sx+.42,top+.95,z1],.05,0x59493a);out.bar([sx-.45,top+.95,-2.26],[sx+.42,top+.95,-2.26],.05,0x59493a);
+  for(let i=1;i<n;i+=3){const v=i/n,z=z0+(z1-z0)*v;out.bar([sx+.45,top*v,z],[sx+.45,top*v+.97,z],.035,0x59493a)}
+  blocks.push({x:x+w/2+.53,z:z+.15,w:1,d:4.9,h:top});
+  outsideStair(H,[[sx,0,3.05],[sx,.2,z0],[sx,top,z1],[sx,top,-1.5]],[cx+cw/2-.95,top,-1.5]);
+  // Signal levers' worth of desks and boards upstairs, the clerks' office below.
+  const P=furnish(U),room=P.room(-cw/2+wallThick,cw/2-wallThick,-cd/2+wallThick,cd/2-wallThick);P.keep(.2,cw/2,-2.1,-.9);
+  P.line(room,'F',[['deskset',1.7]]);P.line(room,'L',[['deskset',1.3,0x5f6a62],['stand']]);P.line(room,'B',[['cabinet']]);P.at(room,'rug',.1,.1,0,1.4,1.1,0x7a2f22);
+  furnishCabin(H,L,'DISPATCH',0xd3cbb4,'office',1.2);
+  plaque(L.groups.F,'DISPATCH',-3.3,d/2+.4,2.74,2.3);plaque(U.groups.F,'YARD CONTROL',0,cd/2+.12,.5,3,'#8d3527');return finishHouse(H)
  }
  // Freight station: a timber shed on a raised platform that runs along the main line,
  // level with a boxcar floor. Stairs climb the west end and both ends of the truck side.
@@ -76,6 +90,7 @@ function railMission(){
  // A framed door with panels, a pane, hinges, a handle and a lamp. Faces +Z.
  function crewDoor(s,x,y,z,color,trim,w=1,h=2.1){
   const put=(u,v,o,a,b,c,k)=>s.box(x+u,y+v,z+o,a,b,c,k);
+  if(!s.door){
   for(const q of [-1,1])put(q*(w/2+.07),h/2,.06,.14,h+.04,.16,trim);put(0,h+.09,.07,w+.42,.18,.2,trim);
   put(0,h/2,.03,w,h,.06,shadeHex(color,.62));
   for(const q of [-1,1])put(q*(w/2-.09),h/2,.075,.15,h-.04,.05,color);
@@ -84,7 +99,7 @@ function railMission(){
   put(0,h*.74,.062,w*.66,h*.36,.02,glass);put(0,h*.74,.08,.035,h*.36,.02,color);put(-w*.13,h*.79,.075,w*.2,.03,.01,0x7ea0a4);
   for(const v of [.35,h-.35])put(-w/2+.03,v,.11,.05,.2,.04,0x2b2e2f);
   put(w*.36,h*.47,.115,.07,.2,.02,0x8e7443);s.geo(sceneryBall,x+w*.36,y+h*.48,z+.16,.08,.08,.08,0xd7a43a);
-  put(0,.02,.12,w+.2,.05,.24,0x6f6a60);
+  put(0,.02,.12,w+.2,.05,.24,0x6f6a60)}
   put(0,h+.42,.13,.09,.09,.26,0x2b2e2f);s.geo(sceneryRod,x,y+h+.35,z+.27,.3,.12,.3,0x2f4d45);s.geo(sceneryBall,x,y+h+.28,z+.27,.12,.1,.12,0xffdf9c)
  }
  // A pair of shut sliding doors hung from a rail, braced like the real thing. Faces f along Z.
@@ -102,6 +117,7 @@ function railMission(){
   put(0,.03,.1,w+.1,.06,.12,rail)
  }
  let station,stationFade=1;
+ const slideDoor=(c,w,h,f,color,lite,side)=>({c,w,top:h,kind:'slide',side,draw:s=>sliders(s,w/2,0,0,f,w,h,color,lite)});
  function freightHouse(){
   const {x0,x1,z0,z1,h}=dock,{x,z,w,d}=shed,board=0x9c4a34,lite=0xad5940,dark=0x7d3a2a,roof=0x4b5150,plank=[0x8b6f4b,0x96784f,0x806543];
   const s=sculpt(62),g=site(0,0);
@@ -142,21 +158,18 @@ function railMission(){
   for(const y of [.46,.85])s.box(29.9,h+y,y<.6?-20.72:-20.5,1.9,.07,y<.6?.46:.06,0x7a5a3c);for(const q of [-.8,.8])s.box(29.9+q,h+.22,-20.7,.08,.44,.42,0x3a4446);
   s.mesh(g);
   // The shed itself is one group, so it can thin out while somebody stands behind it.
-  station=new T.Group();station.name='Freight station';scene.add(station);
-  const b=sculpt(63),wall=3.3,eave=h+wall,F=[-1,1];
+  const wall=3.3,eave=h+wall,F=[-1,1],open=openShell('FREIGHT STATION',x,z,w,d,{heights:[wall],base:h,outer:board,inner:0xa9875c,wx:x,wz:z,doors:[slideDoor(0,2.5,2.35,1,0x51645a,0x6f8276,'F'),slideDoor(0,2.5,2.35,-1,0x51645a,0x6f8276,'B'),{c:0,w:1.2,top:2.1,kind:'shop',color:0x7c4b2f,side:'L'}]}),{H,L,skin:b}=open;station=H;
   b.box(x,h+wall/2,z,w-.1,wall,d-.1,board);b.box(x,h+.16,z,w+.06,.32,d+.06,0x4a453d);
   for(let i=0;i<=56;i++)for(const f of F)b.box(x-w/2+.06+i*(w-.12)/56,h+wall/2,z+f*(d/2-.03),.2,wall,.06,i%4?board:lite);
   for(let i=0;i<=22;i++)for(const f of F)b.box(x+f*(w/2-.03),h+wall/2,z-d/2+.1+i*(d-.2)/22,.06,wall,.2,i%4?board:lite);
   for(const a of F)for(const f of F)b.box(x+a*(w/2-.02),h+wall/2,z+f*(d/2-.02),.28,wall,.28,cream);
   for(const f of F)b.box(x,eave-.1,z+f*(d/2+.01),w+.1,.2,.1,cream);
   for(const f of F){
-   for(const q of [-5.1,0,5.1])sliders(b,x+q,h,z+f*d/2,f,2.5,2.35,0x51645a,0x6f8276);
+   for(const q of [-5.1,5.1])sliders(b,x+q,h,z+f*d/2,f,2.5,2.35,0x51645a,0x6f8276);b.box(x,h+2.48,z+f*(d/2+.12),4.85,.1,.1,0x2a2e2f);
    for(const q of [-2.55,2.55])windowUnit(b,x+q,h+1.75,z+f*d/2,.95,1.2,f>0?0:Math.PI,{bars:2})
   }
   // Agent's door and windows face the open end of the platform.
-  const end=sculpt(64);crewDoor(end,0,h,0,0x7c4b2f,cream);
-  for(const q of [-1.9,1.9])windowUnit(end,q,h+1.6,.0,.95,1.25,0,{bars:2});
-  const west=new T.Group();west.position.set(x-w/2,0,z);west.rotation.y=-Math.PI/2;end.mesh(west);station.add(west);
+  for(const q of [-1.9,1.9])windowUnit(b,x-w/2,h+1.6,z+q,.95,1.25,-Math.PI/2,{bars:2});
   for(const q of [-1.6,1.6])windowUnit(b,x+w/2,h+1.7,z+q,.95,1.2,Math.PI/2,{bars:2});
   // Broad roof on brackets, a clerestory and standing seams.
   const over=1.15,rise=1.5,run=d/2+over,slope=Math.atan2(rise,d/2),len=run/Math.cos(slope),top=eave+rise;
@@ -176,18 +189,20 @@ function railMission(){
   b.box(x+5.9,top+.35,z-.9,.6,1.7,.6,dark);b.box(x+5.9,top+1.24,z-.9,.76,.12,.76,0x74402f);
   // Meter and conduit lie flat against the east wall.
   b.box(x+w/2+.09,h+1.35,z+2.45,.16,.62,.44,0x7f897f);b.box(x+w/2+.18,h+1.42,z+2.45,.02,.2,.24,0xd9d2c0);b.bar([x+w/2+.07,h+1.66,z+2.45],[x+w/2+.07,eave,z+2.45],.05,0x7f897f);
-  b.mesh(station);
-  const board2=(text,q,y,o,l,c,turn=0)=>plaque(station,text,x+q,z+o,y,l,c,turn);
-  board2('FREIGHT',0,eave-.32,d/2+over+.1,4.6,'#7a2f22');board2('FREIGHT',0,eave-.32,-d/2-over-.1,4.6,'#7a2f22',Math.PI);
-  board2('GULF JUNCTION',-w/2-.12,eave+.5,0,3.1,'#263633',-Math.PI/2);
-  for(const [i,q] of [-5.1,0,5.1].entries())board2('DOCK '+(i+1),q,h+2.86,d/2+.2,1.15,'#263633');
-  // While it is glass, a depth-only copy goes first, so only the nearest face shows.
-  const parts=[];station.traverse(m=>{if(m.isMesh)parts.push(m)});
-  for(const m of parts){
-   m.material=m.material.clone();m.renderOrder=2;const veil=new T.Mesh(m.geometry,new T.MeshBasicMaterial({colorWrite:false,transparent:true,side:m.material.side}));
-   veil.name='Station veil';veil.renderOrder=1;veil.visible=false;m.add(veil)
-  }
-  blocks.push({x,z,w,d,h:5});
+  // Agent's office and washroom at the west end, freight floor in the rest.
+  const X=w/2-wallThick,Z=d/2-wallThick,P=furnish(L),px=-3.45,pz=-1.02,paint=0xc3b18a;
+  P.split(false,px,-Z,Z,paint,[{c:1.1,way:-1}]);P.split(true,pz,-X,px-.07,paint,[{c:-4.4,way:-1}]);
+  L.floor([0x8f6a42,0x86623c,0x98734a],px,X,-Z,Z,.28,1.7);L.floor([0x9a7046,0x8f673f],-X,px,pz,Z,.3,1.5);L.floor([0xdfe6e0,0x8fb0ae],-X,px,-Z,pz,.4,.4);
+  const office=P.room(-X,px-.07,pz+.07,Z),wash=P.room(-X,px-.07,-Z,pz-.07),hall=P.room(px+.07,X,-Z,Z);
+  P.line(wash,'L',[['toilet']]);P.line(wash,'B',[['basin'],['lockers',2]]);
+  P.line(office,'F',[['deskset',1.5],['safe']]);P.line(office,'R',[['cabinet'],['stand']]);
+  P.line(hall,'R',[['shelf',1.9,1.5,[0x9a7448,0x8a6a42,0xb08a58]],['sacks',3,1]]);P.line(hall,'B',[['crates',2],['shelf',1.5,1.9,[0x9a7448,0x8a6a42,0xb08a58]],['crates',5,0xa8895e]]);P.at(hall,'sacks',-2.6,-.2,Math.PI/2,3,1.4);P.at(hall,'crates',4.6,2.3,Math.PI,5);P.at(hall,'crates',5,-2.45,0,4,0x8a6a42);P.at(hall,'crates',-2.3,2.4,Math.PI,2);
+  P.at(hall,'crates',4.2,-.1,0,5,0x7a6248);P.at(hall,'barrels',2.3,2.55,Math.PI,2);
+  const board2=(parent,text,q,y,o,l,c,turn=0)=>plaque(parent,text,q,o,y,l,c,turn);
+  board2(H.roof,'FREIGHT',0,eave-.32,d/2+over+.1,4.6,'#7a2f22');board2(H.roof,'FREIGHT',0,eave-.32,-d/2-over-.1,4.6,'#7a2f22',Math.PI);
+  board2(H.roof,'GULF JUNCTION',-w/2-.12,eave+.5,0,3.1,'#263633',-Math.PI/2);
+  for(const [i,q] of [-5.1,0,5.1].entries())board2(L.groups.F,'DOCK '+(i+1),q,2.86,d/2+.2,1.15,'#263633');
+  H.cache={x:6,z:.6,label:'Uncollected freight'};finishHouse(H);
   // Thin rims stop anyone stepping off the platform or through the side of a flight.
   const rim=(ax,az,bx,bz)=>blocks.push({x:(ax+bx)/2,z:(az+bz)/2,w:Math.abs(bx-ax)||.12,d:Math.abs(bz-az)||.12,h:.1,natural:true,rim:true});
   rim(x0,z0-.06,x1,z0-.06);rim(x1+.06,z0,x1+.06,z1);rim(x0-.06,z0,x0-.06,-19.6);rim(x0-.06,-17,x0-.06,z1);
@@ -199,11 +214,11 @@ function railMission(){
   const hid=squad.some(u=>alive(u)&&u.p.y>1&&Math.abs(u.p.x-shed.x)<shed.w/2+1&&(u.p.z-shed.z)*Math.cos(angle)+(u.p.x-shed.x)*Math.sin(angle)*.4<-2.6);
   const goal=hid?.28:1;if(stationFade===goal)return;
   stationFade=goal>stationFade?Math.min(goal,stationFade+dt*2.2):Math.max(goal,stationFade-dt*2.2);
-  const glassy=stationFade<.995;station.traverse(m=>{if(m.name==='Station veil')m.visible=glassy;else if(m.isMesh){m.material.transparent=glassy;m.material.opacity=stationFade}})
+  station.thin=stationFade
  }
  // Welding shop: a steel shed under a curved roof, its big doors open on the work.
  function weldingShop(x,z){
-  const w=9.6,d=6.6,g=site(x,z,w,d,5.2),s=sculpt(63),tin=0x8f8a70,lite=0xa19b7d,rustic=0x8a5a3a;
+  const w=9.6,d=6.6,g=site(x,z),{H,L,k,skin:s}=openShell('WELDING',x,z,w,d,{heights:[3.25],outer:0x8f8a70,inner:0xa7a596,sill:2.3,doors:[slideDoor(-1.6,3.4,2.45,1,0x6b4a35,0x8a5f42),{c:3.45,w:1.2,top:2.1,color:0x4f6460}]}),tin=0x8f8a70,lite=0xa19b7d,rustic=0x8a5a3a;
   s.box(0,.15,0,w+.2,.3,d+.2,0x79736a);s.box(0,1.75,0,w-.1,3.1,d-.1,tin);
   for(let i=0;i<=32;i++)for(const f of [-1,1])s.box(-w/2+.1+i*(w-.2)/32,1.75,f*(d/2-.03),.13,3.1,.06,i%9===4?rustic:i%2?tin:lite);
   for(let i=0;i<=22;i++)for(const f of [-1,1])s.box(f*(w/2-.03),1.75,-d/2+.1+i*(d-.2)/22,.06,3.1,.13,i%8===5?rustic:i%2?tin:lite);
@@ -212,28 +227,34 @@ function railMission(){
   for(let i=0;i<10;i++){const [a,b]=arc(i),[c,e]=arc(i+1),l=Math.hypot(c-a,e-b);s.box(0,(b+e)/2,(a+c)/2,w+.5,.09,l+.04,i%4===1?0x7b5a44:0x6d7672,Math.atan2(b-e,c-a));for(const f of [-1,1])s.box(f*(w/2-.05),1.45+Math.min(b,e)/2,(a+c)/2,.08,Math.min(b,e)-2.9,Math.abs(c-a),tin)}
   for(let j=0;j<4;j++){s.box(-3.2+j*2.1,5.05,0,.9,.4,.8,0x59615e);s.box(-3.2+j*2.1,5.3,0,1.1,.08,1,0x454d4a)}
   // Shut sliding doors under a rain hood, with a crew door and a lamp beside them.
-  sliders(s,-1.6,.3,d/2+.02,1,3.4,2.45,0x6b4a35,0x8a5f42);s.box(-1.6,3.07,d/2+.24,6.8,.07,.5,rustic,.16);
-  crewDoor(s,3.45,.3,d/2,0x4f6460,0x5b6260,.95,2);s.box(3.45,.12,d/2+.45,1.5,.22,.7,0x8b8475);s.box(-1.6,.12,d/2+.4,3.7,.22,.6,0x79736a);
+  s.box(-1.6,2.58,d/2+.12,6.6,.1,.1,0x2a2e2f);s.box(-1.6,3.07,d/2+.24,6.8,.07,.5,rustic,.16);
+  crewDoor(s,3.45,0,d/2,0x4f6460,0x5b6260,.95,2);s.box(3.45,.03,d/2+.45,1.5,.06,.7,0x8b8475);s.box(-1.6,.03,d/2+.4,3.7,.06,.6,0x79736a);
   for(const q of [-3,0,3])windowUnit(s,q,2.3,-d/2,1.5,.8,Math.PI,{frame:0x5b6260,bars:3});
   // Bottles on a rack, scrap plate, a flue and a hand-lettered warning.
   for(let i=0;i<5;i++){const bx=w/2+.35,bz=-1.6+i*.36,c=[0x2e6d52,0xb0392b,0x2e6d52,0xd7a43a,0xb0392b][i];s.rod(bx,.75,bz,.26,1.3,c);s.geo(sceneryBall,bx,1.4,bz,.26,.2,.26,c);s.rod(bx,1.55,bz,.08,.16,0x9c9a8c)}s.bar([w/2+.5,1,-1.9],[w/2+.5,1,.2],.05,0x34383a);
   for(let i=0;i<5;i++)s.box(w/2+.3+i*.1,.75,1.7+i*.05,.05,1.2+.1*(i%3),1.4,i%2?0x7e5138:0x59605e,0,0,-.18);
   s.bar([3.6,3.4,-1.4],[3.6,6,-1.4],.28,0x54524c);s.rod(3.6,6.1,-1.4,.44,.12,0x3f3e3a);
-  s.mesh(g);blocks.push({x:x+w/2+.4,z:z,w:.7,d:4.4,h:1.5});plaque(g,'WELDING',-1.6,d/2+.52,3.36,3.2,'#4f4128');return g
+  blocks.push({x:x+w/2+.4,z:z,w:.7,d:4.4,h:1.5});plaque(H.roof,'WELDING',-1.6,d/2+.52,3.36,3.2,'#4f4128');
+  // One open floor, with a washroom in the back corner.
+  const X=w/2-wallThick,Z=d/2-wallThick,P=furnish(L),px=2.05,pz=-.75,paint=0xa7a596;
+  P.split(false,px,-Z,pz+.07,paint);P.split(true,pz,px+.07,X,paint,[{c:3.4,way:-1}]);
+  L.floor([0x8b8a84,0x868580],-X,X,-Z,Z,1.6,1.6);L.floor([0xdfe6e0,0x8fb0ae],px,X,-Z,pz,.4,.4,.05);
+  const shop=P.room(-X,px-.07,-Z,Z),wash=P.room(px+.07,X,-Z,pz-.07);
+  P.line(wash,'B',[['toilet'],['basin']]);P.line(shop,'B',[['bench',2.6],['chest'],['bottles',3],['shelf',1.2,1.4,[0x59605f,0x7e5138,0xb0392b]]]);P.line(shop,'L',[['barrels',2,0x7e5138],['shelf',1.6,1.8,[0x59605f,0x7e5138,0x8d9290]]]);P.line(P.room(px+.07,X,pz+.07,Z),'R',[['lockers',3]]);
+  P.at(shop,'weldtable',-1.6,-.5);return finishHouse(H)
  }
  // Stores: brick, two storeys, flat roof, loading hoist and a painted wall.
  function storesWarehouse(x,z){
-  const w=10.4,d=6.4,g=site(x,z,w,d,6),s=sculpt(64),brick=0x8f4c38,lite=0xa35b45,cap=0xc9bca0;
+  const w=10.4,d=6.4,g=site(x,z),{H,L,k,skin:s}=openShell('STORES',x,z,w,d,{heights:[2.95,2.6],outer:0x8f4c38,inner:0xb59c86,upstairs:0xc9b79a,doors:[{c:-3.36,w:2.44,top:2.5,kind:'roll'},{c:2.85,w:1.2,top:2.1,color:0x7a4a30}]}),brick=0x8f4c38,lite=0xa35b45,cap=0xc9bca0;
   s.box(0,.25,0,w+.12,.5,d+.12,0x837b6d);s.box(0,2.9,0,w-.06,5.3,d-.06,brick);
   for(let y=.62;y<5.4;y+=.26)for(const f of [-1,1]){s.box(0,y,f*(d/2-.02),w,.035,.05,0x74402f);s.box(f*(w/2-.02),y,0,.05,.035,d,0x74402f)}
   for(let i=0;i<70;i++){const f=s.roll()<.5?1:-1,y=.72+Math.floor(s.roll()*18)*.26;if(s.roll()<.6)s.box((s.roll()-.5)*w*.94,y,f*(d/2-.02),.42,.2,.05,s.roll()<.5?lite:0x7d3f2f);else s.box(f*(w/2-.02),y,(s.roll()-.5)*d*.9,.05,.2,.42,lite)}
   for(const a of [-1,-.34,.34,1])for(const f of [-1,1])s.box(a*(w/2-.18),2.9,f*d/2,.42,5.3,.16,lite);
   s.box(0,5.55,0,w-.3,.1,d-.3,0x5e5a52);for(const f of [-1,1]){s.box(0,5.72,f*(d/2-.1),w+.2,.42,.3,brick);s.box(0,5.96,f*(d/2-.1),w+.34,.1,.44,cap);s.box(f*(w/2-.1),5.72,0,.3,.42,d,brick);s.box(f*(w/2-.1),5.96,0,.44,.1,d+.2,cap)}
   // Loading door, crew door, steel sash above, iron stars where the tie rods end.
-  const q0=-3.36;for(const q of [-1,1])s.box(q0+q*1.28,1.6,d/2+.08,.14,2.5,.18,0x39413e);s.box(q0,2.9,d/2+.13,2.8,.26,.28,0x39413e);s.box(q0,1.55,d/2+.02,2.44,2.5,.06,0x33483d);
-  for(let i=0;i<10;i++)s.box(q0,.46+i*.24,d/2+.07,2.42,.2,.05,i%2?0x4f6b5b:0x466152);s.box(q0,.36,d/2+.1,2.42,.09,.07,0xe0aa35);for(const q of [-.5,.5])s.box(q0+q,.62,d/2+.12,.2,.05,.06,0x24262a);
-  s.box(q0,3.1,d/2+.08,2.95,.16,.2,cap);s.box(q0,.2,d/2+.3,2.7,.36,.6,0x8b8475);for(const q of [-1,1])s.rod(q0+q*1.42,.55,d/2+.42,.16,1.1,0xe0aa35);
-  crewDoor(s,2.85,.36,d/2,0x7a4a30,0xc9bca0,1,2.05);s.box(2.85,.18,d/2+.45,1.7,.34,.8,0x8b8475);s.box(2.85,.09,d/2+.98,1.7,.17,.34,0x8b8475);
+  const q0=-3.36;for(const q of [-1,1])s.box(q0+q*1.28,1.6,d/2+.08,.14,2.5,.18,0x39413e);s.box(q0,2.9,d/2+.13,2.8,.26,.28,0x39413e);
+  s.box(q0,3.1,d/2+.08,2.95,.16,.2,cap);s.box(q0,.03,d/2+.3,2.7,.06,.6,0x8b8475);for(const q of [-1,1])s.rod(q0+q*1.42,.55,d/2+.42,.16,1.1,0xe0aa35);
+  crewDoor(s,2.85,0,d/2,0x7a4a30,0xc9bca0,1,2.05);s.box(2.85,.03,d/2+.45,1.7,.06,.8,0x8b8475);
   for(const f of [0,Math.PI])for(const q of f?[-3.4,0,3.4]:[-.2,2.6,4])windowUnit(s,q,f?1.7:4.3,f?-d/2:d/2,1.1,1.25,f,{frame:0x39413e,bars:3});for(const q of [-3.4,0,3.4])windowUnit(s,q,4.1,-d/2,1.1,1.1,Math.PI,{frame:0x39413e,bars:3});
   for(const f of [-1,1])for(const q of [-1.6,1.6])windowUnit(s,f*w/2,3.9,q,1,1.2,f*Math.PI/2,{frame:0x39413e,bars:3});
   for(const q of [-5.02,-1.7,1.7,5.02])s.rod(q,3.3,d/2+.08,.26,.05,0x26292a,Math.PI/2);
@@ -241,12 +262,23 @@ function railMission(){
   s.box(q0,3.32,d/2+.12,1.8,.12,.3,cap);s.box(q0,5.52,d/2+.7,.24,.26,1.7,0x3b3f3d);s.bar([q0,5.42,d/2+1.3],[q0,3.75,d/2+1.3],.035,0x24262a);s.box(q0,3.65,d/2+1.3,.2,.24,.14,0xb5352a);
   rooftopUnit(s,2.6,5.6,-.8,1.1);roofVent(s,-1,5.6,-1.4,1);s.box(-3.6,5.95,-1.4,1.2,.8,1.4,0x7a766b);s.box(-3.6,6.4,-1.4,1.36,.1,1.56,0x59564e);
   s.bar([w/2+.06,.1,-2.6],[w/2+.06,5.7,-2.6],.1,0x4a4f4c);
-  s.mesh(g);plaque(g,'STORES',3.36,d/2+.2,3.18,2.7,'#263633');const side=plaque(g,'GULF & RED LINE',w/2+.09,0,5.1,4.6,'#7a2f22',Math.PI/2);return side
+  // Goods below with a washroom in the back corner, and a stock loft with the clerk's desk up the stair.
+  const U=H.levels[1],X=w/2-wallThick,Z=d/2-wallThick,P=furnish(L),Q=furnish(U),paint=0xb59c86,boxes=[0x9a7448,0x8a6a42,0xb08a58,0x7a6248],px=1.72;
+  plaque(U.groups.F,'STORES',3.36,d/2+.2,3.18-U.y,2.7,'#263633');plaque(U.groups.R,'GULF & RED LINE',w/2+.09,0,5.1-U.y,4.6,'#7a2f22',Math.PI/2);
+  P.split(true,-.95,px-.07,3.62,paint,[{c:2.7,way:-1}]);P.split(false,px,-Z,-1.02,paint);
+  L.floor([0x9c9484,0x948c7d],-X,X,-Z,Z,.8,.8);L.floor([0xdfe6e0,0x8fb0ae],px,X,-Z,-.95,.4,.4,.05);
+  addStairs(H,4.42,1.9,-1.9,1.1);P.keep(3.8,X,-1.95,Z);
+  P.line(P.room(px+.07,3.75,-Z,-1.02),'B',[['toilet'],['basin']]);
+  const hall=P.room(-X,px-.07,-Z,Z);P.line(hall,'B',[['crates',5],['crates',3],['barrels',2]]);P.line(hall,'L',[['shelf',2,1.9,boxes],['sacks',3,1]]);P.at(hall,'shelf',-.2,.2,Math.PI/2,2,1.5,boxes,true);P.line(hall,'R',[['crates',2]]);
+  upperFloor(U,{x0:3.82,x1:X,z0:-1.9,z1:1.9},[0x8f6a42,0x86623c,0x98734a]);Q.keep(3.6,X,-Z,Z);
+  const loft=Q.room(-X,X,-Z,Z);Q.line(loft,'B',[['shelf',1.5,1.8,boxes],['crates',2],['shelf',1.6,1.8,boxes]]);Q.line(loft,'L',[['shelf',1.8,1.8,boxes]]);Q.line(loft,'F',[['crates',3],['deskset',1.5],['cabinet'],['safe']]);Q.at(loft,'crates',-1.6,0,0,5,0x8a6a42);Q.at(loft,'rug',1.4,.4,0,1.8,1.3,0x7a2f22);
+  return finishHouse(H)
  }
  function bunkhouse(x,z){
-  const g=site(x,z,7.6,4.6,4),s=sculpt(65);buildingShell(s,7.6,4.6,0xc3b58f,0x6b4437,'house',5);s.mesh(g);
-  const p=sculpt(66);p.box(0,.1,3.1,5,.2,1.5,0x8b6f4b);p.box(0,2.45,3.1,5.4,.1,1.8,0x6b4437,.12);for(const q of [-2.4,0,2.4])p.bar([q,.2,3.7],[q,2.35,3.7],.1,0xd8cba8);p.box(-1.7,.55,2.9,1.2,.1,.4,0x7a5a3c);for(const q of [-.5,.5])p.box(-1.7+q,.36,2.9,.08,.34,.36,0x7a5a3c);p.mesh(g);
-  return plaque(g,'CREW BUNKS',0,3.96,2.62,2)
+  openCabin(x,z,7.6,4.6,0xc3b58f,'',0x6b4437,'house',{kind:'BUNKHOUSE',more(p,H,L){
+   p.box(0,.04,3.1,5,.08,1.5,0x8b6f4b);H.lid.box(0,2.45,3.1,5.4,.1,1.8,0x6b4437,.12);for(const q of [-2.4,0,2.4])if(q)p.bar([q,.08,3.7],[q,2.35,3.7],.1,0xd8cba8);p.box(-1.7,.45,2.9,1.2,.1,.4,0x7a5a3c);for(const q of [-.5,.5])p.box(-1.7+q,.25,2.9,.08,.34,.36,0x7a5a3c);
+   plaque(H.roof,'CREW BUNKS',0,3.96,2.62,2)
+  }})
  }
  // An outdoor clerk's desk: drawers, an inkwell, a lamp and loose waybills.
  function deskTable(){

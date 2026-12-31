@@ -7,7 +7,7 @@ const towers=[];
 const towerSight=1.35,towerRange=1.25;
 // way: [{p,ladder}], foot first. A ladder flag means the climb up to that point
 // is on rungs. spots: standing places on the floor. roof: meshes that fade
-// while someone is inside. guard: share of a rifle round that gets through.
+// while someone is inside. swing: a door at the foot. guard: share of a rifle round that gets through.
 function addTower(o){
  const t={roof:[],guard:1,riders:[],...o};let length=0;
  t.way=t.way.map((w,i,list)=>({...w,at:length+=i?w.p.distanceTo(list[i-1].p):0}));
@@ -112,6 +112,8 @@ function ladderPose(u,remember){
 function towerTick(dt){
  while(climbTanks.length)tankTower(...climbTanks.pop());
  for(const t of towers){
+  // A door at the foot opens for whoever is on his way through it.
+  if(t.swing){const near=t.riders.some(u=>u.p.y<.3)||units.some(u=>u.mount===t&&D(u.p,t.foot)<1.6);t.swung=clamp((t.swung||0)+(near?2.4:-2.4)*dt,0,1);t.swing.rotation.y=-1.85*smooth(t.swung)}
   t.riders=t.riders.filter(u=>u.tower?.t===t&&(alive(u)||!u.settled));
   if(t.block?.destroyed){
    for(const u of units)if(u.mount===t){u.mount=null;u.path=[]}
@@ -172,6 +174,6 @@ function tankTower(b,stair){
  const end=stair+sweep;way.push({p:c(end+.12,r-.45,h+.2)});
  const spots=[0,.9,-.9].map(a=>c(end+.12+a,r-.75,h+.27));
  const g=V(Math.sin(start),Math.cos(start));
- return addTower({name:'Tank roof',warn:!b.water,block:b,way,spots,away:g,base:0,boxes:[new T.Box3(V(b.x-r*.8,b.z-r*.8,h-.1),V(b.x+r*.8,b.z+r*.8,h+1)),
+ return addTower({name:'Tank roof',warn:!!b.vat&&!b.water,block:b,way,spots,away:g,base:0,boxes:[new T.Box3(V(b.x-r*.8,b.z-r*.8,h-.1),V(b.x+r*.8,b.z+r*.8,h+1)),
   new T.Box3(V(foot.x-.7,foot.z-.7,0),V(foot.x+.7,foot.z+.7,1.6))]})
 }

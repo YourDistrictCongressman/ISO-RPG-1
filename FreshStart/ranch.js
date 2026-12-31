@@ -776,17 +776,21 @@ function ranchMission(){
  // Farmhouse, grain silos and a machine shed around the working yard.
  function homestead(){
   const solid=(x,z,w,d,h)=>blocks.push({x,z,w,d,h});
-  const house=site(14,-21.5,7.4,5,4.4),h=sculpt(21);
-  buildingShell(h,7.4,5,0xd9cfb4,0x5d4a43,'house',4);h.mesh(house);
+  cabin(14,-21.5,7.4,5,0xd9cfb4,'',0x5d4a43,1,'house');
   const s=sculpt(17),g=site(0,0);
-  const shed=site(-13,-13.6,6.4,4.4,3.6),m=sculpt(8);buildingShell(m,6.4,4.4,0x8d9a91,0x7a4a37,'metal',5);m.mesh(shed);
+  openCabin(-13,-13.6,6.4,4.4,0x8d9a91,'',0x7a4a37,'metal',{kind:'MACHINE SERVICE'});
   // Corrugated silos with ladders and a shared auger.
   for(const [x,z,r,top] of [[-33.2,-12.4,1.7,6.4],[-37.2,-11.4,1.5,5.4]]){
    solid(x,z,r*1.9,r*1.9,top+1);const rows=[[0,r+.16],[.3,r+.16,0x9f9786],[.3,r]];
    for(let y=.3;y<top;y+=.27)rows.push([y+.13,r+.035,0xc2c0b2],[y+.27,r,0xa3a397]);
    rows.push([top+.02,r+.14,0x7e7c72],[top+1.1,r*.32,0xb3b1a4],[top+1.25,r*.3,0x7e7c72],[top+1.42,.001,0x7e7c72]);s.turned(x,z,rows,0xb4b2a5,20);
    for(let i=0;i<8;i++){const a=i*.785;s.box(x+(r+.03)*Math.sin(a),top/2,z+(r+.03)*Math.cos(a),.07,top,.06,0x7e7c72,0,a,0)}
-   for(const q of [-.2,.2])s.bar([x+q,.2,z+r+.2],[x+q,top+.4,z+r+.2],.05,0x5e5c55);for(let y=.4;y<top;y+=.32)s.box(x,y,z+r+.2,.4,.04,.04,0x5e5c55)
+   // The ladder ends on a railed deck hung from the wall.
+   const deck=top-.3,b=z+r+.55,f=b+.62,steel=0x5e5c55,put=(p,q,w=.05,c=steel)=>s.bar([x+p[0],p[1],p[2]],[x+q[0],q[1],q[2]],w,c);
+   s.box(x,deck-.04,b,1.9,.08,1.2,0x8d8a7e);for(const q of [-.9,.9]){put([q,deck-.06,f-.1],[q*.6,deck-1.3,z+r-.1],.07);put([q,deck,b-.5],[q,deck+.95,b-.5]);put([q,deck,f],[q,deck+.95,f]);for(const y of [.5,.95]){put([q,deck+y,b-.5],[q,deck+y,f]);put([q,deck+y,f],[Math.sign(q)*.3,deck+y,f])}}
+   for(const q of [-.27,.27])put([q,.1,f+.1],[q,deck+.95,f+.06]);for(let y=.3;y<deck;y+=.29)s.box(x,y,f+.1,.54,.04,.05,steel);
+   addTower({name:'Silo deck',base:0,gap:.58,yaw:Math.PI,away:V(0,1),way:[{p:V(x,f+.62)},{p:V(x,f+.42,deck),ladder:true},{p:V(x,b,deck)}],spots:[V(x+.5,b,deck),V(x-.5,b,deck)],
+    boxes:[new T.Box3(V(x-1,b-.6,deck-.3),V(x+1,f+.1,deck+1.5)),new T.Box3(V(x-.6,f-.1),V(x+.6,f+.6,deck))]})
   }
   s.bar([-39.4,.5,-7.8],[-33.4,7.9,-12.2],.24,0xb5552f);s.box(-39.5,.4,-7.7,.7,.7,.7,0x5e5c55);s.bar([-38,0,-8.9],[-36.6,3.9,-9.9],.09,0x5e5c55);
   // Propane tank, laundry line, porch path and vegetable beds beside the house.

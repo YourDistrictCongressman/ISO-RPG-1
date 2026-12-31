@@ -203,9 +203,10 @@ function baseMission(){
    for(let i=0;i<60;i++){dc.fillStyle=i%2?'#7e6f5722':'#c4ae8426';dc.beginPath();dc.ellipse(22+7*Math.sin(i*3.1),-18+6*Math.cos(i*5.3),1+i%4*.6,.6+i%3*.4,i,0,7);dc.fill()}
   })
  }
- function barracks(x=0,z=15){
-  const hut=site(x,z,8,4,3.3);
-  const part=(x,z,y,w,d,h,c,g=box)=>prop(x,z,y,w,d,h,c,g,hut);
+ // The map editor's copies stay shut. The one in the yard can be walked into, and recruits step out of it.
+ function barracks(x=0,z=15,open=false){
+  const house=open&&openShell('BARRACKS',x,z,8,4,{heights:[2.5],outer:0x8f955c,inner:0xb7b58d,doors:[{c:0,w:1.2,top:2.1,side:'B',color:0x624834},{c:0,w:1.2,top:2.1,color:0x79553d}]}),hut=open?house.H.roof:site(x,z,8,4,3.3);
+  const part=(x,z,y,w,d,h,c,g=box)=>open&&y<2.49&&g===box?house.skin.box(x,y,z,w,h,d,c):prop(x,z,y,w,d,h,c,g,hut);
   part(0,0,.18,8.3,4.2,.36,0x716957);
   part(0,0,1.33,8,4,2.32,0x8f955c);
   for(const s of [-1,1]){
@@ -213,27 +214,32 @@ function baseMission(){
    for(let i=-4;i<=4;i++)part(i,s*1.03,2.88,.068,2.31,.064,0x667467).rotation.x=s*.36;
    for(let i=-3;i<=3;i++)part(i,s*2,1.29,.14,.11,2.36,0x565439);
    for(const x of [-2.5,2.5]){
+    if(open){house.L.window(s>0?'F':'B',x,1.55,1.6,.86,{frame:0x534935,bars:3});continue}
     part(x,s*2.05,1.49,1.86,.1,1.07,0x534935);
     part(x,s*2.11,1.49,1.69,.06,.86,0xf8cb77);
     for(let j=-1;j<=1;j++)part(x+j*.43,s*2.15,1.49,.05,.054,.93,0x584a34);
     part(x,s*2.15,1.53,1.71,.062,.055,0x584a34)
    }
   }
-  part(0,-2.06,1.24,1.65,.12,2.38,0x232926);
+  if(!open)part(0,-2.06,1.24,1.65,.12,2.38,0x232926);
   part(0,-2.23,.1,1.9,.62,.2,0x77715a);
   part(0,.03,3.26,8.62,.17,.14,0x292f2c);
   part(3.45,.12,3.38,.31,.31,1.6,0x363d33,pole);
   part(3.45,.12,4.19,.44,.44,.13,0x575e53,pole);
   for(let j=0;j<4;j++)part(0,0,2.56+j*.18,7.98,3.33-j,.16,0x677147);
-  part(0,2.1,1.21,1.7,.12,2.34,0x43362b);
-  for(const x of [-.38,.38]){
+  if(!open)part(0,2.1,1.21,1.7,.12,2.34,0x43362b);
+  if(!open)for(const x of [-.38,.38]){
    part(x,2.18,1.21,.72,.06,2.21,0x79553d);
    part(x*.45,2.24,1.22,.07,.1,.29,0xc78d54)
   }
   for(let j=-2;j<=2;j++)part(4.08,j*.61,.86,.11,.47,1.58,0x596045);
-  signBoard(hut,'BARRACKS',0,2.25,2.37,3.24,'#823625');
-  batchParts(hut);
-  door=part(0,-2.16,1.23,1.52,.1,2.22,0x624834);
+  signBoard(open?house.L.groups.F:hut,'BARRACKS',0,2.25,2.37,3.24,'#823625');
+  if(open){
+   const {H,L}=house,X=4-wallThick,Z=2-wallThick,F=furnish(L),px=1.3,room=F.room(-X,px-.07,-Z,Z),wash=F.room(px+.07,X,-Z,Z);
+   F.split(false,px,-Z,Z,0xb7b58d,[{c:0,way:-1}]);L.floor([0x8f6a42,0x86623c,0x98734a],-X,px,-Z,Z,.28,1.7);L.floor([0xdfe6e0,0x8fb0ae],px,X,-Z,Z,.4,.4);
+   F.line(room,'L',[['bunk'],['bunk',0x6a5a42],['bunk',0x7d3f35]]);F.line(room,'F',[['stand']]);F.line(wash,'R',[['toilet'],['basin'],['lockers',3,0x5b6a4a]]);
+   batchParts(hut);finishHouse(H)
+  }else{batchParts(hut);door=part(0,-2.16,1.23,1.52,.1,2.22,0x624834)}
   // The illuminated dish slews to track the convoy as the broadcast goes out.
   dish=new T.Group();hut.add(dish);dish.position.set(-2.3,4.18,0);
   part(-2.3,0,3.55,.22,.22,1.07,iron,pole);
@@ -248,7 +254,7 @@ function baseMission(){
   beacon.material=new T.MeshBasicMaterial({color:0xffbf44});return hut
  }
  function build(){
-  landscape();barracks();
+  landscape();barracks(0,15,true);
   // The west side is wooded. The east side was cut back for a quarry.
   for(const [x,z] of [[-18,15],[-21,18],[-15,17],[-25,14],[-28,19],[-31,12],[-23,9],[-29,6],[-17,-9],[-22,-12],[-26,-9],[-20,-16],[-14,-14],[-29,-15],[-31,-21],[-24,-22],[-17,-22],[-12,-25],[-27,-28],[-19,-30],[-13,-18],[-32,1],
    [14,-6],[10,-14],[31,1],[29,-4],[19,14],[25,13],[29.6,13.3],[16,17],[12,-27],[17,-31],[27,-30],[8,-32],[-6,-14],[32.6,-10.4],[-23.6,-25.4],[-26.2,-27.2],[-29.6,-26.6],[-30.4,-21.4],[-29,-18.6]])if(!blocks.some(b=>Math.hypot(b.x-x,b.z-z)<1.5))fieldProp('tree',x,z);
@@ -310,12 +316,12 @@ function baseMission(){
  }
  const order=role=>role==='armor'?buy('armor',5):buy(...roster.filter(r=>r[0]===role).map(([id,,cost,time])=>[id,cost,time])[0]);
  function train(dt){
-  const order=queue[0],open=order&&order.ready-clock<.95;
-  door.position.x+=clamp((open?1.46:0)-door.position.x,-dt*3,dt*3);
+  const order=queue[0];
   if(!order||order.ready>clock)return;
-  const x=[0,-1,1,-2,2,-3,3,-4,4].find(x=>!hit(x,12)&&!units.some(u=>alive(u)&&D(u.p,V(x,12))<.9));
+  // Out through the door from the bunks, or from the yard if somebody is standing in there.
+  const [x,z]=[[0,14.2],[0,15.2],...[0,-1,1,-2,2,-3,3,-4,4].map(x=>[x,12])].find(([x,z])=>!hit(x,z)&&!units.some(u=>alive(u)&&D(u.p,V(x,z))<.9))||[];
   if(x===undefined)return;
-  const u=fieldUnit(order.role,x,12);
+  const u=fieldUnit(order.role,x,z);
   if(armor){u.hp+=30;u.max+=30}
   queue.shift();
   u.path=route(u.p,V((units.length%5-2)*1.25,9.4));

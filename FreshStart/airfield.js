@@ -1,13 +1,15 @@
 'use strict';
 // Airbase pieces shared by the courier strip and the radar base.
-function controlTower(x,z,label='ATC  •  RELAY'){
+// The outside stair climbs to the gallery. With open set, the door leads up inside to the control room.
+function controlTower(x,z,label='ATC  •  RELAY',open=true){
  const chalk=0xeedfc5,navy=0x2a4149;
  const mast=site(x,z,4.8,4.8,10);mast.name='Control tower';
- const deck=(y,d,h,c)=>prop(0,0,y,d,d,h,c,new T.CylinderGeometry(.5,.5,1,8,1,false,Math.PI/8),mast);
+ // The roof is its own group, so it can fade over anyone in the control room.
+ const roof=[],cap=new T.Group(),deck=(y,d,h,c,into=mast)=>prop(0,0,y,d,d,h,c,new T.CylinderGeometry(.5,.5,1,8,1,false,Math.PI/8),into);
  deck(3.18,5.1,6.36,0xaea994);
  for(const y of [.3,3.3,5.97])deck(y,5.32,.22,navy);
  deck(6.32,8.3,.38,chalk);deck(6.54,7.55,.22,navy);
- deck(9.18,8.28,.26,chalk);deck(9.36,7.85,.14,navy);
+ deck(9.18,8.28,.26,chalk,cap);deck(9.36,7.85,.14,navy,cap);
  const panes=new T.Group();mast.add(panes);
  for(let i=0;i<8;i++){
   const a=i*Math.PI/4,side=new T.Group();mast.add(side);side.rotation.y=a;
@@ -27,9 +29,9 @@ function controlTower(x,z,label='ATC  •  RELAY'){
   prop(0,2.37,4.23,.87,.07,1.44,navy,box,side);
   batchParts(side)
  }
- prop(0,0,10.32,.13,.13,2.02,iron,pole,mast);
+ prop(0,0,10.32,.13,.13,2.02,iron,pole,cap);
  const beacon=prop(0,0,11.4,.42,.42,.45,0xd04a29,ball,mast);
- for(const s of [-1,1])prop(1.6*s,.59,10,.07,.07,1.63,navy,pole,mast);
+ for(const s of [-1,1])prop(1.6*s,.59,10,.07,.07,1.63,navy,pole,cap);
  // A hinged steel door in front of an unlit stairwell.
  prop(0,2.375,1.24,1.24,.05,2.44,0x101516,box,mast).castShadow=false;
  for(const q of [-1,1])prop(.7*q,2.43,1.27,.14,.16,2.56,navy,box,mast);
@@ -42,10 +44,18 @@ function controlTower(x,z,label='ATC  •  RELAY'){
  signBoard(mast,label,0,2.52,2.84,1.86).scale.y=1.35;
  // Gallery rail, floodlights and an outside stair.
  const s=sculpt(x*3+z);
- for(let i=0;i<8;i++){const p=k=>[4.05*Math.sin(k*Math.PI/4+Math.PI/8),4.05*Math.cos(k*Math.PI/4+Math.PI/8)],a=p(i),b=p(i+1);s.bar([a[0],6.5,a[1]],[a[0],7.4,a[1]],.07,0xd6a63d);for(const y of [6.95,7.4])s.bar([a[0],y,a[1]],[b[0],y,b[1]],.05,0xd6a63d)}
- for(let i=0;i<20;i++)s.box(2.75,.35+i*.3,-1.9+i*.19,.9,.06,.3,0x5a6468);for(const u of [2.32,3.18])s.bar([u,.2,-2],[u,6.3,1.8],.09,0x4b5559);s.bar([3.2,1.1,-2],[3.2,7.2,1.8],.05,0xd6a63d);
- rooftopUnit(s,0,9.42,-1.7,.8);for(const q of [-1,1]){s.bar([q*2.4,9.4,1.8],[q*2.4,10,1.8],.07,0x4b5559);s.box(q*2.4,10.1,1.95,.5,.34,.22,0x33393b);s.box(q*2.4,10.1,2.07,.42,.26,.02,0xffe9b0)}
- s.mesh(mast);batchParts(mast);
+ for(let i=0;i<8;i++){const p=k=>[4.05*Math.sin(k*Math.PI/4+Math.PI/8),4.05*Math.cos(k*Math.PI/4+Math.PI/8)],a=p(i),b=p(i+1);s.bar([a[0],6.5,a[1]],[a[0],7.4,a[1]],.07,0xd6a63d);if(i===1)s.bar([a[0],6.5,.45],[a[0],7.4,.45],.07,0xd6a63d);for(const y of [6.95,7.4])i===1?s.bar([a[0],y,.45],[b[0],y,-1.55],.05,0xd6a63d):s.bar([a[0],y,a[1]],[b[0],y,b[1]],.05,0xd6a63d)}
+ const z0=-4.4,z1=.5,sx=4.42;for(let i=0;i<24;i++)s.box(sx,.25+i*.262,z0+(i+.5)*(z1-z0)/24,.9,.06,.3,i%2?0x5a6468:0x66716f);for(const u of [-.45,.45])s.bar([sx+u,.05,z0-.05],[sx+u,6.42,z1],.09,0x4b5559);
+ for(const u of [-.45,.45])s.bar([sx+u,1.05,z0],[sx+u,7.4,z1],.05,0xd6a63d);for(let i=1;i<24;i+=4)for(const u of [-.45,.45]){const v=i/24,b=z0+v*(z1-z0);s.bar([sx+u,6.4*v,b],[sx+u,6.4*v+1,b],.04,0xd6a63d)}
+ s.box(sx,6.46,1.02,.96,.09,1.1,0x5a6468);for(const y of [6.95,7.4]){s.bar([sx+.45,y,z1],[sx+.45,y,1.55],.05,0xd6a63d);s.bar([sx+.45,y,1.55],[sx-.6,y,1.55],.05,0xd6a63d)}for(const b of [z1,1.5])s.bar([sx+.42,0,b],[sx+.42,7.4,b],.1,0x4b5559);s.bar([sx+.42,3.2,1.5],[2.4,3.2,.8],.08,0x4b5559);
+ blocks.push({x:x+sx,z:z-1.35,w:.95,d:5.9,h:2.4});
+ const at=(a,b,y=0)=>V(x+a,z+b,y);
+ addTower({name:'Tower gallery',base:0,away:V(0,-1),way:[{p:at(sx,z0-.6)},{p:at(sx,z0,.25)},{p:at(sx,z1,6.5)},{p:at(sx,1,6.51)},{p:at(3.72,1,6.51)}],spots:[[3.62,-.5],[2.6,2.6],[0,3.68]].map(([a,b])=>at(a,b,6.51)),
+  boxes:[new T.Box3(at(sx-.6,z0-.6),at(sx+.6,1.6,6.6)),new T.Box3(at(3.4,-3,6.5),at(4.2,3,7.6))]});
+ if(open)addTower({name:'Control room',base:0,yaw:Math.PI,away:V(0,1),swing:door,roof,way:[{p:at(0,3.35)},{p:at(0,1.3)},{p:at(0,1.3,6.66),ladder:true},{p:at(0,.75,6.66)}],spots:[[.5,.3],[-.5,.3],[0,-.6]].map(([a,b])=>at(a,b,6.66)),
+  boxes:[new T.Box3(at(-.75,2.2),at(.75,2.7,2.6)),new T.Box3(at(-2.9,-2.9,6.7),at(2.9,2.9,9))]});
+ const top=sculpt(z);rooftopUnit(top,0,9.42,-1.7,.8);for(const q of [-1,1]){top.bar([q*2.4,9.4,1.8],[q*2.4,10,1.8],.07,0x4b5559);top.box(q*2.4,10.1,1.95,.5,.34,.22,0x33393b);top.box(q*2.4,10.1,2.07,.42,.26,.02,0xffe9b0)}
+ s.mesh(mast);batchParts(mast);top.mesh(cap);batchParts(cap);mast.add(cap);cap.traverse(m=>{if(m.isMesh){m.material=m.material.clone();roof.push(m)}});
  return {mast,beacon,door,panes}
 }
 // Woven fence on steel posts. Soldiers can see and shoot through it.
@@ -170,30 +180,91 @@ function fellPanel(p,sign){
  }});
  const at=groundV(p.block.x,p.block.z);at.y+=.6;sparks(at,7,0xc3c7c1);report('metal',at,'',2)
 }
-// Arched hangar with sliding doors. Face 0 opens south, 1 east, 2 north, 3 west.
-function hangar(x,z,w,d,face,label,color=0x8d9a91){
- const q=face%2,g=site(x,z,q?d:w,q?w:d,4.6),s=sculpt(x+z*3),dark=0x39464a,lite=shadeHex(color,1.12),eave=2.6,rise=2.5,n=14;
- g.rotation.y=face*Math.PI/2;
- const arc=(t,k=1)=>{const a=Math.PI*t;return [-Math.cos(a)*w/2*k,eave+Math.sin(a)*rise*k]};
- for(let i=0;i<n;i++){
-  const a=arc(i/n),b=arc((i+1)/n);
-  s.quad(new T.Vector3(a[0],a[1],d/2),new T.Vector3(b[0],b[1],d/2),new T.Vector3(b[0],b[1],-d/2),new T.Vector3(a[0],a[1],-d/2),i%2?0x77837e:0x7f8b85);
-  for(const f of [-1,1]){const c=new T.Vector3(0,eave,f*(d/2-.05)),A=new T.Vector3(a[0],a[1],f*(d/2-.05)),B=new T.Vector3(b[0],b[1],f*(d/2-.05));f>0?s.tri(c,B,A,color):s.tri(c,A,B,color);s.bar([a[0],a[1],f*(d/2+.03)],[b[0],b[1],f*(d/2+.03)],.22,ivory)}
-  for(let j=1;j<6;j++)s.bar([a[0]*1.004,a[1]+.02,(j/6-.5)*d],[b[0]*1.004,b[1]+.02,(j/6-.5)*d],.09,0x68746f)
+// A small aircraft on its wheels, nose towards +z. low adds a second wing under the first. bare leaves
+// the engine cowling off. Its measurements come from the span, so it can be fitted to a hangar.
+function lightPlane(g,{span=8,low=false,color=0xe9dfc8,trim=0xb53125,mark,bare=false}={}){
+ const s=sculpt(span*7+low),dark=0x2b2f30,glassy=0x3a5663,V3=(x,y,z)=>new T.Vector3(x,y,z),n=14;
+ const rows=[[2.42,1.34,.3,.3],[2.3,1.35,.46,.46],[1.62,1.35,.52,.54],[1.6,1.35,.5,.52],[.7,1.36,.52,.6],[-.5,1.34,.5,.56],[-1.7,1.24,.33,.4],[-2.9,1.12,.17,.25],[-3.75,1.05,.05,.16]];
+ const ring=([z,y,w,h])=>Array.from({length:n},(_,j)=>{const a=j*2*Math.PI/n,p=Math.sin(a),q=Math.cos(a);return V3(w*Math.sign(p)*Math.abs(p)**.75,y+h*Math.sign(q)*Math.abs(q)**.75,z)});
+ s.loft(rows.slice(bare?3:0).map(ring),(i,j)=>{const a=(j+.5)*2*Math.PI/n;return Math.abs(Math.cos(a)+.12)<.2?trim:color});
+ // An airfoil, from section to section. Each is [x, height, chord, middle].
+ const wing=(list,k,c)=>s.loft(list.map(([x,y,l,m])=>[[.5,0],[.34,.09],[.05,.12],[-.5,.01],[-.2,-.03],[.3,-.05]].map(([o,q])=>V3(x,y+q*l*k,m+o*l))),(i,j)=>i===1||i===list.length-1?trim:c),h=span/2;
+ const deck=low?2.42:2.06,plane=(half,y,l,m)=>[[-half,y+.06,l*.62,m],[-half+.45,y+.05,l,m],[0,y,l,m],[half-.45,y+.05,l,m],[half,y+.06,l*.62,m]];
+ wing(plane(h,deck,1.3,.55),1,color);if(low)wing(plane(h*.8,.92,1.2,.35),1,color);
+ wing(plane(1.45,1.22,.8,-3.35),.7,color);
+ s.loft([-.04,.04].map(x=>[[-2.75,1.2],[-3.35,2.05],[-3.75,2.12],[-3.98,1.2],[-3.7,1]].map(([z,y])=>V3(x,y,z))),trim);
+ if(low){
+  // Two open cockpits with windscreens, and the struts and wires between the wings.
+  for(const z of [.35,-.65]){s.geo(sceneryBall,0,1.9,z,.34,.07,.36,dark);s.box(0,2,z+.36,.5,.24,.02,glassy,-.5);s.box(0,1.9,z-.36,.42,.2,.08,0x6b4630,.15)}
+  for(const q of [-1,1]){for(const z of [.05,1]){s.bar([q*h*.66,.98,z-.15],[q*h*.7,2.44,z],.06,trim);s.bar([q*.32,1.8,z],[q*.5,2.44,z],.05,dark)}
+   for(const z of [.2,.8]){s.bar([q*.45,1,z],[q*h*.69,2.42,z],.014,0x8e9492);s.bar([q*.5,2.42,z],[q*h*.66,1,z],.014,0x8e9492)}}
+ }else{
+  // A glazed cabin under the wing, with lift struts.
+  for(const q of [-1,1]){s.box(q*.47,1.82,.95,.03,.36,.62,glassy,0,0,q*.1);s.box(q*.46,1.82,.22,.03,.36,.62,glassy,0,0,q*.1);s.box(q*.43,1.8,-.42,.03,.3,.46,glassy,0,0,q*.12);s.bar([q*.48,1,.62],[q*h*.56,2.05,.62],.07,color);s.bar([q*.48,1,.3],[q*h*.56,2.05,.3],.05,color);
+   s.box(q*.525,1.35,.55,.015,.72,.7,shadeHex(color,.9));s.box(q*.54,1.42,.28,.02,.04,.12,dark)}
+  s.box(0,1.95,.3,.84,.28,1.5,shadeHex(color,.92));s.box(0,1.88,1.22,.8,.4,.03,glassy,-.55)
  }
- for(const f of [-1,1]){s.box(f*(w/2-.05),eave/2,0,.16,eave,d-.1,color);for(let i=0;i<=d/.5;i++)s.box(f*w/2,eave/2,(i/(d/.5)-.5)*(d-.2),.09,eave,.1,i%2?lite:color)}
- s.box(0,eave/2,-d/2+.05,w-.1,eave,.12,color);s.box(0,.14,0,w+.2,.28,d+.2,0x8a8272);
- // Four sliding leaves on a head track, one left ajar.
- for(let i=0;i<4;i++){
-  const u=-w*.36+i*w*.24+(i===1?-.35:0),o=d/2+(i%2?.14:.06);s.box(u,1.85,o,w*.24,3.5,.08,i%2?0xb3b19f:0xa7a594);
-  for(let j=-2;j<=2;j++)s.box(u+j*w*.045,1.85,o+.05,.06,3.4,.03,0x8a897b);s.box(u,2.7,o+.06,w*.16,.6,.02,0x3b5058);s.box(u,.5,o+.06,w*.23,.32,.02,i%2?0xd6a63d:0x2b2f30)
+ // Engine, or its cowling with a cooling slot, then the spinner and propeller.
+ if(bare){s.box(0,1.35,1.95,.42,.4,.62,0x4b5152);for(const q of [-1,1])for(let i=0;i<3;i++){s.rod(q*.32,1.38,1.75+i*.22,.17,.26,0x7d8584,0,0,Math.PI/2);for(let k=0;k<3;k++)s.rod(q*(.25+k*.07),1.38,1.75+i*.22,.21,.02,0x9aa19f,0,0,Math.PI/2)}for(const q of [-1,1])s.bar([q*.3,1.15,1.7],[q*.34,.98,2.3],.06,0x8a5a3a);s.bar([-.2,1.6,1.7],[.2,1.62,2.1],.03,0xb8301f)}
+ else for(const q of [-1,1]){s.box(q*.2,1.42,2.44,.2,.16,.03,dark);s.bar([q*.3,.9,1.9],[q*.32,.82,1.4],.07,0x6b6f6c)}
+ s.geo(sceneryBall,0,1.34,2.6,.15,.15,.2,trim);for(const q of [-1,1]){s.box(q*.07,1.34+q*.5,2.6,.15,.92,.03,dark,0,q*.3,-q*.14);s.box(q*.14,1.34+q*.97,2.6,.14,.12,.032,0xe2b23c,0,q*.3,-q*.14)}
+ for(const q of [-1,1]){s.bar([q*.3,.95,1.05],[q*.88,.34,1.25],.08,trim);s.bar([q*.3,.95,.5],[q*.88,.34,1.2],.05,trim);s.rod(q*.95,.29,1.22,.58,.17,0x26282a,0,0,Math.PI/2);s.rod(q*.95,.29,1.22,.26,.19,0xd8d2bd,0,0,Math.PI/2);for(const e of [-1,1])s.box(q*.95,.07,1.22+e*.36,.3,.12,.13,0xe2b23c)}
+ s.bar([0,1,-3.5],[0,.16,-3.75],.05,dark);s.rod(0,.13,-3.78,.24,.08,0x26282a,0,0,Math.PI/2);
+ if(mark)for(const q of [-1,1]){s.rod(q*h*.66,deck+.2,.55,.8,.012,0xf4efe2);s.rod(q*h*.66,deck+.215,.55,.42,.012,mark);s.rod(q*.36,1.28,-1.55,.46,.02,0xf4efe2,0,0,Math.PI/2);s.rod(q*.375,1.28,-1.55,.24,.02,mark,0,0,Math.PI/2)}
+ const m=s.mesh(g);m.material=m.material.clone();m.material.side=T.DoubleSide;m.material.shadowSide=T.BackSide;return m
+}
+// Arched hangar with four sliding leaves and a button beside them. Face 0 opens south, 1 east, 2 north, 3 west.
+// inside(L,t,F,P) furnishes it, where t draws and F places things as seen from outside, looking in at the back wall.
+function hangar(x,z,w,d,face,label,color=0x8d9a91,inside){
+ const turn=face*Math.PI/2,c=Math.round(Math.cos(turn)),n=Math.round(Math.sin(turn)),to=(u,o)=>[u*c+o*n,o*c-u*n],q=face%2,dark=0x39464a,lite=shadeHex(color,1.12),eave=2.6,rise=2.5,tall=3.3,gap=w/2-1.9,m=16;
+ const side=k=>'FRBL'[(face+k)%4],front=side(0),back=side(2),H=openHouse(label,x,z,q?d:w,q?w:d,[eave]),L=H.levels[0],P=([u,y],o)=>{const [a,b]=to(u,o);return new T.Vector3(a,y,b)};
+ L.shell(color,shadeHex(color,1.06),{[front]:[{c:0,w:gap*2,top:eave}]});H.h=eave+rise;
+ for(const k of [1,2,3]){const long=k===2?w:d,N=Math.round(long/.5);for(let i=0;i<=N;i++)L.clad(side(k),(i/N-.5)*(long-.2),.09,.28,eave,.02,.05,i%2?lite:shadeHex(color,.94));L.clad(side(k),0,long+.1,0,.28,.03,.07,0x8a8272)}
+ for(const e of [-1,1])L.clad(front,to(e*(w/2+gap)/2,0)[q?1:0],w/2-gap,0,.28,.03,.07,0x8a8272);
+ for(const k of [1,3])for(const v of [-.27,.27])L.window(side(k),v*d,1.7,1.2,.8,{frame:0x5b6260,bars:2,curtains:false});
+ // The arch: ribs and sheets fade together, and each gable goes with its own wall.
+ const arc=t=>{const a=Math.PI*t;return [-Math.cos(a)*w/2,eave+Math.sin(a)*rise]},r=H.lid;
+ for(let i=0;i<m;i++){
+  const a=arc(i/m),b=arc((i+1)/m);r.quad(P(a,d/2),P(b,d/2),P(b,-d/2),P(a,-d/2),i%2?0x77837e:0x7f8b85);
+  for(let j=0;j<=6;j++){const o=(j/6-.5)*d,v=p=>{const h=P([p[0]*1.004,p[1]+.02],o);return [h.x,h.y,h.z]};r.bar(v(a),v(b),.09,0x68746f)}
+  for(const f of [-1,1]){
+   const s=L.s[f>0?front:back],lo=v=>f>0&&Math.abs(v)<gap+.01?tall:eave,o=f*(d/2-.05),A=P([a[0],Math.min(a[1],lo(a[0]))],o),B=P([b[0],Math.min(b[1],lo(b[0]))],o),C=P(b,o),D=P(a,o),k=i%2?lite:color;
+   f>0?s.quad(A,B,C,D,k):s.quad(B,A,D,C,k);const A2=P([a[0],Math.min(a[1],lo(a[0]))],o-f*.05),B2=P([b[0],Math.min(b[1],lo(b[0]))],o-f*.05),C2=P(b,o-f*.05),D2=P(a,o-f*.05);f>0?s.quad(B2,A2,D2,C2,shadeHex(k,.9)):s.quad(A2,B2,C2,D2,shadeHex(k,.9));
+   const p=P(a,f*(d/2+.03)),e=P(b,f*(d/2+.03));s.bar([p.x,p.y,p.z],[e.x,e.y,e.z],.2,ivory)
+  }
  }
- s.box(w*.13,1.8,d/2+.02,.34,3.4,.03,0x17191a);s.box(0,3.68,d/2+.16,w,.16,.2,dark);
- s.box(w*.37,4.2,d/2+.05,.3,.3,.16,dark);s.box(w*.37,4.16,d/2+.14,.24,.2,.02,0xffe3a0);
- for(const f of [-1,1])for(const v of [-.25,.25])windowUnit(s,f*w/2,1.6,v*d,1.2,.7,f*Math.PI/2,{frame:0x5b6260,bars:2});
- for(const v of [-.28,0,.28])roofVent(s,0,eave+rise-.02,v*d,1.3);
- s.mesh(g);if(label)signBoard(g,label,0,d/2+.22,4.1,Math.min(w*.5,4.2),'#2a4149');
- return g
+ const s=pieceTool(L.s[front],0,0,turn),low=pieceTool(L.s.base,0,0,turn),top=pieceTool(r,0,0,turn);
+ for(const e of [-1,1]){s.box(e*(gap+.08),tall/2+.5,d/2-.06,.16,tall-1,.26,dark);low.box(e*(gap+.08),.5,d/2-.06,.16,1,.26,dark)}
+ s.box(0,tall+.08,d/2-.02,w*.86,.16,.26,dark);s.box(0,4.62,d/2+.06,.34,.3,.16,dark);s.box(0,4.57,d/2+.16,.26,.2,.03,0xffe3a0);
+ for(const v of [-.28,0,.28]){const [a,b]=to(0,v*d);roofVent(r,a,eave+rise-.02,b,1.3)}
+ low.box(0,.012,d/2+.6,gap*2,.02,1.1,0x8a8474);
+ const X=H.w/2-wallThick,Z=H.d/2-wallThick;L.floor([0x918b7c,0x8a8475],-X,X,-Z,Z,2.2,2.2,.03);
+ // The leaves hang from two tracks inside the wall and stack up behind the ends of it.
+ const o=L.door(!q,to(0,d/2-wallThick/2)[1-q],0,gap*2,eave,{kind:'slide',side:front,trim:false,draw:()=>{}}),hung=new T.Group(),wide=gap/2,leaves=[];
+ hung.rotation.y=turn;hung.position.copy(o.leaf.position).negate().applyAxisAngle(new T.Vector3(0,1,0),-o.leaf.rotation.y);hung.rotation.y-=o.leaf.rotation.y;o.leaf.add(hung);
+ for(const e of [-1,1])for(const i of [0,1]){
+  const leaf=new T.Group(),k=sculpt(73+e+i),from=e*wide*(i+.5),far=e*(w/2-.12-wide/2);hung.add(leaf);leaves.push([leaf,from,far]);leaf.position.set(from,0,d/2-.3-i*.13);
+  k.box(0,tall/2+.03,0,wide,tall-.06,.07,i?0xa7a594:0xb3b19f);for(let j=0;j<=5;j++)for(const f of [-1,1])k.box((j/5-.5)*(wide-.1),tall/2+.03,f*.045,.06,tall-.1,.03,j%2?0x9a9988:0x8f8e7f);
+  k.box(0,2.6,.07,wide*.64,.5,.02,0x3b5058);k.box(0,.42,.066,wide,.32,.02,0xd6a63d);for(let j=0;j<4;j++)k.box((j/4-.36)*wide,.42,.078,.18,.32,.01,0x2b2f30,0,0,.5);
+  if(!i)k.box(-e*(wide/2-.16),1.35,.09,.07,.46,.06,0x3a4144);const m=k.mesh(leaf);m.material=m.material.clone()
+ }
+ o.move=k=>{for(const [leaf,from,far] of leaves)leaf.position.x=from+(far-from)*k};
+ // The button is in a hooded box outside. A second one works from the inside.
+ const at=(u,b,y=0)=>{const [i,j]=to(u,b);return V(x+i,z+j,y)},u=gap+1.05,g=new T.Group(),grip=new T.Object3D();g.position.set(x,0,z);g.rotation.y=turn;scene.add(g);
+ const buttons=[[u,d/2,0],[w/2-wallThick,d/2-1.6,-Math.PI/2]].map(([a,b,yaw],i)=>{const h=new T.Group();h.position.set(a,1.35,b);h.rotation.y=yaw;g.add(h);prop(0,.1,0,.46,.18,.62,0x4b5559,box,h);prop(0,.2,.36,.54,.32,.05,0x30373a,box,h);const m=prop(0,.22,0,.3,.3,.11,0xe84621,pole,h);m.rotation.x=Math.PI/2;m.material=m.material.clone();return m});
+ scene.add(grip);o.spots=[at(u,d/2+.95),at(w/2-1.15,d/2-1.6)];o.button=at(u,d/2+.1,1.35);
+ o.hand=handyman(o.spots,p=>{const m=buttons[+(p===o.spots[1])];m.getWorldPosition(grip.position);return Math.atan2(grip.position.x-p.x,grip.position.z-p.z)},.45,()=>{o.held=!o.open;moveDoor(o,!o.open,o.hand.spot())},grip);
+ H.tick=()=>{if(o.lit!==o.open){o.lit=o.open;for(const {material:m} of buttons){m.color.setHex(o.open?0x75ff68:0xe84621);m.emissive.setHex(o.open?0x217622:0x991600)}}};
+ // Work lamps under the ribs, then whatever this one is used for.
+ for(const v of [-.22,.22]){top.rod(0,eave+rise-.55,v*d,.5,.12,0x2f4d45);top.ball(0,eave+rise-.64,v*d,.22,.12,.22,0xffe9b0)}
+ const F=furnish(L),room=F.room(-X,X,-Z,Z),line=(k,list)=>F.line(room,side(k),list),spot=(kind,a,b,yaw=0,...more)=>{const [i,j]=to(a,b);return F.at(room,kind,i,j,yaw+turn,...more)};
+ const keep=(a0,a1,b0,b1)=>{const [i,j]=to(a0,b0),[k,l]=to(a1,b1);F.keep(Math.min(i,k),Math.max(i,k),Math.min(j,l),Math.max(j,l))};
+ const solid=(a,b,ww,dd,h)=>{const [i,j]=to(a,b);keep(a-ww/2,a+ww/2,b-dd/2,b+dd/2);L.solid(i,j,q?dd:ww,q?ww:dd,h)};
+ const park=(o,a=0,b=0,yaw=0)=>{const h=new T.Group();[h.position.x,h.position.z]=to(a,b);h.rotation.y=turn+yaw;L.groups.in.add(h);lightPlane(h,o);solid(a,b-.55,1.1,6.5,1.9);for(const e of [-1,1])solid(a+e*.85,b+1.2,.5,.9,.7);if(o.low)for(const e of [-1,1]){const l=o.span*.4-.55;solid(a+e*(.55+l/2),b+.35,l,1.1,1.1);keep(...[l+.5,l+1.45].map(v=>a+e*v).sort((m,n)=>m-n),b-.6,b+1.3)}solid(a,b-3.3,2.8,.9,1.4)};
+ keep(-gap,gap,d/2-1.5,d/2);keep(w/2-1.4,w/2,d/2-2.2,d/2);
+ const t=pieceTool(L.s.in,0,0,turn);inside?.({L,t,line,spot,keep,solid,park,room});
+ signBoard(L.groups[front],label,...to(0,d/2+.12),4.05,Math.min(w*.46,4.2),'#2a4149').rotation.y=turn;
+ return finishHouse(H)
 }
 // Holding office with a barred cell. The south door is open and the roof fades once the squad can see in.
 function holdingHouse(x,z,label){
@@ -439,7 +510,16 @@ function airfieldMission(){
   });
   for(const s of [-1,1])for(let z=-74;z<=34;z+=4)lamps.push(prop(s*6.6,z,z<-48?.22:.1,.23,.23,.2,navy,pole));
   for(const [x,z,k] of [[-11,14,0],[-10.6,-1,0],[-12,-16,0],[-11,-27,1],[11,17,0],[12,5,0],[10.6,-9,0],[11.4,-22,0],[24,-2,1],[-22,2,0],[-31,-19.6,0],[22,-26,0],[-19,29,0]])fieldProp('sand',x,z,k);
-  hangar(34.4,10,10,9,3,'HANGAR 2');hangar(34.4,22.4,10,9,3,'HANGAR 3',0xa39b80);
+  hangar(34.4,10,10,9,3,'HANGAR 2',undefined,({line,spot,park})=>{
+   park({span:7.8,low:true,color:0xe2b23c,trim:0x2a4149},0,.35);
+   line(2,[['bench',2.2],['chest']]);line(1,[['barrels',3,0x7d3f35],['tires',4]]);line(3,[['shelf',1.8,1.8],['lockers',2]])});
+  hangar(34.4,22.4,10,9,3,'HANGAR 3',0xa39b80,({t,line,park,solid})=>{
+   park({span:8.6,color:0xe9dfc8,trim:0xb53125,bare:true},0,.2);
+   // Its cowling waits on trestles by the wall.
+   for(const e of [-.45,.45]){t.box(-3.9,.5,1.1+e,.7,.06,.08,0x7a5638);for(const q of [-1,1])t.bar([-3.9+q*.3,.02,1.1+e],[-3.9+q*.18,.5,1.1+e],.05,0x7a5638)}
+   t.rod(-3.9,.8,1.1,.01,.01,0xe9dfc8);for(let i=0;i<7;i++){const a=i*Math.PI/6;t.box(-3.9+.4*Math.cos(a),.55+.36*Math.sin(a),1.1,.24,.03,.95,i===3?0xb53125:0xe9dfc8)}
+   solid(-3.9,1.1,.9,1.2,1);
+   line(2,[['bench',2.4],['chest'],['deskset',1.2]]);line(1,[['shelf',1.8,1.8],['barrels',2,0x3f6f73]]);line(3,[['crates',4]])});
   cabin(25,34.4,7,4.2,0xaa815a,'DISPATCH',0x5b6357);
   // Holding compound to the southwest. The tower stands far off to the northwest.
   jail=holdingHouse(-32.7,5.2,'HOLDING');
@@ -463,10 +543,10 @@ function airfieldMission(){
    for(let i=0;i<6;i++)s.box(17.6+i*1.2,.35,30.2-.0*i,1,.7,.36,i%2?0xc9c1ac:0xd8622d);
    s.mesh(g);blocks.push({x:23.6,z:8,w:2,d:1.1,h:1},{x:23.2,z:20.6,w:2,d:1.1,h:1},{x:29,z:18.2,w:1.6,d:1.4,h:1.5},{x:20.6,z:30.2,w:7,d:.4,h:.75})
   }
-  const control=controlTower(-26,-34);beacon=control.beacon;gantry=control;
+  const control=controlTower(-26,-34,undefined,false);beacon=control.beacon;gantry=control;
   {
    const s=sculpt(61),g=site(0,0);
-   storageTank(s,33,-25,2,3.4,0xe3d6bb,{band:paint,stair:2.6});storageTank(s,39.6,-24.6,2.3,4.2,0xe3d6bb,{band:paint,stair:3.4});storageTank(s,36,-29,1.4,2.4,0xd1c6ad,{band:navy,stair:2});
+   storageTank(s,33,-25,2,3.4,0xe3d6bb,{band:paint,stair:2.6});storageTank(s,39.6,-24.6,2.3,4.2,0xe3d6bb,{band:paint,stair:3.4});storageTank(s,36,-29,1.4,2.4,0xd1c6ad,{band:navy,stair:2});climbTanks.push([{x:33,z:-25,r:2,h:3.4},2.6],[{x:39.6,z:-24.6,r:2.3,h:4.2},3.4],[{x:36,z:-29,r:1.4,h:2.4},2]);
    pipeRun(s,[[33,.4,-22.9],[33,.4,-20.9]],.12,0xd6a63d);pipeRun(s,[[39.6,.4,-22.2],[39.6,.4,-21.2],[33.5,.4,-21.2]],.12,0xd6a63d);
    for(const [x,z,w,d] of [[36.4,-22.2,11,.3],[42.1,-26.4,.3,8.6],[30.8,-26.4,.3,8.6]])s.box(x,.25,z,w,.5,d,0xa39b88);
    s.mesh(g);blocks.push({x:33,z:-25,w:3.7,d:3.7,h:3.4},{x:39.6,z:-24.6,w:4.2,d:4.2,h:4.2},{x:36,z:-29,w:2.5,d:2.5,h:2.4},{x:37.6,z:-22.2,w:8.4,d:.4,h:.5});

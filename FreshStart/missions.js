@@ -25,7 +25,9 @@ function signBoard(root,text,x,z,y,w,c='#304d50'){
  m.position.set(x,y,z);root.add(m);return m
 }
 // Styles: house (boards and shingles), metal (ribbed shed) or office (flat roof).
+// With a name on it, or as a cottage, soldiers can go in. The map editor's plain ones stay shut.
 function cabin(x,z,w,d,c,label,roof=0x763f32,scale=1,style='office'){
+ if(label||style==='house')return openCabin(x,z,w,d,c,label,roof,style);
  const g=site(x,z,w*scale,d*scale,2.82*scale);g.scale.setScalar(scale);
  const s=sculpt(x*3+z*11);buildingShell(s,w,d,c,roof,style,Math.abs(Math.round(x+z)));s.mesh(g);
  if(label&&style==='office')signBoard(g,label,0,d/2+.14,2.78,Math.min(w*.8,3.2));
@@ -293,35 +295,48 @@ function modelRailroad(x,z,lamps,powered,street){
   const block={x:x+a,z:z+b,w,d,h};blocks.push(block);return block
  }
  // A covered breezeway joins the two-storey house to the workshop around the utility court.
- const hx=x+14.5,home=site(hx,z,9,6.9,6.1),wall=0xb98b5e,roofColor=0x39424b;
- home.scale.set(9/10.2,1,6.9/8);
- const put=(...p)=>part(home,...p);
+ const hx=x+14.5,wall=0xb98b5e,roofColor=0x39424b,kx=9/10.2,kz=6.9/8,home=new T.Group();
+ const {H,L,skin}=openShell('MAPLE HOUSE',hx,z,9,6.9,{heights:[3.05,2.95],outer:wall,inner:0xd9cdb0,upstairs:0xc9d2c4,doors:[{c:0,w:1.2,top:2.15,color:0x6e3424}]}),U=H.levels[1];
+ home.scale.set(kx,1,kz);H.roof.add(home);
+ const put=(a,b,y,w,d,h,c,pitch=0)=>skin.box(a*kx,y,b*kz,w*kx,h,d*kz,c,pitch);
  put(0,0,3.02,10.2,8,6.04,wall);
  put(0,0,.22,10.28,8.08,.44,0x847669);
- put(0,0,3,10.31,8.11,.17,ivory);
+ for(const side of 'FBLR')U.clad(side,0,side==='F'||side==='B'?9.1:7,-.14,.03,.03,.06,ivory);
  put(0,0,6.04,10.48,8.3,.2,ivory);
  for(const s of [-1,1]){
-  put(0,s*2.12,6.84,10.94,4.58,.19,roofColor).rotation.x=s*.35;
+  part(home,0,s*2.12,6.84,10.94,4.58,.19,roofColor).rotation.x=s*.35;
   for(const a of [-4.98,4.98])put(a,s*4,3,.21,.2,5.94,ivory);
-  for(const y of [1.59,4.57])for(const a of [-3.39,0,3.39]){
-   if(!a&&y<2&&s===1)continue;
-   put(a,4*s,y,1.73,.14,1.83,ivory);
-   const pane=put(a,4.09*s,y,1.52,.07,1.61,0x314558);
-   pane.material=pane.material.clone();
-   lamps.push({m:pane,x:hx,z});
-   put(a,4.14*s,y,.07,.06,1.64,ivory);put(a,4.14*s,y,1.55,.06,.068,ivory);
-   put(a,4.16*s,y-.94,1.93,.33,.11,ivory);
-   for(const j of [-1,1])put(a+j*1.08,4.05*s,y,.33,.12,1.81,0x395651)
+  const side=s>0?'F':'B';
+  for(const M of H.levels)for(const a of [-2.99,0,2.99]){
+   if(!a&&!M.i&&s===1)continue;
+   M.window(side,s*a,1.6,1.36,1.1,{shutter:0x395651});M.clad(side,s*a,1.7,.78,.94,.06,.1,ivory)
   }
   for(let j=0;j<14;j++)put(s*5.1,0,6.14+j*.105,.08,8-j*.55,.11,wall);
-  for(const a of [-2.45,.25,2.48])put(s*5.12,a,4.5,.08,1.36,1.58,0x344249);
-  put(s*1.8,5.48,1.36,.18,.18,2.72,ivory)
+  for(const a of [-1.8,1.8])U.window(s>0?'R':'L',a,1.6,1.1,1.05);
+  skin.bar([s*1.8*kx,0,5.48*kz],[s*1.8*kx,2.72,5.48*kz],.17,ivory)
  }
- put(0,4.02,1.31,1.38,.19,2.52,ivory);put(0,4.14,1.28,1.16,.09,2.34,0x6e3424);
- put(0,4.21,1.81,.85,.06,.78,0x364652);put(.4,4.23,1,.11,.1,.11,gold);
- put(0,4.85,2.79,4.53,2.12,.18,roofColor).rotation.x=.18;
+ part(home,0,4.85,2.79,4.53,2.12,.18,roofColor).rotation.x=.18;
  put(0,4.86,.085,4.16,1.85,.17,0xa99f8a);
  put(3.52,-1.04,7.41,.91,.98,2.06,0x854737);put(3.52,-1.04,8.48,1.12,1.16,.18,slate);
+ // Living room in front, kitchen and dining behind it, and the stair at the east end. Bedrooms,
+ // a nursery and the bathroom are upstairs.
+ {
+  const X=4.5-wallThick,Z=3.45-wallThick,P=furnish(L),Q=furnish(U),sx=3.72,px=2.02;
+  P.split(true,-.2,-X,1.5,0xd9cdb0,[{c:-2.9,bare:true}]);L.floor([0x9a7046,0x8f673f,0xa47a4e],-X,X,-.2,Z,.3,1.7);L.floor([0xd9d3c2,0xa9563f],-X,X,-Z,-.2,.5,.5);
+  addStairs(H,sx,2.05,-1.75,1.1);P.keep(3.05,X,-2.7,Z);P.keep(1.5,3.1,-1,.6);
+  const front=P.room(-X,X,-.13,Z),back=P.room(-X,X,-Z,-.27);
+  P.line(back,'B',[['stove'],['units',2,true,false],['fridge',0xa9c2bc]]);P.at(back,'dining',-.1,-1.25,0,1.5,.85);P.line(back,'L',[['cabinet']]);
+  P.line(front,'L',[['sofa',0x5f7d74]]);P.line(front,'B',[['television']]);P.line(front,'F',[['dresser',1.1,false],['stand']]);P.at(front,'rug',-2.3,1.5,0,2,1.4,0x8d3f2c);
+  upperFloor(U,{x0:sx-.6,x1:X,z0:-1.75,z1:2.05},[0x8f6a42,0x86623c,0x98734a]);
+  Q.keep(px,X,-Z,Z);Q.split(false,px,-Z,Z,0xc9d2c4,[{c:-1.9,way:-1},{c:1.5,way:-1}]);Q.split(true,-.2,-X,px-.07,0xc9d2c4,[{c:-1.3,way:-1}]);Q.split(false,-.55,-Z,-.27,0xc9d2c4);
+  U.floor([0xdfe6e0,0x8fb0ae],-.5,px,-Z,-.2,.4,.4,.05);
+  const bed=Q.room(-X,px-.07,-.13,Z),bath=Q.room(-.48,px-.07,-Z,-.27),den=Q.room(-X,-.62,-Z,-.27);
+  Q.at(bed,'bed',-3.2,1,0,1.5,0x3f5f7a);Q.line(bed,'F',[['stand'],['dresser',1.2,false]]);Q.at(bed,'rug',-1.2,1.3,0,1.7,1.2,0x4b6a72);
+  Q.line(bath,'B',[['toilet'],['basin']]);Q.line(bath,'L',[['tub',false]]);Q.at(den,'bed',-3.5,-1.36,Math.PI,.95,0xc8883c);Q.line(den,'B',[['stand'],['shelf',.8,.95,[0xb4442c,0xd9b23c,0x3f6f8a]]]);Q.at(den,'rug',-2.3,-1.4,0,1.3,1,0x5b7f4a);
+  // The panes light up with the street, and make way when the player looks inside.
+  const lit=new T.Group();H.doorway.add(lit);H.tick=()=>{lit.visible=!H.shown?.[0]&&!H.shown?.[1]};
+  for(const M of H.levels)for(const o of M.panes){const v=o.q-o.out*.03,m=prop(o.alongX?o.c:v,o.alongX?v:o.c,M.y+(o.low+o.top)/2,o.alongX?o.w:.004,o.alongX?.004:o.w,o.top-o.low,ivory,box,lit);m.visible=m.castShadow=false;lamps.push({m,x:hx,z})}
+ }
  frontWalk();driveway();
  shingleRoofs();
  fixed(7,-3.25,3.02,6.1,2.8,.12,ivory);
@@ -330,7 +345,7 @@ function modelRailroad(x,z,lamps,powered,street){
   fixed(7,front,2.87,6,.19,.34,ivory);
   for(const a of [4.15,9.85])fixed(a,front,1.42,.23,.23,2.84,ivory)
  }
- batchParts(home);
+ finishHouse(H);
  fixed(0,-.8,.028,8,9,.055,0x9c9687);
  fixed(0,-5.2,1.65,8,.2,3.3,siding);solid(0,-5.2,8,.2,3.3);
  for(const s of [-1,1]){
@@ -672,7 +687,7 @@ function porchMission(){
  const vanAt=t=>{const b=clamp(t-cruise,0,speed/brake),u=Math.max(0,t-leaves);return -76+speed*Math.min(t,cruise)+speed*b-brake*b*b/2+(u<2.4?2.9*u*u:16.7+13.9*(u-2.4))};
  return {inField:(x,z)=>Math.abs(x+26)<4.3&&z>-3&&z<12||lots.some(l=>Math.abs(x-l.x)<l.w/2&&Math.abs(z-l.z)<l.d/2),
  // Porch decks stand a step above the lawn.
- rise:.29,height:(x,z)=>{for(const p of decks){const a=Math.abs(x-p.x),b=Math.abs(z-p.z);if(a<p.w/2+.5&&b<p.d/2+.5)return .29*clamp(2*Math.min(p.w/2+.5-a,p.d/2+.5-b),0,1)}return 0},title:'Porch Lights',ground:0x70834d,region:'suburb',routes,tree:['oak','oak','pine'],stone:0x8a8272,paved:(x,z)=>x>14&&x<22.4&&z>-29.4&&z<-17||x>-15.4&&x<-4&&z>-34&&z<-28.8,
+ rise:.22,height:(x,z)=>{for(const p of decks){const a=Math.abs(x-p.x),b=Math.abs(z-p.z);if(a<p.w/2+.5&&b<p.d/2+.5)return .22*clamp(2*Math.min(p.w/2+.5-a,p.d/2+.5-b),0,1)}return 0},title:'Porch Lights',ground:0x70834d,region:'suburb',routes,tree:['oak','oak','pine'],stone:0x8a8272,paved:(x,z)=>x>14&&x<22.4&&z>-29.4&&z<-17||x>-15.4&&x<-4&&z>-34&&z<-28.8,
  brief:'The neighborhood clinic has lost power. Send your engineer to any two substations. Protect him while he works or the clinic stays dark. Hold the clinic until the ambulance gets through. The third substation powers the warning lamps on the SSF’s approach.',
  soil(){
   const roll=sceneryRandom(44);
@@ -725,8 +740,8 @@ function porchMission(){
   };
   // A single garage with a paneled door, its ridge running back from the drive.
   const garage=(at,yaw,u,v,color,roof)=>{
-   const [x,z]=at(u,v-2.7),q=yaw%2,g=site(x,z,q?5.4:3.7,q?3.7:5.4,2.6),h=sculpt(x*5+z),lite=shadeHex(color,1.12);
-   g.rotation.y=yaw*Math.PI/2;h.box(0,1.3,0,3.6,2.6,5.3,color);h.box(0,.14,0,3.68,.28,5.38,0x70685c);
+   const [x,z]=at(u,v-2.7),{H,L,skin:h}=openShell('GARAGE',x,z,3.7,5.4,{face:yaw,heights:[2.6],outer:color,inner:0xb3a68c,doors:[{c:0,w:2.7,top:2.24,kind:'roll'}]}),lite=shadeHex(color,1.12);
+   h.box(0,1.3,0,3.6,2.6,5.3,color);h.box(0,.14,0,3.68,.28,5.38,0x70685c);
    for(let y=.4;y<2.6;y+=.24)for(const f of [-1,1])h.box(f*1.8,y,0,.05,.2,5.3,y*5%2<1?color:lite,0,0,-f*.07);
    for(const f of [-1,1])for(const e of [-1,1])h.box(f*1.76,1.3,e*2.62,.16,2.6,.16,ivory);
    h.box(0,1.12,2.66,2.7,2.24,.06,ivory);for(let i=0;i<4;i++)for(let j=0;j<3;j++)h.box(-.82+j*.82,.33+i*.54,2.7,.74,.44,.04,i===3?0x314558:0xd9d2be);h.box(0,.55,2.75,.24,.05,.05,0x4b463e);
@@ -737,27 +752,34 @@ function porchMission(){
     const a=new T.Vector3(-1.78,2.58,f*2.63),b=new T.Vector3(1.78,2.58,f*2.63),c=new T.Vector3(0,2.6+rise,f*2.63);f>0?h.tri(a,b,c,color):h.tri(b,a,c,color)
    }
    h.box(0,2.95,2.66,.5,.36,.05,0x4b463e);
-   h.mesh(g)
+   const F=furnish(L),room=F.room(-1.67,1.67,-2.52,2.52),n=Math.abs(Math.round(x+z))%3;L.floor([0x8b8a84,0x868580],-1.67,1.67,-2.52,2.52,1.7,1.7);
+   F.line(room,'B',[['bench',n?1.8:2.2],['chest',[0xb8301f,0x3f5f7a,0x5b6a4a][n]]]);F.line(room,'L',[['shelf',1.6,1.7],['tires',3+n]]);F.line(room,'R',[n?['crates',3]:['barrels',2],['cabinet']]);
+   finishHouse(H)
   };
   // Porch glow panels sit behind the window bars and stay dark until the power returns.
   const home=(x,z,face,w,d,color,roof,{porch=false,drive=0,shed=false,depth=5}={})=>{
-   const k=1.42,q=face%2,g=site(x,z,(q?d:w)*k,(q?w:d)*k,2.82*k),h=sculpt(x*3+z*7);
-   g.scale.setScalar(k);g.rotation.y=face*Math.PI/2;
-   buildingShell(h,w,d,color,roof,'house',Math.abs(Math.round(x+z*3)));
+   const k=1.42,q=face%2,g=site(x,z),h=sculpt(x*3+z*7),lid=sculpt(x+z),glow=sculpt(3),lit=new T.Group();
+   g.scale.set(k,1.08,k);g.rotation.y=face*Math.PI/2;
    const at=(u,v)=>[x+u*Math.cos(face*Math.PI/2)+v*Math.sin(face*Math.PI/2),z-u*Math.sin(face*Math.PI/2)+v*Math.cos(face*Math.PI/2)],front=d*k/2,wide=w*k/2;
    const lot=(u0,u1,v0,v1,drive)=>{const [a,b]=at((u0+u1)/2,(v0+v1)/2),o=u1-u0,e=v1-v0;lots.push({x:a,z:b,w:q?e:o,d:q?o:e,drive})};
+   // The porch roof goes with the roof of the house when the player looks in.
    if(porch){
     h.box(0,.1,d/2+.82,w*.6,.2,1.6,0x9a8767);for(let i=0;i<9;i++)h.box(-w*.27+i*w*.0675,.21,d/2+.82,w*.06,.03,1.58,i%2?0xa8946f:0x937f5f);
-    h.box(0,2.34,d/2+.85,w*.66,.09,1.8,roof,.16);h.box(0,2.2,d/2+1.55,w*.62,.14,.1,ivory);
-    for(const a of [-.28,.28]){h.box(a*w,1.2,d/2+1.5,.11,2,.11,ivory);h.box(a*w,.28,d/2+1.5,.2,.16,.2,ivory)}
+    lid.box(0,2.34,d/2+.85,w*.66,.09,1.8,roof,.16);lid.box(0,2.2,d/2+1.55,w*.62,.14,.1,ivory);
+    for(const a of [-.28,.28]){h.box(a*w,.6,d/2+1.5,.11,.8,.11,ivory);lid.box(a*w,1.6,d/2+1.5,.11,1.2,.11,ivory);h.box(a*w,.28,d/2+1.5,.2,.16,.2,ivory)}
     for(const a of [-1,1]){h.box(a*w*.19,.95,d/2+1.5,w*.17,.06,.07,ivory);for(let i=0;i<5;i++)h.box(a*w*.19+(i-2)*w*.035,.58,d/2+1.5,.04,.7,.04,ivory);const [bx,bz]=at(a*w*.19*k,front+1.5*k),l=w*.17*k;blocks.push({x:bx,z:bz,w:q?.2:l,d:q?l:.2,h:1.35})}
     h.box(0,.07,d/2+1.78,w*.2,.14,.34,0xb5a389);
     h.box(-w*.2,.5,d/2+.6,.55,.08,.5,0x6b4933);h.box(-w*.2,.8,d/2+.38,.55,.6,.07,0x6b4933,-.15);
     const [px,pz]=at(0,front+.82*k);decks.push({x:px,z:pz,w:q?1.6*k:w*.6*k,d:q?w*.6*k:1.6*k})
    }
-   h.mesh(g);
-   const glow=sculpt(3);for(const [a,y,b,ww,hh,yaw] of h.panes)glow.box(a+.079*Math.sin(yaw),y,b+.079*Math.cos(yaw),ww,hh,.004,0xffffff,0,yaw,0);
-   const m=glow.mesh(g);m.castShadow=m.receiveShadow=m.visible=false;lamps.push({m,x,z});
+   if(porch)h.mesh(g);
+   const H=openCabin(x,z,w*k,d*k,color,'',roof,'house',{face,more(p,H,L){
+    if(porch){const top=new T.Group();top.scale.set(k,1.08,k);lid.mesh(top);H.roof.add(top)}
+    for(const o of L.panes){const y=(o.low+o.top)/2,v=o.q-o.out*.03;glow.box(o.alongX?o.c:v,y,o.alongX?v:o.c,o.alongX?o.w:.004,o.top-o.low,o.alongX?.004:o.w,0xffffff)}
+   }});
+   // The lit panes make way when the player looks inside.
+   H.doorway.add(lit);H.tick=()=>{lit.visible=!H.shown?.[0]};
+   const m=glow.mesh(lit);m.castShadow=m.receiveShadow=m.visible=false;lamps.push({m,x,z});
    lot(-wide-1.3,wide+1.3,-front-1.3,front+(porch?2.6:1.3));
    const start=front+(porch?2.78:.35),ends=slabs(at,-.62,.62,start,1.24,[0xb5a389,0xa89880,0xaf9d84]);lot(-1,1,start,Math.max(...ends));
    // The mailbox stands beside the walk, just behind the sidewalk.
@@ -780,7 +802,7 @@ function porchMission(){
    return g
   };
   // Is this patch clear of buildings, walks, drives, sidewalks and props?
-  const open=(x,z,r,w=0,d=0)=>nearRoute(routes,x,z)>1.6+r+Math.min(w,d)&&[-1,0,1].every(k=>nearRoute(routes,x+k*w,z+k*d)>1.6)&&!lots.some(b=>Math.abs(b.x-x)<b.w/2+r+w&&Math.abs(b.z-z)<b.d/2+r+d)&&!blocks.some(b=>Math.abs(b.x-x)<b.w/2+r+w&&Math.abs(b.z-z)<b.d/2+r+d);
+  const open=(x,z,r,w=0,d=0)=>nearRoute(routes,x,z)>1.6+r+Math.min(w,d)&&[-1,0,1].every(k=>nearRoute(routes,x+k*w,z+k*d)>1.6)&&!lots.some(b=>Math.abs(b.x-x)<b.w/2+r+w&&Math.abs(b.z-z)<b.d/2+r+d)&&!houses.some(H=>Math.abs(H.x-x)<H.w/2+r+w&&Math.abs(H.z-z)<H.d/2+r+d)&&!blocks.some(b=>Math.abs(b.x-x)<b.w/2+r+w&&Math.abs(b.z-z)<b.d/2+r+d);
   // Wooden poles carry three lines down each street, with a drop to every house and
   // a feeder to each substation. The wires sag between them.
   const powerLines=(s,feeds)=>{
@@ -810,8 +832,8 @@ function porchMission(){
    }
    const nearest=(x,z)=>[...poles.values()].sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
    for(const [x,y,z] of feeds){const p=nearest(x,z);for(const j of [-1,0,1])line([p.x,top-.35-.12*j,p.z],[x+.7*j,y,z],.35)}
-   for(const b of blocks.filter(b=>b.h===2.82*1.42||b.h===6.1)){
-    const p=nearest(b.x,b.z),dx=p.x-b.x,dz=p.z-b.z,y=b.h===6.1?5.6:3.5,k=Math.min((b.w/2+.05)/Math.max(.01,Math.abs(dx)),(b.d/2+.05)/Math.max(.01,Math.abs(dz)));
+   for(const b of [...houses.filter(H=>/Cottage|MAPLE HOUSE/.test(H.name))]){
+    const p=nearest(b.x,b.z),dx=p.x-b.x,dz=p.z-b.z,y=b.levels[1]?5.6:2.45,k=Math.min((b.w/2+.05)/Math.max(.01,Math.abs(dx)),(b.d/2+.05)/Math.max(.01,Math.abs(dz)));
     s.box(b.x+dx*k,y,b.z+dz*k,.16,.3,.16,0x7c8486);line([p.x,top-.5,p.z],[b.x+dx*k,y+.1,b.z+dz*k],.25,.035)
    }
    const m=wires.mesh(town);m.name='Power lines';m.receiveShadow=false

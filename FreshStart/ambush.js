@@ -122,8 +122,10 @@ function ridgeRoute(a,b,r=.29,scale=1){
   const n=pop(),p=n.p;
   if(D(p,dest)<D(best.p,dest))best=n;
   if(D(p,dest)<1.6&&direct(p,dest)){best={p:dest,prev:n};break}
+  // Doorways are narrower than a metre, so steps are half as long in and around a house.
+  const fine=r<.6&&houses.some(H=>inFootprint(H,p,1.2))?2:scale;
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
-   const x=(Math.round(p.x*scale)+i)/scale,z=(Math.round(p.z*scale)+j)/scale,key=x*512+z;
+   const x=(Math.round(p.x*fine)+i)/fine,z=(Math.round(p.z*fine)+j)/fine,key=x*512+z;
    const g=n.g+Math.hypot(p.x-x,p.z-z);
    if((costs.get(key)??Infinity)<=g||!ok(x,z))continue;
    const q=groundV(x,z);
@@ -445,7 +447,7 @@ function buildRidge(){
    const x=grow()*194-97,z=grow()*107+3,road=Math.abs(x)<13;
    if(grow()>smooth(clamp((z-3)/40,0,1))||D({x,z},V(-86,21))<8||x<trailStart.x&&Math.abs(z-20-(x+86)*(trailStart.z-20)/(trailStart.x+86))<3.2)continue;
    const room=giant?1:0;
-   if(!insideMap(x,z,1+room)||Math.abs(x)<4.8+room||firebreak(x+room,z)||firebreak(x-room,z)||D({x,z},V(0,91))<10.8+room||ridge.groups.some(g=>D(g.p,{x,z})<6.1+room)||blocks.some(b=>D({x,z},b)<2.25+room))continue;
+   if(!insideMap(x,z,1+room)||Math.abs(x)<4.8+room||firebreak(x+room,z)||firebreak(x-room,z)||D({x,z},V(0,91))<10.8+room||ridge.groups.some(g=>D(g.p,{x,z})<6.1+room)||blocks.some(b=>D({x,z},b)<2.25+room)||houses.some(H=>inFootprint(H,{x,z},.4+room)))continue;
    // Keep the big crowns from hanging in front of a squad.
    if(giant&&ridge.groups.some(g=>Math.abs(g.p.x-x)<5&&z>g.p.z&&z-g.p.z<17))continue;
    if(woods.some(t=>D(t,{x,z})<(giant?t.giant?9.5:4:t.giant?4.2:road?3:4.3)))continue;

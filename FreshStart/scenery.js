@@ -64,7 +64,7 @@ function sculpt(seed=1){
   },
   mesh(parent=scene){
    plantPaint();
-   const o=new T.Mesh(s.build(),sceneryPaint);o.castShadow=o.receiveShadow=true;parent.add(o);return o
+   const o=new T.Mesh(s.build(),sceneryPaint);o.castShadow=o.receiveShadow=true;o.userData.plain=true;parent.add(o);return o
   }
  };
  return s
@@ -282,7 +282,8 @@ const shadeHex=(c,k)=>{const t=new T.Color(c).multiplyScalar(k);return t.setRGB(
 function windowUnit(s,x,y,z,w,h,face,{frame=ivory,glass=0x2b4552,shutter,sill=true,bars=1,lit}={}){
  // Face is the yaw of the outward normal: 0 front, half pi right, pi rear.
  const c=Math.cos(face),n=Math.sin(face),put=(u,v,o,ww,hh,dd,col)=>s.box(x+u*c+o*n,y+v,z-u*n+o*c,ww,hh,dd,col,0,face,0);
-(s.panes??=[]).push([x,y,z,w,h,face]);
+ if(s.window)return s.window(x,y,z,w,h,face,{frame,shutter,bars});
+ (s.panes??=[]).push([x,y,z,w,h,face]);
  put(0,0,.02,w+.17,h+.17,.07,frame);put(0,0,.045,w,h,.045,lit||glass);
  // Pale curtains and a slanting reflection keep the pane from reading flat.
  for(const q of [-1,1])put(q*w*.38,.02,.07,w*.2,h*.92,.012,lit?0xffe3a4:0x8f9c94);
@@ -349,10 +350,11 @@ function buildingShell(s,w,d,c,roof,style,seed=1){
   for(const f of [-1,1])s.box(0,eave-.07,f*(d/2+.2),w+.5,.11,.12,ivory)
  };
  const door=(x,col,canopy,wide=.98)=>{
-  s.box(x,1.02,d/2+.01,wide+.2,2.16,.1,ivory);s.box(x,1,d/2+.05,wide,2.04,.07,col);
+  // An open building hangs a real door here.
+  if(s.door);else{s.box(x,1.02,d/2+.01,wide+.2,2.16,.1,ivory);s.box(x,1,d/2+.05,wide,2.04,.07,col);
   if(style==='metal'||style==='office'){s.box(x,1.55,d/2+.09,wide*.5,.5,.02,0x2f4750);s.box(x,.3,d/2+.09,wide*.86,.28,.015,0x9a9787)}
   else for(const v of [.55,1.45])for(const u of [-.22,.22])s.box(x+u,v,d/2+.088,.3,.66,.02,shadeHex(col,1.25));
-  s.geo(sceneryBall,x+wide*.38,1,d/2+.14,.045,.045,.045,0xe4ab49);
+  s.geo(sceneryBall,x+wide*.38,1,d/2+.14,.045,.045,.045,0xe4ab49)}
   s.box(x,.06,d/2+.22,wide+.5,.12,.4,0x9b9384);
   if(canopy){s.box(x,2.36,d/2+.26,wide+.62,.07,.58,canopy,.12);for(const q of [-1,1])s.bar([x+q*(wide/2+.2),2.02,d/2+.03],[x+q*(wide/2+.2),2.33,d/2+.42],.04,0x4b463e)}
   s.box(x+wide/2+.3,1.95,d/2+.1,.12,.2,.14,0x38352f);s.box(x+wide/2+.3,1.9,d/2+.14,.09,.1,.1,0xffd98a)
@@ -390,7 +392,7 @@ function buildingShell(s,w,d,c,roof,style,seed=1){
   walls(eave,'metal');gable(Math.max(.45,d*.13),false,.2);door(0,0x46565b,0x59605e);
   for(const q of [-1,1])if(w>7){
    // Roll-up freight doors beside the crew entrance.
-   const x=q*w*.31;s.box(x,1.18,d/2+.02,w*.24,2.36,.08,0x55534b);
+   const x=q*w*.31;if(s.shutter?.(x))continue;s.box(x,1.18,d/2+.02,w*.24,2.36,.08,0x55534b);
    for(let i=0;i<11;i++)s.box(x,.16+i*.2,d/2+.07,w*.22,.18,.05,i%2?0xb9ae95:0xa99e86);
    s.box(x,.06,d/2+.12,w*.22,.09,.06,0xe0aa35);for(const k of [-1,1])s.rod(x+k*(w*.12+.12),.5,d/2+.24,.13,1,0xe0aa35)
   }else windowUnit(s,q*w*.31,1.6,d/2,w*.2,.8,0,{frame:0x5b6260,bars:2});
@@ -922,7 +924,7 @@ function softenEdge(kinds,count,seed=4,inner=3.4){
  for(let i=0;i<count;i++){
   const a=roll()*4,side=Math.floor(a),t=(a-side)*2-1,depth=roll()**1.6*inner,l=fieldLimit+.8;
   const [x,v]=[[t*l,l-depth],[t*l,depth-l],[l-depth,t*l],[depth-l,t*l]][side],z=v>0?v*(fieldSouth+.8)/l:v;
-  if(horizon.clearance(x,z)<.9||operation?.paved?.(x,z)||operation?.inField?.(x,z)||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.4&&Math.abs(b.z-z)<b.d/2+.4))continue;
+  if(horizon.clearance(x,z)<.9||operation?.paved?.(x,z)||operation?.inField?.(x,z)||houseAt({x,z})||blocks.some(b=>Math.abs(b.x-x)<b.w/2+.4&&Math.abs(b.z-z)<b.d/2+.4))continue;
   const [kind,lo,hi]=kinds[Math.floor(roll()*kinds.length)];plant(kind,x,z,lo+(hi-lo)*roll())
  }
 }

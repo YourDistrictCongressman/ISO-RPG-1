@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 23:50 -08:00 | Claude | 0.98.49: buildings, stairs and hangars on every map
+- Files: houses.js, scenery.js, missions.js, interaction.js, ambush.js, campaign.js, port.js, rail.js, ranch.js, base.js, airfield.js, locks.js, radar.js, towers.js, game.js, tools/houses-test.js, tools/paths.js, menu.js, README.md, CHANGES.md, mission.html
+- What and why: Matt asked for furnished interiors on all maps, for every doorway, staircase and ladder to work, and for button-operated hangars. `openCabin` now opens the shared cottages, offices, clinics, stores and sheds. Dead Freight's yard control building has a usable outside stair and a control room upstairs. Last Bus has an open farmhouse and machine shed, and ladders on two silos. Fort Switchback has open barracks. Porch Lights has 16 homes, 5 garages and a two-storey house on Maple Street. HANGAR 1 to 3 and MAINTENANCE have buttons inside and out and aircraft or parts inside. Control tower stairs and storage tank stairs can be climbed. A soldier ordered off a Last Tide tank roof used to get stuck, because the route started on the roof; it now starts at the foot of the ladder.
+- Tested: every mission on seed 43 except harbor, and harbor on seeds 11, 44, 45 and 46. `--houses` on all ten maps, which walks into every room and up every tower. Dry extra checks, field, corners, range lessons, menu and quality checks, full build with route scans, pictures in Chrome.
+- Good to know: `harbor 43` ends with the commander lost, and with the squad lost on 0.98.43, so it was already a coin toss on that seed. A closed building is drawn as three merged meshes (`closedForm` in houses.js); anything added to a house after its first frame stays a separate mesh. `openHouse` takes `face` to turn a building and `upper` for a smaller upper floor.
+
 ### 2026-12-30 23:35 -08:00 | Claude | 0.98.48: real Morse in Kid's Mode
 - Files: game.js, sounds.js, menu.js, README.md, CHANGES.md, mission.html
 - What and why: Matt heard three plain beeps at the end of Dry Creekbed with Kid's Mode on. `relaySignal` now plays the Morse recording in both modes, and `report` keeps `signal` real in Kid's Mode, which covers Last Bus, Last Flight Out and Dead Air too. Other Kid's Mode sounds are unchanged.
