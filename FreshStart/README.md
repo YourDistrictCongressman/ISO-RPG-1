@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.52
+# Orange Alarm / Texans campaign v0.98.54
 
 ## Campaign route checks
 
@@ -126,7 +126,7 @@ Press K or click Smoke with a Behemoth selected to fire its smoke launchers. Six
 
 Press X or click Spread out to toggle 2.6 m infantry spacing. Idle infantry fan out immediately where clear. Moving units use the new spacing on their next group move. Explicit cover and escort positions take priority. Press X again to use compact spacing on the next move.
 
-Texan Behemoths have 460 HP and Blue Behemoths have 350 HP. Turrets traverse at 1.3 radians per second. For three seconds after firing, an idle turret holds its bearing even when the hull turns. A new target takes priority immediately. Both fire twin salvos six seconds apart. Against infantry the stronger hit counts once per soldier. A paired salvo deals up to 120 HP to the intended target and up to 25 HP to bystanders on the incoming side. Lateral splash rises by 15%. A 60° cone continuing past impact doubles splash for the first metre, tapering to normal by two metres. Survivors stagger briefly. Damage falls off between 0.65 m and 2.5 m. Grenades retain their 1.2 m core and 3.3 m radius. Bullets and grenades against hull sides deal 1.5 times base damage and rear hits deal double, rounded to whole HP. Each direct Behemoth shell deals 80 HP to armor. Three full volleys destroy either tank.
+Texan Behemoths have 460 HP and Blue Behemoths have 350 HP. Turrets traverse at 1.3 radians per second. For three seconds after firing, an idle turret holds its bearing even when the hull turns. A new target takes priority immediately. Both fire twin salvos six seconds apart. Against infantry the stronger hit counts once per soldier. A paired salvo deals up to 120 HP to the intended target and up to 39 HP to bystanders on the incoming side (`tankSplash` in gun.js). Lateral splash rises by 15%. A 60° cone continuing past impact doubles splash for the first metre, tapering to normal by two metres. Survivors stagger briefly. Damage falls off between 0.65 m and 3 m. Grenades retain their 1.2 m core and 3.3 m radius. Bullets and grenades against hull sides deal 1.5 times base damage and rear hits deal double, rounded to whole HP. Each direct Behemoth shell deals 80 HP to armor. Three full volleys destroy either tank.
 
 ## Field details
 B starts a short sandbag stacking animation for the machine gunner. Idle field medics and engineers now and then check the radio. A move order starts walking during the stow animation.

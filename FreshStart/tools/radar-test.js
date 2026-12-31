@@ -51,6 +51,19 @@ function check(){
   if(!Number.isFinite(tank.model.position.y)||tank.model.position.y>.02)throw Error('Hull never settles');
   const bags=scenery.filter(b=>b.kind==='sand'&&Math.abs(b.x-9)<2.4&&Math.abs(b.z-17)<1);
   const hop=run(9,24,Math.PI,V(9,11));if(!bags.some(b=>b.destroyed))throw Error('Sandbags survive');if(hop>-.02||hop<lurch)throw Error('Sandbags should be a small bump '+hop);
+  // A machine gunner's own bags, set at an angle: crushed with the same bump when nobody uses them, and driven round while a friend does.
+  for(const b of bags)if(!b.destroyed)setBroken(b,true,true);
+  const post={p:groundV(8.4,17.6),root:{rotation:{y:0}}};emplace(post,.7,true);const works=ridge.works.slice(-3);
+  const hop2=run(9,24,Math.PI,V(9,11));if(!works.some(b=>b.destroyed))throw Error('Gunner sandbags survive');if(Math.abs(hop2-hop)>.12)throw Error('Gunner sandbags bump differently '+[hop,hop2]);
+  const mg=team().find(u=>!u.tank&&u!==pal);mg.p.copy(groundV(8.4,17.6));mg.path=[];emplace(mg,.7,true);const held=ridge.works.slice(-3);if(!kept(held[0]))throw Error('Bags in use are not kept');
+  tank.p.copy(V(9,24));tank.root.rotation.y=tank.lastYaw=Math.PI;tank.path=route(tank.p,V(9,9),girth(tank));for(let i=0;i<420;i++){tank.cd=1e9;mg.p.copy(groundV(8.4,17.6));mg.slot??=slots.find(s=>s.b===held[2]);update(1/30)}
+  if(held.some(b=>b.destroyed)||D(tank.p,V(9,9))>1.5)throw Error('Tank does not go round a friend\'s bags '+[held.map(b=>b.destroyed),tank.p.toArray()]);
+  // Soldiers vault them, as they do the ones on the maps.
+  const past=groundV(8.4,17.6).add(V(2*Math.sin(.7),2*Math.cos(.7)));pal.hp=pal.max=100;pal.slot=null;pal.p.copy(groundV(8.4,17.6));mg.p.copy(V(50,40));mg.path=[];mg.slot=null;tank.p.copy(V(40,40));tank.path=[];
+  pal.path=route(pal.p,past);if(!pal.path.some(p=>p.crossing?.wall.sand))throw Error('No vault over gunner sandbags '+pal.path.length);
+  let vaulted=false,high=0;for(let i=0;i<150;i++){update(1/30);if(pal.climb){vaulted=true;high=Math.max(high,pal.model.position.y)}}
+  if(!vaulted||D(pal.p,past)>.6||high>.8)throw Error('Vault failed '+[vaulted,high,pal.p.toArray()]);
+  console.log('gunner bags',hop.toFixed(2),hop2.toFixed(2));for(const b of held)setBroken(b,true,true);mg.slot=null;mg.p.copy(V(50,40));mg.path=[];
   // Somebody asleep on his feet in the road, and a friend standing further on.
   foe.p.copy(V(0,20));foe.path=[];foe.watch=true;foe.hp=foe.max=100;pal.p.copy(V(.2,12));pal.path=[];pal.slot=null;
   let near=9;const real=D;tank.cd=1e9;tank.p.copy(V(0,28));tank.root.rotation.y=tank.lastYaw=Math.PI;tank.path=route(tank.p,V(0,4),tk(1.18));

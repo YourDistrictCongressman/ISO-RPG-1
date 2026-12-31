@@ -273,14 +273,16 @@ function crushAhead(u,dt){
  u.strain=1;u.bumps=(u.bumps||[]).filter(b=>D(b,u.p)<tk(4.2));
  const yaw=u.root.rotation.y,x=Math.sin(yaw),z=Math.cos(yaw),turning=Math.abs(u.yawSpeed||0)>.2;
  if((u.pace||0)<.12&&!turning||!alive(u))return;
- const seen=new Set();
- for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const b of cells.get((Math.floor(u.p.x/5)+i)*100+Math.floor(u.p.z/5)+j)||[]){
+ // A machine gunner's own sandbags are not on the grid, and can lie at any angle.
+ const seen=new Set(),close=[...ridge.works];
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)close.push(...cells.get((Math.floor(u.p.x/5)+i)*100+Math.floor(u.p.z/5)+j)||[]);
+ for(const b of close){
   if(b.destroyed||seen.has(b)||!crushable(b)||!u.enemy&&kept(b))continue;seen.add(b);
   if(Math.abs(b.x-u.p.x)>b.w/2+tkEnd(2.4)||Math.abs(b.z-u.p.z)>b.d/2+tkEnd(2.4))continue;
   // Walk the length of the obstacle and find how deep the hull has gone into it.
-  const long=b.w>b.d,n=Math.ceil(Math.max(b.w,b.d)/.2);let depth=0;
+  const long=b.w>b.d,ax=b.sand?b.side.x*b.w:long?b.w:0,az=b.sand?b.side.z*b.w:long?0:b.d,n=Math.ceil(Math.max(b.w,b.d)/.2);let depth=0;
   for(let k=0;k<=n;k++){
-   const o=k/n-.5,dx=b.x+(long?o*b.w:0)-u.p.x,dz=b.z+(long?0:o*b.d)-u.p.z,ahead=dx*x+dz*z,side=Math.abs(dx*z-dz*x);
+   const o=k/n-.5,dx=b.x+o*ax-u.p.x,dz=b.z+o*az-u.p.z,ahead=dx*x+dz*z,side=Math.abs(dx*z-dz*x);
    if(side<crushWidth&&Math.abs(ahead)<crushLength)depth=Math.max(depth,Math.min(crushLength-Math.abs(ahead),(crushWidth-side)*2+.2))
   }
   if(!depth)continue;

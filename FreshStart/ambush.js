@@ -1075,7 +1075,7 @@ function fieldPose(u,remember){
   const near=u.p.clone().sub(a.patient.p);near.y=0;
   reachLeft(u,remember,p.addScaledVector(near.normalize(),.28),k)
  }
- if(u.moving){
+ if(u.moving&&!u.climb){
   const b=bagsAt(u.p,.46);
   if(b)u.model.position.y+=.74*smooth((.46-bagDistance(b,u.p))/.61)
  }

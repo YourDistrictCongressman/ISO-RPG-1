@@ -301,7 +301,7 @@ function check(){
   for(let i=0;i<2;i++)detonate(p,gun,false,splash,origin,volley);
   const losses=group.map(u=>100-u.hp);
   console.log(losses);
-  assert(losses[1]===42&&losses[7]===21&&losses[3]===24&&losses[0]===21,'splash direction');
+  assert(losses[1]===69&&losses[7]===35&&losses[3]===40&&losses[0]===38,'splash direction');
   return
  }
  if(process.argv.includes('--volley')){
@@ -311,9 +311,9 @@ function check(){
    for(let i=0;i<2;i++)detonate(target.p.clone(),enemy,false,d,null,volley)
   };
   rifle.p.copy(mg.p).add(V(.8,0));pair(mg);
-  assert(mg.hp===20&&mg.stagger>clock&&rifle.hp>=75,'survive paired shells');
+  assert(mg.hp===20&&mg.stagger>clock&&rifle.hp>=60,'survive paired shells');
   rifle.hp=100;mg.hp=140;pair(rifle);
-  assert(!alive(rifle)&&mg.hp>=115,'one direct casualty');
+  assert(!alive(rifle)&&mg.hp>=100,'one direct casualty');
   const at=trainees[12],tank=targets[9];tank.p.copy(at.p).add(V(0,-6));
   select([at]);order(tank.p,tank,false);tick(71);
   console.log('tank',tank.hp,at.ammo);

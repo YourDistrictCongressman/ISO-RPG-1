@@ -928,7 +928,20 @@ function kept(b){
  }
  return keeping.has(b)
 }
-function hit(x,z,r=.28){const over=tankSized(r),mine=ours(r);return (storey||cells).get(Math.floor(x/5)*100+Math.floor(z/5))?.find(b=>!b.destroyed&&!walksThrough(b,r)&&!(over&&crushable(b)&&!(mine&&kept(b)))&&Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r)}
+// A machine gunner's sandbags lie at any angle, so they are not on the grid. They stop whoever the ones
+// on the maps stop: soldiers, who vault them, and the player's tanks while a squadmate is using them.
+function bagBlock(a,b,r){
+ const mine=ours(r);if(!mine&&!(r>.2&&r<.5))return;
+ const far=r+.6,x0=Math.min(a.x,b.x)-far,x1=Math.max(a.x,b.x)+far,z0=Math.min(a.z,b.z)-far,z1=Math.max(a.z,b.z)+far;
+ return ridge.works.find(w=>{
+  if(w.x<x0||w.x>x1||w.z<z0||w.z>z1||w.destroyed||mine&&!kept(w))return false;
+  const along=(x,z,v)=>x*v.x+z*v.z,X=along(a.x-w.x,a.z-w.z,w.side),Z=along(a.x-w.x,a.z-w.z,w.front),dx=along(b.x-a.x,b.z-a.z,w.side),dz=along(b.x-a.x,b.z-a.z,w.front),W=w.w/2+r,H=w.d/2+r;
+  // Somebody already too close may still step away.
+  if(Math.abs(X)<W&&Math.abs(Z)<H)return !(dx||dz)||(Math.abs(X)-W>=Math.abs(Z)-H?dx*X<0:dz*Z<0);
+  return Math.abs(X+dx/2)<W+Math.abs(dx)/2&&Math.abs(Z+dz/2)<H+Math.abs(dz)/2&&Math.abs(dx*Z-dz*X)<Math.abs(dx)*H+Math.abs(dz)*W
+ })
+}
+function hit(x,z,r=.28){const over=tankSized(r),mine=ours(r);const p={x,z};return bagBlock(p,p,r)||(storey||cells).get(Math.floor(x/5)*100+Math.floor(z/5))?.find(b=>!b.destroyed&&!walksThrough(b,r)&&!(over&&crushable(b)&&!(mine&&kept(b)))&&Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r)}
 function clear(a,b,r=.28,tall=false){
  if(ambush&&tall&&!mountainSight(a,b))return false;
  if(tall&&houses.length){
@@ -957,6 +970,7 @@ function clear(a,b,r=.28,tall=false){
     if(Math.abs(dx*oz-dz*ox)<ax*h+az*w)return false
    }
   }
+  if(bagBlock(a,b,r))return false;
   if(!ambush&&!harbor)return true;
   // Sandbags in use were judged above, where a hull beside them may still pull away.
   if(mine)r=tk(1.18)
@@ -2100,17 +2114,17 @@ function shellSplash(p,origin,q,distance){
 }
 function detonate(p,shell=null,visual=false,station,origin,volley){
  const grenadeTrial=practice&&(!tutorial||kids)&&!visual&&!shell&&station===drills[1]&&station.units.some(v=>v.enemy&&alive(v));
+ const reach=volley?.reach||(shell?.tank?weapons.tankSplash.radius:shell?weapons.shellRadius:outer);
  if(!visual)blastBodies(p,shell,station);
  if(!visual)for(const u of operation?.civilians?units.concat(operation.civilians):units){
   if(!alive(u)||practice&&u.station!==station||shell&&u.enemy===shell.enemy)continue;
   const distance=u.tower?p.distanceTo(u.p):Math.max(0,D(p,u.p)-(u.tank?tkSide(0):0));
-  const reach=volley?.reach||(shell?weapons.shellRadius:outer);
   if(distance>=reach||!clear(p,u.p,0,true))continue;
   let power=blastDamage(distance,shell,reach)*(volley?.power||1);
   if(volley&&!u.tank){
    // Twin barrels share one casualty and one damage budget per soldier.
    const direct=u===volley.target;
-   const total=Math.ceil(power*(direct?.92:.19*shellSplash(p,origin,u.p,distance)));
+   const total=Math.ceil(power*(direct?.92:weapons.tankSplash.share*shellSplash(p,origin,u.p,distance)));
    const prior=volley.hits.get(u)||0;
    if(total<=prior)continue;
    volley.hits.set(u,total);power=total-prior;
@@ -2124,7 +2138,7 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
  if(grenadeTrial&&!station.units.some(v=>v.enemy&&alive(v))&&station.units.some(v=>!v.enemy&&alive(v))){
   instructorLine(station,kids?'There you go! Great splash!':'There you go! Right over the wall.',4)
  }
- if(!visual){blastScenery(p,shell);reactToBlast(p,shell?weapons.shellRadius:outer,shell?.tank?'tank':!shell&&origin?'grenade':'blast');hearNoise(p,shell?24.5:22.5);if(volley&&!volley.charred){volley.charred=true;charWall(p)}}
+ if(!visual){blastScenery(p,shell);reactToBlast(p,reach,shell?.tank?'tank':!shell&&origin?'grenade':'blast');hearNoise(p,shell?24.5:22.5);if(volley&&!volley.charred){volley.charred=true;charWall(p)}}
  illuminate(p.clone().addScaledVector(Y,.85),kids?0x66eeff:0xffb239,9,7,.16);
  if(kids)return balloonBurst(p,station);
  explosion(p,shell,station);

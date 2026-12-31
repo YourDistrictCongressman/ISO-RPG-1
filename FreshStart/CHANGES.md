@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 2026-12-30 23:57 -08:00 | Claude | 0.98.54: tank splash up by half, and tanks crush a machine gunner's sandbags
+- Files: gun.js, game.js, behemoth.js, ambush.js, menu.js, tools/range.js, tools/radar-test.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why:
+  - Matt's tank drove through a machine gunner's sandbags as if they were not there. Those live in `ridge.works` and not on the collision grid, so `crushAhead` never found them, in any earlier version either. Tanks now flatten them with the same bump as the ones on the maps, at any angle, and the player's tanks go round them while a squadmate is using them (`bagBlock` in game.js). Soldiers now go round or vault them instead of walking over.
+  - Matt compared the explosions and picked "Raise it by half". A tank salvo now reaches 3 m instead of 2.5 m, and soldiers beside the target take 30% of the blast instead of 19%. The man aimed at still takes 120.
+- Tested: every range check, `--reactions --cover`, `radar 43 --crush` (now with a gunner's bags, crushed, driven round and vaulted), menu checks, full build. Last Tide lost 4 of 14 seeds, against 3 before. Ambush got somewhat harder: on 59 seeds the scripted squad took about 15% more damage and lost 14 times, against 6 before. About two thirds of that damage comes from the two enemy tanks' splash, and Matt chose to keep it for all tanks. Dry Creekbed, Twin Falls, Last Flight Out and Dead Air showed no more losses.
+- Good to know: `tankSplash` in gun.js sets both values, for both sides. `shellRadius` still sets the shore guns on Last Tide and what shells do to cover. `harbor 43`, `harbor 44` and `ambush 43` lost in these tests, so use `harbor 45` and `ambush 45` as the routine checks.
+
 ### 2026-12-31 00:05 -08:00 | Claude | 0.98.53: real recordings in Kid's Mode
 - Files: sounds.js, tools/kids-sound-test.cjs (new), menu.js, README.md, CHANGES.md, mission.html
 - What and why: Matt asked for the good sounds back throughout Kid's Mode. It played a water squirt or a beep for nearly everything, gates and the rattlesnake included. Now only the kinds in `waterKinds` (gunfire, explosions, blaster pumps, hits and Bigfoot's rip) are water, and everything else is the normal recording. Burning cars crackle there too.
