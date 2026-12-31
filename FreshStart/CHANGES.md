@@ -24,6 +24,17 @@ None.
 
 Newest first.
 
+### 2026-12-31 02:25 -08:00 | Claude | 0.98.64: a radio check that bends like an arm
+- Files: gun.js, menu.js, README.md, CHANGES.md, mission.html
+- What and why: Matt saw the Medic's wrist bend the wrong way and both arms pass through the chest during the radio check, which is the first thing people see on the splash screen. The Engineer uses the same animation.
+  - `call` in `fieldHandset` is new. The radio is held in front of the collarbone with the aerial leaning to the right, then goes to the ear with the mouthpiece by the mouth. The pistol comes down beside the hip and slides into the holster from above.
+  - `poseArm` poses one arm. It keeps the wrist within about 45 degrees and turns the forearm with the hand.
+  - The hand no longer turns the dial after pulling the aerial, so there is less movement. The timing is slower, in the same 12.45 seconds.
+  - The Engineer's radio now sits in the holder with its back outward, like the Medic's, and the shotgun hangs straight down.
+  - The idle sway fades out at the start of a call instead of stopping in one frame.
+- Tested: arm to chest overlap measured on every third frame of the whole animation. The Medic's right arm went 14 cm into the chest and now stays clear apart from up to 4 cm in the pistol stance at each end and where the hand is at the holster. The left wrist went 115 degrees and now stays within 45. range 43 (plain, --radio, --uniform, --kit, --remains), ambush 44, ambush 43 --kit, base 43, radar 43 and menu-check pass. The range, ambush, bigfoot and radar maps load in Chrome without page errors. Watched frame by frame from the splash camera and the game camera.
+- Good to know: `sim.cjs ambush 43` ends with "LZ not secured". It did the same on 0.98.63 before this change. The Medic's left forearm still rests in the front pouches in the pistol stance itself, which this did not change.
+
 ### 2026-12-31 02:20 -08:00 | Claude | 0.98.63: Night Training in any order, and hands that let go
 - Files: hunt.js, game.js, effects.js, menu.js, tools/bigfoot-test.js, tools/night-orders.cjs, tools/menu-check.cjs, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt found that going to the cabin before the camp broke the mission, and that soldiers die with their hands still around a rifle.
