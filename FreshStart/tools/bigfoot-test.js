@@ -13,18 +13,21 @@ function roamCheck(){
   for(const u of team()){if(u.downed&&!u.laid)laid++;u.laid=!!u.downed;if(u.downed&&u.downed.t>4)throw Error('Never got up')}
  }
  const {rushes}=P().roam();console.log('roamed',w,'legs: hidden',watched,'times, seen and gone',bolts,', ambushes',rushes,', knocked down',laid,', longest in view while hiding',worst.toFixed(2)+'s, squad',team().map(u=>u.hp|0).join());
- if(rushes<3||worst>.6||!laid)throw Error('The woods are too quiet');
+ if(rushes<3||worst>.6)throw Error('The woods are too quiet');
  // A grenade at its feet must hurt it, and enough of them must finish it.
  const b=units.find(u=>u.beast&&u.hp>0)||P().roam().spare();b.place(ridge.hero.p.x+9,ridge.hero.p.z);if(b.parked)b.hunt(9);const hp=b.hp;detonate(b.p.clone());if(!(b.hp<hp-500))throw Error('Grenades do nothing');
  for(let i=0;i<9&&b.hp>0;i++)detonate(b.p.clone());if(b.hp>0)throw Error('Grenades never finish it');for(let i=0;i<60;i++)update(1/60);console.log('grenades: '+hp+' to dead')
 }
 function check(){
  if(process.argv.includes('--roam'))return roamCheck();
- const P=operation.probe,log=[],order=(p,who=team())=>{for(const [i,u] of who.entries()){if(u.path.length||D(u.p,V(...p))<2.6||units.some(b=>b.beast&&b.hp>0&&b.root.visible))continue;u.path=route(u.p,V(p[0]+(i%3-1)*1.1,p[1]+(Math.floor(i/3)-1)*1.1),.29)}};
+ let glimpsed=0,lingers=0;const P=operation.probe,log=[],order=(p,who=team())=>{for(const [i,u] of who.entries()){if(u.path.length||D(u.p,V(...p))<2.6||units.some(b=>b.beast&&b.hp>0&&b.root.visible))continue;u.path=route(u.p,V(p[0]+(i%3-1)*1.1,p[1]+(Math.floor(i/3)-1)*1.1),.29)}};
  let last=-1,ripped=0,most=0;const tearing=breakApart;
  const spots=()=>{const {stage,spots:s,clues}=P();return [s.one,s.two,(clues.find(c=>!c.found)?.p||s.camp),s.camp,s.camp,s.cabin,s.hill,s.hill][stage]};
  for(let i=0;i<60*900&&!ended;i++){
+  // Running past or away it may only be glimpsed.
+  for(const b of new Set([...units,P().first]))if(b.beast&&(b.state==='cross'||b.state==='slip')&&!insert){b.shown=b.root.visible&&!behindTree(b.p)?(b.shown||0)+1/60:0;b.ran=(b.ran||0)+1/60;if(b.shown)b.showed=(b.showed||0)+1/60;glimpsed=Math.max(glimpsed,b.shown)}
   if(i%30===0){order(spots());for(const u of units)if(u.enemy&&!u.beast)throw Error('Nobody else belongs here')}
+  for(const b of units)if(b.beast){if(b.state==='linger'&&b.was!=='linger')lingers++;b.was=b.state}
   update(1/60);most=Math.max(most,units.filter(u=>u.beast&&u.hp>0).length);
   for(const u of units){if(u.rent&&!u.counted){u.counted=true;ripped++}if(!Number.isFinite(u.p.x+u.p.z+u.hp))throw Error('Broken unit '+u.role)}
   if(P().stage!==last){last=P().stage;log.push([last,Math.round(clock),team().length])}
@@ -32,6 +35,8 @@ function check(){
  }
  if(kids&&ripped)throw Error('Nobody comes apart in Kid\'s Mode');
  if(!ended)throw Error('Stuck at stage '+last+' '+JSON.stringify(log)+goalText());
+ if(glimpsed>.4)throw Error('In plain sight for '+glimpsed.toFixed(2)+'s while running past');
+ const ran=[...new Set([...units,P().first])].filter(b=>b.ran);console.log('running past or away: '+ran.reduce((n,b)=>n+b.ran,0).toFixed(1)+'s, in view '+ran.reduce((n,b)=>n+(b.showed||0),0).toFixed(1)+'s, longest '+glimpsed.toFixed(2)+'s, pauses after a big blow '+lingers);
  console.log(operation.result,'at '+Math.round(clock)+'s,',team().length+' of '+units.filter(u=>!u.enemy).length+' home,',ripped+' ripped, stages',JSON.stringify(log));
  function goalText(){return operation.goal()+' '+JSON.stringify(units.filter(u=>u.beast).map(u=>[u.state,u.hp|0,u.p.x|0,u.p.z|0]))}
 }

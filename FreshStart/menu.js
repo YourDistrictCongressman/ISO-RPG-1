@@ -39,7 +39,7 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.98.60'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.98.61'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
 function badge(t){return '<span class="mark" style="--team:'+teams[t]+'"></span>'}

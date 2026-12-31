@@ -24,6 +24,19 @@ None.
 
 Newest first.
 
+### 2026-12-31 01:36 -08:00 | Claude | 0.98.61: Night Training, Bigfoot is glimpsed, not shown
+- Files: hunt.js, bigfoot.js, scenes.js, tools/bigfoot-test.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt's second round of notes on Night Training.
+  - The first run-by (`runBy`) keeps the squad and the start of the run in one steady picture. Nobody reacts until it is level with them. It runs behind the trees and shows only in the gaps. `view` in scenes.js can now also turn the camera with `yaw`.
+  - Running past or away, a Bigfoot shows for .28 s after it breaks from a tree and is then lost (`behindTree`, `glimpse`), however far the squad can see. It picks the line with the most trees in front of it, and its footsteps are louder. It no longer slows at each corner of its path (`goal.through`).
+  - The nest is gone. All the thrown rocks are gone from the fights. What is left is two small stones that tap down beside the squad from the dark, before the camp (`tease`). They hurt nobody, and no ambush starts for 40 s after them. Before the cabin siege something knocks on the walls.
+  - After a big hit it beats its chest, prowls around the squad or backs off, for 1.5 to 2.2 s (`linger`). It can be shot all through it. An ambush still hits and vanishes.
+  - Clues are found in any order. A stray `break` made a squad that missed the first one miss them all.
+  - Each half of a soldier pulled in two stays in the fist that has it, and turns with it. The strands of gut come to rest with the halves, and are not worked out again after that (`drape`).
+  - Boone's cap fits a head. Pale cloth, dark stripes and a glint make it easy to see.
+- Tested: `bigfoot` seeds 1 to 10 and 43, 9 `--hard`, 43 `--kids`, `--roam` with seeds 43 and 5, `base 43`, `ambush 45`, `harbor 45`, menu checks. The run-by was recorded in Chrome at ten frames a second from the player's camera, and the later ones were measured from it: no glimpse over half a second. The roaming check no longer needs a knockdown, because some seeds have none.
+- Good to know: the scripted squads end with 1 to 9 of 10 home, and one Commander fell in seed 6. Sounds were not checked by ear.
+
 ### 2026-12-31 01:45 -08:00 | Claude | 0.98.60: sliding doors that slide, clean floors, glass in vehicles
 - Files: rail.js, houses.js, scenery.js, game.js, interaction.js, base.js, airfield.js, tools/houses-test.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt's Dead Freight notes. The welding shop and freight station doors part into two whole leaves that hang in front of the wall, where they used to squash to one side. Weeds and pebbles that came up through a floor are sunk (`weedFloors`), and the outcrop beside the crew bunks moved a little east. Cars, vans, pickups, the cargo truck, Humvees and light planes have see-through glass with seats, a dash and a wheel inside. All vehicle glass, the bus, train, Huey and transport plane included, now follows the See-through windows setting, so on Low and Ultra low it is a dark pane.

@@ -222,6 +222,19 @@ function sasquatchModel(x,z,{silver=false}={}){
   const P=base(),k=span(t,0,.22)*(1-span(t,.82,1)),shake=k*Math.sin(t*95)*.018;P.y+=.03*k;P.lean=.16-.22*k;P.chest=[.12-.3*k,0,shake];P.head=[-.26-.3*k+shake,shake*2,shake];P.jaw=.72*k;P.out=.05+.1*k;
   P.arms=[-1,1].map((q,i)=>[-.06-.25*k,0,q*(.12+.75*k),-.32-.75*k,0,q*.1*k,-.2*k,0,-q*.1+shake]);P.shrug=[0,1].map(()=>[.2*k,-.25*k]);P.grip=[.3+.25*k,.3+.25*k];return P
  }
+ // Upright, head back, fists drumming on the chest by turns. Four beats a second. t is 0 to 1 over `long` seconds.
+ function beat(t,long=1.8){
+  const P=base(),k=span(t,0,.16)*(1-span(t,.86,1)),w=2*Math.PI*2*t*long;P.y+=.04*k;P.lean=.16-.2*k;P.twist=.07*k*Math.sin(w);P.chest=[.12-.26*k,.16*k*Math.sin(w),0];P.head=[-.26-.24*k,-.14*k*Math.sin(w),0];P.jaw=.62*k;P.out=.05+.12*k;
+  P.arms=[-1,1].map(q=>{const o=.5+.5*q*Math.sin(w);return [-.06-(.5+.1*o)*k,-q*.55*k,q*(.12+(.3+.4*o)*k),-.32-(1.75-.5*o)*k,0,0,.1-.2*k,0,-q*.1]});P.shrug=[-1,1].map(q=>[.12*k,(.12-.24*(.5+.5*q*Math.sin(w)))*k]);P.grip=[.3+.7*k,.3+.7*k];return P
+ }
+ // Low to the ground and slow, with its eyes on somebody off to one side. `look` is how far the head turns.
+ function prowl(phase,v,look){
+  const P=run(phase,v);P.y-=.13;P.lean+=.3;P.chest[0]+=.14;P.chest[1]+=.25*look;P.head=[-.62,clamp(.75*look,-1.1,1.1),0];P.jaw=.14;for(const [i,a] of P.arms.entries()){a[0]-=.2;a[2]+=(i?1:-1)*.12;P.shrug[i][0]+=.12}return P
+ }
+ // Giving ground with its face to them, and blowing hard.
+ function huff(phase,v,t){
+  const P=run(phase,v),b=Math.sin(t*9);P.y+=.02*b-.06;P.lean+=.12;P.chest[0]+=.1*b;P.head=[-.42-.08*b,.12*Math.sin(t*3),0];P.jaw=.2+.16*b;for(const i of [0,1]){P.arms[i][2]+=(i?1:-1)*.22;P.shrug[i]=[.12*b,.06*b]}return P
+ }
  // Both fists come up over the head and down through whatever is in front. The blow lands at t = .5.
  function smash(t){
   const P=base(),up=span(t,0,.36)*(1-span(t,.4,.5)),hit=span(t,.4,.5)*(1-span(t,.66,1)),cock=span(t,.24,.4)*(1-span(t,.43,.5));P.y+=.05*up-.24*hit;P.lean=.16-.3*up+.42*hit;P.chest=[.12-.34*up+.42*hit,0,0];P.head=[-.26+.1*up-.5*hit,0,0];P.jaw=.3*up+.6*hit;P.out=.05+.12*(up+hit);
@@ -311,7 +324,7 @@ function sasquatchModel(x,z,{silver=false}={}){
   apply(from&&t<.3?mix(from,P,smooth(t/.3)):P);for(const l of lids)l.visible=t>1.3;
   const floor=root.userData.floor||0;root.position.y=floor;root.updateMatrixWorld(true);let h=9;for(const [o,x,y,z,r] of props)h=Math.min(h,o.localToWorld(low.set(x,y,z)).y-r);root.position.y=2*floor-h+up
  }
- return {root,body,chest,head,jaw,arms,legs,pelt,frame,stand,HEEL,close,shoulders,ember,base,apply,mix,stride,run,idle,lean,roar,smash,swipe,leap,hold,fists,flinch,die,deaths:Object.keys(deaths).filter(k=>k!=='blown'),tear:(p,power=3.4)=>tearSasquatch({root,head,arms,legs,pelt,frame},p,power)}
+ return {root,body,chest,head,jaw,arms,legs,pelt,frame,stand,HEEL,close,shoulders,ember,base,apply,mix,stride,run,idle,lean,roar,beat,prowl,huff,smash,swipe,leap,hold,fists,flinch,die,deaths:Object.keys(deaths).filter(k=>k!=='blown'),tear:(p,power=3.4)=>tearSasquatch({root,head,arms,legs,pelt,frame},p,power)}
 }
 // Blown apart at the joints. The pelt is posed first, then each region is cut clean where it meets the next.
 function tearSasquatch({root,head,arms,legs,pelt,frame},p,power){

@@ -8,11 +8,11 @@ const sceneOn=role=>unitScenes[role]&&!layout&&!tutorial&&options.get('scenes')!
 // Only the cast moves and shoots, with the normal rig and live rounds. Everyone else holds
 // still and the player's orders are stopped. Space or a tap skips to the end.
 //  aim(u,t)   what a cast member shoots at, or null. Left out, the nearest foe in range.
-//  view(t)    where the camera looks: {p,size}
+//  view(t)    where the camera looks: {p,size}, and the way it faces with yaw
 //  limit      seconds before any foe still standing is finished off
 //  hold       with no foes in it, how long the scene runs. talk shows speech bubbles
 function stage({cast,aim,view,limit=9,hold=0,talk=false,done}){
- const home={p:focus.clone(),size:wheelGoal??zoom},dice=seed,foes=cast.filter(u=>u.enemy);
+ const home={p:focus.clone(),size:wheelGoal??zoom,yaw:angle},dice=seed,foes=cast.filter(u=>u.enemy);
  if(grenading||thrower?.toss?.approach)cancelThrow();
  drag=null;viewMove=viewBack=wheelGoal=null;running=[];
  for(const u of team())if(!u.climb&&!cast.includes(u)){
@@ -42,7 +42,7 @@ function stage({cast,aim,view,limit=9,hold=0,talk=false,done}){
   }
   // Out in .9 s, a moment on the result, and back in .8.
   const look=view(t),k=skip?0:smooth(t/.9)*(1-smooth((quiet-1.1)/.8));
-  focus.lerpVectors(home.p,look.p,k);zoom=home.size+(look.size-home.size)*k;camera();
+  focus.lerpVectors(home.p,look.p,k);zoom=home.size+(look.size-home.size)*k;if(look.yaw!==undefined)angle=goalAngle=home.yaw+wrap(look.yaw-home.yaw)*k;camera();
   if(!skip&&quiet<1.9)return;
   insert=null;document.body.classList.remove('sceneEnd','staged','spoken');
   for(const u of foes)if(alive(u))damage(u,9999,cast.find(v=>!v.enemy).p);

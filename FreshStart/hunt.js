@@ -19,13 +19,20 @@ function endings(){
  const left=['back','side','sit','knees','front'].filter(k=>!endings.used.has(k)),k=left[Math.floor(Math.random()*left.length)];endings.used.add(k);return k
 }
 endings.used=new Set();
+// Is there a tree between the player and this spot? What the squad can see doesn't come into it.
+const timber=[];
+function behindTree(p){
+ if(!timber.length)timber.push(...blocks.filter(b=>b.kind==='tree'));
+ const a=angle+cameraOffset,s=Math.sin(a),c=Math.cos(a);
+ return timber.some(b=>{if(b.destroyed)return false;const x=b.x-p.x,z=b.z-p.z,to=x*s+z*c;return to>.3&&to<6.5&&Math.abs(x*c-z*s)<1.35*(1-to/8)})
+}
 function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
  if(kids)hp*=.6;
  const m=sasquatchModel(x,z,{silver}),eyes=eyeShine(),yaw0=Math.random()*6;
  m.root.traverse(o=>o.isMesh&&fogObject(o));m.root.visible=false;m.root.userData.floor=0;m.root.rotation.y=yaw0;
  const mark=ring(.8,0xff3b22);mark.visible=false;scene.add(mark);
  const model=new T.Object3D(),u={root:m.root,p:m.root.position,model,bones:{head:m.head},circle:mark,enemy:true,actor:true,beast:true,role:'beast',name,hp,max:hp,kneel:0,ammo:0,cd:0,seed:x+z,path:[],lastHit:-9,flinch:-9,silver};
- let state='wait',since=0,phase=0,speed=0,yaw=yaw0,target=null,path=[],plan=0,goal=null,done=null,hurtSum=0,breaks=0,roared=false,side=1,held=null,halves=null,grip=0,ripAfter=0,parked=true,spotted=-9,struck=false,fallen=null,slide=0,ending='back',P=m.base(),from=P,blend=1,landed=false,shine=0,step=0,torn=false,push=null,pin=null,pinned=0,leapAt=0,off=null,aim=null;
+ let state='wait',since=0,phase=0,speed=0,yaw=yaw0,target=null,path=[],plan=0,goal=null,done=null,hurtSum=0,breaks=0,roared=false,side=1,held=null,halves=null,grip=0,ripAfter=0,parked=true,spotted=-9,struck=false,fallen=null,slide=0,ending='back',P=m.base(),from=P,blend=1,landed=false,shine=0,glimpse=0,act=0,rest=0,step=0,torn=false,push=null,pin=null,pinned=0,leapAt=0,off=null,aim=null;
  const set=s=>{if(s!==state){from=P;blend=0}state=s;since=0;landed=false};
  const prey=()=>team().filter(v=>!v.tank&&!v.actor);
  const alone=v=>prey().filter(o=>o!==v&&D(o.p,v.p)<4).length;
@@ -40,12 +47,12 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
   if(clock>=plan){plan=clock+.4;path=route(u.p,to,.42)}
   while(path.length&&D(path[0],u.p)<.3)path.shift();
   const next=path[0]||to,d=D(next,u.p);speed+=clamp(v-speed,-14*dt,9*dt);
-  if(D(to,u.p)<.35){speed=0;return true}
+  if(D(to,u.p)<(to.through?1:.35)){if(!to.through)speed=0;return true}
   const a=toward(next);turn(a,dt,9);
   const k=Math.min(d,speed*dt),q=V(u.p.x+Math.sin(a)*k,u.p.z+Math.cos(a)*k);
   if(!hit(q.x,q.z,.2)||hit(u.p.x,u.p.z,.2))u.p.set(q.x,heightAt(q.x,q.z),q.z);else plan=0;
   phase+=k/m.stride(Math.max(speed,.4));
-  if(Math.floor(phase*2)!==step){step=Math.floor(phase*2);if(speed>3)cry('tread')}
+  if(Math.floor(phase*2)!==step){step=Math.floor(phase*2);if(speed>3)cry('tread',u.p,state==='cross'||state==='slip'?1.8:1)}
   return false
  }
  // Somewhere the squad can't see, off to one side of where it last came from.
@@ -88,9 +95,9 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
   const v=held,{mid,axis}=carry();
   // Kid's Mode has bear hugs. The friend gets put down for a nap.
   if(kids||godMode){drop(kids?v.hp+1:1);return}
-  held=null;v.beheld=null;v.actor=false;const n=effects.length;v.rent=true;
+  held=null;v.beheld=null;v.actor=false;const n=effects.length,fists=m.fists();v.rent=true;
   damage(v,v.hp+1,u.p,true,true);
-  halves=effects.slice(n).filter(e=>e.region==='top'||e.region==='legs').map(e=>{e.held=true;return {e,s:e.region==='top'?1:-1,off:e.m.position.clone().sub(mid),q:e.m.quaternion.clone()}});
+  halves=effects.slice(n).filter(e=>e.region==='top'||e.region==='legs').map(e=>{const s=e.region==='top'?1:-1;e.held=true;return {e,s,axis:axis.clone(),off:e.m.position.clone().sub(fists[s>0?1:0]),q:e.m.quaternion.clone()}});
   entrails(halves);
   spray(mid,false,1.7,null);spray(mid.clone().addScaledVector(axis,.25),false,1.5,null);cry('rend',mid);
   const near=prey().filter(o=>D(o.p,u.p)<13);for(const o of near)o.startled=clock+.7;
@@ -99,6 +106,11 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
  function letGo(){
   if(halves)for(const {e,s} of halves){e.held=false;const a=yaw+s*1.5;e.v.set(Math.sin(a)*2.4,1.2,Math.cos(a)*2.4)}
   halves=null
+ }
+ // It beats its chest, prowls around them or backs off, and never the same one twice in a row.
+ function linger(){
+  if(u.raiding)return withdraw();
+  act=(act+1+Math.floor(2*Math.random()))%3;rest=1.5+.7*Math.random();side=Math.random()<.5?1:-1;step=0;set('linger');cry(act===0?'beastroar':act===1?'beastgrowl':'beastgrunt')
  }
  function think(dt){
   since+=dt;
@@ -110,7 +122,7 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
   if(state==='charge'){
    if(clock>=plan||!target||!alive(target)||target.actor)target=choose();
    // Everybody is on the ground, or gone. It stands over them until one gets up.
-   if(!target){speed=0;return m.idle(clock+u.seed)}
+   if(!target){linger();return P}
    if(u.raiding&&(struck||since>9)){withdraw();return P}
    const d=D(target.p,u.p);
    if(!roared&&(d<10&&clear(u.p,target.p,.05)||u.bluff&&d<6)){roared=true;speed=0;set('roar');cry('beastroar');return P}
@@ -130,8 +142,8 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
   if(state==='smash'||state==='swipe'){
    const heavy=state==='smash',t=since/(heavy?1.05:.85),at=heavy?.48:.43;
    if(t<at&&target)turn(toward(target.p),dt,4);
-   if(t>=at&&!landed){landed=true;const q=V(u.p.x+Math.sin(yaw)*1.1,u.p.z+Math.cos(yaw)*1.1);if(heavy){cry('smash',q);dust(q)}if(blow(heavy?84:52,heavy?2.05:2.2,heavy?3:6)){struck=true;if(!heavy)cry('punch',q)}}
-   if(t>=1)set('charge');
+   if(t>=at&&!landed){landed=true;const q=V(u.p.x+Math.sin(yaw)*1.1,u.p.z+Math.cos(yaw)*1.1);if(heavy){cry('smash',q);dust(q)}if(blow(heavy?84:52,heavy?2.05:2.2,heavy?3:6)){struck=true;landed='hit';if(!heavy)cry('punch',q)}}
+   if(t>=1)heavy&&landed==='hit'?linger():set('charge');
    return heavy?m.smash(Math.min(1,t)):m.swipe(Math.min(1,t),side)
   }
   if(state==='leap'){
@@ -147,12 +159,12 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
     }
     if(pin?.downed)pin.downed.pin=u;else pin=null
    }
-   if(t===1)set(pin?'pound':'charge');
+   if(t===1)pin?set('pound'):linger();
    return m.leap(t)
   }
   // On top of him, and at it again, until he is dead or it has been shot enough to think better of it.
   if(state==='pound'){
-   if(!pin||!alive(pin)||!pin.downed){pin=null;if(u.raiding)withdraw();else set('charge');return P}
+   if(!pin||!alive(pin)||!pin.downed){pin=null;linger();return P}
    if(pinned>.2*u.max){cry('beastgrunt');pin=null;if(u.raiding)withdraw();else{struck=false;goal=hideout(25);plan=0;set('flee')}return P}
    turn(pin.root.rotation.y+Math.PI,dt,6);
    const t=since/1.2,s=V(pin.p.x-.62*Math.sin(pin.root.rotation.y),pin.p.z-.62*Math.cos(pin.root.rotation.y)),step=s.sub(u.p).setY(0);
@@ -161,6 +173,19 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
    if(t>=.48&&!landed){landed=true;const q=pin.p.clone().add(V(-.8*Math.sin(pin.root.rotation.y),-.8*Math.cos(pin.root.rotation.y)));report('smash',q,'',1.2);dust(q);pin.downed.jolt=clock;damage(pin,kids?26:44,u.p,false,false,q.setY(q.y+.35))}
    if(t>=1){since=0;landed=false}
    return m.smash(Math.min(1,t))
+  }
+  // Between one big blow and the next. It can be shot the whole time.
+  if(state==='linger'){
+   if(!target||!alive(target)||target.actor)target=choose()||team().sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
+   if(since>rest){if(prey().length)set('charge');else linger();return P}
+   if(!target)return m.idle(clock+u.seed);
+   const to=toward(target.p);
+   if(act===0){speed=0;turn(to,dt,3);if(Math.floor(since*4)!==step){step=Math.floor(since*4);if(since>.3&&since<rest-.3)cry('punch',u.p,.35)}return m.beat(since/rest,rest)}
+   // Round them, or away from them. A tree in the way ends it.
+   speed+=clamp((act===1?2.3:1.7)-speed,-14*dt,6*dt);const way=act===1?to+side*1.35:to+Math.PI,x=u.p.x+Math.sin(way)*speed*dt,z=u.p.z+Math.cos(way)*speed*dt;
+   turn(act===1?way:to,dt,5);if(hit(x,z,.35))rest=Math.min(rest,since+.15);else u.p.set(x,heightAt(x,z),z);
+   phase+=(act===1?1:-1)*speed*dt/m.stride(speed);
+   return act===1?m.prowl(phase,speed,wrap(to-yaw)):m.huff(phase,speed,since)
   }
   if(state==='grab'){
    const part=smooth((since-1.35)/.3);
@@ -212,11 +237,11 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
   if(u.raiding&&hurtSum>.22*u.max&&!['grab','leap','pound'].includes(state)){cry('beastgrowl');return withdraw()}
   if(blast&&power>300&&source&&!['grab','slip','flee','leap'].includes(state)){push=V(u.p.x-source.x,u.p.z-source.z).normalize();cry('beastgrunt');set('reel');return}
   if(state==='lurk'&&since>.5){roared=true;set('charge')}
-  if(breaks<(u.silver?2:1)&&hurtSum>(struck?.42:.7)*u.max&&['charge','roar','smash','swipe'].includes(state)){breaks++;struck=false;goal=hideout(25);plan=0;cry('beastgrowl');set('flee')}
+  if(breaks<(u.silver?2:1)&&hurtSum>(struck?.42:.7)*u.max&&['charge','roar','smash','swipe','linger'].includes(state)){breaks++;struck=false;goal=hideout(25);plan=0;cry('beastgrowl');set('flee')}
  };
  Object.assign(u,{
   // Walk somewhere unseen or seen, then stop. Harmless.
-  cross(points,pace,then){parked=false;const next=()=>{const p=points.shift();if(!p)return then?.();goal=V(...p);goal.pace=pace;done=next;plan=0;state==='cross'||set('cross')};next()},
+  cross(points,pace,then){parked=false;const next=()=>{const p=points.shift();if(!p)return then?.();goal=V(...p);goal.pace=pace;goal.through=points.length>0;done=next;plan=0;state==='cross'||set('cross')};next()},
   place(x,z){u.p.set(x,heightAt(x,z),z)},
   // From here on it hunts. It joins the unit list, so it can be seen and shot.
   hunt(wait=2.5,bluff=false){parked=false;u.bluff=bluff;if(!units.includes(u))units.push(u);u.angry=true;goal=wait;set('lurk');cry('limb');if(!u.silver)cry('beastgrowl')},
@@ -246,14 +271,16 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
     const c=carry(),w0=smooth(since/.4),off=V(-c.axis.z,c.axis.x).normalize();c.axis.applyAxisAngle(off,w0*(.1*Math.sin(clock*5.1)+.05*Math.sin(clock*8.3))).applyAxisAngle(Y,w0*.08*Math.sin(clock*3.7));
     held.root.quaternion.setFromUnitVectors(Y,c.axis).multiply(new T.Quaternion().setFromAxisAngle(Y,w0*(.42*Math.sin(clock*3.3)+.12*Math.sin(clock*9.1))));held.p.copy(c.mid).addScaledVector(c.axis,-.98);
     const w=Math.sin(clock*17),b=held.bones;b['thigh.L'].rotation.x+=w*.09;b['thigh.R'].rotation.x-=w*.09;b['upper_arm.L'].rotation.z+=w*.08;b['upper_arm.R'].rotation.z+=w*.08}
-   if(halves){const c=carry(),part=smooth((since-1.35)/.3);for(const h of halves){
-    // Each half swings down from the fist that has it, open end lowest.
-    const grip=c.axis.clone().multiplyScalar(h.s*.72),turn=c.axis.clone().multiplyScalar(-h.s).cross(V(0,0,-1)).normalize(),drop=new T.Quaternion().setFromAxisAngle(turn,part*(.62+.2*Math.sin(clock*6.1+h.s))+.3*part*Math.exp(-3*Math.max(0,since-1.6))*Math.sin((since-1.5)*13));
-    h.e.m.quaternion.copy(drop).multiply(h.q);h.e.m.position.copy(h.off).sub(grip).applyQuaternion(drop).add(grip).add(c.mid).addScaledVector(c.axis,h.s*.42*part)
+   if(halves){const c=carry(),fists=m.fists(),part=smooth((since-1.35)/.3);for(const h of halves){
+    // Each half stays in the fist that has it, turns with the arms and swings down from there, open end lowest.
+    const turn=c.axis.clone().multiplyScalar(-h.s).cross(V(0,0,-1)).normalize(),drop=new T.Quaternion().setFromAxisAngle(turn,part*(.62+.2*Math.sin(clock*6.1+h.s))+.3*part*Math.exp(-3*Math.max(0,since-1.6))*Math.sin((since-1.5)*13)).multiply(new T.Quaternion().setFromUnitVectors(h.axis,c.axis));
+    h.e.m.quaternion.copy(drop).multiply(h.q);h.e.m.position.copy(h.off).applyQuaternion(drop).add(fists[h.s>0?1:0])
    }}
    // Out of sight there are only the eyes.
    if(seen(u,state==='cross'?27:0))spotted=clock;
    m.root.visible=clearFog||!!insert&&state==='cross'||clock-spotted<.12;
+   // Running past or away, it shows for a moment as it breaks from one tree and is lost again before the next.
+   if((state==='cross'||state==='slip')&&!clearFog&&!insert){if(behindTree(u.p))glimpse=.28;else{glimpse-=dt;if(glimpse<0)m.root.visible=false}}
    eyes.visible=shine>.3&&!m.root.visible&&Math.sin(clock*.9+u.seed)>-.96;
    if(eyes.visible){m.root.updateMatrixWorld(true);m.head.localToWorld(eyes.position.set(0,.16,.2));eyes.rotation.y=yaw}
    mark.position.copy(u.p);mark.position.y+=.05
@@ -272,18 +299,21 @@ function entrails(halves){
   strands.push({ends,list,mat,i,long:.8+.35*i})
  }
 }
-function drape(){
+function drape(dt){
  for(let k=strands.length-1;k>=0;k--){
   const s=strands[k],[a,b]=s.ends;
   if(!a.m.parent||!b.m.parent){for(const m of s.list)scene.remove(m);s.mat.dispose();strands.splice(k,1);continue}
   a.m.updateMatrixWorld();b.m.updateMatrixWorld();const A=a.m.localToWorld(a.at.clone()),B=b.m.localToWorld(b.at.clone()),far=A.distanceTo(B),n=s.list.length,pts=[];
   if(far>s.long)s.cut=true;
+  // They swing with the halves, die down once those lie still, and then stay as they are.
+  const spot=A.x+A.y*3+A.z*7+B.x*11+B.y*13+B.z*17;s.still=Math.abs(spot-s.spot)<.004?(s.still||0)+dt:0;s.spot=spot;if(s.still>2)continue;
+  const sway=.035*Math.exp(-2.2*s.still)*(1-smooth(s.still-1));
   for(let i=0;i<=n;i++){
    const u=i/n;let p;
    if(!s.cut){p=A.clone().lerp(B,u);p.y-=Math.sin(Math.PI*u)*Math.sqrt(Math.max(.01,s.long*s.long-far*far))*.5}
    // Parted: what is left hangs from either end.
    else{const e=u<.5?A:B,o=u<.5?B:A,v=Math.min(u,1-u)*2,l=s.long*.5*v;p=e.clone().addScaledVector(V(o.x-e.x,o.z-e.z).normalize(),l*.3);p.y-=l*.9}
-   p.x+=.035*Math.sin(u*11+s.i*2+clock*2.3);p.z+=.035*Math.cos(u*9+s.i*3+clock*1.9);p.y=Math.max(p.y,heightAt(p.x,p.z)+.03);pts.push(p)
+   p.x+=.02*Math.sin(u*11+s.i*2)+sway*Math.sin(u*11+s.i*2+clock*2.3);p.z+=.02*Math.cos(u*9+s.i*3)+sway*Math.cos(u*9+s.i*3+clock*1.9);p.y=Math.max(p.y,heightAt(p.x,p.z)+.03);pts.push(p)
   }
   s.list.forEach((m,i)=>{const p=pts[i],q=pts[i+1],d=q.clone().sub(p),l=d.length();m.visible=a.m.visible&&!(s.cut&&i===n/2-1||s.cut&&i===n/2);m.position.copy(p).addScaledVector(d,.5);m.scale.set(.05-.006*s.i,l*1.12+.01,.05-.006*s.i);if(l>.001)m.quaternion.setFromUnitVectors(Y,d.divideScalar(l))})
  }
@@ -343,7 +373,7 @@ function huntMission(){
  const clues=[
   {p:[26.8,14],text:'Look at this. Barefoot, and longer than my forearm.'},
   {p:[22.4,1.6],text:'That pine is as thick as my leg. Something snapped it at head height.'},
-  {p:[7.6,-4.4],text:'Boughs, all bent into a ring. That’s a bed. It’s still warm.'},
+  {p:[7.6,-4.4],text:'They’re deeper here. It was carrying something.'},
   {p:[-6.4,.4],text:'Whole trees, roots and all, stood up against each other. You would need a crane.'},
   {p:[-22.6,-7],text:'Our missing marker. And that’s Sergeant Boone’s cap on top of it.'}
  ];
@@ -354,7 +384,7 @@ function huntMission(){
  const routes=[...foot,routeLine([[2,98],[1,82],[0,72],[...start]],2.6,'dirt'),
   routeLine([[...porch],[45,-15],[46,-27],[34,-39],[16,-47],[...hill],[4,-69],[7,-86],[4,-108]],2.8,'dirt')];
  const later=[],pings=[],watchers=[],beams=[];
- let stage=0,at=0,hearth,lamp,glow,mist=[],fire,signal=0,lit=0,first,pair=[],stalker,old,extra=[],hush=false,sergeant,boone,stash=[],rescued=false,found=0,ended0=0,zone,nag=0,hold=0,met=0,siege=0,siege2=0,bluffed=false,paced=0,fright=null,stones=[],won=0,embers=0,intro=false,prowl=[],prowler=null,prowlAt=0,rushAt=0,rushes=0,whistled=0,scene1=false;
+ let stage=0,at=0,hearth,lamp,glow,mist=[],fire,signal=0,lit=0,first,pair=[],stalker,old,extra=[],hush=false,sergeant,boone,stash=[],rescued=false,found=0,ended0=0,zone,nag=0,hold=0,met=0,siege=0,siege2=0,bluffed=false,paced=0,fright=null,stones=[],capGlint=null,won=0,embers=0,intro=false,prowl=[],prowler=null,prowlAt=0,rushAt=0,rushes=0,whistled=0,scene1=false;
  // Lines and noises that a quick squad has already left behind stay unsaid.
  const after=(s,fn)=>later.push({at:clock+s,fn,stage}),anyway=(s,fn)=>later.push({at:clock+s,fn}),next=n=>{stage=n;at=clock};
  const voice=role=>team().find(u=>u.role===role)||team().find(u=>u!==ridge.hero)||ridge.hero;
@@ -391,38 +421,36 @@ function huntMission(){
    if(!alive(u)||u.actor||u.path.length||u.focus||u.aware||u.stationJob){u.turnTo=null;fright.who.delete(u);continue}
    const to=Math.atan2(b.p.x-u.p.x,b.p.z-u.p.z);
    if(clock>=w.next){
-    const look=!w.scans&&show?Math.random()<.86:Math.random()<.3;w.on=look;
+    const look=w.chase||(!w.scans&&show?Math.random()<.86:Math.random()<.3);w.on=look;
     w.yaw=look?to:to+(Math.random()<.5?-1:1)*(.7+2.1*Math.random());w.next=clock+(look?.9+.9*Math.random():.32+.45*Math.random())
    }
    u.turnTo=(w.on?to:w.yaw)-.59
   }
  }
- // Stones come out of the dark in a high arc. They are meant to frighten, and hurt if they land.
- function stone(from,to,roof){
-  const m=new T.Mesh(rock,new T.MeshStandardMaterial({color:kids?0x7a5230:0x77766f,roughness:1}));m.scale.setScalar(kids?.26:.34+.16*Math.random());m.castShadow=true;fogObject(m);scene.add(m);
-  stones.push({m,a:from.clone().setY(2),b:to.clone().setY(roof?3:.12),t:0,T:1+.03*D(from,to),roof})
- }
- function pelt(n,around,roof){
-  const c=around||center();
-  for(let i=0;i<n;i++)after(.4+i*.8+.4*Math.random(),()=>{
-   const a=Math.random()*6.283,from=V(c.x+22*Math.sin(a),c.z+22*Math.cos(a)),v=team()[Math.floor(Math.random()*team().length)];
-   const near=v.p.clone().add(V((Math.random()-.5)*3.4,(Math.random()-.5)*3.4));stone(from,roof&&i%2===0?V(lodge[0]+4*(Math.random()-.5),lodge[1]+2*(Math.random()-.5)):near,roof&&i%2===0)
+ // Two small stones, a few seconds apart. Nobody sees them thrown: each one is only there for its last
+ // stride, low, taps the ground beside whoever is outermost, skips once and rolls to a stop. Nothing follows them.
+ function tease(){
+  const a=Math.random()*6.283;calm();rushAt=Math.max(rushAt,clock+40);
+  for(const [i,wait] of [0,2.8].entries())after(wait,()=>{
+   const d=V(Math.sin(a+i*.7),Math.cos(a+i*.7)),v=team().sort((p,q)=>q.p.dot(d)-p.p.dot(d))[0],m=new T.Mesh(rock,new T.MeshStandardMaterial({color:kids?0x5e432c:0x57503f,roughness:1}));
+   m.scale.set(.14,.1,.12);m.position.y=-5;m.castShadow=true;fogObject(m);scene.add(m);
+   stones.push({m,at:v.p.clone().addScaledVector(d,1.3),way:V(d.z-.3*d.x,-d.x-.3*d.z),t:0,hit:false})
   })
  }
  function fly(dt){
   for(let i=stones.length-1;i>=0;i--){
-   const s=stones[i];if(s.done){if(clock>s.done){scene.remove(s.m);s.m.material.dispose();stones.splice(i,1)}continue}
-   s.t=Math.min(1,s.t+dt/s.T);s.m.position.lerpVectors(s.a,s.b,s.t);s.m.position.y+=4*s.t*(1-s.t)*5.5;s.m.rotation.set(clock*7,clock*5,0);
-   if(s.t<1)continue;
-   s.done=clock+25;report(s.roof?'knock':'smash',s.b,'',s.roof?1.3:.4);
-   if(!s.roof){for(let k=0;k<4;k++)billow(s.b.clone(),V(Math.sin(k*1.6),Math.cos(k*1.6),.4),'dust',.3,.6,.4);
-    for(const v of team())if(!v.actor&&!kids&&D(v.p,s.b)<.62)damage(v,14,s.a,false,false,v.p.clone().add(V(0,0,1.3)))}
-   else s.done=clock
+   const s=stones[i];s.t+=dt;if(s.t>40){scene.remove(s.m);s.m.material.dispose();stones.splice(i,1);continue}
+   if(s.t>1.5)continue;
+   const u=s.t-.12,on=clamp(u/1.3,0,1),far=u<0?u*11:1.1*(1-(1-on)**3),q=s.at.clone().addScaledVector(s.way,far);
+   q.y=heightAt(q.x,q.z)+.04+(u<0?-u*5:.13*Math.max(0,Math.sin(Math.min(1,u/.24)*Math.PI)));s.m.position.copy(q);s.m.rotation.set(9*far,0,4*far);
+   if(u>=0&&!s.hit){s.hit=true;report('knock',q,'',.3);billow(q.clone(),V(0,0,.2),'dust',.12,.3,.3)}
   }
  }
  // It keeps level with the squad behind the trees, on the side where it will be seen the least.
  function pace(beast,from,to,time,line){
-  beast.place(...from);beast.cross([to],6.4,()=>beast.withdraw());after(.5,()=>{report('limb',beast.p,'',1.2);scare(beast,time)});
+  // Of the lines it could take, the one with the most timber in front of it.
+  const hidden=o=>{let n=0;for(let i=0;i<=30;i++)n+=behindTree(V(from[0]+(to[0]-from[0])*i/30,from[1]+o+(to[1]-from[1])*i/30));return n},o=[0,1.5,-1.5,3,-3,4.5].sort((a,b)=>hidden(b)-hidden(a))[0];
+  beast.place(from[0],from[1]+o);beast.cross([[to[0],to[1]+o]],8.2,()=>beast.withdraw());after(.5,()=>{report('limb',beast.p,'',1.2);scare(beast,time)});
   if(line)after(1.3,()=>{const u=team().filter(u=>u!==ridge.hero).sort((a,b)=>D(a.p,beast.p)-D(b.p,beast.p))[0]||ridge.hero;speak(u,line,3)})
  }
  const reached=(p,r)=>team().find(u=>D(u.p,V(...p))<r);
@@ -552,11 +580,6 @@ function huntMission(){
   prints([[34,40],[27,34],[20,30],[19.5,25]],.6,9);prints(trail,.95,7);prints([[-30,-16],[-14,-20],[2,-16],[20,-20],[30,-28],[20,-44],[4,-52]],.55,8);
   snapped(24.6,-1.6,-2.2,1.75);snapped(-11,4,2.4,1.5);snapped(-42.4,-3,.6,1.6);snapped(-4,-30,1.9,1.8);snapped(27,-46,.4,1.7);snapped(48,-20,2.7,1.6);
   lattice(-6.6,-6.4,.4);lattice(-46,-25,1.2);lattice(12,-38,2);
-  // A bed of boughs, trodden into a ring.
-  const nest=site(clues[2].p[0]-.4,clues[2].p[1]-2.6),b=sculpt(12);
-  for(let i=0;i<70;i++){const a=i*2.4,r=1.05+.6*b.roll();b.bar([r*Math.sin(a),.08+.28*b.roll(),r*Math.cos(a)],[(r+.1)*Math.sin(a+.8),.1+.34*b.roll(),(r+.1)*Math.cos(a+.8)],.07,[0x24382a,0x35502f,0x4b3b27][i%3])}
-  for(let i=0;i<26;i++){const a=i*2.4,r=.95*Math.sqrt(i/26);b.box(r*Math.sin(a),.05,r*Math.cos(a),.5,.05,.12,[0x4a4a2c,0x5b4b2e][i%2],0,a)}
-  b.mesh(nest);
   // The trapper's cabin. The door is barred from the inside and the windows are boarded over.
   const hut=site(...lodge,7,5,2.9),h=sculpt(41);
   h.window=(x,y,z,w,t,face)=>{
@@ -579,9 +602,10 @@ function huntMission(){
   });
   // The second marker, carried down here and rammed into the ground, with the cap hung on it.
   const post=site(clues[4].p[0]-.2,clues[4].p[1]-.6),hat=new T.Group();post.rotation.set(.1,.3,-.17,'YXZ');post.scale.setScalar(1.2);stake(post,'2',-.16);
-  const k=sculpt(4),drab=0x6a7345,dim=0x535c36;k.geo(sceneryRod,0,.035,0,.27,.07,.31,drab);k.geo(sceneryRod,0,.1,-.01,.285,.07,.32,drab,.06);k.geo(sceneryRod,0,.14,-.01,.25,.022,.29,dim,.06);k.geo(sceneryRod,0,.022,0,.278,.024,.318,dim);
-  k.geo(sceneryRod,0,.018,.17,.24,.018,.2,dim,.22);for(let i=0;i<3;i++)for(const q of [-1,1])k.box(q*.021,.07+.021*i,.157,.05,.012,.012,0xe8c05a,0,0,-q*.6);k.mesh(hat);
-  hat.position.set(.02,1.33,.01);hat.rotation.set(.12,.5,.2);hat.scale.setScalar(1.3);post.add(hat);
+  const k=sculpt(4),drab=0xb39c62,dim=0x8d7845;k.geo(sceneryRod,0,.035,0,.27,.07,.31,drab);k.geo(sceneryRod,0,.1,-.01,.285,.07,.32,drab,.06);k.geo(sceneryRod,0,.14,-.01,.25,.022,.29,dim,.06);k.geo(sceneryRod,0,.022,0,.278,.024,.318,dim);
+  k.geo(sceneryRod,0,.018,.17,.24,.018,.2,dim,.22);for(let i=0;i<3;i++)for(const q of [-1,1])k.box(q*.036,.05+.034*i,.158,.086,.02,.014,0x3a2412,0,0,-q*.6);k.mesh(hat);
+  // Made for a head. Pale cloth, dark stripes and a glint make up for the size.
+  hat.position.set(.02,1.33,.01);hat.rotation.set(.12,.5,.2);hat.scale.setScalar(.6);post.add(hat);capGlint=glint(clues[4].p[0]-.1,heightAt(...clues[4].p)+1.75,clues[4].p[1]-.45,6);
   fire=campfire(...hill,true);fieldProp('drum',hill[0]+2.8,hill[1]+1.4);
   for(const [x,z,w,d,h] of [[lost[0]+2.4,lost[1]-1,3.2,6,2.8],[-62,-34,6,8,3],[58,36,6,7,3.2],[-58,30,5,6,2.6],[60,-40,5,4,2.2],[-44,-52,6,4,2.4],[34,56,7,5,3],[-34,64,6,5,2.6],[-60,-2,5,7,2.8]])outcrop(x,z,w,d,h,0x5d6067);
   for(const [x,z] of [[hill[0]-5.6,hill[1]+2],[hill[0]+5.4,hill[1]-2.4],[hill[0]+1,hill[1]+6],[-12,38],[8,33],[31,-5],[-46,-1],[20,-24],[-16,-31],[27,-36],[-22,54],[44,-33]])fieldProp('rock',x,z);
@@ -618,22 +642,31 @@ function huntMission(){
   // In a scene nobody is steering them, so they turn here.
   if(insert&&fright)for(const u of fright.who.keys())if(u.turnTo!=null)face(u,u.turnTo,dt);
   for(const u of units)if(u.downed)knocked(u,dt);
-  drape();
+  drape(dt);
   for(const u of beasts)u.update(dt,seen);
  }
  // The first run-by, with the controls held so that nobody misses it. Nothing else is said until it is over.
  function runBy(){
-  scene1=true;hush=true;calm();running=[];
-  const near=center(),wood=V(12,17),who=friend=>team().filter(u=>u!==ridge.hero&&!u.actor)[friend%Math.max(1,team().length-1)]||ridge.hero;
-  const cues=[[.7,()=>report('limb',V(40,14),'',1.5)],[1.2,()=>{scare(first,13);speak(voice('scout'),'Did you hear that?',1.7)}],[2.7,()=>report('limb',V(36,14),'',1.6)],
-   [3,()=>{first.place(41,14);first.cross([[34,13.6],[22,14.6],[10,13.6],[-4,14.6],[-18,13.8],[-34,14.4]],8.2,()=>first.withdraw())}],
-   [4.1,()=>speak(who(1),'There! In the trees!',2)],[6.3,()=>speak(who(3),'What is that? What is that?',2.1)],[9.4,()=>speak(voice('medic'),'Where did it go? I lost it!',2.3)],
-   [11.3,()=>report('whoop',V(-44,-2),'',1.3)],[12.4,()=>speak(lead(),'Nobody shoot. Watch behind us. That was no deer.',3.6)]];
-  playScene({cast:[],hold:14.4,talk:true,view:t=>{
-   while(cues[0]&&t>=cues[0][0])cues.shift()[1]();
-   // Their faces, then the timber, then back to them turning in circles.
-   const k=smooth((t-2.3)/1)*(1-smooth((t-8.7)/1.1)),x=clamp(first.p.x-3.5,-8,28);
-   return {p:near.clone().lerp(V(near.x*.12+x*.88,wood.z+.6),k),size:11.5+6*k}
+  scene1=true;hush=true;calm();for(const u of team())u.line=null;running=[];
+  const near=center(),others=team().filter(u=>u!==ridge.hero&&!u.actor),who=i=>others[i%Math.max(1,others.length)]||ridge.hero,from=near.x+20,cues=[];
+  let passed=0,gone=0;const cue=(at,fn)=>cues.push([at,fn]);
+  cue(1.5,()=>{first.place(from,16.2);first.cross([[from-7,16.5],[from-16,16.1],[from-26,16.6],[from-36,16.2],[from-46,15]],8.6,()=>first.withdraw());report('limb',first.p,'',1.6)});
+  playScene({cast:[],hold:12.6,talk:true,view:t=>{
+   for(let i=cues.length-1;i>=0;i--)if(t>=cues[i][0])cues.splice(i,1)[0][1]();
+   const x=first.state==='cross'?first.p.x:t<1.5?from:near.x-26;
+   // Nobody moves until it is level with them. Then every light in the squad goes after it.
+   if(!passed&&x<near.x+7){
+    passed=t;scare(first,14);for(const w of fright.who.values())w.chase=true;
+    cue(t+.35,()=>speak(who(0),'What was that?',1.5));cue(t+1.4,()=>speak(who(3),'There! In the trees!',1.7))
+   }
+   if(passed&&!gone&&x<near.x-15){
+    gone=t;for(const [i,w] of [...fright.who.values()].entries()){w.chase=false;w.scans=i%3!==0;w.next=clock+.3+.7*Math.random()}
+    cue(t+.7,()=>speak(voice('medic'),'Where did it go? I lost it!',2.2));cue(t+2.2,()=>report('whoop',V(near.x-44,-2),'',1.3));cue(t+3.1,()=>speak(lead(),'Watch behind us. That was no deer.',3.2))
+   }
+   // One wide, steady shot: the squad, the timber and the place it comes out of. It leans after the runner
+   // without ever letting go of the squad, and closes in on them once there is nothing left to see.
+   const lag=clamp((near.x+5-x)/18,0,1),home=smooth((t-gone-.5)/1.6)*(gone?1:0),wide=clamp(27*height/width,20,34);
+   return {p:V(near.x+4.5-7.5*smooth(lag),(near.z+14)/2+.8).lerp(near,home*.85),size:wide-(wide-13)*home,yaw:0}
   },done(t){if(first.state==='cross')first.park();at+=t;for(const e of later)e.at+=t;calm();scare(first,3);hold=clock+3.4;hush=false}})
  }
  // They keep up with the squad wherever it goes, out of sight, and pick their moment. Anyone who catches
@@ -692,9 +725,10 @@ function huntMission(){
   }else if(stage===2){
    for(const [i,c] of clues.entries())if(!c.found){const u=friends.find(f=>D(f.p,V(...c.p))<4.2);if(u){
     for(const o of clues.slice(0,i+1))o.found=true;found=i+1;speak(u,c.text,5);sound(520,.04,.2);nag=clock;
+    if(i===4)capGlint.visible=false;
     if(i===1)after(4.5,()=>knock(-30,-22,2));
-    if(i===2){after(5.4,()=>{pelt(5);speak(voice('rifle'),kids?'Hey! Who’s throwing pine cones?':'Rocks! Somebody’s throwing rocks at us!',3.5)});after(11,()=>speak(lead(),'It wants us out of here. Keep moving.',4))}
-    if(i===3)after(5,()=>hear('howl',-52,-34,'HOWL'))}break}
+    if(i===2){after(5.4,tease);after(7.4,()=>speak(voice('rifle'),kids?'Hey! Who threw that pine cone?':'Hey! Who threw that?',2.4));after(10.4,()=>speak(voice('scout'),'That wasn’t one of us.',3));after(14,()=>speak(lead(),'Keep moving.',2.5))}
+    if(i===3)after(5,()=>hear('howl',-52,-34,'HOWL'));break}}
    // It walks when they walk.
    if(found>1&&paced<1){paced=1;after(7,()=>{const c=center();pace(first,[c.x+12,c.z+17],[c.x-20,c.z+15],4.6,'Something’s keeping up with us.')})}
    if(found>3&&paced<2){paced=2;after(9,()=>{const c=center();pace(first,[c.x+16,c.z-15],[c.x-22,c.z-13],4.2,'There! It’s on the other side now!')})}
@@ -707,7 +741,7 @@ function huntMission(){
   }else if(stage===5){
    const c=center();
    if(!met&&paced<3&&c.x>-14){paced=3;whoop(-34,-34);after(2.2,()=>whoop(20,-42));after(4,()=>speak(voice('rifle'),'They’re talking to each other.',3.5))}
-   if(!met&&paced<4&&c.x>5){paced=4;pace(pair[0],[c.x+20,c.z-14],[c.x-14,c.z-17],5,'Left side! It’s right there!');after(6,()=>pelt(4))}
+   if(!met&&paced<4&&c.x>5){paced=4;pace(pair[0],[c.x+20,c.z-14],[c.x-14,c.z-17],5,'Left side! It’s right there!')}
    if(!met&&reached(porch,2.6)){
     met=clock;scene.remove(zone);sound(300,.05,.2);speak(voice('medic'),'There’s a light on. Hey! Is anybody in there?',3.4);
     after(3.8,()=>{
@@ -715,7 +749,7 @@ function huntMission(){
      report('gate',V(...lodge),'',.8);const [x,z]=porch,p=fieldUnit('gunner',x-.8,z-1.4),q=fieldUnit('rifle',x+.9,z-1.4);for(const u of [p,q]){torch(u);u.path=route(u.p,V(u.p.x*2-x,z+1.6))}refresh();
      speak(p,kids?'People! Real people! They’ve been knocking all night.':'You’re people. Thank God. They’ve been on the roof all night.',5);
      after(5.6,()=>speak(q,'Boone ran for the big rocks, east of here. We never heard him again.',5));after(11,()=>{hush=true;say('The woods go quiet.')});
-     after(13.5,()=>{siege=clock;pelt(9,V(...lodge),true);speak(p,'Here it comes. Get away from the walls!',3.5)});
+     after(13.5,()=>{siege=clock;knock(...lodge,3);speak(p,'Here it comes. Get away from the walls!',3.5)});
      after(20,()=>{send(pair[0],1.3,1.5,22);send(pair[1],-1.7,5,22)});after(21.5,()=>speak(voice('gunner'),'Both sides! They’re all around the cabin!',3))
     })
    }
@@ -731,7 +765,7 @@ function huntMission(){
      speak(lead(),'Pyre’s lit. Now we hold this light until the truck gets here.',5);report('blast',V(...hill),'',.25);
      watchers.forEach((w,i)=>{const [x,z]=edge(V(...hill),19+i%3*2,i*.9);w.x=x;w.z=z;w.on=clock+3+i*1.3});
      const [x,z]=hill;after(4,()=>knock(x+19,z-8,3));after(7,()=>knock(x-21,z-10,3));after(10,()=>knock(x+13,z+14,4));after(12.5,()=>speak(voice('medic'),'Eyes. In the trees. All around us.',4));
-     after(15,()=>pelt(7));after(19,()=>{if(!down(stalker))send(stalker,2.4,1.5,23)});
+     after(19,()=>{if(!down(stalker))send(stalker,2.4,1.5,23)});
      after(24,()=>{for(const u of extra)send(u,1.6,2)})
     }
    }else if(!reached(hill,2.7))signal=Math.max(0,signal-dt)
