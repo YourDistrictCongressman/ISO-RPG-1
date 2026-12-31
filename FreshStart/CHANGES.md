@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 22:06 -08:00 | Claude | 0.98.42: any soldier can be ordered to shoot up sandbags
+- Files: interaction.js, queue.js, game.js, menu.js, tools/reaction-test.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt asked for sandbags to work like the storage tanks on Last Tide. Ctrl + right-click with any soldier selected orders fire on one bay, and the cursor shows how much of it is left. A soldier without a clean line walks to one first. A plain right-click still takes cover.
+- Tested: `--reactions --cover` on six maps now orders fire on a roadside row and on a gunner's post. Range, drill, pen and queue checks, one run of each mission, menu checks. Tried with a mouse in Chrome on Twin Falls.
+- Good to know: `smallArms` in interaction.js lists the scenery bullets can finish. The damage is unchanged, so one rifleman needs about 80 rounds.
+
 ### 2026-12-30 21:21 -08:00 | Claude | 0.98.41: every camera control in the first control drill
 - Files: pens.js, tools/pens-test.js, menu.js, README.md, CHANGES.md, mission.html
 - What and why: Matt asked for the instructor to name every camera control in Tab + camera. The pan step now lists W, A, S and D, the arrow keys and the middle mouse button. A new step has the player rotate with Q or E and zoom with the wheel, and needs both.

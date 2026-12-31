@@ -73,5 +73,13 @@ function coverRules(assert){
  foe.holdFire=false;
  engage(foe,groundV(spot.x,spot.z+9),true);const from=clock;let gone=0,moved=0;for(let i=0;i<60*30&&!gone;i++){update(1/30);moved=Math.max(moved,D(foe.p,spot));if(!foe.contact||foe.contact.returning)gone=clock-from}
  assert(gone>=30&&gone<45,'search '+[gone,moved]);
+ // Ordered fire: a rifleman shoots up the bay he was told to, on a roadside row and at a gunner's post.
+ reset();mate.holdFire=false;for(const u of [foe,other])u.lost=true;const post={p:groundV(spot.x,spot.z+1),root:{rotation:{y:0}}};
+ for(const pick of [()=>mid,()=>{for(const b of row)setBroken(b,true,true);emplace(post,0,true);return ridge.works.at(-1)}]){
+  const b=pick();mate.p.copy(groundV(b.x,b.z+8));mate.root.rotation.y=Math.PI;
+  forceOrder([mate],{ground:true,b,hp:1,p:groundV(b.x,b.z),aimHeight:Math.min(.8,b.h*.65)});assert(mate.forced?.b===b,'rifle takes the order');
+  const from=clock;for(let i=0;i<90*30&&!b.destroyed;i++){ended=false;mate.hp=mate.max||100;update(1/30)}
+  console.log('ordered fire',b.destroyed,(clock-from).toFixed(1)+'s',b.integrity);assert(b.destroyed&&clock-from>12,'ordered fire breaks the bags')
+ }
  console.log('Cover rules passed. Splash',100-hurt[0],100-hurt[1],'rifle rounds',torn,n,'search',gone.toFixed(1),'moved',moved.toFixed(1),foe.role)
 }

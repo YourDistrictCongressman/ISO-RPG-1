@@ -93,7 +93,7 @@ function planOrder(p,target){
 }
 function planForce(list,t){
  if(!planning())return false;
- if(!t){say('Ctrl + right-click cover with AT or a tank. Only tanks can target bare ground.');return true}
+ if(!t){say('Ctrl + right-click cover with AT or a tank, or sandbags with anyone. Only tanks can target bare ground.');return true}
  const spot=t.p.clone();
  addStep(list,{kind:'force',label:'Fire',p:spot,target:t.ground?null:t,
   run(units){forceOrder(units,t)},

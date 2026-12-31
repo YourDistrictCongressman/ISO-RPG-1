@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.41
+# Orange Alarm / Texans campaign v0.98.42
 
 ## Campaign route checks
 
@@ -139,7 +139,7 @@ Press R to reload selected infantry after firing. Empty weapons reload automatic
 Three nearby machine-gun rounds with no more than 0.52 seconds between them suppress infantry. The amber bar lasts 1.35 seconds from the last passing round. Suppression increases shot spread, delays acquiring new targets and slows return fire. Troops can still move on command. The Commander’s M249 and Kid’s Mode equivalents use the same rules.
 
 ## Force fire and wildlife
-Right-click a red fuel drum to attack it. Ctrl + left-click with infantry to deliberately fire on another soldier or a rattlesnake. A new order cancels forced fire. With a Behemoth selected, hold Ctrl and right-click the wall or ground for one salvo. With a Demolitions Expert (AT) selected, Ctrl + right-click destructible cover to fire a rocket at it. Grenades, shells and rockets also wreck parked cars, cars you could have driven and the forklift on Last Tide. Rocket impacts, shells and grenades can clear trees, cacti, small rocks, gravel, brush, field walls and sandbags. Mission buildings stay intact.
+Right-click a red fuel drum to attack it. Ctrl + left-click with infantry to deliberately fire on another soldier or a rattlesnake. Any soldier can also be told to shoot up sandbags with Ctrl + right-click, and the cursor shows what is left of them, as it does on the storage tanks in Last Tide. A new order cancels forced fire. With a Behemoth selected, hold Ctrl and right-click the wall or ground for one salvo. With a Demolitions Expert (AT) selected, Ctrl + right-click destructible cover to fire a rocket at it. Grenades, shells and rockets also wreck parked cars, cars you could have driven and the forklift on Last Tide. Rocket impacts, shells and grenades can clear trees, cacti, small rocks, gravel, brush, field walls and sandbags. Mission buildings stay intact.
 
 Two roaming rattlesnakes occupy opposite ends of the dry habitat on each map. The snake pen is separate. Rattlesnakes make short trips between nearby rocks and cactuses on the range, Dry Creekbed and the dry lowlands and plateau of Ambush. They can linger in a coil or slip back under cover. Ctrl-hover shows the picked soldier, snake or demolition target. Rattlesnakes buzz now and then when a soldier is within 15 metres. Wrecked walls leave passable rubble. Props break along their own panels, trees topple away from the blast and boulders split. These effects are in `debris.js`. Map edges have no fences. The land marks them, sawhorses close the roads, and orders past the edge get a red circle with a slash. The Huey on Ambush, flying and wrecked, is `huey.js`. Half-cover corner peeks keep the kneeling legs planted.
 

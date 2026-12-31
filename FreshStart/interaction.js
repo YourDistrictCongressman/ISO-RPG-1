@@ -445,15 +445,16 @@ function forcePick(x,y,list){
  }
  if(best)return best;
  for(const w of operation?.civilians||[])if(!w.seated&&near(w,x,y))return w;
- return sceneryPick(x,y,list.some(u=>u.tank),list.some(u=>u.role==='bazooka'))
+ return sceneryPick(x,y,list.some(u=>u.tank),list.some(u=>u.role==='bazooka'),true)
 }
-function sceneryPick(x,y,tank,atUnit=false){
+// Anyone can be told to shoot up sandbags. A plain right-click on them still means take cover.
+function sceneryPick(x,y,tank,atUnit=false,forcing=false){
  let best,dist=Infinity;
  const ground=point(x,y);
  if(!ground)return null;
  const q=V(0,0);
  for(const b of [...scenery,...wirePanels.map(p=>p.block)]){
-  if(b.destroyed||!tank&&!atUnit&&!b.fuel&&!b.vat)continue;
+  if(b.destroyed||!tank&&!atUnit&&!b.fuel&&!b.vat&&!(forcing&&b.kind==='sand'))continue;
   if(!b.pickBox){
    const h=heightAt(b.x,b.z);
    b.pickBox=new T.Box3(V(b.x-b.w/2,b.z-b.d/2,h),V(b.x+b.w/2,b.z+b.d/2,h+(b.wire?1.1:b.h)))
@@ -479,16 +480,18 @@ function drumSpot(u,t,taken){
  for(const r of [far,far*.75,far*.5,3.4])for(let i=0;i<24;i++){const a=from+i*Math.PI/12;spots.push(groundV(t.p.x+r*Math.sin(a),t.p.z+r*Math.cos(a)))}
  return spots.sort((a,b)=>D(a,u.p)-D(b,u.p)).find(p=>outOfPlay(p)<0&&!hit(p.x,p.z,.34)&&open(p)&&route(u.p,p).length)
 }
+// Scenery that bullets can finish.
+const smallArms=b=>!!b&&(b.fuel||b.vat||b.kind==='sand');
 function forceOrder(list,t){
  if(planForce(list,t))return;
- if(!t)return say('Ctrl + right-click cover with AT or a tank. Only tanks can target bare ground.');
+ if(!t)return say('Ctrl + right-click cover with AT or a tank, or sandbags with anyone. Only tanks can target bare ground.');
  let count=0;const taken=[];
  for(const u of list){
   if(tutorial&&u.tank&&u.station===drills[6])continue;
-  if(u.role==="butler"||u===t||u.toss||!u.tank&&t.ground&&!t.b?.fuel&&!t.b?.vat&&!(u.role==='bazooka'&&t.b)||u.tank&&!t.ground&&!t.enemy)continue;
+  if(u.role==="butler"||u===t||u.toss||!u.tank&&t.ground&&!smallArms(t.b)&&!(u.role==='bazooka'&&t.b)||u.tank&&!t.ground&&!t.enemy)continue;
   if(!t.ground&&!t.snake&&!t.awebo&&u.station!==t.station)continue;
   takeControl(u);u.focus=null;u.forced=t;u.path=[];u.watch=false;u.post=false;
-  const spot=!u.tank&&(t.b?.fuel||t.b?.vat)&&drumSpot(u,t,taken);
+  const spot=!u.tank&&smallArms(t.b)&&drumSpot(u,t,taken);
   if(spot){u.slot=null;u.path=route(u.p,spot,.29);taken.push(spot)}
   else if(D(u.p,t.p)>=unitRange(u)){
    const dir=u.p.clone().sub(t.p);dir.y=0;
@@ -514,7 +517,7 @@ function forceAim(u){
  return t
 }
 function forceCursor(t,x,y){
- const label=t?.ground?(t.b?.fuel?'Right-click to ignite':t.b?.vat?t.b.label+' • '+Math.ceil(100*t.b.integrity/t.b.durability)+'%':t.b?'Demolish':'Fire salvo'):t?.snake?'Target snake':t?.awebo?'Target '+(t.label||'awebo'):t?.livestock?'Target cow':t?(t.enemy?'Force attack':'Friendly fire'):'No target';
+ const label=t?.ground?(t.b?.fuel?'Right-click to ignite':t.b?.vat||t.b?.kind==='sand'?(t.b.label||'Sandbags')+' • '+Math.ceil(100*t.b.integrity/t.b.durability)+'%':t.b?'Demolish':'Fire salvo'):t?.snake?'Target snake':t?.awebo?'Target '+(t.label||'awebo'):t?.livestock?'Target cow':t?(t.enemy?'Force attack':'Friendly fire'):'No target';
  const c=kids?'#89f5ff':'#ff9556';
  ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.stroke();
  for(const i of [-1,1]){
