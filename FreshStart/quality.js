@@ -139,10 +139,61 @@ let viewEdges,viewMatrix,casterAt,casterEnd,sunFall;
 const shadowTest={intersectsObject(m){
  if(!shadowTest.all.intersectsObject(m))return false;
  const g=m.geometry;casterAt.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld);
- const r=g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis(),drop=Math.max(0,casterAt.y-heightAt(casterAt.x,casterAt.z))+14;
- casterEnd.copy(casterAt).addScaledVector(sunFall,drop);
- return viewEdges.planes.every(p=>p.distanceToPoint(casterAt)>-r||p.distanceToPoint(casterEnd)>-r)
+ return reaches(g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis())
 }};
+// Whether a ball of radius r at casterAt is in view, or can shade something that is.
+function reaches(r){
+ if(graphics.shadowDetail)casterEnd.copy(casterAt).addScaledVector(sunFall,Math.max(0,casterAt.y-heightAt(casterAt.x,casterAt.z))+14);
+ else casterEnd.copy(casterAt);
+ return viewEdges.planes.every(p=>p.distanceToPoint(casterAt)>-r||p.distanceToPoint(casterEnd)>-r)
+}
+// Gear, dropped weapons, sandbags and other solid things that share a shape and paint are drawn
+// together, one batch for each kind. The things themselves stay as they were for everything else.
+const batches=new Map(),batched=new Set(),hidden=[];let batchNext=0;
+function listBatches(all=false){
+ for(const b of batches.values())b.list.length=0;
+ const flying=new Set(shots.map(s=>s.m)),owner=new Map(units.map(u=>[u.root,u]));
+ const walk=(o,u)=>{
+  if(!o.visible||flying.has(o)||o.userData.batch)return;
+  const m=o.material;u=owner.get(o)||u;
+  if(o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&m.isMeshStandardMaterial&&!m.transparent&&!m.ownShader&&!o.customDepthMaterial
+   &&(!o.renderOrder||o.renderOrder===.5&&u)&&o.matrixWorld.determinant()>0){
+   const live=!!u&&o.renderOrder===.5&&alive(u)&&!u.dummy,key=[o.geometry.id,m.id,o.renderOrder,live&&(u.enemy?2:1),o.receiveShadow].join();
+   if(!batches.has(key))batches.set(key,{list:[],live,enemy:live&&!!u.enemy,order:o.renderOrder,geometry:o.geometry,material:m,mesh:null});
+   batches.get(key).list.push([o,u])
+  }
+  for(const c of o.children)walk(c,u)
+ };
+ for(const o of scene.children)walk(o,null);
+ for(const [key,b] of batches){
+  if(!all&&b.list.length<3){if(b.mesh){scene.remove(b.mesh);b.mesh.dispose()}batches.delete(key);continue}
+  if(b.mesh?.instanceMatrix.count>=b.list.length)continue;
+  if(b.mesh){scene.remove(b.mesh);b.mesh.dispose()}
+  // Its own copy of the paint: switching one between batches and single things is slow. The
+  // living also mark their pixels, as unitSilhouettes does for the rest of them.
+  if(!b.paint){b.paint=b.material.clone();if(b.live)Object.assign(b.paint,{stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp})}
+  const m=b.mesh=new THREE.InstancedMesh(b.geometry,b.paint,b.list.length+8);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.userData.batch=true;m.matrixAutoUpdate=m.frustumCulled=m.visible=false;
+  m.receiveShadow=b.list[0][0].receiveShadow;m.renderOrder=b.order;
+  scene.add(m)
+ }
+}
+const onStage=o=>{while(o&&o!==scene){if(!o.visible)return false;o=o.parent}return !!o};
+function fillBatches(){
+ batched.clear();
+ const now=performance.now();if(now>=batchNext){listBatches();batchNext=now+1000}
+ for(const b of batches.values()){
+  const mesh=b.mesh,g=b.geometry;let n=0;if(!g.boundingSphere)g.computeBoundingSphere();
+  for(const [m,u] of b.list){
+   if(m.geometry!==g||m.material!==b.material||m.renderOrder!==b.order||!m.layers.mask||n&&m.castShadow!==mesh.castShadow||b.live&&!alive(u)||!onStage(m))continue;
+   hidden.push(m,m.layers.mask);batched.add(m);m.layers.mask=0;
+   casterAt.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld);
+   if(!reaches(g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis()))continue;
+   mesh.castShadow=m.castShadow;mesh.setMatrixAt(n++,m.matrixWorld)
+  }
+  mesh.count=n;mesh.visible=n>0;mesh.instanceMatrix.updateRange.count=n*16;mesh.instanceMatrix.needsUpdate=true
+ }
+}
 function drawView(){
  const s=sun.shadow;
  if(!viewEdges){
@@ -151,7 +202,16 @@ function drawView(){
  }
  cam.updateMatrixWorld();viewEdges.setFromProjectionMatrix(viewMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  sunFall.copy(sun.target.position).sub(sun.position);sunFall.divideScalar(-sunFall.y);
- s.getFrustum=()=>shadowTest;renderer.render(scene,cam);delete s.getFrustum
+ scene.updateMatrixWorld();fillBatches();
+ // A soldier who is out of view, and whose shadow is too, is left out whole.
+ const away=units.filter(u=>u.root.visible&&!u.tank&&!reaches((casterAt.setFromMatrixPosition((u.bones?.pelvis||u.root).matrixWorld),2.6)));
+ for(const u of units)u.away=false;
+ for(const u of away){u.away=true;u.root.visible=false}
+ s.getFrustum=()=>shadowTest;scene.autoUpdate=false;renderer.render(scene,cam);scene.autoUpdate=true;delete s.getFrustum;
+ for(const u of away)u.root.visible=true;
+ for(let i=0;i<hidden.length;i+=2)hidden[i].layers.mask=hidden[i+1];
+ for(const b of batches.values())b.mesh.visible=false;
+ hidden.length=0
 }
 // One frame of the mission view. Parts too small to see are left out for this draw
 // alone, so copies made from them elsewhere are never affected.

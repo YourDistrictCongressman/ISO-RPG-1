@@ -892,7 +892,7 @@ const visibility=tutorial?trainingFog():practice?()=>{}:installVision();
 const showSilhouettes=unitSilhouettes();
 const speeds=[.25,.5,1,2,3,4];
 const units=[],shots=[],effects=[],keys={},ray=new T.Raycaster(),plane=new T.Plane(V(0,0,1),0);
-let paused=false,ended=false,ready=false,drag=null,rate=speeds.includes(+options.get("speed"))?+options.get("speed"):1,phase=battle||practice||operation?1:0,hold=0,clock=0,notice=0,grenading=false,ac;
+let paused=false,ended=false,ready=false,midFrame=false,drag=null,rate=speeds.includes(+options.get("speed"))?+options.get("speed"):1,phase=battle||practice||operation?1:0,hold=0,clock=0,notice=0,grenading=false,ac;
 const rally=creek?V(-7.5,18.4):V(-8.5,4),fuse=V(-6,-25),radio=V(9,-59.5),checkpoints=[rally,fuse,radio];
 function ring(radius,c){
  let obj=new T.Mesh(new T.RingGeometry(radius-(radius>1?.14:.067),radius,48),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));
@@ -1473,6 +1473,7 @@ function primeEffects(steps){
  }
  // Soldiers and tanks waiting out of sight are drawn too, so meeting them loads nothing.
  const waiting=[],shown=[],culled=[];
+ if(!practice)preview.add(...showSilhouettes.samples());
  if(!steps)for(const u of [...units,...reserve.map(r=>r.u)])waiting.push(u.root);
  if(!steps)for(const s of [rangeSnake,farSnake,...penSnakes])if(s)waiting.push(s.group);
  for(const r of waiting){
@@ -1488,7 +1489,8 @@ function primeEffects(steps){
   preview.clear()
  };
  if(steps)return drawInSteps([preview],camera,null,'effects').then(done);
- renderer.render(scene,camera);done()
+ listBatches(true);for(const b of batches.values()){b.mesh.count=1;b.mesh.visible=true}
+ renderer.render(scene,camera);for(const b of batches.values())b.mesh.visible=false;batchNext=0;done()
 }
 // A batch owns both airborne and settled shells. Only airborne indices tick.
 const brassBatches=new Map();
@@ -1736,8 +1738,8 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
  model.traverse(o=>{
  if(o.name==='Carbine')carbine=o; if(o.isBone)bones[o.name.replace(/([LR])$/,'.$1').replace('..','.')]=o;
  if(!o.isMesh)return;
- o.castShadow=true;o.frustumCulled=false;
- if(enemy||o.isSkinnedMesh)o.material=o.material.clone();
+ o.castShadow=true;o.frustumCulled=!o.isSkinnedMesh;
+ if(o.isSkinnedMesh)o.material=o.material.clone();
  // The two parts of a body bend with the same bones, so one set of them will do.
  if(o.isSkinnedMesh){if(skeleton)o.skeleton=skeleton;else skeleton=o.skeleton}
  if(o.isSkinnedMesh){
@@ -3765,10 +3767,10 @@ function update(dt){
   const aim=u.turnTo!=null?u.turnTo:u.aid?u.aid.yaw:seen?Math.atan2(seen.p.x-u.p.x,seen.p.z-u.p.z)-.59:u.investigate?Math.atan2(u.investigate.p.x-u.p.x,u.investigate.p.z-u.p.z):rest;
   if(u.tower){face(u,aim,dt);u.moving=false}
   const travel=u.tower?0:moveUnit(u,aim,dt);
-  // An enemy nobody can see, with nobody in his sights, is posed five times a second.
+  // Someone nobody can see, with nobody in their sights, is posed five times a second.
   u.unposed=(u.unposed||0)+dt;
   if(u.tank)tankPose(u,t,dt,travel);
-  else if(u.root.visible||t||u.aware||!u.enemy||u.unposed>.2){pose(u,t,u.moving||u.nudged>clock,u.unposed);u.unposed=0}
+  else if(!midFrame&&(!u.away&&(u.root.visible||!u.enemy)||t||u.aware||u.unposed>.2)){pose(u,t,u.moving||u.nudged>clock,u.unposed);u.unposed=0}
   u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy
  }
  towerTick(dt);if(creek)relayShow();
@@ -4927,7 +4929,8 @@ function frame(dt){
  else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-rangeWest:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?rangeEast:creek?creekArea[1]+2:fieldLimit+2);
  if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?rangeSouth:creek?creekArea[3]+1:fieldSouth+2);camera();
  const step=operation?.cinematic?dt:dt*rate;
- const n=Math.max(1,Math.ceil(step*30));for(let i=0;i<n&&!ended;i++)update(step/n)
+ // Only the last step of a slow frame is seen, so only that one poses the soldiers.
+ const n=Math.max(1,Math.ceil(step*30-.1));for(let i=0;i<n&&!ended;i++){midFrame=i<n-1;update(step/n)}midFrame=false
  }
  // Whatever was leaving when the mission was won keeps going behind the report.
  if(ended&&!practice){clock+=dt;operation?.epilogue?.(dt);operation?.life?.(dt);carryOn(dt);worldLife(dt)}

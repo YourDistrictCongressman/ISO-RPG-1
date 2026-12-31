@@ -276,7 +276,7 @@ function unitSilhouettes(){
  }
  const layer=new THREE.Scene(),cache=new WeakMap();
  layer.autoUpdate=false;
- const styles=[false,true].map(skinning=>{
+ const styles=[false,true,false].map(skinning=>{
   const base={skinning,side:THREE.DoubleSide,depthWrite:false,stencilWrite:true};
   return [0xff6752,0x54b6ff].map(color=>new THREE.MeshBasicMaterial({...base,
    color:new THREE.Color(color).convertSRGBToLinear(),transparent:true,opacity:.66,
@@ -306,19 +306,30 @@ function unitSilhouettes(){
   }
   copy.geometry=m.geometry;layer.add(copy)
  }
- return ()=>{
+ // One of each outline, so the first soldier behind cover loads nothing.
+ const samples=()=>{
+  const body=units.find(u=>!u.tank&&!u.dummy)?.model.getObjectByProperty('isSkinnedMesh',true),out=[new THREE.Mesh(box,styles[0][0]),new THREE.InstancedMesh(box,styles[2][0],1)];
+  if(body){const m=new THREE.SkinnedMesh(body.geometry,styles[1][0]);m.bind(body.skeleton,body.bindMatrix);out.push(m)}
+  return out
+ };
+ return Object.assign(()=>{
   for(const u of units){
    if(!alive(u)||!u.root.visible||u.dummy||!u.model.visible)continue;
    const [x,y]=at(u.p,1),margin=(u.tank?6:1.6)*height/zoom;
    if(x< -margin||y< -margin||x>width+margin||y>height+margin)continue;
-   const solid=m=>{if(m.isMesh&&m.material.depthWrite&&!m.material.transparent)include(m,u)};
+   const solid=m=>{if(m.isMesh&&!batched.has(m)&&m.material.depthWrite&&!m.material.transparent)include(m,u)};
    u.root.traverseVisible(solid);
    // A radio in the hand belongs to the soldier, not to the cover in front.
    if(u.callTime)u.handset.radio.traverseVisible(solid)
+  }
+  for(const b of batches.values()){
+   if(!b.live||!b.mesh.count||!b.list[0][0].castShadow)continue;
+   if(!b.outline)b.outline=new THREE.InstancedMesh(b.geometry,styles[2][+b.enemy],0);
+   b.outline.frustumCulled=false;b.outline.instanceMatrix=b.mesh.instanceMatrix;b.outline.count=b.mesh.count;layer.add(b.outline)
   }
   if(!layer.children.length)return;
   renderer.autoClear=false;
   renderer.render(layer,cam);
   renderer.autoClear=true;layer.clear()
- }
+ },{samples})
 }

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 00:04 -08:00 | Claude | 0.98.55: lighter to draw and to run, for laptops and phones
+- Files: game.js, quality.js, vision.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Lighter to draw and to run, for laptops and phones. Gear, dropped weapons, grenades and sandbags that share a shape are drawn together, soldiers off screen are left out, and a slow computer no longer poses everyone twice per frame or runs a second round of game logic at a steady 30 FPS. The picture is unchanged.
+- Tested: every check asked for (ambush 45 with `--exit` and `--kit`, creek 43, base 43, harbor 45, combat 43, tanks 43, range 43 `--lessons`, quality test, menu checks), full build. Pictures with and without the shared drawing were compared on Ambush, Dry Creekbed and Tank Test, and around a machine gunner's sandbags whole, broken and crushed: at most 5 pixels of 1920x1080 differ.
+- Good to know: enemies' gear now shares its paint with everyone else's (`spawn` in game.js), so give a part its own copy before recolouring it. `listBatches` in quality.js picks what is drawn together, once a second.
+
 ### 2026-12-30 23:57 -08:00 | Claude | 0.98.54: tank splash up by half, and tanks crush a machine gunner's sandbags
 - Files: gun.js, game.js, behemoth.js, ambush.js, menu.js, tools/range.js, tools/radar-test.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why:
