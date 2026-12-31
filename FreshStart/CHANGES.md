@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 15:48 -08:00 | Claude | 0.98.84: Night Training, a bigger map and a real cabin
+- Files: hunt.js, houses.js, game.js, tools/bigfoot-test.js, menu.js, README.md, CHANGES.md
+- What and why: Matt wants a longer trek to Sergeant Boone and a cabin that works. The map is wider (fieldLimit 74 to 84) and Boone is now about 73 m from the cabin instead of 32. The trapper's cabin is an enterable building with furniture and a real door: no planks on it, it opens, and the two men walk out. Its roof stays solid until a unit goes in. If somebody hides inside with the door shut, a Bigfoot breaks it open with three blows.
+- Tested: tools/night-orders.cjs, which now also checks that both men come out and that the roof stays shut until someone goes in; bigfoot 43 (plain, --kids); survivors over a set of plain runs are about the same as before; the door, the inside and a Bigfoot breaking in looked at in Chrome.
+- Good to know: `H.shy` on a house means the roof opens only for units inside, not from the doorstep. `H.leaving` holds people who start inside and don't open it. A door with `locked` can't be opened by anyone. All three are unset on every other building.
+
 ### 2026-12-31 15:46 -08:00 | Claude | 0.98.83: a narrower mission panel
 - Files: tools/mission-shell.html, menu.js, README.md, CHANGES.md
 - What and why: Matt found the panel with the mission title and log too wide, with empty space right of most lines. It is now 264 px wide instead of 355 on every map, with less padding, and long lines wrap with a hanging indent. Wrapping makes it taller on some maps, so on windows up to 930 px high the whole panel stops above a full roster and scrolls. Before, only the log scrolled, up to 720 px.

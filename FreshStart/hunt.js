@@ -32,7 +32,7 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
  m.root.traverse(o=>o.isMesh&&fogObject(o));m.root.visible=false;m.root.userData.floor=0;m.root.rotation.y=yaw0;
  const mark=ring(.8,0xff3b22);mark.visible=false;scene.add(mark);
  const model=new T.Object3D(),u={root:m.root,p:m.root.position,model,bones:{head:m.head},circle:mark,enemy:true,actor:true,beast:true,role:'beast',name,hp,max:hp,kneel:0,ammo:0,cd:0,seed:x+z,path:[],lastHit:-9,flinch:-9,silver};
- let state='wait',since=0,phase=0,speed=0,yaw=yaw0,target=null,path=[],plan=0,goal=null,done=null,hurtSum=0,breaks=0,roared=false,side=1,held=null,halves=null,grip=0,ripAfter=0,parked=true,spotted=-9,struck=false,fallen=null,slide=0,ending='back',P=m.base(),from=P,blend=1,landed=false,shine=0,glimpse=0,act=0,rest=0,step=0,torn=false,push=null,pin=null,pinned=0,slams=0,judged=false,leapAt=0,off=null,aim=null;
+ let state='wait',since=0,phase=0,speed=0,yaw=yaw0,target=null,path=[],plan=0,goal=null,done=null,hurtSum=0,breaks=0,roared=false,side=1,held=null,halves=null,grip=0,ripAfter=0,parked=true,spotted=-9,struck=false,fallen=null,slide=0,ending='back',P=m.base(),from=P,blend=1,landed=false,shine=0,glimpse=0,act=0,rest=0,step=0,torn=false,push=null,pin=null,pinned=0,slams=0,judged=false,bash=0,leapAt=0,off=null,aim=null;
  const set=s=>{if(s!==state){from=P;blend=0}state=s;since=0;landed=false};
  const prey=()=>team().filter(v=>!v.tank&&!v.actor);
  const alone=v=>prey().filter(o=>o!==v&&D(o.p,v.p)<4).length;
@@ -46,6 +46,13 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
  function go(to,v,dt){
   if(clock>=plan){plan=clock+.4;path=route(u.p,to,.42)}
   while(path.length&&D(path[0],u.p)<.3)path.shift();
+  // A shut door holds it up for three blows. After that there is nothing left to shut.
+  const door=houseDoors.find(o=>!o.open&&D(o.p,u.p)<2&&passing({p:u.p,path:[...path,to]},o));
+  if(door){
+   speed=0;turn(toward(door.p),dt,9);const was=bash;bash+=dt;if(Math.floor(bash/.75)!==Math.floor(was/.75)){cry('smash',door.p,1.2);dust(door.p)}
+   if(bash>2.3){bash=0;door.locked=false;moveDoor(door,true,u.p);door.until=1e9;cry('beastroar')}
+   return false
+  }
   const next=path[0]||to,d=D(next,u.p);speed+=clamp(v-speed,-14*dt,9*dt);
   if(D(to,u.p)<(to.through?1:.35)){if(!to.through)speed=0;return true}
   const a=toward(next);turn(a,dt,9);
@@ -393,7 +400,7 @@ function booneKit(u){
 // `stage` is how far the mission has come in there, so the scene player goes by another name.
 const playScene=o=>stage(o);
 function huntMission(){
- const start=[0,64],one=[-27,45],two=[18,27],camp=[-37,-10],lodge=[37,-20],porch=[37,-15.2],hill=[-2,-58],lost=[56,6];
+ const start=[0,64],one=[-27,45],two=[18,27],camp=[-37,-10],lodge=[37,-20],porch=[37,-15.2],hill=[-2,-58],lost=[72,44];
  // The way from the second marker to the camp, on foot and barefoot. It keeps well clear of the cabin.
  const trail=[[19.5,25],[15.2,20],[15.4,14.5],[8.6,7.6],[1.5,0],[-9.6,.6],[-16.5,-3],[-22,-7],[-31,-9]];
  const clues=[
@@ -412,7 +419,7 @@ function huntMission(){
  const routes=[...foot,routeLine([[2,98],[1,82],[0,72],[...start]],2.6,'dirt'),
   routeLine([[...porch],[45,-15],[46,-27],[34,-39],[16,-47],[...hill],[4,-69],[7,-86],[4,-108]],2.8,'dirt')];
  const later=[],pings=[],watchers=[],beams=[];
- let stage=0,at=0,hearth,lamp,glow,mist=[],fire,signal=0,lit=0,first,pair=[],stalker,old,extra=[],hush=false,sergeant,boone,stash=[],rescued=false,found=0,ended0=0,zone,nag=0,hold=0,met=0,siege=0,siege2=0,bluffed=false,paced=0,fright=null,stones=[],capGlint=null,won=0,embers=0,intro=false,prowl=[],prowler=null,prowlAt=0,rushAt=0,rushes=0,whistled=0,scene1=false,marks=[false,false],campSeen=false,brewed=0,cabinDone=false,pyreSeen=false,hinted=0,omened=false,teased=0,tale=null,talking=0,truck=null,curtain=null;
+ let stage=0,at=0,hearth,lamp,glow,mist=[],fire,signal=0,lit=0,first,pair=[],stalker,old,extra=[],hush=false,sergeant,boone,stash=[],rescued=false,found=0,ended0=0,zone,nag=0,hold=0,met=0,siege=0,siege2=0,bluffed=false,paced=0,fright=null,stones=[],capGlint=null,won=0,embers=0,intro=false,prowl=[],prowler=null,prowlAt=0,rushAt=0,rushes=0,whistled=0,scene1=false,marks=[false,false],campSeen=false,brewed=0,cabinDone=false,pyreSeen=false,hinted=0,omened=false,teased=0,tale=null,talking=0,truck=null,curtain=null,cabin=null;
  // Every place works whenever the squad gets there. `stage` is only what they are asked to do next.
  function enter(n){next(n);ended0=0;hush=false;scene.remove(zone);zone=fieldZone(...n===5?porch:hill,n===5?2.4:2.7)}
  // Lines and noises that a quick squad has already left behind stay unsaid.
@@ -549,7 +556,7 @@ function huntMission(){
   const roll=sceneryRandom(58),put=[],wide=2*fieldLimit-4;
   // Two loose rows in front of the first run-by, so it comes and goes between the trunks.
   for(const [x,z] of [[-15,18.6],[-10.6,20.4],[-6.6,18],[-2.6,20],[1.4,18.2],[5.2,20.2],[9,18],[13,20],[17,18.2],[30.8,18.6],[34.8,20.4],[39,18.4],[-11,10],[-3,9.4],[4.6,10.2],[12.6,9.2],[33.4,10]]){put.push([x,z]);fieldProp('tree',x,z)}
-  for(let i=0;i<7000&&put.length<500;i++){
+  for(let i=0;i<9200&&put.length<650;i++){
    const x=(roll()-.5)*wide,z=(roll()-.5)*wide;
    if(opens.some(([a,b,r])=>Math.hypot(x-a,z-b)<r)||nearRoute(routes,x,z)<1.5||z>12&&z<16.4&&x>-36&&x<48||put.some(([a,b])=>Math.hypot(x-a,z-b)<4.1)||trail.some(([a,b])=>Math.hypot(x-a,z-b)<1.7)||clues.some(({p:[a,b]})=>Math.hypot(x-a,z-b)<3.2)||blocks.some(b=>Math.hypot(b.x-x,b.z-z)<2.2))continue;
    put.push([x,z]);fieldProp('tree',x,z)
@@ -612,14 +619,14 @@ function huntMission(){
   prints([[34,40],[27,34],[20,30],[19.5,25]],.6,9);prints(trail,.95,7);prints([[-30,-16],[-14,-20],[2,-16],[20,-20],[30,-28],[20,-44],[4,-52]],.55,8);
   snapped(10.6,3.4,-2.2,1.75);snapped(omen[0]-1.2,omen[1]-1.6,2.5,1.75);snapped(-14,5,2.4,1.5);snapped(-42.4,-3,.6,1.6);snapped(-4,-30,1.9,1.8);snapped(27,-46,.4,1.7);snapped(48,-20,2.7,1.6);
   lattice(-9.6,-6.4,.4);lattice(-46,-25,1.2);lattice(12,-38,2);
-  // The trapper's cabin. The door is barred from the inside and the windows are boarded over.
-  const hut=site(...lodge,7,5,2.9),h=sculpt(41);
-  h.window=(x,y,z,w,t,face)=>{
-   const c=Math.cos(face),n=Math.sin(face),put=(u,v,o,a,b,d,col,roll=0)=>h.box(x+u*c+o*n,y+v,z-u*n+o*c,a,b,d,col,roll*n,face,roll*c);
-   put(0,0,.03,w+.16,t+.16,.07,0x4b3a28);put(0,0,.06,w,t,.05,0x0d0c0b);for(let i=0;i<3;i++)put(.05*(i-1),(i-1)*t*.36,.11,w+.42,.19,.05,[0x8b7350,0x7a6446,0x97805c][i],[.1,-.13,.06][i])
+  // The trapper's cabin. The windows are boarded over and the door is bolted until the men inside open it.
+  const {H,L,skin}=openShell('Cabin',...lodge,7,5,{heights:[2.62],outer:0x5a4632,inner:0x8a7250,doors:[{c:0,w:1.2,top:2.1,kind:'room',color:0x6b4427}]});
+  skin.window=(x,y,z,w,t,face)=>{
+   const c=Math.cos(face),n=Math.sin(face),put=(u,v,o,a,b,d,col,roll=0)=>skin.box(x+u*c+o*n,y+v,z-u*n+o*c,Math.abs(n)>.5?d:a,b,Math.abs(n)>.5?a:d,col,roll*n,0,roll*c);
+   put(0,0,.03,w+.16,t+.16,.07,0x4b3a28);put(0,0,.06,w,t,.05,0x0d0c0b);for(let i=0;i<3;i++)put(.05*(i-1),(i-1)*t*.36,.11,w+.42,.19,.05,[0x8b7350,0x7a6446,0x97805c][i],[.09,-.09,.06][i])
   };// Nobody has kept flowers here for years.
-  const geo=h.geo;h.geo=(shape,...r)=>shape===leaf||shape===rock?h:geo.call(h,shape,...r);buildingShell(h,7,5,0x5a4632,0x3b3a34,'house',4);h.geo=geo;
-  h.box(0,1.1,2.62,1.3,.16,.08,0x7a6446,0,0,.12);h.mesh(hut);
+  const geo=skin.geo;skin.geo=(shape,...r)=>shape===leaf||shape===rock?skin:geo(shape,...r);buildingShell(skin,7,5,0x5a4632,0x3b3a34,'house',4);
+  furnishCabin(H,L,'BUNKHOUSE',0x8a7250,'office');finishHouse(H);H.shy=true;H.leaving=new Set();cabin=H;H.doors.find(o=>o.side).locked=true;
   fieldProp('crate',lodge[0]-4.6,lodge[1]+1.4);fieldProp('drum',lodge[0]+4.4,lodge[1]+2);
   glow=new T.PointLight(0xffb060,1.1,10,1.7);glow.position.set(porch[0],2,porch[1]);scene.add(glow);
   // The instructors' camp. It was tidy this afternoon.
@@ -639,7 +646,7 @@ function huntMission(){
   // Made for a head. Pale cloth, dark stripes and a glint make up for the size.
   hat.position.set(.02,1.33,.01);hat.rotation.set(.12,.5,.2);hat.scale.setScalar(.6);post.add(hat);capGlint=glint(clues[4].p[0]-.1,heightAt(...clues[4].p)+1.75,clues[4].p[1]-.45,6);
   fire=campfire(...hill,true);fieldProp('drum',hill[0]+1.5,hill[1]+1.5);
-  for(const [x,z,w,d,h] of [[lost[0]+2.4,lost[1]-1,3.2,6,2.8],[-62,-34,6,8,3],[58,36,6,7,3.2],[-58,30,5,6,2.6],[60,-40,5,4,2.2],[-44,-52,6,4,2.4],[34,56,7,5,3],[-34,64,6,5,2.6],[-60,-2,5,7,2.8]])outcrop(x,z,w,d,h,0x5d6067);
+  for(const [x,z,w,d,h] of [[lost[0]+2.4,lost[1]-1,3.2,6,2.8],[lost[0]-4.6,lost[1]-5,4,3.4,2.4],[lost[0]-5,lost[1]+5.4,5,3,3],[74,6,6,5,3],[52,-66,6,5,2.8],[-72,14,5,7,3],[20,72,6,5,2.6],[-62,-34,6,8,3],[58,36,6,7,3.2],[-58,30,5,6,2.6],[60,-40,5,4,2.2],[-44,-52,6,4,2.4],[34,56,7,5,3],[-34,64,6,5,2.6],[-60,-2,5,7,2.8]])outcrop(x,z,w,d,h,0x5d6067);
   for(const [x,z] of [[hill[0]-10,hill[1]+4.5],[hill[0]+10,hill[1]+1],[hill[0]+5.5,hill[1]+9.5],[-12,38],[8,33],[31,-5],[-46,-1],[20,-24],[-16,-31],[27,-36],[-22,54],[44,-33]])fieldProp('rock',x,z);
   stash=[medicalSupplies(-52,14),medicalSupplies(camp[0]-6.8,camp[1]+1),medicalSupplies(lodge[0]-3,lodge[1]+3.7)];
   pines();
@@ -863,10 +870,11 @@ function huntMission(){
    met=clock;if(free){scene.remove(zone);next(5)}
    sound(300,.05,.2);speak(voice('medic'),'There’s a light on. Hey! Is anybody in there?',3.4);
    anyway(3.8,()=>{
-    // Two of the instructors shut themselves in. They come out armed.
-    report('gate',V(...lodge),'',.8);const [x,z]=porch,p=fieldUnit('gunner',x-.8,z-1.4),q=fieldUnit('rifle',x+.9,z-1.4);for(const u of [p,q]){torch(u);u.path=route(u.p,V(u.p.x*2-x,z+1.6))}refresh();
+    // Two of the instructors shut themselves in. They draw the bolt and come out armed, one behind the other.
+    report('gate',V(...lodge),'',.8);const [x,z]=porch,[a,b]=lodge,p=fieldUnit('gunner',a,b+1.2),q=fieldUnit('rifle',a+.1,b+.2);cabin.doors.find(o=>o.side).locked=false;
+    for(const [u,to] of [[p,[x-1.6,z+1.2]],[q,[x+1.8,z+1]]]){torch(u);cabin.leaving.add(u);u.path=route(u.p,V(...to))}refresh();
     speak(p,kids?'People! Real people! They’ve been knocking all night.':'You’re people. Thank God. They’ve been on the roof all night.',5);
-    anyway(5.6,()=>speak(q,rescued?alive(boone)?'Sergeant! We thought it had you.':'It got Boone too. We’re all that’s left.':(campSeen?'':'The camp’s gone. ')+'Boone ran for the big rocks, east of here. We never heard him again.',5))
+    anyway(5.6,()=>speak(q,rescued?alive(boone)?'Sergeant! We thought it had you.':'It got Boone too. We’re all that’s left.':(campSeen?'':'The camp’s gone. ')+'Boone ran for the big rocks, a long way south-east. We never heard him again.',5))
    })
   }
   // Everybody knows where the pyre is. Nobody lights it while there are people out there to find.
@@ -966,5 +974,5 @@ function huntMission(){
   ambience:[{clip:'night',level:bedLevels.night,reach:9,near:()=>hush?60:0}],
   epilogue(){if(won&&!embers&&clock-won>9.5){embers=1;report('knock',V(hill[0],4-fieldLimit),'',1.4)}},
   // For the walkthrough check.
-  probe:()=>({talking,riders:truck?.riders,roam:()=>({prowler,rushes,spare:()=>prowl.find(u=>!down(u))}),stage,marks,campSeen,met,cabinDone,pyreSeen,scene1,first,pair,stalker,old,rescued,clues,scared:()=>!!fright,spots:{one,two,camp,cabin:porch,hill,lost}})}
+  probe:()=>({talking,cabin,riders:truck?.riders,roam:()=>({prowler,rushes,spare:()=>prowl.find(u=>!down(u))}),stage,marks,campSeen,met,cabinDone,pyreSeen,scene1,first,pair,stalker,old,rescued,clues,scared:()=>!!fright,spots:{one,two,camp,cabin:porch,hill,lost}})}
 }

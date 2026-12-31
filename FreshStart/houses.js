@@ -204,7 +204,7 @@ function addDoor(L,alongX,q,c,w,top,{kind='room',color=0x6d4b30,side,way=0,draw,
  houseDoors.push(o);H.doors.push(o);return o
 }
 function moveDoor(o,open,from){
- if(o.open===open)return;
+ if(o.open===open||o.locked)return;
  // Away from whoever pushes it.
  if(open&&!o.k&&from&&!o.way){const [a,b]=o.H.from(from.x-o.p.x,from.z-o.p.z);o.swing=o.alongX?Math.sign(b)||1:-Math.sign(a)||-1}
  o.open=open;o.until=clock+3;if(!open)o.held=false;
@@ -284,9 +284,10 @@ function houseTick(friends,dt){
  const yaw=angle+cameraOffset,cx=Math.sin(yaw),cz=Math.cos(yaw);
  for(const H of houses){
   H.tick?.();
-  for(const u of friends)if(inFootprint(H,u.p,.05))H.view[levelOf(u)]=clock+.35;
+  // `leaving` are people on their way out, whom nobody has looked in on. A `shy` house opens only for whoever goes in.
+  for(const u of friends)if(!inFootprint(H,u.p,.05))H.leaving?.delete(u);else if(!H.leaving?.has(u))H.view[levelOf(u)]=clock+.35;
   // Looking in counts only from the doorstep of an open door, or when an enemy inside is in view.
-  if(H.doors.some(o=>o.side&&o.k>.3&&friends.some(u=>D(u.p,o.p)<(o.w>4?4:2.4)))||units.some(u=>u.enemy&&alive(u)&&u.root.visible&&inFootprint(H,u.p)))H.view[0]=clock+.35;
+  if(!H.shy&&H.doors.some(o=>o.side&&o.k>.3&&friends.some(u=>D(u.p,o.p)<(o.w>4?4:2.4)))||units.some(u=>u.enemy&&alive(u)&&u.root.visible&&inFootprint(H,u.p)))H.view[0]=clock+.35;
   const low=H.view[0]>clock,high=H.view[1]>clock;H.shown=[low,high];
   const step=dt>=1?1:dt*4.5;
   // A shutter between the player and the room is only hinted at.

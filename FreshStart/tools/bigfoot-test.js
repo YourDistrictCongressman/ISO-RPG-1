@@ -31,11 +31,13 @@ function orderCheck(tour){
   if(left.length&&D(ridge.hero.p,V(...to))<2.2){stay+=1/30;if(stay>150)throw Error(left[0]+' never did anything, '+tour+' '+log.join(' '))}
   if(left.length&&stay>2&&(rush||did(left[0]))){log.push(left.shift()+'@'+Math.round(clock)+'/'+P().stage);stay=0;for(const u of team())u.path=[]}
   update(1/30);if(P().stage!==last){last=P().stage;log.push('>'+last)}
+  if(P().cabin.leaving.size&&P().cabin.view[0]>clock)throw Error(tour+': the cabin roof opened before anyone went in');
   if(clock<P().talking){told=true;if(units.some(u=>u.beast&&u.hp>0&&['lurk','charge','roar','smash','swipe','leap','pound','grab'].includes(u.state)))throw Error(tour+': attacked while Boone is talking')}
  }
  const s=P(),named=tour.join(' ')||'nothing first',late=log.join(' ');
  if(!ended||!/let you go|asleep/.test(operation.result))throw Error(named+': stuck at stage '+s.stage+', '+operation.goal()+' '+late);
  if(!s.cabinDone||s.pair.some(b=>b.hp>0)||s.old.hp>0)throw Error(named+': a fight was skipped '+late);
+ if(!s.met||s.cabin.leaving.size)throw Error(named+': the men never came out of the cabin');
  if(s.rescued&&!told)throw Error(named+': Boone never told his story');
  if(s.riders.length!==team().length||team().some(u=>!u.aboard))throw Error(named+': somebody was left behind');
  console.log(named+': home at '+Math.round(clock)+'s '+log.join(' '))
