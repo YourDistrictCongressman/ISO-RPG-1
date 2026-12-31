@@ -24,6 +24,11 @@ None.
 
 Newest first.
 
+### 2026-12-31 01:16 -08:00 | Claude | 0.98.59: gear keeps its own colors
+- Files: quality.js, ambush.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Straps, collars, rifles and other gear are back to their own colors. Since 0.98.55 the red or blue outline of the body behind showed through them. A living soldier's gear is now batched only after `unitSilhouettes` has marked it. Clearing a drill's soldiers no longer disposes of the rifle paint everyone shares.
+- Tested: ambush 45, creek 43, rail 45, harbor 45, base 43, range 43 `--lessons`, tanks 43, quality test, menu checks, full build. Close pictures on fresh pages of Dead Freight and Ambush: straps and collars are olive and tan, where 0.98.58 shows them pink on Dead Freight. No gear on a living soldier is batched before it is marked.
+
 ### 2026-12-31 01:10 -08:00 | Claude | 0.98.58: Night Training, roaming Bigfoots, cutscene, knockdowns, grenades and gore
 - Files: hunt.js, bigfoot.js, effects.js, game.js, animals.js, zoo.js, gun.js, interaction.js, scenes.js, menu.js, tools/bigfoot-test.js, tools/mission-shell.html, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt's notes from the next playthroughs. The mission is now called Night Training, and its menu text no longer mentions Bigfoot.

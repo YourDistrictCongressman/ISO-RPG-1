@@ -158,7 +158,11 @@ function listBatches(all=false){
   const m=o.material;u=owner.get(o)||u;
   if(o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&m.isMeshStandardMaterial&&!m.transparent&&!m.ownShader&&!o.customDepthMaterial
    &&(!o.renderOrder||o.renderOrder===.5&&u)&&o.matrixWorld.determinant()>0){
-   const live=!!u&&o.renderOrder===.5&&alive(u)&&!u.dummy,key=[o.geometry.id,m.id,o.renderOrder,live&&(u.enemy?2:1),o.receiveShadow].join();
+   // unitSilhouettes marks a living soldier's gear the first time it is drawn on its own. Batched any
+   // sooner, it would let the red or blue outline of the body behind show through.
+   const living=!!u&&alive(u)&&!u.dummy,live=living&&o.renderOrder===.5;
+   if(living&&!live&&!all)return;
+   const key=[o.geometry.id,m.id,o.renderOrder,live&&(u.enemy?2:1),o.receiveShadow].join();
    if(!batches.has(key))batches.set(key,{list:[],live,enemy:live&&!!u.enemy,order:o.renderOrder,geometry:o.geometry,material:m,mesh:null});
    batches.get(key).list.push([o,u])
   }
@@ -185,7 +189,7 @@ function fillBatches(){
  for(const b of batches.values()){
   const mesh=b.mesh,g=b.geometry;let n=0;if(!g.boundingSphere)g.computeBoundingSphere();
   for(const [m,u] of b.list){
-   if(m.geometry!==g||m.material!==b.material||m.renderOrder!==b.order||!m.layers.mask||n&&m.castShadow!==mesh.castShadow||b.live&&!alive(u)||!onStage(m))continue;
+   if(m.geometry!==g||m.material!==b.material||m.renderOrder!==b.order||!m.layers.mask||n&&m.castShadow!==mesh.castShadow||b.live&&(!alive(u)||u.beast||u.beheld)||!onStage(m))continue;
    hidden.push(m,m.layers.mask);batched.add(m);m.layers.mask=0;
    casterAt.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld);
    if(!reaches(g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis()))continue;

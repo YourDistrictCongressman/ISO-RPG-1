@@ -1685,7 +1685,7 @@ function clearDrill(d){
   clearHandset(u);scene.remove(u.root,u.circle);if(u.drop)scene.remove(u.carbine);
   u.circle.geometry.dispose();u.circle.material.dispose();
   if(u.tank)for(const track of u.tracks)track.dispose?.();
-  if(u.enemy)u.model.traverse(m=>{if(m.isSkinnedMesh||m.name==='Carbine')m.material.dispose()});
+  if(u.enemy)u.model.traverse(m=>{if(m.isSkinnedMesh)m.material.dispose()});
   units.splice(units.indexOf(u),1)
  }
  d.units=[];d.started=d.inCover=false;d.finish=null;d.first=d.contact=d.boundHP=null;d.moveNow=d.coveredBound=d.ordered=d.duel=d.lost=d.mopUp=false
