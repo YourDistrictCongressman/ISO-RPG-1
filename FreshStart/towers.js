@@ -14,7 +14,7 @@ function addTower(o){
  t.length=length;t.foot=t.way[0].p;t.top=t.way.at(-1).p;
  towers.push(t);return t
 }
-// Storage tanks wait here until the collision grid exists.
+// Storage tanks, and anything else that looks for clear ground, wait here until the collision grid exists.
 const climbTanks=[];
 const aloft=u=>u.tower?.state==='stay'&&!u.tower.t.cells;
 // Height above the local ground, for anything that measures a straight line.
@@ -110,7 +110,7 @@ function ladderPose(u,remember){
 }
 // Fade the roof for anyone inside. A tower that is destroyed drops its crew.
 function towerTick(dt){
- while(climbTanks.length)tankTower(...climbTanks.pop());
+ while(climbTanks.length){const o=climbTanks.pop();o.call?o():tankTower(...o)}
  for(const t of towers){
   // A door at the foot opens for whoever is on his way through it.
   if(t.swing){const near=t.riders.some(u=>u.p.y<.3)||units.some(u=>u.mount===t&&D(u.p,t.foot)<1.6);t.swung=clamp((t.swung||0)+(near?2.4:-2.4)*dt,0,1);t.swing.rotation.y=-1.85*smooth(t.swung)}

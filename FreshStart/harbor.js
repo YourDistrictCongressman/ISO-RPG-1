@@ -310,7 +310,15 @@ function harborMission(){
   s.box(0,h+1.9,5.2,3.4,1.7,3.4,0xd9d2bd);s.box(0,h+2.8,5.2,3.7,.14,3.7,dark);for(let i=0;i<5;i++)s.box(-1.2+i*.6,h+1.9,6.92,.34,.6,.04,0x3a3c3a);
   s.box(0,h+.1,.6,2,.4,1.8,dark);s.box(1.5,h-.9,-.8,1.2,1.5,1.4,0xd9d2bd);s.box(1.5,h-.9,-1.52,1,.9,.05,0x2b4552);s.box(1.5,h-.9,.9-1.7,1.24,.7,1.1,0x2b4552);
   for(const u of [-1,1])for(const v of [-.1,1.3])s.bar([u*.8,h,v],[u*1.6,5.4,v],.04,0x3a3c3a);s.box(0,5.3,.6,5.8,.3,1.7,0xe0aa35);
-  for(let i=0;i<26;i++)s.box(-4.55,.8+i*.38,3.4-(i%9)*.32,.5,.05,.3,0x6d6a60);s.bar([-4.8,1,3.4],[-4.8,h,3.4],.05,0xe0aa35);
+  // A caged ladder up the outside of the portal, and a railed walkway along its top beam.
+  const deck=h+.42,rail=0xe0aa35;s.box(-4,deck-.04,0,1.3,.08,7.6,0x6d6a60);for(const v of [2.68,3.12])s.bar([-4.85,.1,v],[-4.85,deck+1,v],.06,rail);
+  for(let y=.4;y<deck;y+=.52)s.bar([-4.85,y,2.68],[-4.85,y,3.12],.04,rail);for(const y of [1.6,4,6.4,8.8])s.bar([-4.85,y,3.12],[-4.3,y,3.4],.06,0x3a3c3a);
+  for(let y=2.6;y<deck;y+=1.4){s.bar([-4.85,y,2.6],[-5.55,y,2.6],.03,rail);s.bar([-5.55,y,2.6],[-5.55,y,3.2],.03,rail);s.bar([-5.55,y,3.2],[-4.85,y,3.2],.03,rail)}
+  for(const y of [.5,1]){s.bar([-4.62,deck+y,2.6],[-4.62,deck+y,-3.8],.045,rail);s.bar([-4.62,deck+y,3.2],[-4.62,deck+y,3.8],.045,rail);s.bar([-3.38,deck+y,-3.8],[-3.38,deck+y,3.8],.045,rail);for(const v of [-3.8,3.8])s.bar([-4.62,deck+y,v],[-3.38,deck+y,v],.045,rail)}
+  for(const u of [-4.62,-3.38])for(const v of [-3.8,-1.9,0,1.9,3.8])s.bar([u,deck,v],[u,deck+1,v],.05,rail);
+  const at=(a,b,y=0)=>V(x+a,b-80,y);
+  addTower({name:'Crane walkway',base:0,yaw:Math.PI/2,away:V(-1,0),way:[{p:at(-5.6,2.9)},{p:at(-5.25,2.9,deck),ladder:true},{p:at(-4,2.9,deck)}],spots:[1.4,-.6,-2.6].map(b=>at(-4,b,deck)),
+   boxes:[new T.Box3(at(-5.6,2.6),at(-4.6,3.2,deck)),new T.Box3(at(-4.7,-3.8,deck-.6),at(-3.3,3.8,deck+1.2))]});
   s.mesh(g);return g
  }
  function lighthouse(x,z){
@@ -322,8 +330,30 @@ function harborMission(){
   for(let i=0;i<10;i++){const a=i*.628;s.bar([1.04*Math.sin(a),12.3,1.04*Math.cos(a)],[1.04*Math.sin(a),14,1.04*Math.cos(a)],.06,0x2f3436);s.bar([1.8*Math.sin(a),12.3,1.8*Math.cos(a)],[1.8*Math.sin(a),13.1,1.8*Math.cos(a)],.04,0x2f3436);s.bar([1.8*Math.sin(a),13.1,1.8*Math.cos(a)],[1.8*Math.sin(a+.628),13.1,1.8*Math.cos(a+.628)],.04,0x2f3436)}
   s.turned(0,0,[[14,1.3],[14.2,1.3],[15,.4],[15.3,.3],[15.6,.12],[16.6,.03]],0x7c3528,14);s.turned(0,0,[[12.7,.35],[13.7,.35],[13.71,.01]],0xffe6a0,10);
   for(const [a,y] of [[0,5],[1.3,8.4],[-1.2,7],[.2,10.4],[3,4.6]]){const r=2.05-.075*y;s.box(r*Math.sin(a),y,r*Math.cos(a),.5,.9,.14,0x2b4552,0,a);s.box(r*Math.sin(a),y+.5,r*Math.cos(a),.7,.12,.2,0xb9b09a,0,a)}
-  s.box(0,1.5,2.05,1.1,2.1,.3,0x5b3c2a);s.box(0,2.65,2.06,1.4,.2,.4,0xb9b09a);s.box(0,.25,2.6,1.5,.3,.7,0xa39b8b);
+  // The door at the foot leads up inside to the lamp room and its gallery.
+  s.box(0,1.5,2.02,1.1,2.1,.3,0x14100d);s.box(0,2.65,2.06,1.4,.2,.4,0xb9b09a);s.box(0,.25,2.6,1.5,.3,.7,0xa39b8b);for(const q of [-1,1])s.box(q*.6,1.5,2.08,.12,2.1,.36,0xb9b09a);
+  s.box(0,13.1,1.03,.62,1.6,.06,0x5b3c2a);s.box(.2,13.1,1.07,.05,.14,.04,0xe4ab49);
+  const door=new T.Group(),k=sculpt(12);door.name='Lighthouse door';g.add(door);door.position.set(-.54,.42,2.2);
+  k.box(.54,1.06,0,1.06,2.08,.08,0x5b3c2a);for(let i=0;i<4;i++)k.box(.15+i*.26,1.06,.045,.2,2,.02,0x6b4833);for(const y of [.4,1.7])k.box(.5,y,.06,.94,.08,.02,0x2f3436);k.geo(sceneryBall,.95,1,.09,.06,.06,.06,0xe4ab49);k.mesh(door);
+  const at=(a,b,y=0)=>V(x+a,z+b,y),top=12.32,ring=a=>at(1.42*Math.sin(a),1.42*Math.cos(a),top);
+  addTower({name:'Lighthouse gallery',base:0,yaw:Math.PI,away:V(0,1),swing:door,way:[{p:at(0,3.2)},{p:at(0,2.3,.4)},{p:at(0,.7,.4)},{p:at(0,.7,top),ladder:true},{p:at(0,1.42,top)}],spots:[ring(0),ring(1),ring(-1)],
+   boxes:[new T.Box3(at(-.75,1.9),at(.75,2.9,2.7)),new T.Box3(at(-1.9,-1.9,11.9),at(1.9,1.9,14.6))]});
   s.mesh(g);signBoard(g,'PORT ISABEL  •  1852',0,2.4,3.05,2.2)
+ }
+ // A stair winds up to the shoulder of a gas sphere, then climbs straight over the crown to a railed deck.
+ function sphereStair(s,x,z,r,y){
+  const steel=0x6d6a60,rail=0xd6a63d,start=-1.1,turn=8.6/r,high=y+r*.68,top=y+r+.1,pt=(a,k,h)=>V(x+k*Math.sin(a),z+k*Math.cos(a),h);
+  const out=h=>h<y?r:Math.sqrt(Math.max(0,r*r-(h-y)**2)),way=[],end=start+turn,n=Math.round(high/.24),line=[];
+  for(let i=0;i<=n;i++){const h=.12+i*(high-.12)/n,a=start+turn*i/n,k=out(h)+.42;s.box(x+k*Math.sin(a),h,z+k*Math.cos(a),.42,.05,.8,steel,0,a+Math.PI/2);if(i%4===0||i===n)way.push({p:pt(a,k,h+.03)});if(i%3===0)line.push(pt(a,k+.38,h))}
+  // Over the crown the steps run along the meridian.
+  const from=out(high)+.42,m=8;for(let i=1;i<=m;i++){const k=from+(1-from)*i/m,h=Math.max(high+(top-high)*i/m,y+Math.sqrt(Math.max(0,(r+.12)**2-k*k)));s.box(x+k*Math.sin(end),h,z+k*Math.cos(end),.8,.05,.36,steel,0,end);if(i%2===0)way.push({p:pt(end,k,h+.03)})}
+  for(const e of [-1,1]){const side=(k,h)=>pt(end,k,h).add(V(e*.4*Math.cos(end),-e*.4*Math.sin(end)));let last;for(const w of way.slice(-m/2)){const k=Math.hypot(w.p.x-x,w.p.z-z),q=side(k,w.p.y);s.bar([q.x,q.y,q.z],[q.x,q.y+.9,q.z],.04,rail);if(last)s.bar([last.x,last.y+.9,last.z],[q.x,q.y+.9,q.z],.04,rail);last=q}}
+  line.forEach((p,i)=>{s.bar([p.x,p.y,p.z],[p.x,p.y+.95,p.z],.04,rail);const q=line[i+1];if(q)s.bar([p.x,p.y+.95,p.z],[q.x,q.y+.95,q.z],.04,rail)});
+  s.turned(x,z,[[top-.2,1.15],[top,1.15],[top,.001]],steel,16);
+  for(let i=0;i<8;i++){const a=i=>end+.5+i*(2*Math.PI-1)/7,p=pt(a(i),1.1,top),q=pt(a(i+1),1.1,top);s.bar([p.x,p.y,p.z],[p.x,p.y+.9,p.z],.04,rail);if(i<7)s.bar([p.x,p.y+.9,p.z],[q.x,q.y+.9,q.z],.04,rail)}
+  let reach=r+.42;const foot=()=>pt(start-.8/r,reach,0);
+  climbTanks.push(()=>{while(hit(foot().x,foot().z,.3)&&reach<r+3)reach+=.2;const p=foot();
+   addTower({name:'Gas sphere',base:0,away:V(Math.sin(start),Math.cos(start)),way:[{p},...way],spots:[2.1,-2.1,Math.PI].map(a=>pt(end+a,.6,top)),boxes:[new T.Box3(V(p.x-.7,p.z-.7,0),V(p.x+.7,p.z+.7,1.6)),new T.Box3(V(x-r*.7,z-r*.7,y),V(x+r*.7,z+r*.7,top+1))]})})
  }
  function tankFarm(){
   const s=sculpt(51),g=site(0,0),steel=0x6d6a60;
@@ -358,8 +388,7 @@ function harborMission(){
    const y=r+1.5,b=new T.SphereGeometry(1,24,16);s.geo(b,x,y,z,r,r,r,(p,n)=>Math.abs(n.y)<.5?0xe2dbc6:0xd6ceb8,0,0,0,.015);
    s.turned(x,z,[[y-.2,r*1.004],[y+.2,r*1.004]],0x3f7f84,24);
    for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;s.bar([x+r*.96*Math.sin(a),0,z+r*.96*Math.cos(a)],[x+r*.96*Math.sin(a),y,z+r*.96*Math.cos(a)],.26,0xcfc6ae);s.bar([x+r*.96*Math.sin(a),.4,z+r*.96*Math.cos(a)],[x+r*.96*Math.sin(a+.785),y-.7,z+r*.96*Math.cos(a+.785)],.06,steel)}
-   for(let i=0;i<14;i++){const a=2.2+i*.13;s.box(x+(r+.3)*Math.sin(a),.4+i*.36,z+(r+.3)*Math.cos(a),.24,.05,.6,steel,0,a)}
-   s.turned(x,z,[[y+r-.05,.8],[y+r+.1,.8],[y+r+.1,.001]],steel,12);for(let i=0;i<8;i++){const a=i*.785;s.bar([x+.8*Math.sin(a),y+r,z+.8*Math.cos(a)],[x+.8*Math.sin(a),y+r+.7,z+.8*Math.cos(a)],.04,0xd6a63d)}s.turned(x,z,[[y+r+.68,.83],[y+r+.73,.83]],0xd6a63d,12);
+   sphereStair(s,x,z,r,y);
    blocks.push({x,z,w:r*1.9,d:r*1.9,h:y+r})
   }
   for(const [x,z,r,h] of [[17,-5,.95,11],[20.4,-7.4,.7,8.4]]){

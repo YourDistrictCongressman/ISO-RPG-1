@@ -74,6 +74,7 @@ function locksMission(){
  }
  // Two braced towers carry the sheaves, cables and counterweights.
  function liftBridge(){
+  const winch=[];
   const steel=0x56707a,dark=0x3d5159,pale=0x9d957f,s=sculpt(41),g=site(0,0);
   for(const f of [-1,1]){
    // Raised approach between retaining walls, with curbs and guard rails.
@@ -106,13 +107,33 @@ function locksMission(){
    }
    for(const y of [top-.3,top+.25])for(const z of [5.95,8.05])s.box(0,y,f*z,9.3,.22,.26,steel);
    for(let i=0;i<6;i++){const x=-4.5+i*1.5;s.bar([x,top-.3,f*8.05],[x+1.5,top+.25,f*8.05],.1,dark);s.bar([x,top+.25,f*5.95],[x+1.5,top+.25,f*8.05],.08,dark)}
-   for(const q of [-1,1]){s.bar([q*4.4,top-1.7,f*5.95],[q*2.9,top-.35,f*5.95],.16,steel);s.box(q*4.5,top+1.05,f*8.05,.16,.22,.16,0xb5352a)}
+   for(const q of [-1,1]){s.bar([q*4.4,top-1.7,f*5.95],[q*2.9,top-.35,f*5.95],.16,steel);s.box(q*5,top+.55,f*8.05,.1,.5,.1,steel);s.box(q*5,top+.85,f*8.05,.16,.22,.16,0xb5352a)}
+   // Each ladder ends on a railed walkway between the two towers.
+   const up=top+.44,rail=0xd6a63d,at=(a,b,y=0)=>V(a,f*b,y),inside=f>0;
+   s.box(0,top+.4,f*7,7.8,.08,2.5,0x5f6a6b);
+   for(const q of [-1,1]){
+    s.box(q*4.3,top+.4,f*7.8,1.3,.08,.9,0x5f6a6b);
+    for(const y of [.5,1]){for(const z of [5.8,8.2])s.bar([q*(inside?1.5:0),up+y,f*z],[q*3.85,up+y,f*z],.045,rail);s.bar([q*3.85,up+y,f*5.8],[q*3.85,up+y,f*7.35],.045,rail);s.bar([q*4.95,up+y,f*7.35],[q*4.95,up+y,f*8.2],.045,rail)}
+    for(const [x,z] of [[1.6,5.8],[2.7,5.8],[3.85,5.8],[1.6,8.2],[2.7,8.2],[3.85,8.2],[3.85,7.35],[4.95,7.35],[4.95,8.2]])s.bar([q*x,up,f*z],[q*x,up+1,f*z],.05,rail);
+    const cabin=inside&&q<0,way=[{p:at(q*4.5,9.1)},{p:at(q*4.5,8.72,up),ladder:true},{p:at(q*4.5,7.75,up)},{p:at(q*3.3,7.4,up)}];
+    if(cabin)way.push({p:at(-1.9,7,up)},{p:at(-.9,7,up)});
+    addTower({name:cabin?'Winch cabin':'Bridge walkway',base:0,yaw:inside?Math.PI:0,away:V(0,f),roof:cabin?winch:[],way,spots:(cabin?[[-.5,7.3],[.5,7.3]]:[[q*3.1,6.6],[q*2,7.4]]).map(([a,b])=>at(a,b,up)),
+     boxes:[new T.Box3(V(q*4.5-.4,Math.min(f*8.2,f*8.9)),V(q*4.5+.4,Math.max(f*8.2,f*8.9),up)),cabin?new T.Box3(V(-1.6,5.8,up),V(1.6,8.2,up+2.4)):new T.Box3(V(Math.min(q*1.7,q*3.9),Math.min(f*5.8,f*8.2),up-.3),V(Math.max(q*1.7,q*3.9),Math.max(f*5.8,f*8.2),up+1.1))]})
+   }
   }
   // Winch cabin on the south tower.
-  s.box(0,top0()+.25,7,3.4,.16,2.6,dark);s.box(0,top0()+1.1,7,2.8,1.6,2.1,0xb9ad8d);s.box(0,top0()+2,7,3.1,.16,2.5,0x5d4a43);
-  for(const x of [-.8,0,.8])s.box(x,top0()+1.25,8.07,.6,.7,.05,0x2f4650);for(const z of [-.5,.5])for(const q of [-1,1])s.box(q*1.42,top0()+1.25,7+z,.05,.7,.7,0x2f4650);
-  s.mesh(g);
-  function top0(){return 10.2}
+  // Its roof and upper walls fade while somebody is inside.
+  const y=10.64,wall=0xb9ad8d,lid=sculpt(44),cap=new T.Group();g.add(cap);
+  for(const e of [-1,1]){
+   s.box(0,y+.5,7+e*1.12,2.9,1,.1,wall);lid.box(0,y+1.95,7+e*1.12,2.9,.5,.1,wall);for(const x of [-1.4,-.45,.45,1.4])lid.box(x,y+1.35,7+e*1.12,.12,.7,.1,wall);for(const x of [-.93,0,.93])lid.box(x,y+1.35,7+e*1.12,.84,.7,.03,0x2f4650);
+   // An open doorway to the west and a plain wall to the east.
+   s.box(1.4,y+.5,7,.1,1,2.2,wall);s.box(-1.4,y+.5,7+e*.79,.1,1,.62,wall);lid.box(-1.4,y+1.6,7+e*.79,.1,1.2,.62,wall)
+  }
+  lid.box(1.4,y+1.6,7,.1,1.2,2.2,wall);lid.box(1.46,y+1.35,7,.03,.7,1.3,0x2f4650);lid.box(-1.4,y+2.13,7,.1,.14,1,wall);lid.box(0,y+2.27,7,3.2,.14,2.6,0x5d4a43);
+  // A cable drum with its motor, the brake levers and a stool.
+  s.box(0,y+.06,6.25,2.2,.12,.6,dark);s.rod(-.3,y+.45,6.25,.6,.9,0x7d4a35,0,0,Math.PI/2);for(const x of [-.78,.18])s.rod(x,y+.45,6.25,.8,.06,dark,0,0,Math.PI/2);s.box(.75,y+.35,6.25,.5,.5,.44,0x3f7f7b);
+  for(let i=0;i<3;i++){s.bar([1.2,y,7.2+i*.22],[1.12,y+.95,7.2+i*.22],.04,0x2f3436);s.geo(sceneryBall,1.12,y+.97,7.2+i*.22,.05,.05,.05,[0xb5352a,0xd6a63d,0x3f7f7b][i])}
+  lid.mesh(cap);cap.traverse(m=>{if(m.isMesh){m.material=m.material.clone();winch.push(m)}});s.mesh(g);
   // The moving span: a pony truss with stringers and a timber deck.
   span=site(0,0);const t=sculpt(43),L=5.35;
   t.box(0,-.16,0,7,.2,L*2,0x3a3f40);for(let i=0;i<34;i++)t.box(0,-.03,-L+.16+i*.315,6.9,.08,.3,[0x8a6847,0x7a5a3c,0x937050][i%3]);

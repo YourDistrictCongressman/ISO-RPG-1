@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 00:40 -08:00 | Claude | 0.98.56: the last ladders and stairs
+- Files: harbor.js, locks.js, towers.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt wants every doorway, staircase and ladder usable. On Last Tide the lighthouse door opens and soldiers climb to the gallery, both quay cranes have a ladder and a railed walkway in place of the loose steps, and the gas spheres have a stair all the way to a deck on top (`sphereStair`). On Twin Falls the lift bridge's four ladders lead to walkways between its towers, and one goes into the winch cabin, which now has room for people.
+- Tested: `--houses` on harbor and locks, which climbs every tower, locks 43, harbor 45, ambush 45, dry 43 `--houses`, menu checks, full build with route scans. Pictures in Chrome.
+- Good to know: `climbTanks` also takes a function, for towers that look for clear ground once the collision grid exists. Not climbable on purpose: quay ladders down into the water, and the tanks and water tower beyond Dead Freight's main line, which are outside the map.
+
 ### 2026-12-31 00:04 -08:00 | Claude | 0.98.55: lighter to draw and to run, for laptops and phones
 - Files: game.js, quality.js, vision.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Lighter to draw and to run, for laptops and phones. Gear, dropped weapons, grenades and sandbags that share a shape are drawn together, soldiers off screen are left out, and a slow computer no longer poses everyone twice per frame or runs a second round of game logic at a steady 30 FPS. The picture is unchanged.
