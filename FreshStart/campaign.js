@@ -676,7 +676,7 @@ function rolePaint(src,enemy,role){
   for(let y=0;y<116;y++)for(let x=0;x<318;x++){const i=(318*y+x)*4,j=(1024*(y+333)+x+333)*4;if(g.camo[j+3]>127)for(let k=0;k<3;k++)d[i+k]+=(g.camo[j+k]*.9-d[i+k])*.75}
   g.putImageData(at,333,333)
  }
- if(oldHeads.has(role))paintHead(g,role,src);else roleFace(g,role);
+ if(oldHeads.has(role)){paintHead(g,role,src);dullEyes(g,[[411,516,30,16],[521,516,30,16]])}else roleFace(g,role);
  const map=src.clone();map.image=c;map.needsUpdate=true;return map
 }
 // The shirt is open at the neck. The Gunner wears an undershirt below it.
@@ -688,7 +688,9 @@ function openThroat(g,vest){
  const skin=g.createLinearGradient(0,1,0,48);
  skin.addColorStop(0,'#8f4120');skin.addColorStop(.3,'#d97238');skin.addColorStop(1,'#ec8d50');
  // The skin runs out under the collar, so no shirt shows inside it.
- shape(skin,[-71,1],[71,1],[49,21],[0,50],[-49,21]);
+ shape(skin,[-76,1],[76,1],[76,11],[60,16],[49,22],[0,50],[-49,22],[-60,16],[-76,11]);
+ // So does the whole ring round the neck: a strip of painted shirt there reads as a second collar.
+ g.fillStyle='#a84f26';g.fillRect(76,1,341,10);g.fillRect(-141.75,1,66,10);
  shape('#ffb27a66',[-4,9],[-22,15],[-8,22]);shape('#ffb27a66',[4,9],[22,15],[8,22]);
  shape('#a3522c88',[-1,14],[1,14],[1.5,34],[-1.5,34]);
  // Undershirt across the bottom of the opening.

@@ -785,28 +785,87 @@ function bazookaPose(u,remember){
 // own pair: the right hand grips, then the left cups over it. All four shapes ride
 // on the wrists, and `medicHands` shows the two that match what he is doing.
 // Shapes are lofted in the pistol's grip space, in thousandths, +X to his left.
+// They are cut in flat planes with straight, tapering fingers, like the hands of the people he meets.
+const palmCut=[25,60,120,155,205,240,300,335],fingerCut=[0,62,118,180,238,302];
 function handLoft(out,rows,palm){
  // Each row is a center, half the thickness, half the width and the way the back of it faces.
- const n=palm?10:8,start=out.pos.length/3,p=rows.map(r=>handPoint(r)),lengths=[0];
+ const cut=palm?palmCut:fingerCut,n=cut.length,p=rows.map(r=>handPoint(r)),lengths=[0],rings=[];
  for(let i=1;i<p.length;i++)lengths.push(lengths[i-1]+p[i].distanceTo(p[i-1]));
- const [u0,uw,v0,v1,mid]=palm?[879,130,686,756,25]:[456,108,957,1021,17],total=lengths[p.length-1];
- const dir=new T.Vector3(),back=new T.Vector3(),side=new T.Vector3();
+ const total=lengths[p.length-1],dir=new T.Vector3(),back=new T.Vector3(),side=new T.Vector3();
  rows.forEach((r,i)=>{
   dir.copy(p[Math.min(i+1,p.length-1)]).sub(p[Math.max(i-1,0)]).normalize();
   back.set(r[5],r[6],r[7]);back.addScaledVector(dir,-back.dot(dir)).normalize();side.crossVectors(dir,back);
-  for(let j=0;j<=n;j++){
-   const a=(j/n-mid/uw)*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
-   // A little square in section, so each finger keeps its flats.
-   const k=1/(Math.abs(c)**2.6+Math.abs(s)**2.6)**(1/2.6);
-   const q=p[i].clone().addScaledVector(back,r[3]*c*k).addScaledVector(side,r[4]*s*k).multiplyScalar(.001);
-   out.pos.push(q.x,q.y,q.z);out.uv.push((u0+uw*j/n)/1024,(v0+(v1-v0)*lengths[i]/total)/1024);
-   if(i&&j){const b=start+i*(n+1)+j;out.ids.push(b-n-2,b-n-1,b,b-n-2,b,b-1)}
-  }
+  rings.push(cut.map(d=>{const a=d*Math.PI/180,k=palm?1/(Math.abs(Math.cos(a))**2.6+Math.abs(Math.sin(a))**2.6)**(1/2.6):1.06;return p[i].clone().addScaledVector(back,r[3]*Math.sin(a)*k).addScaledVector(side,-r[4]*Math.cos(a)*k).multiplyScalar(.001)}))
  });
- for(const [row,turn] of [[0,0],[rows.length-1,1]]){
-  const c=out.pos.length/3,b=start+row*(n+1),q=p[row].clone().multiplyScalar(.001);
-  out.pos.push(q.x,q.y,q.z);out.uv.push((u0+mid)/1024,(row?v1:v0)/1024);
-  for(let j=0;j<n;j++)turn?out.ids.push(c,b+j,b+j+1):out.ids.push(c,b+j+1,b+j)
+ facetRings(out,rings,cut,lengths.map(l=>l/total),palm)
+}
+// Rings of points into flat faces. No two faces share a point, so each keeps its own plane.
+const handCell=(palm,d,v)=>{const [x,w,y,h]=palm?[880,126,686,72]:[447,126,956,62];return [(x+w*d/360)/1024,(y+h*v)/1024]};
+function facetRings(out,rings,cut,along,palm){
+ const n=cut.length,put=(p,d,v)=>{out.pos.push(p.x,p.y,p.z);out.uv.push(...handCell(palm,d,v));out.ids.push(out.pos.length/3-1)};
+ for(let i=0;i<rings.length-1;i++)for(let j=0;j<n;j++){
+  const k=(j+1)%n,d=j===n-1?(cut[j]+cut[0]+360)/2%360:(cut[j]+cut[k])/2,a=rings[i],b=rings[i+1],v=along[i],w=along[i+1];
+  put(a[j],d,v);put(a[k],d,v);put(b[k],d,w);put(a[j],d,v);put(b[k],d,w);put(b[j],d,w)
+ }
+ for(const [r,turn,v] of [[rings[0],0,0],[rings[rings.length-1],1,1]])for(let j=1;j<n-1;j++)for(const k of turn?[0,j,j+1]:[0,j+1,j])put(r[k],90,v)
+}
+// Half the width and half the thickness of a finger or thumb, in real millimeters, from root to tip.
+const digitSize=(k,thumb)=>{const row=thumb?[[17.5,15.5],[16.5,14.5],[15,13],[13.5,11.8],[10.5,9]]:[[13.6,13],[13.3,12.4],[12.4,11.5],[11.4,10.6],[9.2,8.8]],i=Math.min(3,Math.floor(k*4)),f=k*4-i;return row[i].map((a,j)=>a+(row[i+1][j]-a)*f)};
+// Recut the hands molded into a body: each finger keeps the line it follows round the weapon.
+const recutHands=new WeakSet();
+function recutHand(g){
+ if(recutHands.has(g))return;recutHands.add(g);
+ const at=g.attributes,{position:p,uv}=at,swap=[],drop=new Set();
+ for(const q of garments(g).parts){
+  const first=[...q.verts];
+  if(first.length<20||!first.every(i=>handPatch(uv.getX(i)*1024,uv.getY(i)*1024)))continue;
+  const palm=uv.getX(first[0])*1024>700,rows=new Map();
+  for(const i of first){const k=Math.round(uv.getY(i)*4096);if(!rows.has(k))rows.set(k,[]);rows.get(k).push(i)}
+  const lines=[...rows].sort((a,b)=>a[0]-b[0]).map(r=>r[1]),mid=[],back=[],spread=[],v=i=>new T.Vector3().fromBufferAttribute(p,i);
+  for(const row of lines){
+   const own=new Map();for(const i of row)own.set([p.getX(i),p.getY(i),p.getZ(i)].map(a=>Math.round(a*2e4)).join(),i);
+   const c=new T.Vector3();for(const i of own.values())c.add(v(i));c.divideScalar(own.size);mid.push(c);
+   // The painted light runs down the back of the hand.
+   const u=palm?(872.5+143*2.5/11)/1024:(446.5+127*1.5/7)/1024;let best=row[0];for(const i of row)if(Math.abs(uv.getX(i)-u)<Math.abs(uv.getX(best)-u))best=i;
+   back.push(v(best).sub(c))
+  }
+  const bone=at.skinIndex.getX(first[0]),out={pos:[],uv:[],ids:[]};
+  const lengths=[0];for(let i=1;i<mid.length;i++)lengths.push(lengths[i-1]+mid[i].distanceTo(mid[i-1]));
+  const total=lengths[lengths.length-1],thumb=!palm&&total>.09&&mid[0].z>.02&&!(mid[0].x<0&&mid[0].z<.0375);
+  const stops=palm?lines.map((_,i)=>i).filter(i=>i%2===0).map(i=>lengths[i]/total):[0,.25,.5,.75,1],rings=[];
+  const dir=new T.Vector3(),side=new T.Vector3(),pick=(list,k)=>{const l=k*total;let i=1;while(i<lengths.length-1&&lengths[i]<l)i++;return list[i-1].clone().lerp(list[i],clamp((l-lengths[i-1])/(lengths[i]-lengths[i-1]||1),0,1))};
+  let turn=0;
+  for(const k of stops){
+   const c=pick(mid,k),b=pick(back,k);dir.copy(pick(mid,Math.min(1,k+.12))).sub(pick(mid,Math.max(0,k-.12))).normalize();
+   b.addScaledVector(dir,-b.dot(dir)).normalize();side.crossVectors(dir,b);
+   let wide,thick;
+   if(palm){wide=thick=0;const row=lines[stops.indexOf(k)*2]||lines[lines.length-1];for(const i of row){const q=v(i).sub(c);wide=Math.max(wide,Math.abs(q.dot(side)));thick=Math.max(thick,Math.abs(q.dot(b)))}}
+   else [wide,thick]=digitSize(k,thumb).map(a=>a/1000*(k?1:.8)); // The root is tucked into the palm.
+   if(!palm)c.addScaledVector(b,.0028*k); // Clear of the gun as it thins.
+   rings.push((palm?palmCut:fingerCut).map(d=>{const a=d*Math.PI/180;return c.clone().addScaledVector(b,thick*Math.sin(a)*1.06).addScaledVector(side,-wide*Math.cos(a)*1.06)}))
+  }
+  facetRings(out,rings,palm?palmCut:fingerCut,stops,palm);
+  swap.push({out,bone});for(const i of first)drop.add(i)
+ }
+ if(!swap.length)return;
+ const ids=[],old=g.index.array;for(let i=0;i<old.length;i+=3)if(!drop.has(old[i]))ids.push(old[i],old[i+1],old[i+2]);
+ let n=p.count;const more=swap.reduce((s,q)=>s+q.out.pos.length/3,0),grown={};
+ for(const name in at){const a=at[name],array=new a.array.constructor((n+more)*a.itemSize);array.set(a.array.subarray(0,n*a.itemSize));grown[name]=new T.BufferAttribute(array,a.itemSize,a.normalized)}
+ for(const {out,bone} of swap)for(let i=0;i<out.pos.length;i+=9){
+  const [a,b,c]=[0,3,6].map(k=>new T.Vector3().fromArray(out.pos,i+k)),flat=b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+  [a,b,c].forEach((q,k)=>{
+   grown.position.setXYZ(n,q.x,q.y,q.z);grown.normal.setXYZ(n,flat.x,flat.y,flat.z);grown.uv.setXY(n,out.uv[(i/3+k)*2],out.uv[(i/3+k)*2+1]);
+   grown.skinIndex.setXYZW(n,bone,0,0,0);grown.skinWeight.setXYZW(n,1,0,0,0);ids.push(n++)
+  })
+ }
+ for(const name in grown)g.setAttribute(name,grown[name]);g.setIndex(ids)
+}
+// Plain skin for them, lighter on the back than in the palm: no rings painted round the fingers and no nails.
+function handPaint(g){
+ for(const [x,y,w,h] of [[446,953,128,71],[872,683,144,79]]){
+  const wash=g.createLinearGradient(x,0,x+w,0);
+  for(const [k,c] of [[0,'#dd7d45'],[.12,'#f08c50'],[.25,'#f4914f'],[.38,'#f08c50'],[.5,'#dd7d45'],[.62,'#c66c3a'],[.75,'#bd6536'],[.88,'#c66c3a'],[1,'#dd7d45']])wash.addColorStop(k,c);
+  g.fillStyle=wash;g.fillRect(x,y,w,h)
  }
 }
 const handPoint=a=>new T.Vector3(a[0],a[1],a[2]);
@@ -823,21 +882,17 @@ function flipHand(g){
  for(let i=0;i<ids.length;i+=3)[ids[i],ids[i+1]]=[ids[i+1],ids[i]];
  g.computeVertexNormals();return g
 }
-// The fingers keep the size of the ones he was sculpted with: ring by ring, the distance
-// from the root, half the thickness and half the width, in real millimeters. Only the path
-// they follow is the pistol's. A path runs [x,y,z, the way the back of the finger faces].
-const handBones={
- finger:[[0,13.9,15.9],[38.5,14.6,16.7],[50.2,12.5,14.3],[60.4,13.6,15.5],[69.3,11.6,13.2],[77.7,12.6,14.4],[96.6,9.4,10.7],[102.4,5.6,6.2]],
- thumb:[[0,17.7,20.2],[45.9,16.3,19.4],[64.1,13.5,16.1],[81.5,14.3,17.1],[119.7,9.7,11.4],[125.5,5.9,6.4]]
-};
+// A path runs [x,y,z, the way the back of the finger faces]. Only the path is the pistol's.
 function handBone(out,kind,length,path){
- const bones=handBones[kind],k=length/bones[bones.length-1][0]/.89,p=path.map(handPoint),curve=new T.CatmullRomCurve3(p,false,'centripetal');
+ const p=path.map(handPoint),curve=new T.CatmullRomCurve3(p,false,'centripetal');
  curve.arcLengthDivisions=200;
  const total=curve.getLength(),a=new T.Vector3(),b=new T.Vector3();
- handLoft(out,bones.map(([l,thick,wide])=>{
-  const at=Math.min(1,l*k/total),t=curve.getUtoTmapping(at)*(path.length-1),i=Math.min(path.length-2,Math.floor(t)),c=curve.getPointAt(at);
+ handLoft(out,(kind==='thumb'?[0,.12,.25,.38,.52,.66,.82,1]:[0,.2,.4,.6,.8,1]).map(k=>{
+  const at=Math.min(1,k*length/.89/total),t=curve.getUtoTmapping(at)*(path.length-1),i=Math.min(path.length-2,Math.floor(t)),c=curve.getPointAt(at),[wide,thick]=digitSize(k,kind==='thumb');
   a.fromArray(path[i],3).lerp(b.fromArray(path[i+1],3),t-i);
-  return [c.x,c.y,c.z,thick/.89,wide/.89,a.x,a.y,a.z]
+  // The thumb is thick at its root, where the web of the hand joins it.
+  const root=kind==='thumb'?1+.32*(1-smooth(k/.4)):1;
+  return [c.x,c.y,c.z,thick*root/.89,wide*root/.89,a.x,a.y,a.z]
  }))
 }
 function gripShape(){

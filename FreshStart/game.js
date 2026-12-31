@@ -1572,6 +1572,23 @@ const factionPaint={Blue:[43,138,246],Green:[49,190,94]};
 const fieldSkins=new WeakMap();
 // Field atlas, 1024 square. Keep the throat and hands out of the sleeve repaint.
 const fieldShirts=new WeakMap();
+// Shade the whites of the eyes, most under the upper lid, and take the shine off them. Bright whites
+// made the soldiers look drawn beside everyone else.
+function dullEyes(g,boxes){
+ for(const [x0,y0,w,h] of boxes){
+  const im=g.getImageData(x0,y0,w,h),d=im.data;
+  for(let x=0;x<w;x++){
+   let top=-1;
+   for(let y=0;y<h;y++){
+    const i=(y*w+x)*4,[r,k,b]=d.subarray(i,i+3),white=smooth((b-62)/60)*smooth((1.95-r/Math.max(1,b))/.5);
+    if(white<.05)continue;if(top<0)top=y;
+    const lum=(r+k+b)/765,shade=(.42+.2*smooth((y-top)/6))*Math.min(1,lum*1.25);
+    for(let c=0;c<3;c++)d[i+c]+=white*([236,182,142][c]*shade-d[i+c])
+   }
+  }
+  g.putImageData(im,x0,y0)
+ }
+}
 function fieldShirt(src,rifle){
  if(!src?.image)return src;
  if(fieldShirts.has(src))return fieldShirts.get(src);
@@ -1584,9 +1601,9 @@ function fieldShirt(src,rifle){
   const s=.92+.09*Math.cos(.046*x)+.04*fold+.08*roll()-.18*y/97;
   for(let j=0;j<3;j++)p[i+j]+=t*([134,119,59][j]*s-p[i+j])
  }
- g.putImageData(im,0,0);
+ g.putImageData(im,0,0);handPaint(g);
  // The Rifleman's body has a modelled collar, so nothing is painted under it.
- if(rifle){openThroat(g);blackBoots(g,true);mendCrown(g);mendRoll(g)}
+ if(rifle){dullEyes(g,[[358,538,48,18],[436,538,48,18]]);openThroat(g);blackBoots(g,true);mendCrown(g);mendRoll(g)}
  else{
  // Preserve the painted throat and collarbones inside the new lapels.
  g.save();g.beginPath();g.moveTo(96,0);g.lineTo(188,0);g.lineTo(161,27);
@@ -5013,6 +5030,7 @@ function loadGLB(data){
 }
 Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE),loadCivilianFaces()]).then(async([g,frag,rifle])=>{
  rifleModel=rifle.scene;trimCrown(rifleModel);
+ for(const s of [rifleModel,g.scene])s.traverse(m=>{if(m.isSkinnedMesh&&m.name==='Infantry_1')recutHand(m.geometry)});
  fragModel=frag?.scene;soldierAsset=g;
 
  deploy(g.scene,g.animations);applyGraphics();

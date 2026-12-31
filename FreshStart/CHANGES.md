@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 13:05 -08:00 | Claude | 0.98.69: soldiers' hands, eyes and collar
+- Files: gun.js, game.js, campaign.js, menu.js, README.md, CHANGES.md
+- What and why: Matt said the soldiers' fingers look like sausages or centipedes, their eyes are too bright beside everyone else's, and there is a double collar at the base of the neck. The hands are recut in flat planes with straight, tapering fingers like the new civilians', a little bigger, without painted creases or nails. The whites of the eyes are shaded. The strip of painted shirt inside the real collar is now skin.
+- Tested: range 43 (plain, --radio, --uniform, --kit, --remains), ambush 45, ambush 43 --kit, base 43, radar 43, menu-check; range and ambush load in Chrome without errors; close pictures of all seven units idle, aiming, reloading and dead.
+- Good to know: `recutHand` in gun.js rebuilds the molded hands once when the model loads, along the finger lines already in the GLB, so tools/hand_shape.py was not changed. `handPaint` and `dullEyes` run in `fieldShirt`. The Medic's pistol and radio hands use the same `digitSize`.
+
 ### 2026-12-31 12:47 -08:00 | Claude | 0.98.68: a toy recon train in the safe at Stores
 - Files: toytrain.js (new), rail.js, game.js, vision.js, interaction.js, reactions.js, touch.js, tools/mission-shell.html, tools/sim.cjs, tools/rail-test.js, menu.js, README.md, CHANGES.md
 - What and why: Matt wants secrets to give something worth having. The man in the boxcar on Dead Freight now gives the combination to the safe upstairs at Stores. A soldier dials it and finds a toy train with a periscope. It is set down, driven, scouts for the squad, can be shot, and comes along on later missions. The safe moved to the back wall so its door faces the camera. Dead Freight counts two Easter Eggs.
