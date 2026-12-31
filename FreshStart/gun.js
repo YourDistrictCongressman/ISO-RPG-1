@@ -962,6 +962,8 @@ function equipWeapon(u,type){
 
 // Keep each wrist's baked orientation as the elbows move. Solve in world
 // space so chest aim, stride and crouch all carry the same two-hand grip.
+// Both hands bring the pistol out in front of the chest, high enough for the left arm to pass
+// over the pouches on his belt, with both elbows out to the side.
 function pistolGrip(u,remember){
  const gun=u.carbine;
  const point=o=>o.getWorldPosition(new T.Vector3());
@@ -971,11 +973,11 @@ function pistolGrip(u,remember){
   const orientation=hand.getWorldQuaternion(new T.Quaternion());
   const start=point(arm),joint=point(fore),wrist=point(hand);
   gun.updateWorldMatrix(true,false);
-  const target=side==='R'?wrist.clone().addScaledVector(forward,.159):gun.localToWorld(new T.Vector3(...pistolWrists.L).multiplyScalar(.001));
+  const target=side==='R'?wrist.clone().addScaledVector(forward,.179).add(V(.04,0,.09).applyQuaternion(u.root.quaternion)):gun.localToWorld(new T.Vector3(...pistolWrists.L).multiplyScalar(.001));
   const dir=target.sub(start),a=joint.distanceTo(start),b=joint.distanceTo(wrist);
   const d=clamp(dir.length(),Math.abs(a-b)+.001,a+b-.001);dir.normalize();
   const along=(a*a+d*d-b*b)/(2*d);
-  const pole=V(side==='R'?-.63:.52,0,-1).applyQuaternion(u.root.quaternion);
+  const pole=V(side==='R'?-1.05:1.9,0,-1).applyQuaternion(u.root.quaternion);
   pole.addScaledVector(dir,-pole.dot(dir)).normalize();
   const elbow=dir.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,a*a-along*along)));
   swivel(arm,new T.Quaternion().setFromUnitVectors(joint.sub(start).normalize(),elbow.normalize()));

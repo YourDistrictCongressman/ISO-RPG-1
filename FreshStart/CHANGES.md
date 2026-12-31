@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 03:11 -08:00 | Claude | 0.98.65: the Medic's arms clear the pouches
+- Files: gun.js, menu.js, README.md, CHANGES.md, mission.html
+- What and why: in the pistol stance the Medic's left forearm sank into the front pouches, which shows on the splash screen. `pistolGrip` now holds the pistol 9 cm higher and a little further forward, with both elbows out to the side.
+- Tested: arm to body overlap measured standing, aiming, firing, walking, crouching and reloading. The left forearm went from 11 cm to under 2 cm standing, and is clear when aiming, firing and crouching. range 43 (plain, --radio, --uniform, --kit), ambush 44 and 45, ambush 43 --kit, base 43, radar 43 and menu-check pass. The range and ambush maps load in Chrome without page errors.
+- Good to know: walking still puts the left arm up to 5 cm in at one point in the stride (14 cm before). The reload is unchanged, at about 6 cm.
+
 ### 2026-12-31 02:25 -08:00 | Claude | 0.98.64: a radio check that bends like an arm
 - Files: gun.js, menu.js, README.md, CHANGES.md, mission.html
 - What and why: Matt saw the Medic's wrist bend the wrong way and both arms pass through the chest during the radio check, which is the first thing people see on the splash screen. The Engineer uses the same animation.
