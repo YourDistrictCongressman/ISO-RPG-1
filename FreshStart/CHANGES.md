@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 13:58 -08:00 | Claude | 0.98.70: Night Training on the main menu
+- Files: menu.js, index.html, game.js, campaign.js, README.md, CHANGES.md, tools/menu-check.cjs
+- What and why: Matt wants the bonus mission advertised on the main menu, with the campaign requirement suspended for now. Night Training is always listed there, marked as a bonus mission, and says that later the campaign will unlock it. This replaces the Bonus Content page. The home screen's margins are a little smaller so the extra line fits.
+- Tested: menu-check, including the locked version; the main menu in Chrome at 1920x1080, 1600x900 and 1280x640 and at phone sizes both ways up.
+- Good to know: to lock it, set `bonusLocked` to `true` in menu.js. The entry then stays in the menu but can't be opened until `oa.bonus` is set or the cheat is on. Winning the campaign still sets `oa.bonus`, so people who win now keep it.
+
 ### 2026-12-31 13:05 -08:00 | Claude | 0.98.69: soldiers' hands, eyes and collar
 - Files: gun.js, game.js, campaign.js, menu.js, README.md, CHANGES.md
 - What and why: Matt said the soldiers' fingers look like sausages or centipedes, their eyes are too bright beside everyone else's, and there is a double collar at the base of the neck. The hands are recut in flat planes with straight, tapering fingers like the new civilians', a little bigger, without painted creases or nails. The whites of the eyes are shaded. The strip of painted shirt inside the real collar is now skin.

@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.69
+# Orange Alarm / Texans campaign v0.98.70
 
 ## Campaign route checks
 
@@ -102,7 +102,7 @@ Run `node tools/sim.cjs locks 43` for a scripted bridge crossing. The number pic
 
 ## Bonus content
 
-Winning Last Tide in the campaign shows a notice and sets `oa.bonus` in the browser's storage. The main menu then has a Bonus Content page. **Unlock Bonus Content** in the cheats section of Settings opens it too, for testing. Its missions are listed in `bonusIds` in `campaign.js`.
+Winning Last Tide in the campaign shows a notice and sets `oa.bonus` in the browser's storage. Night Training is always listed on the main menu, and for now anyone can play it. Setting `bonusLocked` to `true` in `menu.js` locks it until `oa.bonus` is set. **Unlock Bonus Content** in the cheats section of Settings opens it too, for testing. Its missions are listed in `bonusIds` in `campaign.js`.
 
 **Night Training** is in `hunt.js` and still has the mission id `bigfoot`. Its menu text, title and brief keep Bigfoot a surprise. `beastUnit` makes one hostile Bigfoot: it stalks, charges, smashes, swipes, leaps onto a soldier and pounds him until it is shot off, and lifts a soldier overhead to pull apart. Enough hits during the lift, or killing it, make it let go, and the soldier falls and has to get up (`knockDown`, which a blow uses too). It never lifts the Commander. In Kid's Mode it hugs, and the soldier takes a nap. `huntMission` holds the map and the story. It uses `scare` to make the squad stop and stare or look round, `pelt` for thrown stones, and `hunt(wait, true)` for a charge that turns away. `runBy` plays the first sighting as a scene. After that `roam` keeps one Bigfoot hidden near the squad wherever it goes: red eyes first, then a short rush, and it leaves the moment anyone sees it hiding. A Bigfoot that is `parked` is not in the world yet. A grenade counts for `weapons.beastBlast` times its usual damage. Sergeant Boone's looks are all in `booneKit`, ready to move to another body. Knocks and whoops have a caption and a pin for players without sound. Check it with `node tools/sim.cjs bigfoot 43`, and add `--trace` to follow each beast or `--roam` to test the ambushes, the knockdowns and grenades off the trail.
 

@@ -4687,10 +4687,10 @@ function eggStatus(){
  // A Super Secret Easter Egg is only ever named once it has been found.
  return (found===undefined?'':line('Easter Eggs Found '+Number(found)+'/'+total,found>=total))+(ridge.bigfoot?.found?line('Super Secret Easter Egg Found: Bigfoot',true):'')
 }
-// The campaign is won. The main menu looks for this to show Bonus Content.
+// The campaign is won. The main menu looks for this once Night Training is locked.
 function unlockBonus(){
  let kept=true;try{localStorage.setItem('oa.bonus','1')}catch{kept=false}
- $('dialog').querySelector('h2').insertAdjacentHTML('afterend','<p class="bonus" style="border:1px solid #ffb14f;padding:10px 12px"><strong style="color:#ffb14f">Bonus content unlocked</strong><br>'+(kept?'You finished the campaign. Night Training is waiting under Bonus Content on the main menu.':'You finished the campaign, but this browser would not save the unlock. Allow site storage and win again to keep it.')+'</p>')
+ $('dialog').querySelector('h2').insertAdjacentHTML('afterend','<p class="bonus" style="border:1px solid #ffb14f;padding:10px 12px"><strong style="color:#ffb14f">Bonus mission unlocked</strong><br>'+(kept?'You finished the campaign, so Night Training is yours to keep. It’s on the main menu.':'You finished the campaign, but this browser would not save the unlock. Allow site storage and win again to keep it.')+'</p>')
 }
 function finish(win){
  const next=nextMission(win);

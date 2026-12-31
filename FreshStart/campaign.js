@@ -1,6 +1,6 @@
 'use strict';
 const campaignIds=['dry','ambush','ranch','rail','base','locks','porch','airfield','radar','harbor'];
-// Played from Bonus Content once the campaign is won.
+// Played from the main menu. menu.js can lock it until the campaign is won.
 const bonusIds=['bigfoot'];
 const fieldDispatch={
  ambush:'The helicopter crew spotted a county bus at Copper Ranch. Four ranch hands are still missing.',
