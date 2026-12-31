@@ -1548,7 +1548,7 @@ function fieldShirt(src,rifle){
  }
  g.putImageData(im,0,0);
  // The Rifleman's body has a modelled collar, so nothing is painted under it.
- if(rifle){openThroat(g);blackBoots(g,true)}
+ if(rifle){openThroat(g);blackBoots(g,true);mendCrown(g);mendRoll(g)}
  else{
  // Preserve the painted throat and collarbones inside the new lapels.
  g.save();g.beginPath();g.moveTo(96,0);g.lineTo(188,0);g.lineTo(161,27);
@@ -1564,6 +1564,58 @@ function fieldShirt(src,rifle){
  }
  map.image=c;map.needsUpdate=true;fieldShirts.set(src,map);return map
 }
+// The source art breaks up where the helmet's faction stripe crosses the crown. Repaint
+// the top rows from the shape of the shell, so the stripe runs straight over it.
+const stripeEdge=.032;
+// Half width of the shell at each corner from the side to the front, on the crown's
+// rim and the two rings below it.
+const crownRings=[[128.5,[.032,.0296,.0227,.0123,0]],[142.9,[.0654,.0604,.0462,.025,0]],[157.4,[.0875,.0809,.0619,.0335,0]]];
+function mendCrown(g){
+ const x0=560,y0=122,w=459,h=36,im=g.getImageData(x0,y0,w,h),p=im.data,src=p.slice();
+ const mix=(a,b,t)=>a+(b-a)*t;
+ for(let y=0;y<29;y++)for(let x=0;x<w;x++){
+  // Columns run a full turn from the left side, sixteen corners at 28.19 apart.
+  const c=((x+x0+.5-563.5)/28.19+16)%16,k=c%8,q=k<4?k:8-k,j=Math.min(3,Math.floor(q));
+  const v=Math.max(128.5,y+y0+.5),r=v<142.9?0:1,[a,A]=crownRings[r],[b,B]=crownRings[r+1];
+  const across=mix(mix(A[j],A[j+1],q-j),mix(B[j],B[j+1],q-j),(v-a)/(b-a));
+  // Clean paint from just below, further out on the same line down the shell.
+  const from=(w*Math.round(29+(28-y)*.24)+x)*4,to=(w*y+x)*4;
+  const red=smooth((stripeEdge+.0006-across)/.0012),line=smooth((stripeEdge+.0036-across)/.0012);
+  const low=smooth(y/28),front=c>1&&c<7?[255,45,45]:[212,18,17];
+  for(let n=0;n<3;n++){
+   const steel=mix(n?src[from+n]:Math.min(src[from],src[from+1]*1.12),[38,38,24][n],line);
+   p[to+n]=mix(steel,mix([226,24,22][n],front[n],low),red)
+  }
+ }
+ g.putImageData(im,x0,y0)
+}
+// The art behind the bedroll shows through along its top edge. Fold clean canvas over it.
+function mendRoll(g){
+ const c=document.createElement('canvas');c.width=345;c.height=13;
+ c.getContext('2d').drawImage(g.canvas,370,871,345,13,0,0,345,13);
+ g.save();g.translate(370,871);g.scale(1,-1);g.drawImage(c,0,0);g.restore()
+}
+// Bring the crown's rim in to the edge of the stripe, so its flat top is all stripe.
+function trimCrown(model){
+ model.traverse(m=>{
+  if(!m.isSkinnedMesh)return;
+  const g=m.geometry,{position:p,uv}=g.attributes,rim=[];
+  for(let i=0;i<p.count;i++)if(p.getY(i)>1.8&&Math.abs(uv.getY(i)*1024-128.5)<1&&uv.getX(i)>.545){rim[i]=true;p.setX(i,p.getX(i)*.87)}
+  // The flat top spans the whole width of the art. Give it corners of its own on one
+  // clean spot of the stripe, or its triangles pick up everything between.
+  const ids=Array.from(g.index.array),from=[],count=p.count;
+  for(let j=0;j<ids.length;j+=3)if(rim[ids[j]]&&rim[ids[j+1]]&&rim[ids[j+2]])for(let k=j;k<j+3;k++){
+   let n=from.indexOf(ids[k]);if(n<0)n=from.push(ids[k])-1;ids[k]=count+n
+  }
+  if(!from.length)return;
+  for(const [name,a] of Object.entries(g.attributes)){
+   const n=a.itemSize,out=new a.array.constructor((count+from.length)*n);out.set(a.array);
+   from.forEach((i,j)=>{for(let k=0;k<n;k++)out[(count+j)*n+k]=name==='uv'?[676.5/1024,133/1024][k]:a.array[i*n+k]});
+   g.setAttribute(name,new T.BufferAttribute(out,n,a.normalized))
+  }
+  g.setIndex(ids)
+ })
+}
 function factionSkin(source,faction,rifle){
  if(!source?.image||!factionPaint[faction])return source;
  if(!fieldSkins.has(source))fieldSkins.set(source,{});
@@ -1576,7 +1628,7 @@ function factionSkin(source,faction,rifle){
  const rgb=factionPaint[faction];
  for(let y=0;y<c.height*.44;y++)for(let x=0;x<c.width;x++){
   const u=x/c.width,v=y/c.height;
-  const helmet=u>.545&&v>.123&&v<.225;
+  const helmet=u>.545&&v>.119&&v<.225;
   const pads=rifle?u>.32&&u<.64&&v>.32&&v<.44:u<.645&&v>.319&&v<.436;
   if(!helmet&&!pads)continue;
   const i=(y*c.width+x)*4,r=data[i],green=data[i+1],blue=data[i+2];
@@ -4878,7 +4930,7 @@ function loadGLB(data){
  return new Promise((resolve,reject)=>new T.GLTFLoader().parse((Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0))).buffer,'',resolve,reject))
 }
 Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE),loadCivilianFaces()]).then(async([g,frag,rifle])=>{
- rifleModel=rifle.scene;
+ rifleModel=rifle.scene;trimCrown(rifleModel);
  fragModel=frag?.scene;soldierAsset=g;
 
  deploy(g.scene,g.animations);applyGraphics();

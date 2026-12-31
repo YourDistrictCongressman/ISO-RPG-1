@@ -31,7 +31,7 @@ function suitMaterial(enemy){
  fill('glove','#a58a5c');grain('glove',240,.09);
  fill('web',tones.dark);grain('web',200,.06);
  fill('lining',tones.line);grain('lining',150,.05);
- fill('team',enemy?'#2f6fd0':'#d2281c');grain('team',200,.08);
+ fill('team',enemy?'#2f6fd0':'#d2281c');grain('team',200,.02);
  fill('sleeve',tones.cloth);grain('sleeve',300,.085);
  g.save();g.translate(448,448);g.scale(.72,.85);shoulderMark(g,'at',enemy);g.restore();
  fill('helmet','#83875c');grain('helmet',320,.055);
@@ -61,7 +61,8 @@ function suitMaterial(enemy){
     g.fillStyle='#302c22';g.fillRect(x+dx,y+dy,6,6);g.fillStyle='#c2a972';g.fillRect(x+dx,y+dy,5,3)
    }
   }
-  grain(k,w*3,.13)
+  // The team paint is stretched over the helmet, where strong grain turns to speckles.
+  grain(k,w*3,k==='team'?.025:.13)
  }
  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.flipY=false;map.anisotropy=4;
  const m=new T.MeshStandardMaterial({map,roughness:.93,skinning:true,side:T.DoubleSide});m.name='Bomb suit';
@@ -191,7 +192,8 @@ function cutSuit(meshes,own){
  // One continuous EOD shell, flared at the nape. Split the UVs along
  // the painted center stripe while keeping the edge vertices coincident.
  const head=meshes[0].skeleton.bones.findIndex(b=>b.name==='head');
- const dome=[[.173,1.734,.151],[.177,1.748,.132],[.174,1.77,.117],[.154,1.82,.068],[.121,1.857,.026],[.085,1.878,.009],[.04,1.89,0],[0,1.893,0]];
+ const dome=[[.173,1.734,.151],[.177,1.748,.132],[.174,1.77,.117],[.154,1.82,.068],[.121,1.857,.026],[.085,1.878,.009],[.0395,1.89,0],[0,1.893,0]];
+ const paint=[];
  for(let j=0;j<24;j++){
   const stripe=j===0||j===23||j===11||j===12;
   function ring(i,cell){
@@ -199,19 +201,22 @@ function cutSuit(meshes,own){
    for(const k of [j,j+1]){
     // Widen the stripe's angle as the crown narrows.
     const quadrant=Math.floor(k/6),step=k%6;
-    const edge=Math.asin(Math.min(.86,.039/(r||1)));
+    const edge=Math.asin(Math.min(.985,.039/(r||1)));
     const offset=quadrant%2?6-step:step;
     const angle=offset?edge+(offset-1)*(Math.PI/2-edge)/5:0;
     const a=quadrant%2?(quadrant+1)*Math.PI/2-angle:quadrant*Math.PI/2+angle;
     const z=Math.cos(a),back=clamp(.78-z,0,1);
     const p=V(Math.sin(a)*r,z*r*1.11+.004,y-back*dip);
-    row.push(vertex(p,cell,k/24,i/7,[head,0,0,0],[1,0,0,0]))
+    // The stripe's paint runs straight from front to back over the top.
+    const [u,v]=cell==='team'?[.5+7*p.x,.5+.5*(1-i/7)*z]:[k/24,i/7];
+    row.push(vertex(p,cell,u,v,[head,0,0,0],[1,0,0,0]))
    }
    return row
   }
   for(let i=1;i<dome.length;i++){
    const cell=i===1?'lining':stripe||i===dome.length-1?'team':'helmet';
    const [a,b]=ring(i-1,cell),[c,d]=ring(i,cell);
+   if(cell==='team')paint.push(a,b,c,d);
    ids.push(a,b,c);
    if(i<dome.length-1)ids.push(b,d,c)
   }
@@ -219,6 +224,16 @@ function cutSuit(meshes,own){
  const g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bone,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(weight,4));g.setIndex(ids);g.computeVertexNormals();
+ // Light the stripe as one curved band, without a fold down its middle.
+ const band=new Map(),normal=g.attributes.normal,sum=new T.Vector3();
+ for(const i of paint){
+  const key=[0,1,2].map(k=>Math.round(pos[3*i+k]*1e4)).join();
+  band.has(key)?band.get(key).push(i):band.set(key,[i])
+ }
+ for(const same of band.values()){
+  sum.set(0,0,0);for(const i of same)sum.add(new T.Vector3().fromBufferAttribute(normal,i));
+  sum.normalize();for(const i of same)normal.setXYZ(i,sum.x,sum.y,sum.z)
+ }
  const cut={suit:g,kept};suitCuts.set(source,cut);return cut
 }
 let visorParts;

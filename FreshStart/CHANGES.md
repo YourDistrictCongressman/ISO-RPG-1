@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 2026-12-30 23:38 -08:00 | Claude | 0.98.50: clean helmet stripes and bedroll
+- Files: game.js, suit.js, menu.js, README.md, CHANGES.md, mission.html
+- What and why: Matt saw a blotch on top of some helmets, in the middle of the faction stripe, and a glitch on top of the Rifleman's bedroll.
+  - The Rifleman, Gunner and Medic share one helmet, and its art broke up at the crown. `mendCrown` repaints the top rows of the art from the shape of the shell, and `trimCrown` gives the flat top corners of its own.
+  - The art behind the bedroll showed along its top edge. `mendRoll` folds clean canvas over it.
+  - The Bazooka's stripe had a knot at the crown and a fold down the middle. It now runs straight over, with even paint.
+- Tested: range 43 (plain, --uniform, --remains, --kit), ambush 43 (plain, --kit), base 43 and menu-check pass. The range, ambush and harbor maps load in Chrome without page errors. Looked at all seven units in both colors before, and at the four striped helmets from above and behind after.
+- Good to know: both repairs run in `fieldShirt` before the faction and role paint, so both factions and every role get them.
+
 ### 2026-12-30 23:50 -08:00 | Claude | 0.98.49: buildings, stairs and hangars on every map
 - Files: houses.js, scenery.js, missions.js, interaction.js, ambush.js, campaign.js, port.js, rail.js, ranch.js, base.js, airfield.js, locks.js, radar.js, towers.js, game.js, tools/houses-test.js, tools/paths.js, menu.js, README.md, CHANGES.md, mission.html
 - What and why: Matt asked for furnished interiors on all maps, for every doorway, staircase and ladder to work, and for button-operated hangars. `openCabin` now opens the shared cottages, offices, clinics, stores and sheds. Dead Freight's yard control building has a usable outside stair and a control room upstairs. Last Bus has an open farmhouse and machine shed, and ladders on two silos. Fort Switchback has open barracks. Porch Lights has 16 homes, 5 garages and a two-storey house on Maple Street. HANGAR 1 to 3 and MAINTENANCE have buttons inside and out and aircraft or parts inside. Control tower stairs and storage tank stairs can be climbed. A soldier ordered off a Last Tide tank roof used to get stuck, because the route started on the roof; it now starts at the foot of the ladder.
