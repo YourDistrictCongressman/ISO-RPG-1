@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 00:05 -08:00 | Claude | 0.98.53: real recordings in Kid's Mode
+- Files: sounds.js, tools/kids-sound-test.cjs (new), menu.js, README.md, CHANGES.md, mission.html
+- What and why: Matt asked for the good sounds back throughout Kid's Mode. It played a water squirt or a beep for nearly everything, gates and the rattlesnake included. Now only the kinds in `waterKinds` (gunfire, explosions, blaster pumps, hits and Bigfoot's rip) are water, and everything else is the normal recording. Burning cars crackle there too.
+- Tested: `node tools/kids-sound-test.cjs` (new) checks every sound. The Morse on Dry Creekbed, Last Bus, Last Flight Out and Dead Air was set off in Kid's Mode and played the recording. dry 43, range 43 --zoo --kids, bigfoot 43 --kids, menu checks, full build with route scans. Dry Creekbed into Ambush in Chrome.
+- Good to know: a new sound is real in Kid's Mode unless its kind is added to `waterKinds`. `impact` and `metal` are water only at gain 1, which is how shots play them, so give falling scenery a gain of its own.
+
 ### 2026-12-30 23:51 -08:00 | Claude | 0.98.52: Bigfoot Hunt bonus mission and Bonus Content
 - Files: hunt.js (new), tools/bigfoot-test.js (new), audio/soundbank.js, game.js, campaign.js, vision.js, effects.js, gun.js, sounds.js, menu.js, settings.js, tools/menu-check.cjs, tools/path-scan.cjs, tools/sim.cjs, tools/mission-shell.html, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt asked for bonus content for players who finish the campaign, starting with a near-horror Bigfoot hunt.

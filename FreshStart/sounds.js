@@ -12,6 +12,8 @@ const recordings={
  rattle:[.33,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge'],signal:[.3,'signal'],notice:[.34,'notice'],knock:[1.1,'knock1','knock2','knock3'],whoop:[.8,'whoop1','whoop2'],howl:[.9,'howl'],beastroar:[1.25,'beastroar1','beastroar2'],beastgrowl:[.9,'beastgrowl1','beastgrowl2'],beastgrunt:[.8,'beastgrunt'],
  smash:[1.1,'smash1','smash2'],rend:[1,'rend'],limb:[.8,'limb1','limb2'],tread:[.5,'tread2'],bus:[.95,'busleave'],bushorn:[.5,'bushorn'],train:[.85,'trainhorn'],boat:[.42,'boathorn']
 };
+// Kid's Mode swaps only gunfire, explosions, blaster pumps and hits for soft water sounds. The rest is real.
+const waterKinds=new Set(['rifle','dmr','shotgun','gunner','medic','tank','grenade','blast','inferno','draw','pump','splat','punch','rend']);
 const clips=new Map(),reportBuffers=new Map(),lastTake={},lastPlayed={};
 let limiter;
 // How loud each looping sound is at its source.
@@ -46,7 +48,8 @@ function emit(buffer,level,p,rate=1){
 // action names the weapon family for the steps of a reload.
 function report(kind,p,action='',gain=1){
  if(!ac||!volume||p&&ac.state!=='running')return;
- if(kids&&!['bus','bushorn','train','boat','signal','knock','whoop','howl','beastroar','beastgrowl','beastgrunt','smash','limb','tread'].includes(kind))return waterReport(kind,p);
+ // Shots land at the plain level. Scenery that falls or slams sets its own.
+ if(kids&&(waterKinds.has(kind)||gain===1&&(kind==='impact'||kind==='metal')))return waterReport(kind,p);
  const key=recordings[action+kind]?action+kind:kind,[level,...takes]=recordings[key]||recordings.impact;
  // Two of the same sound in one frame only add up to a louder click.
  if(ac.currentTime-(lastPlayed[key]??-1)<.022)return;
@@ -60,7 +63,7 @@ function report(kind,p,action='',gain=1){
 function waterReport(kind,p){
  const [length,base,level]={
   shotgun:[.78,62,.4],dmr:[.82,88,.34],draw:[.14,140,.23],pump:[.155,280,.3],tank:[.88,53,.95],blast:[1.05,43,.72],rifle:[.27,134,.41],
-  gunner:[.18,107,.31],medic:[.19,173,.32],impact:[.11,245,.14],splat:[.21,95,.28],seat:[.15,180,.3],rack:[.13,240,.24],lock:[.14,160,.3],click:[.06,300,.06]
+  gunner:[.18,107,.31],medic:[.19,173,.32],impact:[.11,245,.14],splat:[.21,95,.28]
  }[kind]||[.27,134,.41];
  if(!reportBuffers.has(kind)){
   const rate=ac.sampleRate,buffer=ac.createBuffer(1,Math.ceil(rate*length),rate),samples=buffer.getChannelData(0);
@@ -80,9 +83,8 @@ function waterReport(kind,p){
 // Notices. High pitches ring like a small bell, low ones land as a soft thud.
 function sound(freq,vol,duration){
  if(!ac||!volume)return;
- if(kids){freq=480+freq*.4;vol*=.5;duration=.14}
  // Good news lands on two warm mallet notes. Short clicks and refusals stay small.
- if(!kids&&freq>=600&&duration>=.18&&clips.has('notice'))return emit(clips.get('notice'),recordings.notice[0]*Math.min(1.2,vol/.06),null,(freq/760)**.4);
+ if(freq>=600&&duration>=.18&&clips.has('notice'))return emit(clips.get('notice'),recordings.notice[0]*Math.min(1.2,vol/.06),null,(freq/760)**.4);
  const t=ac.currentTime,bell=freq>=300,length=bell?Math.max(.22,duration*1.6):Math.max(.12,duration);
  for(const [ratio,part] of bell?[[1,1],[2.01,.28],[3.98,.07]]:[[1,1],[1.5,.22]]){
   const s=ac.createOscillator(),g=ac.createGain(),end=t+length/Math.sqrt(ratio);
@@ -128,7 +130,7 @@ function ambienceTick(){
  if(!ac||ac.state!=='running')return;
  const want={},quiet=paused?.3:1;
  for(const a of operation?.ambience||soundRange?.beds||[])want[a.clip]=Math.max(want[a.clip]||0,a.level/(1+(a.near(focus)/(a.reach||9))**2));
- if(!kids){const fire=nearestFire();if(fire)want.fire=Math.max(want.fire||0,bedLevels.fire*fire)}
+ const fire=nearestFire();if(fire)want.fire=Math.max(want.fire||0,bedLevels.fire*fire);
  for(const clip of new Set([...Object.keys(want),...Object.keys(beds)])){
   const level=(want[clip]||0)*volume*quiet*Math.min(1,26/zoom);
   let bed=beds[clip];
