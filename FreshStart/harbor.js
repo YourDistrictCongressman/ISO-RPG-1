@@ -3,7 +3,7 @@
 // working quay on the Gulf, and the relief fleet standing in from the horizon.
 function harborMission(){
  const workers=[],batteries=[],waves=[],supplies=[],raiders=[],emplacements=[[-1,-60,-73],[1,52,-71]];
- let volley=0,wave=0,step=0,quiet=0,last=0,crews=[],rescued=false,aid,quay,arrival=0,launch=0,warning,next=0,star,cleared=false,total=0;
+ let volley=0,wave=0,step=0,quiet=0,last=0,crews=[],rescued=false,aid,quay,arrival=0,launch=0,warning,next=0,cleared=false,total=0;
  function cutter(x,z){
   const g=site(x,z);
   const part=(a,b,y,w,d,h,c,geo=box)=>prop(a,b,y,w,d,h,c,geo,g);
@@ -651,18 +651,7 @@ function harborMission(){
    if(near&&D(near.p,u.p)>14)patrolUnit(u,[[near.p.x,near.p.z]],false)
   }
  }
- // Whoever gives the signal puts up a red star over the pier.
- function signal(u){
-  star={start:clock,x:u.p.x,z:u.p.z,trail:0,m:new T.Mesh(ball,new T.MeshBasicMaterial({color:0xff5a3c}))};star.m.scale.setScalar(.5);scene.add(star.m);
-  report('grenade',u.p);face(u,0,1);sparks(V(u.p.x,u.p.z,1.7),14,0xff8a50)
- }
- function burnStar(){
-  if(!star)return;
-  const t=clock-star.start,y=1.8+21*(1-Math.exp(-t*1.5))-Math.max(0,t-1.6)*1.1,p=V(star.x+.35*t,star.z-2.2*(1-Math.exp(-t)),y);
-  if(t>11||y<1){scene.remove(star.m);star=null;return}
-  star.m.position.copy(p);star.m.scale.setScalar(.42+.12*Math.sin(clock*31));
-  if(clock>star.trail){star.trail=clock+.09;illuminate(p,0xff4b2e,4.5,30,.2);if(!kids)billow(p,V(.4,0,.3),'soot',.8,1.7,.42)}
- }
+
  return {battery,cutter,container,wet:(x,z)=>z<coast(x)+1.6||Math.abs(x-slip.x)<slip.w/2+1&&Math.abs(z-slip.z)<slip.d/2+1,title:'Last Tide',work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),impact:()=>warning.visible,brief:'Port Isabel, Texas. The SSF has two mobile guns covering the Gulf channel. Fight past the tank farm to the docks. Right-click any red drum at each gun to ignite its magazine. Move your troops OUT of red circles before shells land. Then fire the signal flare from the pier, dig in, and hold it through three assaults until the Navy arrives.',ground:0xa3955c,region:'coast',routes,tree:['palm','palm','mesquite'],stone:0xa08c6c,paved,
  country:{limitX:90.4,limitZ:88.4,where:(x,z)=>z>coast(x)+4},coast,
  build(){
@@ -736,7 +725,7 @@ function harborMission(){
   if(!arrival){
    quay.circle.visible=true;
    if(!quay.update(dt,2))return;
-   signal(team().filter(u=>!u.tank).sort((a,b)=>D(a.p,quay)-D(b.p,quay))[0]);
+   signalFlare(team().filter(u=>!u.tank).sort((a,b)=>D(a.p,quay)-D(b.p,quay))[0]);
    arrival=clock;step=clock+setup;speak(ridge.hero,'They saw that too. Dig in! We have half a minute!',5);
    say('ENEMY COUNTERATTACK IN '+setup+' SECONDS • Take cover around the pier. Heal and restock.')
   }

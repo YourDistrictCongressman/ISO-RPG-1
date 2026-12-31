@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 15:32 -08:00 | Claude | 0.98.80: Night Training, a truck out and Boone's story
+- Files: hunt.js, game.js, effects.js, harbor.js, tools/bigfoot-test.js, menu.js, README.md, CHANGES.md
+- What and why: Matt wants a real extraction. The squad lights the pyre and sends up a flare. When the last one is dead a troop truck comes in by the back road, swings round the pyre and stops, everybody climbs in ("Let's get out of here!") and it drives off. Everybody alive makes it, wherever they were: whoever was far away runs in out of the trees. Sergeant Boone tells his story once nothing is fighting them, and no attack, place or later scene starts until he is done. "Bring everybody home" now needs Boone too; leaving without him still wins the mission.
+- Tested: tools/night-orders.cjs, which now also checks that nobody is left behind and that nothing attacks while Boone talks; bigfoot 43 (plain, --kids, --roam), 1; harbor 45, ambush 45; the whole extraction and the flare frame by frame in Chrome.
+- Good to know: `cargoTruck(true,true)` is the troop truck. `signalFlare` and `burnStar` moved from harbor.js to effects.js. `operation.talk` shows speech in a cinematic. The road the truck takes is in `extract` in hunt.js, and the rocks round the pyre stand clear of it.
+
 ### 2026-12-31 15:20 -08:00 | Claude | 0.98.79: a proper excavator and a smaller uplink ring on Fort Switchback
 - Files: base.js, menu.js, README.md, CHANGES.md
 - What and why: Matt said the excavator in the quarry was far below the pickup's level of detail. It is rebuilt with track plates, rollers, a glazed cab with a seat and levers, hydraulic rams, hoses and a toothed bucket. He also wanted the uplink ring smaller, so its radius went from 3.3 to 2.2 m. Attackers' last stops are pulled in to match.

@@ -906,3 +906,16 @@ function stepGrit(e,dt){
  });
  e.m.instanceMatrix.needsUpdate=true
 }
+// Whoever gives the signal puts up a red star.
+let star=null;
+function signalFlare(u){
+ star={start:clock,x:u.p.x,z:u.p.z,trail:0,m:new T.Mesh(ball,new T.MeshBasicMaterial({color:0xff5a3c}))};star.m.scale.setScalar(.5);scene.add(star.m);
+ report('grenade',u.p);face(u,0,1);sparks(V(u.p.x,u.p.z,1.7),14,0xff8a50)
+}
+function burnStar(){
+ if(!star)return;
+ const t=clock-star.start,y=1.8+21*(1-Math.exp(-t*1.5))-Math.max(0,t-1.6)*1.1,p=V(star.x+.35*t,star.z-2.2*(1-Math.exp(-t)),y);
+ if(t>11||y<1){scene.remove(star.m);star=null;return}
+ star.m.position.copy(p);star.m.scale.setScalar(.42+.12*Math.sin(clock*31));
+ if(clock>star.trail){star.trail=clock+.09;illuminate(p,0xff4b2e,4.5,30,.2);if(!kids)billow(p,V(.4,0,.3),'soot',.8,1.7,.42)}
+}

@@ -405,14 +405,14 @@ function huntMission(){
  ];
  // On the way to marker one, before anybody has seen anything.
  const omen=[-14.5,53];
- const opens=[[omen[0]+1,omen[1]-2,5.6],[...start,8],[...one,4.6],[...two,5],[...camp,7.8],[...lodge,8.4],[...hill,10],[...lost,3.8],[-52,14,2.6],[-9.6,-6.4,3.6],[one[0]+.5,one[1]+5,4.6],[two[0],two[1]+4.5,4.6],[-22.6,-2.6,4.2],[-46,-25,4.4],[12,-38,4.4]];
+ const opens=[[omen[0]+1,omen[1]-2,5.6],[...start,8],[...one,4.6],[...two,5],[...camp,7.8],[...lodge,8.4],[...hill,10],[hill[0]-1,hill[1]-10,4.6],[...lost,3.8],[-52,14,2.6],[-9.6,-6.4,3.6],[one[0]+.5,one[1]+5,4.6],[two[0],two[1]+4.5,4.6],[-22.6,-2.6,4.2],[-46,-25,4.4],[12,-38,4.4]];
  // Vehicles only ever get as far as the trailhead and the back road. In between nobody has cut or worn more than a footpath.
  const foot=[routeLine([[start[0]-3,start[1]-5],[-10,55],[...one],[-22,36],[-4,30],[...two]],1.2,'trail'),routeLine([[...camp],[-27,-19],[-10,-25],[8,-21],[24,-13],[...porch]],1.2,'trail')];
  for(const r of foot)r.inside=false;
  const routes=[...foot,routeLine([[2,98],[1,82],[0,72],[...start]],2.6,'dirt'),
   routeLine([[...porch],[45,-15],[46,-27],[34,-39],[16,-47],[...hill],[4,-69],[7,-86],[4,-108]],2.8,'dirt')];
  const later=[],pings=[],watchers=[],beams=[];
- let stage=0,at=0,hearth,lamp,glow,mist=[],fire,signal=0,lit=0,first,pair=[],stalker,old,extra=[],hush=false,sergeant,boone,stash=[],rescued=false,found=0,ended0=0,zone,nag=0,hold=0,met=0,siege=0,siege2=0,bluffed=false,paced=0,fright=null,stones=[],capGlint=null,won=0,embers=0,intro=false,prowl=[],prowler=null,prowlAt=0,rushAt=0,rushes=0,whistled=0,scene1=false,marks=[false,false],campSeen=false,brewed=0,cabinDone=false,pyreSeen=false,hinted=0,omened=false,teased=0;
+ let stage=0,at=0,hearth,lamp,glow,mist=[],fire,signal=0,lit=0,first,pair=[],stalker,old,extra=[],hush=false,sergeant,boone,stash=[],rescued=false,found=0,ended0=0,zone,nag=0,hold=0,met=0,siege=0,siege2=0,bluffed=false,paced=0,fright=null,stones=[],capGlint=null,won=0,embers=0,intro=false,prowl=[],prowler=null,prowlAt=0,rushAt=0,rushes=0,whistled=0,scene1=false,marks=[false,false],campSeen=false,brewed=0,cabinDone=false,pyreSeen=false,hinted=0,omened=false,teased=0,tale=null,talking=0,truck=null,curtain=null;
  // Every place works whenever the squad gets there. `stage` is only what they are asked to do next.
  function enter(n){next(n);ended0=0;hush=false;scene.remove(zone);zone=fieldZone(...n===5?porch:hill,n===5?2.4:2.7)}
  // Lines and noises that a quick squad has already left behind stay unsaid.
@@ -638,9 +638,9 @@ function huntMission(){
   k.geo(sceneryRod,0,.018,.17,.24,.018,.2,dim,.22);for(let i=0;i<3;i++)for(const q of [-1,1])k.box(q*.036,.05+.034*i,.158,.086,.02,.014,0x3a2412,0,0,-q*.6);k.mesh(hat);
   // Made for a head. Pale cloth, dark stripes and a glint make up for the size.
   hat.position.set(.02,1.33,.01);hat.rotation.set(.12,.5,.2);hat.scale.setScalar(.6);post.add(hat);capGlint=glint(clues[4].p[0]-.1,heightAt(...clues[4].p)+1.75,clues[4].p[1]-.45,6);
-  fire=campfire(...hill,true);fieldProp('drum',hill[0]+2.8,hill[1]+1.4);
+  fire=campfire(...hill,true);fieldProp('drum',hill[0]+1.5,hill[1]+1.5);
   for(const [x,z,w,d,h] of [[lost[0]+2.4,lost[1]-1,3.2,6,2.8],[-62,-34,6,8,3],[58,36,6,7,3.2],[-58,30,5,6,2.6],[60,-40,5,4,2.2],[-44,-52,6,4,2.4],[34,56,7,5,3],[-34,64,6,5,2.6],[-60,-2,5,7,2.8]])outcrop(x,z,w,d,h,0x5d6067);
-  for(const [x,z] of [[hill[0]-5.6,hill[1]+2],[hill[0]+5.4,hill[1]-2.4],[hill[0]+1,hill[1]+6],[-12,38],[8,33],[31,-5],[-46,-1],[20,-24],[-16,-31],[27,-36],[-22,54],[44,-33]])fieldProp('rock',x,z);
+  for(const [x,z] of [[hill[0]-10,hill[1]+4.5],[hill[0]+10,hill[1]+1],[hill[0]+5.5,hill[1]+9.5],[-12,38],[8,33],[31,-5],[-46,-1],[20,-24],[-16,-31],[27,-36],[-22,54],[44,-33]])fieldProp('rock',x,z);
   stash=[medicalSupplies(-52,14),medicalSupplies(camp[0]-6.8,camp[1]+1),medicalSupplies(lodge[0]-3,lodge[1]+3.7)];
   pines();
   // Built now, because a coat takes a moment to grow.
@@ -665,7 +665,7 @@ function huntMission(){
   for(const m of mist){m.position.x+=dt*.35;if(m.position.x>fieldLimit+4)m.position.x=-fieldLimit-4}
   lamp.intensity=(lit?2.6:1.5)*(.86+.1*Math.sin(clock*9)+.08*Math.sin(clock*23.7));
   for(const b of beams){
-   const u=b.u;b.m.visible=alive(u)&&!u.beheld&&u.root.visible;if(!b.m.visible)continue;
+   const u=b.u;b.m.visible=alive(u)&&!u.beheld&&u.root.visible&&!u.aboard;if(!b.m.visible)continue;
    const want=u.root.rotation.y+(u.path?.length&&u.moving?0:.59);b.yaw+=wrap(want-b.yaw)*Math.min(1,dt*7);
    b.m.position.set(u.p.x,u.p.y+.075,u.p.z);b.m.rotation.y=b.yaw+.03*Math.sin(clock*1.3+u.p.x)
   }
@@ -676,11 +676,11 @@ function huntMission(){
    if(w.shut&&clock>w.shut+.2){w.shut=0;const c=center(),[x,z]=edge(c,18+3*Math.random(),Math.atan2(w.x-c.x,w.z-c.z)+(Math.random()<.5?-1:1)*(.5+.8*Math.random()));w.x=x;w.z=z;w.on=clock+2+3*Math.random()}
    w.e.visible=!!w.on&&clock>w.on&&Math.sin(clock*.7+w.off*3)>-.93;w.e.scale.y=w.shut?Math.max(.05,1-(clock-w.shut)/.16):1;w.e.position.set(w.x+.1*Math.sin(clock*.4+w.off),1.95+w.off%.4,w.z)
   }
-  glow.intensity=1.1*(.9+.1*Math.sin(clock*7.3));shiver(dt);fly(dt);
+  glow.intensity=1.1*(.9+.1*Math.sin(clock*7.3));shiver(dt);fly(dt);burnStar();
   // In a scene nobody is steering them, so they turn here.
   if(insert&&fright)for(const u of fright.who.keys())if(u.turnTo!=null)face(u,u.turnTo,dt);
   for(const u of units)if(u.downed)knocked(u,dt);
-  drape(dt);
+  drape(dt);if(truck)drive(dt);
   for(const u of beasts)u.update(dt,seen);
  }
  // The first run-by, with the controls held so that nobody misses it. Nothing else is said until it is over.
@@ -712,6 +712,7 @@ function huntMission(){
  // They keep up with the squad wherever it goes, out of sight, and pick their moment. Anyone who catches
  // one at it sees it leave. Left alone it comes in fast, hits somebody and is gone again.
  function roam(t){
+  if(clock<talking){prowlAt=Math.max(prowlAt,talking+5);if(prowler){prowler.withdraw();prowler=null}return}
   const wild=stage===2&&t>16||stage===5&&!met&&t>8||stage===6&&t>10&&(!bluffed||down(stalker)||stalker.parked)&&!signal;
   if(prowler&&(prowler.parked||down(prowler))){prowlAt=clock+(down(prowler)?30:prowler.bolted?4:14)+6*Math.random();prowler=null;if(stage<7)for(const w of watchers)w.on=0}
   if(!prowler){
@@ -731,6 +732,70 @@ function huntMission(){
   if(D(prowler.p,center())>25)prowler.place(...edge(center(),17+5*Math.random(),6.283*Math.random()));
   if(clock>rushAt){rushes++;rushAt=clock+34+22*Math.random();calm();prowler.raid();const u=voice(['gunner','scout','medic'][rushes%3]);after(.9,()=>speak(u,['Contact! It’s in with us!','It’s coming! It’s coming!','Close up! Close up!'][rushes%3],2.4))}
  }
+ // A cut to black for a moment, so that nobody is seen changing places.
+ function drapeOff(on){
+  if(typeof Image==='undefined')return;
+  if(!curtain){curtain=document.createElement('div');curtain.style.cssText='position:fixed;inset:0;z-index:5;background:#000;opacity:0;transition:opacity .45s;pointer-events:none';document.body.append(curtain);curtain.offsetWidth}
+  curtain.style.opacity=on?1:0
+ }
+ // The way out. A troop truck comes in by the back road, swings round the pyre and takes on everybody who
+ // is still alive, wherever they were: whoever was far off runs in out of the trees. Nobody can miss it.
+ function extract(){
+  const [x,z]=hill,road=new T.CatmullRomCurve3([[8,-118],[7,-86],[5.6,-70],[x+7.4,z-5],[x+7,z+2],[x+2.6,z+6.4],[x-3.4,z+5.8],[x-6.6,z+1],[x-6.4,z-5],[x-2,z-10.6],[4.4,-73],[7,-86],[8,-118],[8,-160]].map(p=>V(...p)),false,'centripetal'),long=road.getLength();
+  let halt=0,best=9;for(let i=0;i<=400;i++){const p=road.getPointAt(i/400),d=Math.hypot(p.x-x+6.4,p.z-z+5);if(d<best){best=d;halt=i/400*long}}
+  const g=new T.Group(),body=cargoTruck(true,true);scene.remove(body);body.position.z=3.4;g.add(body);scene.add(g);
+  const m=new T.Mesh(new T.PlaneGeometry(9,15),new T.MeshBasicMaterial({map:light.beam,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.4}));m.geometry.rotateX(-Math.PI/2);m.geometry.translate(0,.1,-10.4);m.renderOrder=1;g.add(m);
+  truck={g,road,long,halt,wheels:body.userData.wheels,s:14,v:15,t:0,riders:[],off:0,said:false,seats:0};
+  operation.cinematic=operation.talk=true;document.body.classList.add('spoken');calm();hush=false;zone&&scene.remove(zone);
+  const at=k=>road.getPointAt(k/long),clearOf=p=>{for(let k=14;k<halt+30;k+=.7)if(D(at(k),p)<2.7)return false;return true};
+  // Bodies on the way are out of it before the picture comes back.
+  for(const u of units)if(!alive(u)&&!clearOf(u.p)&&D(u.p,V(x,z))<18){const d=V(u.p.x-x,u.p.z-z).normalize();for(let r=1.8;r<14;r+=.4){const p=V(x+d.x*r,z+d.z*r);if(r>2&&clearOf(p)){u.root.position.x=p.x;u.root.position.z=p.z;break}}}
+  let near=0,far=0;
+  for(const u of team()){
+   takeControl(u);u.path=[];u.focus=u.slot=u.aware=null;u.downed=null;u.actor=true;u.prone=u.watch=false;u.kneel=0;u.line=null;
+   const away=D(u.p,V(x,z))>12;
+   if(away||!clearOf(u.p)||D(u.p,V(x,z))<1.7){const a=away?0:near*.62+2.2,r=2.4+near%2*.7,p=away?V(x-13-far%2*1.1,z+4+far*1.25):V(x+Math.sin(a)*r,z+Math.cos(a)*r);away?far++:near++;u.p.set(p.x,heightAt(p.x,p.z),p.z)}
+   u.root.rotation.set(0,Math.PI-.59,0);truck.riders.push({u,wait:0,on:0})
+  }
+  focus.set(x-1,0,z-1);zoom=27;angle=goalAngle=0;rangeView(V(x-3,z-2),21,0,46,5);report('bus',V(x+6,z-12),'',1);drapeOff(false)
+ }
+ function drive(dt){
+  const r=truck,{g,road,halt}=r,[x,z]=hill;r.t+=dt;
+  const left=halt-r.s;
+  if(!r.off){r.v=left>0?Math.min(r.v,Math.sqrt(2*5.2*left)+.15):0;if(left<.05){r.v=0;r.here??=clock}}else r.v=Math.min(16,r.v+4.6*dt);
+  r.s=Math.min(r.long-7,r.s+r.v*dt);
+  // The front axle leads and the back follows it round, as it does on a real one.
+  const p=road.getPointAt(clamp((r.s+2.4)/r.long,0,1)),q=road.getPointAt(clamp((r.s-2.4)/r.long,0,1)),mid=p.clone().add(q).multiplyScalar(.5),h=v=>horizon.outside(v.x,v.z)>0?horizon.surface(v.x,v.z)+.04:heightAt(v.x,v.z);
+  g.position.set(mid.x,(h(p)+h(q))/2,mid.z);g.rotation.order='YXZ';g.rotation.y=Math.atan2(q.x-p.x,q.z-p.z);g.rotation.x=Math.atan2(h(p)-h(q),4.8)+.006*Math.sin(r.t*9)*Math.min(1,r.v);g.rotation.z=.012*Math.sin(r.t*6)*Math.min(1,r.v);
+  for(const w of r.wheels)w.rotation.x=-r.s/.56;
+  g.visible=r.s<r.long-8;g.updateMatrixWorld(true);
+  if(r.v>4&&r.t%.12<dt)billow(g.localToWorld(new T.Vector3(0,.1,3.6)),V(0,0,.4),'dust',.6,1.2,.3);
+  for(const b of barricades)if(!b.destroyed&&D(g.position,b)<5)setBroken(b,true);
+  // They line up behind the tailgate, two abreast, nearest first.
+  const place=i=>g.localToWorld(new T.Vector3(i%2?.45:-.45,0,4.7+Math.floor(i/2)*.75)),tail=place(0);
+  if(r.here&&!r.said)r.riders.sort((a,b)=>D(a.u.p,tail)-D(b.u.p,tail));
+  if(r.here&&!r.said){r.said=true;speak(lead(),'Let’s get out of here!',2.6)}
+  let aboard=0,line=0;
+  for(const [i,e] of r.riders.entries()){
+   const u=e.u;if(!alive(u))continue;
+   if(!u.aboard){
+    // Up to the tailgate as the truck stops. After eight seconds nobody is left standing about.
+    const spot=place(line++),first=line<3,late=r.here&&clock-r.here>8;
+    if(!late&&(!r.here||!first||D(u.p,spot)>.4||clock<(r.gap||0))){
+     const next=(r.here||left<9)&&D(u.p,spot)>.15?spot:null,to=next?Math.atan2(next.x-u.p.x,next.z-u.p.z)-.59:Math.atan2(g.position.x-u.p.x,g.position.z-u.p.z)-.59;
+     if(next){const d=D(next,u.p),k=Math.min(d,dt*5.2);u.p.x+=(next.x-u.p.x)/(d||1)*k;u.p.z+=(next.z-u.p.z)/(d||1)*k;u.p.y=heightAt(u.p.x,u.p.z);u.step=(u.step+k/strideLength(u,k/dt))%1}
+     face(u,to,dt);pose(u,null,!!next,dt);continue
+    }
+    // One at a time over the tailgate.
+    r.gap=clock+.3;u.path=[];u.aboard=true;e.from=g.worldToLocal(u.p.clone());const n=r.seats++;e.side=n%2?1:-1;e.at=clock;e.seat=new T.Vector3(e.side*.62,1.14,.3+Math.floor(n/2)%6*.56)
+   }
+   const t=clock-e.at,up=smooth(t/.35),k=smooth((t-.25)/.5),sit=smooth((t-.6)/.35),v=e.from.clone().lerp(new T.Vector3(0,1.14,3.3),up).lerp(e.seat,k);
+   u.p.copy(g.localToWorld(v));u.root.quaternion.copy(g.quaternion).multiply(new T.Quaternion().setFromAxisAngle(Y,Math.PI-.59*(1-sit)+wrap(-e.side*Math.PI/2-Math.PI)*sit));
+   u.seat={gun:u.seat?.gun,k:sit,drop:.5,stoop:.7*up*(1-sit)};pose(u,null,t<.7,dt);if(t>1)aboard++
+  }
+  if(r.here&&!r.off&&aboard>=r.riders.filter(e=>alive(e.u)).length){r.off=clock;report('bus',g.position,'',1.1);rangeView(V(x+1,z-9),25,0,46,3.4)}
+  if(r.off&&clock-r.off>3.2&&!ended)fieldWin(kids?'The big ones are asleep':'The woods let you go')
+ }
  // Three blasts is the call for help. It carries a long way, and it leads to him.
  function whistle(){
   whistled=clock;for(let i=0;i<3;i++)anyway(i*.55,()=>{sound(2150,.03,.34);sound(2240,.018,.34)});
@@ -738,9 +803,9 @@ function huntMission(){
  }
  const edge=(p,d,a)=>{for(let i=0;i<24;i++){const t=a+i*.26*(i%2?1:-1),x=inWoods(p.x+Math.sin(t)*d),z=inWoods(p.z+Math.cos(t)*d);if(!hit(x,z,.6)&&!seen({p:V(x,z)}))return [x,z]}return [inWoods(p.x+Math.sin(a)*d),inWoods(p.z+Math.cos(a)*d)]};
  function send(u,from,wait,d=23,bluff){const c=center();calm();u.place(...edge(c,d,from));u.hunt(wait,bluff)}
- const down=u=>u.hp<=0||u.gone;
+ const down=u=>u.hp<=0||u.gone,fighting=u=>!down(u)&&!u.parked&&!['watch','slip','leave','wait','cross'].includes(u.state);
  function tick(dt){
-  life(dt);
+  life(dt);if(truck)return;
   for(let i=later.length-1;i>=0;i--)if(clock>=later[i].at){const [e]=later.splice(i,1);if(e.stage===undefined||e.stage===stage)e.fn()}
   for(let i=pings.length-1;i>=0;i--)if(clock>pings[i].until)pings.splice(i,1);
   for(const s of stash)s();
@@ -750,10 +815,17 @@ function huntMission(){
   if(!rescued&&(stage>2||found>4)&&stage!==4&&!(siege&&stage===5)&&stage<7&&clock-whistled>(whistled?38:9)&&!fright)whistle();
   if(!rescued&&reached(lost,4.6)){
    rescued=true;boone=fieldUnit('rifle',lost[0]+.6,lost[1]+2.6);boone.max=140;boone.hp=95;boone.path=route(boone.p,V(...lost));booneKit(boone);torch(boone);
-   const tale=kids?['Don’t squirt! Sergeant Boone. I run this course.','It came in behind the tents without a sound. It wanted to hug everybody.','Harris got the biggest hug of all. I ran for it, and left my cap on your marker so you’d know.','Stay close together. They’re shy of a crowd, and they can’t stand a big splash.']
+   tale=kids?['Don’t squirt! Sergeant Boone. I run this course.','It came in behind the tents without a sound. It wanted to hug everybody.','Harris got the biggest hug of all. I ran for it, and left my cap on your marker so you’d know.','Stay close together. They’re shy of a crowd, and they can’t stand a big splash.']
     :['Don’t shoot! Sergeant Boone. I run this course.','It came in behind the tents. Not a sound. It had Harris over its head before anyone was on his feet.','It pulled him in half. I ran. I put my cap on your marker so somebody would know, and I blew that whistle all night.','Stay close together. They pick off whoever’s alone. And use your grenades. It’s the one thing they back away from.'];
-   tale.forEach((line,i)=>anyway(i*5.4,()=>alive(boone)&&speak(boone,line,5.2)));anyway(tale.length*5.4,()=>speak(lead(),'You’re with us now, Sergeant.',3));sound(680,.05,.3);refresh()
+   sound(680,.05,.3);refresh()
   }
+  // He tells it once nothing has hold of them, and nothing else happens until he is done.
+  if(tale&&!alive(boone))tale=null;
+  if(tale&&!won&&!beasts.some(fighting)){
+   const lines=tale,long=lines.length*5.4+3;tale=null;talking=clock+long;at+=long;if(siege)siege+=long;if(met)met+=long;for(const e of later)e.at+=long;
+   lines.forEach((line,i)=>anyway(i*5.4+.1,()=>alive(boone)&&speak(boone,line,5.2)));anyway(lines.length*5.4,()=>speak(lead(),'You’re with us now, Sergeant.',3))
+  }
+  if(clock<talking)return;
   // Nothing has hold of them just now, so whatever is here can happen.
   const free=stage<3||stage===5&&(!met||!brewed&&!reached(porch,14))||stage===6&&!signal&&(down(stalker)||stalker.parked);
   if(!marks[0]&&free&&reached(one,3)){
@@ -798,7 +870,7 @@ function huntMission(){
    })
   }
   // Everybody knows where the pyre is. Nobody lights it while there are people out there to find.
-  if(!pyreSeen&&free&&stage<6&&reached(hill,5)){pyreSeen=true;speak(lead(),'A signal pyre, stacked and dry. It’ll bring a truck. But first we find the others.',5)}
+  if(!pyreSeen&&free&&stage<6&&reached(hill,5)){pyreSeen=true;speak(lead(),'A signal pyre, stacked and dry. That and a flare will bring a truck. But first we find the others.',5)}
   // Slow going? Somebody checks the map.
   if(free&&stage!==2&&!bluffed&&clock-hinted>55){hinted=clock;speak(voice('scout'),['Marker one','Marker two',,,,'That cabin','The clearing'][stage]+' is to the '+compass(V(...[one,two,,,,porch,hill][stage]))+' of us.',3.5)}
   if(stage===0){
@@ -827,7 +899,7 @@ function huntMission(){
     after(9,()=>{send(pair[0],1.3,1.5,22);send(pair[1],-1.7,5,22)});after(10.5,()=>speak(voice('gunner'),'Both sides! They’re all around the cabin!',3))
    }
    if(siege&&clock-siege>12&&pair.every(down)&&!ended0){
-    ended0=clock;cabinDone=true;after(3,()=>speak(lead(),pyreSeen?'We can’t stay here. Back to that pyre up north. Light it and the truck will come up the back road.':'We can’t stay here. There’s a survey clearing up north, with a signal pyre. Light it and the truck will come up the back road.',7));after(6,()=>enter(6))
+    ended0=clock;cabinDone=true;after(3,()=>speak(lead(),pyreSeen?'We can’t stay here. Back to that pyre up north. We light it, send up a flare, and the truck will come up the back road.':'We can’t stay here. There’s a survey clearing up north, with a signal pyre. We light it, send up a flare, and the truck will come up the back road.',7));after(6,()=>enter(6))
    }
   }else if(stage===6){
    // One comes at them head on, stops, screams and is gone again.
@@ -835,7 +907,7 @@ function huntMission(){
    if(bluffed&&(down(stalker)||stalker.parked)&&reached(hill,2.7)){
     signal+=dt;if(signal>=3){
      next(7);lit=1;scene.remove(zone);ended0=0;for(const [a,b,h] of [[0,0,1.2],[.4,.3,.7],[-.4,.2,.7]])burnOut(fire,V(hill[0]+a,hill[1]+b,h),600);lamp.position.set(hill[0],2.4,hill[1]);lamp.distance=22;
-     speak(lead(),'Pyre’s lit. Now we hold this light until the truck gets here.',5);report('blast',V(...hill),'',.25);
+     signalFlare(friends.filter(u=>!u.actor).sort((a,b)=>D(a.p,V(...hill))-D(b.p,V(...hill)))[0]||lead());speak(lead(),'They’ll see that. Now we hold this light until the truck gets here.',5);report('blast',V(...hill),'',.25);
      watchers.forEach((w,i)=>{const [x,z]=edge(V(...hill),19+i%3*2,i*.9);w.x=x;w.z=z;w.on=clock+3+i*1.3});
      const [x,z]=hill;after(4,()=>knock(x+19,z-8,3));after(7,()=>knock(x-21,z-10,3));after(10,()=>knock(x+13,z+14,4));after(12.5,()=>speak(voice('medic'),'Eyes. In the trees. All around us.',4));
      after(19,()=>{if(!down(stalker))send(stalker,2.4,1.5,23)});
@@ -849,8 +921,11 @@ function huntMission(){
     after(8,()=>{hear('howl',hill[0]-4,4-fieldLimit,'HOWL');after(2.4,()=>{old.place(...edge(V(...hill),24,Math.PI));old.hunt(3);speak(voice('gunner'),'Oh, that one’s big.',3)})})
    }
    if(down(old)){
-    if(!won){won=clock;for(const [i,w] of watchers.entries())after(1+i*.45,()=>{w.on=0});after(1.5,()=>speak(lead(),kids?'Everybody all right? Then let’s go home.':'Hold fire. They’re leaving.',4))}
-    if(clock-won>6.5){hush=false;fieldWin(kids?'The big ones are asleep':'The woods let you go')}
+    if(!won){won=clock;for(const [i,w] of watchers.entries())after(1+i*.45,()=>{w.on=0});after(1.5,()=>speak(lead(),kids?'Everybody all right?':'Hold fire. They’re leaving.',2.6));after(3.4,()=>{report('bushorn',V(6,-90),'',1.4);pings.push({x:7,z:-72,label:'TRUCK',until:clock+3})})
+     // Whatever is still out there goes, and lets go of anybody it has.
+     for(const u of beasts)if(!down(u)&&!u.parked)u.leave()}
+    if(clock-won>5.4)drapeOff(true);
+    if(clock-won>6)extract()
    }
   }
  }
@@ -861,8 +936,8 @@ function huntMission(){
   if(stage===3)return 'Search the instructors’ camp.';
   if(stage===4)return ended0?'Listen.':'Something is hunting the squad. Stay together and shoot for as long as you can see it.';
   if(stage===5)return !met?'Reach the trapper’s cabin to the '+compass(V(...porch))+'.':!brewed&&!reached(porch,14)?'Get back to the trapper’s cabin.':siege&&!pair.every(down)?'They are around the cabin. Watch both sides.':'Listen.';
-  if(stage===6)return bluffed&&!down(stalker)&&!stalker.parked?'It is charging. Hold your ground.':signal?'Lighting the pyre. '+Math.ceil(3-signal)+'s.':'Reach the survey clearing to the '+compass(V(...hill))+' and light the signal pyre.';
-  return down(old)?'They are leaving.':'Hold the light. Do not let them pull anyone into the dark.'
+  if(stage===6)return bluffed&&!down(stalker)&&!stalker.parked?'It is charging. Hold your ground.':signal?'Lighting the pyre and loading the flare. '+Math.ceil(3-signal)+'s.':'Reach the survey clearing to the '+compass(V(...hill))+', light the pyre and send up a flare.'+(rescued?'':' Sergeant Boone is still out there.');
+  return down(old)?'The truck is coming.':'Hold the light. Do not let them pull anyone into the dark.'
  }
  function markers(){
   const list=[];
@@ -875,21 +950,21 @@ function huntMission(){
   for(const p of pings)list.push([p.x,p.z,p.label,'#cdd9ee',true]);
   return list
  }
- const tasks=()=>stage===6&&bluffed?[{x:hill[0],z:hill[1],r:2.7,act:'light the pyre',who:()=>true,hold:true}]:[];
+ const tasks=()=>stage===6&&bluffed?[{x:hill[0],z:hill[1],r:2.7,act:'light the pyre and send up a flare',who:()=>true,hold:true}]:[];
  function objectives(){
   const n=marks.filter(Boolean).length,off=stage>2&&n<2;
   return {main:[[off?'The drill is off':'Reach the two markers · '+n+'/2',off||n===2],
    (campSeen||stage===2)&&['Follow the tracks to the instructors’ camp',campSeen],
    campSeen&&stage!==3&&['Survive the attack on the camp',stage!==4||!!ended0],
    (stage===5||met||cabinDone)&&['Hold the trapper’s cabin',cabinDone],
-   cabinDone&&['Light the signal pyre in the clearing',stage>=7],
+   cabinDone&&['Light the pyre and send up a flare',stage>=7],
    stage>=7&&['Hold the light until they leave',!!won]],
-   optional:[['Find the missing sergeant',rescued],stage>4&&!campSeen&&['Look over the instructors’ camp',false],['Bring everybody home',won?!units.some(u=>!u.enemy&&!alive(u)):false,units.some(u=>!u.enemy&&!alive(u))]]}
+   optional:[['Find the missing sergeant',rescued],stage>4&&!campSeen&&['Look over the instructors’ camp',false],['Bring everybody home, Sergeant Boone too',!!won&&rescued&&!units.some(u=>!u.enemy&&!alive(u)),!!won&&!rescued||units.some(u=>!u.enemy&&!alive(u))]]}
  }
  return {title:'Night Training',series:'BONUS CONTENT',brief:'A night navigation drill in the high timber, forty miles behind the line. Two markers and a hot drink at the instructors’ camp. The locals told us to camp somewhere else. We asked them why, and they changed the subject.',
   region:'mountains',ground:0x4d5240,stone:0x6b6d70,routes,sight:.62,build,deploy,tick,life,goal,markers,tasks,objectives,
   ambience:[{clip:'night',level:bedLevels.night,reach:9,near:()=>hush?60:0}],
   epilogue(){if(won&&!embers&&clock-won>9.5){embers=1;report('knock',V(hill[0],4-fieldLimit),'',1.4)}},
   // For the walkthrough check.
-  probe:()=>({roam:()=>({prowler,rushes,spare:()=>prowl.find(u=>!down(u))}),stage,marks,campSeen,met,cabinDone,pyreSeen,scene1,first,pair,stalker,old,rescued,clues,scared:()=>!!fright,spots:{one,two,camp,cabin:porch,hill,lost}})}
+  probe:()=>({talking,riders:truck?.riders,roam:()=>({prowler,rushes,spare:()=>prowl.find(u=>!down(u))}),stage,marks,campSeen,met,cabinDone,pyreSeen,scene1,first,pair,stalker,old,rescued,clues,scared:()=>!!fright,spots:{one,two,camp,cabin:porch,hill,lost}})}
 }

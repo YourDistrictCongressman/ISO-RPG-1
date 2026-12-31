@@ -426,7 +426,8 @@ function roadside(x,z,w,d,h=.94,style='wreck',paint){
  return b
 }
 const cargo={};
-function cargoTruck(display=false){
+// With `troops` it is the long olive one, with benches, a canvas top and wheels that turn.
+function cargoTruck(display=false,troops=false){
  const g=new T.Group();scene.add(g);
  const x=ambush?8:-6,z=ambush?-21:-26.7;
  if(!display){
@@ -434,7 +435,7 @@ function cargoTruck(display=false){
  cargo.dock=V(x,z+.64);cargo.zone=V(x,z+1.7);
  blocks.push({x,z:z-3.4,w:2.45,d:6.9,h:2.52});
  }
- const tan=0xc8a476,edge=0xe4c091,dark=0x876844,steel=0x423d35,black=0x232222,glass=0x344650;
+ const [tan,edge,dark]=troops?[0x5d6644,0x747d57,0x3f462f]:[0xc8a476,0xe4c091,0x876844],steel=0x423d35,black=0x232222,glass=0x344650;
  const put=(x,z,y,w,d,h,c=tan,geo=box,parent=g)=>prop(x,z,y,w,d,h,c,geo,parent);
  put(0,-3.34,.81,1.76,6.51,.32,steel);
  put(0,-1.7,1.05,2.36,3.4,.19,dark);
@@ -473,6 +474,8 @@ function cargoTruck(display=false){
   for(const z of [-3.47,-2.84])put(s*.98,z,.71,.57,.57,.074,dark,pole).rotation.x=1.57;
   put(s*.91,-.075,.91,.26,.18,.13,red);
   for(const z of [-.74,-2.01,-5.8]){
+   const hub=troops&&new T.Group();if(hub){hub.position.set(0,.56,z);g.add(hub);(g.userData.wheels??=[]).push(hub)}
+   const put=(x,q,y,...r)=>hub?prop(x,q-z,y-.56,r[0],r[1],r[2],r[3]??tan,r[4]??box,hub):prop(x,q,y,r[0],r[1],r[2],r[3]??tan,r[4]??box,g);
    for(const [x,r,l,c] of [[.99,1.12,.44,black],[1.22,.68,.05,steel],[1.26,.5,.07,dark],[1.31,.21,.1,tan]])
     put(s*x,z,.56,r,r,l,c,pole).rotation.z=Math.PI/2;
    for(let i=0;i<22;i++){
@@ -485,15 +488,22 @@ function cargoTruck(display=false){
  put(1.18,-3.49,1.92,.125,.125,1.99,black,pole);
  put(1.18,-3.49,1.77,.21,.21,1.06,dark,pole);
  for(let i=0;i<6;i++)put(1.18,-3.49,1.44+i*.135,.22,.22,.035,steel,pole);
- for(const x of [-.65,.65])for(const z of [-2.7,-1.73,-.77]){
+ if(troops){
+  // A bench down each side, five bows and the canvas over them. The back is open.
+  for(const s of [-1,1]){put(s*.86,-1.68,1.56,.42,3.2,.08,0x7a6446);put(s*1.12,-1.68,2.42,.05,3.44,1.33,0x767250)}
+  for(let i=0;i<5;i++)put(0,-.02-i*.83,3.12,2.3,.07,.09,0x4c4a34);
+  put(0,-1.68,3.18,1.7,3.46,.06,0x7f7a56);for(const s of [-1,1])put(s*.98,-1.68,3.1,.42,3.46,.06,0x767250).rotation.z=-s*.42;put(0,-3.4,2.44,2.2,.05,1.36,0x6a6648);
+  for(const s of [-1,1])put(s*.97,-6.6,1.12,.24,.06,.18,0xfff3c4).material=new T.MeshBasicMaterial({color:0xfff3c4})
+ }else for(const x of [-.65,.65])for(const z of [-2.7,-1.73,-.77]){
   put(x,z,1.44,.73,.83,.52,0x61603c);
   put(x,z,1.7,.77,.87,.08,0x797344);
   for(const s of [-1,1])put(x+s*.21,z,1.47,.053,.9,.565,steel)
  }
  const gate=new T.Group();g.add(gate);gate.position.y=1.14;
+ if(troops)gate.rotation.x=Math.PI*.98;
  put(0,0,.28,2.21,.09,.56,tan,box,gate);
  for(const x of [-.94,0,.94])put(x,.06,.28,.086,.06,.53,dark,box,gate);
- batchParts(g);
+ batchParts(g);for(const hub of g.userData.wheels||[])batchParts(hub);
  if(display){g.position.z=3.4;return g}
  cargo.gate=gate;
  cargo.case=new T.Group();scene.add(cargo.case);
@@ -5009,7 +5019,7 @@ function frame(dt){
  for(const m of awning)m.material.opacity+=( (fade?.12:1)-m.material.opacity)*Math.min(1,dt*16);
  if(operation||practice||creek||ambush)sunFollows();
  visibility();blowSocks();renderView();
- if(insert||operation?.cinematic){document.body.classList.add('sceneEnd');if(insert?.talk){ctx.clearRect(0,0,width,height);dialogue()}if(tutorial)instructorLabels();return}
+ if(insert||operation?.cinematic){document.body.classList.add('sceneEnd');if(insert?.talk||operation?.talk){ctx.clearRect(0,0,width,height);dialogue()}if(tutorial)instructorLabels();return}
  showSilhouettes();hud()
 }
 function fpsMeter(el,enabled,start){
