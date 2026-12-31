@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 14:00 -08:00 | Claude | 0.98.71: no seam between neck and chest
+- Files: game.js, campaign.js, menu.js, README.md, CHANGES.md
+- What and why: Matt saw a visible seam and a stark color difference between the soldiers' necks and chests. Both sides are repainted to meet in one color, and the light now runs smoothly across the join.
+- Tested: range 43 (plain, --uniform, --kit, --remains), ambush 45, ambush 43 --kit, base 43, radar 43, menu-check; range and ambush load in Chrome without errors; close pictures of the units with open collars, front, side, above and behind.
+- Good to know: `neckTone` in campaign.js is the shared color. `joinNeck` sets the normals and must run after any computeVertexNormals on the body.
+
 ### 2026-12-31 13:58 -08:00 | Claude | 0.98.70: Night Training on the main menu
 - Files: menu.js, index.html, game.js, campaign.js, README.md, CHANGES.md, tools/menu-check.cjs
 - What and why: Matt wants the bonus mission advertised on the main menu, with the campaign requirement suspended for now. Night Training is always listed there, marked as a bonus mission, and says that later the campaign will unlock it. This replaces the Bonus Content page. The home screen's margins are a little smaller so the extra line fits.

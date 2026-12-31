@@ -3304,7 +3304,7 @@ function relaxGrip(u){
    p.applyMatrix4(bind);position.setXYZ(i,p.x,p.y,p.z)
   }
  }
- g.computeVertexNormals();
+ g.computeVertexNormals();joinNeck(g);
  looseHands.set(base,g);looseHands.set(g,g);m.geometry=g
 }
 // The first death of each kind of soldier builds his bare head, shut eyes and loose hand, and sends
@@ -5031,6 +5031,7 @@ function loadGLB(data){
 Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE),loadCivilianFaces()]).then(async([g,frag,rifle])=>{
  rifleModel=rifle.scene;trimCrown(rifleModel);
  for(const s of [rifleModel,g.scene])s.traverse(m=>{if(m.isSkinnedMesh&&m.name==='Infantry_1')recutHand(m.geometry)});
+ rifleModel.traverse(m=>{if(m.isSkinnedMesh)joinNeck(m.geometry)});
  fragModel=frag?.scene;soldierAsset=g;
 
  deploy(g.scene,g.animations);applyGraphics();

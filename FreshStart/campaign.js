@@ -679,6 +679,21 @@ function rolePaint(src,enemy,role){
  if(oldHeads.has(role)){paintHead(g,role,src);dullEyes(g,[[411,516,30,16],[521,516,30,16]])}else roleFace(g,role);
  const map=src.clone();map.image=c;map.needsUpdate=true;return map
 }
+const neckTone='#d06f3a';
+// The neck is a separate tube pushed into the chest. Light both as one surface where they meet,
+// curving from the side of the neck to the top of the chest.
+function joinNeck(g){
+ const {position:p,normal:n,uv}=g.attributes;
+ for(let i=0;i<p.count;i++){
+  const y=p.getY(i),a=uv.getX(i)*1024,b=uv.getY(i)*1024;
+  if(y<1.47||y>1.55)continue;
+  const neck=a>560&&a<821&&b>279&&b<323,chest=a<559&&b<7;
+  if(!neck&&!chest)continue;
+  const x=p.getX(i),z=p.getZ(i)+(neck?.006:.015),r=Math.hypot(x,z)||1,up=.6;
+  n.setXYZ(i,x/r*.8,up,z/r*.8)
+ }
+ n.needsUpdate=true
+}
 // The shirt is open at the neck. The Gunner wears an undershirt below it.
 function openThroat(g,vest){
  const shape=(color,...points)=>{g.beginPath();for(const [x,y] of points)g.lineTo(x,y);g.closePath();g.fillStyle=color;g.fill()};
@@ -686,13 +701,18 @@ function openThroat(g,vest){
  g.fillStyle='#65652f';g.fillRect(-76,1,152,40);
  shape('#2f2b14',[-74,1],[74,1],[52,22],[3,54],[-3,54],[-52,22]);
  const skin=g.createLinearGradient(0,1,0,48);
- skin.addColorStop(0,'#8f4120');skin.addColorStop(.3,'#d97238');skin.addColorStop(1,'#ec8d50');
+ skin.addColorStop(0,neckTone);skin.addColorStop(.12,neckTone);skin.addColorStop(.6,'#e07d43');skin.addColorStop(1,'#ea8a4d');
  // The skin runs out under the collar, so no shirt shows inside it.
  shape(skin,[-76,1],[76,1],[76,11],[60,16],[49,22],[0,50],[-49,22],[-60,16],[-76,11]);
  // So does the whole ring round the neck: a strip of painted shirt there reads as a second collar.
- g.fillStyle='#a84f26';g.fillRect(76,1,341,10);g.fillRect(-141.75,1,66,10);
- shape('#ffb27a66',[-4,9],[-22,15],[-8,22]);shape('#ffb27a66',[4,9],[22,15],[8,22]);
- shape('#a3522c88',[-1,14],[1,14],[1.5,34],[-1.5,34]);
+ g.fillStyle=neckTone;g.fillRect(76,1,341,10);g.fillRect(-141.75,1,66,10);
+ // Soft collarbones and breastbone, with no hard edges.
+ g.filter='blur(1.6px)';
+ shape('#ffb27a55',[-5,12],[-24,17],[-9,23]);shape('#ffb27a55',[5,12],[24,17],[9,23]);
+ shape('#a3522c70',[-1.2,18],[1.2,18],[1.6,36],[-1.6,36]);g.filter='none';
+ // The neck comes down into the same skin: shaded under the jaw, one color where they meet.
+ const neck=g.createLinearGradient(0,238,0,284);neck.addColorStop(0,'#94451f');neck.addColorStop(.45,'#b75a2e');neck.addColorStop(1,neckTone);
+ g.fillStyle=neck;g.fillRect(560-141.75,236,262,87);
  // Undershirt across the bottom of the opening.
  if(vest){shape('#c9bb93',[-37,28],[0,33],[37,28],[0,50]);shape('#8b7d59',[-37,28],[0,33],[37,28],[34,30],[0,35.5],[-34,30]);}
  // Button band below it.
@@ -748,7 +768,7 @@ function fitRole(u,role){
     }
    }
    if(helmetLift)helmetVertices.get(src)?.forEach((on,i)=>{if(on)p.setY(i,(role==='medic'?1.66+(p.getY(i)-1.66)*.82:p.getY(i))+helmetLift)});
-   g.computeVertexNormals();
+   g.computeVertexNormals();joinNeck(g);
    // The medic's holster takes the place of the right hip pouch.
    if(role==='medic'&&!kids)g.setIndex(garments(g).parts.filter(q=>!(q.hi[0]<-.12&&q.lo[1]>.88&&q.hi[1]<1.11&&q.v>.73)).flatMap(q=>q.ids));
    cuts.set(src,g)
