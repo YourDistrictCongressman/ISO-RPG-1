@@ -19,56 +19,93 @@ function plop(p,size=1){
  if(!kids){const m=effects.at(-1).m,c=new T.Color();for(let i=0;i<m.count;i++)m.setColorAt(i,c.setHex(i%3?0xeaf6f3:0xa9cfcc).convertSRGBToLinear())}
 }
 // ---------------------------------------------------------------- Pelican
-const pelicanPaint={back:0x6d6257,wing:0x7d7469,silver:0xa69e91,dark:0x2e2a28,belly:0x4c423b,nape:0x6e3420,white:0xf3ecdb,crown:0xf0d98c,bill:0xc9b38a,hook:0xd98a3a,pouch:0x8a6a4a,leg:0x2f3134};
+// Both animals are folded from a few broad facets. A tube with flat sides makes most of the
+// parts. Rows are [x, y, z, height, width], and paint gets the row and the side.
+function facets(s,rows,sides,paint,front){
+ const p=rows.map(r=>new T.Vector3(r[0],r[1],r[2])),rings=p.map((c,i)=>{
+  const t=p[Math.min(p.length-1,i+1)].clone().sub(p[Math.max(0,i-1)]).normalize(),a=front||Math.abs(t.y)>.8?new T.Vector3(0,0,1):new T.Vector3(0,1,0);a.addScaledVector(t,-a.dot(t)).normalize();const b=a.clone().cross(t);
+  return Array.from({length:sides},(_,j)=>{const w=(j+.5)*2*Math.PI/sides;return c.clone().addScaledVector(a,rows[i][3]*Math.cos(w)).addScaledVector(b,(rows[i][4]??rows[i][3])*Math.sin(w))})
+ });
+ return s.loft(rings,paint,true,.05)
+}
+// Rings written for the right side. The left is the same thing in a mirror, so its faces are turned around.
+const mirrored=(s,rings,q,paint)=>{const n=rings[0].length;return s.loft(rings.map(r=>{const o=r.map(([x,y,z])=>new T.Vector3(q*x,y,z));return q<0?o.reverse():o}),(i,j)=>paint(i,q<0?(2*n-2-j)%n:j),true,.05)};
+let gemShape;const gem=()=>gemShape||=new THREE.IcosahedronGeometry(1,0);
+const pelicanPaint={back:0x5a3f32,side:0x473127,belly:0x33241e,white:0xf4eee2,shade:0xdcd2c2,nape:0x4a2e24,face:0x9a93a3,crown:0xf6e3ae,bill:0xf0cf78,billSide:0xdcae52,hook:0xe0702a,pouch:0xee7f22,fold:0xc9611a,panel:0xcdb08a,light:0xd8be97,low:0xa98a66,dark:0x2f241f,leg:0xe58a2e,web:0xd37322};
+const neckRings=9,neckSides=7;
 let pelicanKit;
 function pelicanParts(){
  if(pelicanKit)return pelicanKit;
  const c=pelicanPaint,P=(x,y,z)=>new T.Vector3(x,y,z),kit={};
- const down=(x,y,z,up)=>up>.15?[Math.sin(z*70)*Math.sin(x*60)>.35?c.silver:c.back,1]:up<-.35?c.belly:[c.back,.86];
- kit.body=skin('pelican body',[['e',0,0,.02,.15,.145,.27,.05],['e',0,.01,.18,.115,.115,.13,.07],['c',0,.02,-.2,.1,0,.045,-.36,.045,.07],['c',0,.03,.2,.085,0,.09,.29,.062,.05],...both([['e',.085,-.05,-.08,.06,.07,.11,.05]])],.02,down);
- kit.low=skin('pelican neck',[['c',0,0,0,.062,0,.24,0,.047,.03]],.013,(x,y,z,up,out)=>z>.012?c.white:c.nape);
- kit.high=skin('pelican throat',[['c',0,0,0,.048,0,.22,0,.043,.03]],.012,(x,y,z)=>y>.14||z>.008?c.white:c.nape);
+ const b=sculpt(20);
+ facets(b,[[0,.06,-.37,.02,.045],[0,.04,-.28,.075,.09],[0,.012,-.13,.138,.14],[0,-.006,.03,.168,.158],[0,.004,.16,.15,.138],[0,.035,.25,.102,.098],[0,.06,.305,.045,.05]],9,(i,j)=>j<2||j>6?c.back:j===2||j===6?c.side:c.belly);
+ // A fan of tail feathers.
+ for(let i=-2;i<=2;i++){const w=.028,x=i*.034;b.quad(P(x*.6-w*.6,.075,-.3),P(x*.6+w*.6,.075,-.3),P(x*1.5+w,.05-.012*Math.abs(i),-.5+.022*Math.abs(i)),P(x*1.5-w,.05-.012*Math.abs(i),-.5+.022*Math.abs(i)),i%2?c.side:c.dark)}
+ kit.body=b.build();
  const h=sculpt(21);
- kit.skull=skin('pelican head',[['e',0,.012,.02,.05,.052,.078,.02],['c',0,.0,.06,.036,0,-.005,.12,.024,.02],['c',0,.03,-.045,.02,0,.045,-.085,.006,.02]],.0095,(x,y,z,up)=>up>.35&&z>-.05?c.crown:c.white);
- // A long flat upper bill with a ridge and a hooked nail.
- h.loft([[.1,.03,.024],[.2,.026,.017],[.34,.023,.012],[.45,.021,.01],[.485,.012,.012]].map(([z,w,t])=>[P(-w,-.012,z),P(-w*.6,t-.008,z),P(0,t,z),P(w*.6,t-.008,z),P(w,-.012,z)]),(i,j)=>i>3?c.hook:j===1||j===2?0xb8a079:c.bill);
- h.bar([0,.0,.475],[0,-.03,.492],.018,c.hook);
- for(const q of [-1,1]){h.geo(sceneryBall,q*.043,.022,.052,.012,.013,.013,0xe9dcc0);h.geo(sceneryBall,q*.05,.023,.054,.0075,.0085,.0085,0x17120f)}
- kit.bill=h.build();
+ facets(h,[[0,.05,-.085,.018,.02],[0,.036,-.05,.06,.054],[0,.026,.01,.08,.066],[0,.012,.065,.062,.055],[0,.0,.115,.036,.04]],8,(i,j)=>i>3?c.face:i>2?(j===0||j===7?c.crown:c.face):j<2||j>5?c.crown:c.white);
+ // A ragged crest at the back of the head.
+ for(const [x,y,z,l] of [[0,.1,-.05,.105],[-.024,.085,-.055,.08],[.024,.085,-.055,.08]]){const tip=P(x*1.7,y+l*.12,z-l),a=P(x-.02,y-.03,z+.02),d=P(x+.02,y-.03,z+.02),e=P(x,y-.05,z-.015);h.tri(a,d,tip,c.crown);h.tri(d,e,tip,c.white);h.tri(e,a,tip,c.white)}
+ // A broad wedge of a bill with a ridge and a hooked tip.
+ h.loft([[.075,.044,.04],[.2,.036,.026],[.36,.03,.015],[.47,.027,.011],[.525,.011,.004]].map(([z,w,t])=>[P(-w*.42,t,z),P(w*.42,t,z),P(w,-.012,z),P(-w,-.012,z)]),(i,j)=>i>3?c.hook:j===0?c.bill:j===2?c.fold:c.billSide);
+ h.tri(P(-.012,.003,.515),P(.012,.003,.515),P(0,-.04,.54),c.hook);h.tri(P(.012,.003,.515),P(0,-.014,.495),P(0,-.04,.54),c.hook);h.tri(P(0,-.014,.495),P(-.012,.003,.515),P(0,-.04,.54),c.hook);
+ for(const q of [-1,1]){h.geo(gem(),q*.052,.036,.052,.013,.022,.022,c.hook,0,0,0,0);h.geo(gem(),q*.06,.037,.054,.011,.015,.015,0x120d0b,0,0,0,0);h.geo(gem(),q*.069,.043,.06,.004,.005,.005,0xffffff,0,0,0,0)}
+ kit.head=h.build();
  // The lower bill hangs from its own joint and carries the pouch.
- const j=sculpt(22),n=9;
- j.loft([[0,.03,.012],[.12,.027,.03],[.24,.022,.026],[.35,.014,.012],[.385,.004,.004]].map(([z,w,d])=>Array.from({length:n},(_,i)=>{const a=Math.PI*i/(n-1);return P(w*Math.cos(a),-d*Math.sin(a),z)})),(i,k)=>k===0||k===n-2?c.bill:c.pouch);
+ const j=sculpt(22);
+ j.loft([[-.03,.036,.055],[.06,.038,.104],[.18,.033,.08],[.31,.023,.04],[.42,.007,.006]].map(([z,w,d])=>[P(-w,0,z),P(w,0,z),P(w*.86,-d*.62,z),P(0,-d,z),P(-w*.86,-d*.62,z)]),(i,k)=>k===0?c.fold:k===1||k===4?c.pouch:0xd96d1c);
  kit.jaw=j.build();
- // Wings are built for the left side and mirrored. Two joints: shoulder and wrist.
  for(const q of [-1,1]){
-  const a=sculpt(23),b=sculpt(24),f=sculpt(25),quill=(s,x0,z0,x1,z1,w,y,tone)=>{const d=P(x1-x0,0,z1-z0).normalize(),o=P(-d.z*w,0,d.x*w);s.quad(P(q*(x0-o.x),y,z0-o.z),P(q*(x0+o.x),y,z0+o.z),P(q*(x1+o.x*.55),y-.012,z1+o.z*.55),P(q*(x1-o.x*.55),y-.012,z1-o.z*.55),tone)};
-  const slab=(s,rows,tone)=>s.loft(rows.map(([x,lead,trail,t])=>[P(q*x,0,lead),P(q*x,t,lead-.035),P(q*x,t*.7,(lead+trail)/2),P(q*x,0,trail),P(q*x,-t*.5,(lead+trail)/2)]),tone);
-  slab(a,[[0,.1,-.1,.03],[.16,.115,-.12,.028],[.33,.135,-.12,.024],[.5,.12,-.11,.02]],(i,k)=>k===0?c.dark:k===1?c.back:k===2?c.silver:c.belly);
-  for(let i=0;i<11;i++)quill(a,.02+i*.047,-.07,.015+i*.05,-.3+.02*Math.sin(i),.03,.006+.0012*i,i%2?c.dark:0x413a35);
-  for(let i=0;i<9;i++)quill(a,.03+i*.056,-.02,.03+i*.058,-.19,.032,.016,i%2?c.silver:c.wing);
-  slab(b,[[0,.12,-.1,.02],[.18,.1,-.07,.016],[.36,.045,-.03,.01],[.42,.01,-.02,.004]],(i,k)=>k===0?c.dark:k===1?c.back:k===2?c.wing:c.belly);
-  for(let i=0;i<12;i++){const k=i/11;quill(b,.02+k*.36,-.05+.04*k,.03+k*.36+.3*k*k,-.3+.27*k**1.6,.029-.008*k,.004+.001*i,i%2?c.dark:0x38322e)}
-  for(let i=0;i<7;i++)quill(b,.03+i*.05,-.0,.03+i*.056,-.16+.012*i,.03,.014,i%2?c.silver:c.wing);
-  // The closed wing lies along the flank with the long quills crossed over the tail.
-  for(let r=0;r<3;r++)for(let i=0;i<6;i++){const y=.055-.028*i+.01*r,x=.142-.012*Math.abs(i-2)+.006*r;f.geo(sceneryBall,q*x,y,.1-.14*r-.012*i,.012,.025,.11,r===2?c.dark:i%2?c.silver:c.wing,.12,q*-.12*r,0)}
-  for(let i=0;i<4;i++)f.geo(sceneryBall,q*(.075-.008*i),.05+.012*i,-.32-.02*i,.012,.016,.15,c.dark,-.06,q*-.2,0);
-  f.geo(sceneryBall,q*.13,.03,.15,.022,.07,.07,c.back);
-  kit['in'+q]=a.build();kit['out'+q]=b.build();kit['shut'+q]=f.build();
-  const l=sculpt(26);l.bar([0,.03,0],[0,-.17,.0],.03,c.leg);l.geo(sceneryBall,0,.02,0,.045,.06,.055,c.back);
-  // All four toes are webbed.
-  const heel=P(0,-.178,-.03),toes=[-.62,-.12,.34,.9].map((v,i)=>P(q*Math.sin(v)*.12,-.186,.02+Math.cos(v)*[.1,.125,.12,.05][i]));
-  for(let i=0;i<4;i++)l.bar([0,-.17,0],toes[i].toArray(),.016,c.leg);for(let i=1;i<4;i++)l.tri(heel,toes[i-1],toes[i],0x3c3e42);
+  const a=sculpt(23),o=sculpt(24),f=sculpt(25),l=sculpt(26);
+  // Open wing in two joints, shoulder and wrist: leading edge, coverts, flight feathers, underside.
+  const vane=(s,rows)=>mirrored(s,rows.map(([x,lead,mid,trail,t])=>[[x,0,lead],[x,t,lead-.06],[x,t*.8,mid],[x,-.004,trail],[x,-t*.5,mid]]),q,(i,k)=>k===0?c.side:k===1?(i%2?c.panel:c.light):k===2?(i%2?c.dark:0x3d2f28):k===3?0x6b5344:c.low);
+  vane(a,[[0,.1,-.08,-.25,.034],[.1,.112,-.1,-.31,.032],[.2,.124,-.105,-.285,.03],[.3,.135,-.105,-.32,.028],[.4,.137,-.1,-.29,.026],[.51,.13,-.095,-.315,.024]]);
+  vane(o,[[-.01,.13,-.095,-.315,.024],[.1,.118,-.085,-.27,.022],[.2,.1,-.07,-.285,.018],[.29,.07,-.05,-.22,.014]]);
+  // Five spread fingers.
+  for(let i=0;i<5;i++){const u=1.42-i*.24,r=.42-.022*i,x=.235-.022*i,z=.055-.05*i,dx=Math.sin(u),dz=-Math.cos(u)-.12,w=.036;const A=P(q*(x-dz*w),.004+.003*i,z+dx*w),B=P(q*(x+dz*w),.004+.003*i,z-dx*w),m=P(q*(x+dx*r*.7),.014+.003*i,z+dz*r*.7),t=P(q*(x+dx*r),-.012,z+dz*r);for(const [p1,p2,p3] of [[A,t,m],[m,t,B],[A,m,B]])q>0?o.tri(p1,p2,p3,i%2?c.dark:0x3d2f28):o.tri(p1,p3,p2,i%2?c.dark:0x3d2f28)}
+  // The closed wing is one folded plate along the flank with dark tips over the tail.
+  mirrored(f,[[-.54,[.012,.055],[.024,.05],[.026,.036],[.016,.026]],[-.41,[.03,.1],[.07,.072],[.078,.02],[.056,-.018]],[-.25,[.046,.14],[.122,.096],[.138,.002],[.1,-.072]],[-.08,[.07,.162],[.164,.1],[.182,-.014],[.136,-.1]],[.1,[.076,.152],[.158,.1],[.173,.012],[.14,-.062]],[.205,[.065,.115],[.112,.08],[.12,.035],[.1,-.002]]].map(([z,...r])=>[...r,[.03,.02]].map(([x,y])=>[x,y,z])),q,(i,k)=>i<3?(k===0?c.side:c.dark):k===0?c.back:k===1?c.light:k===2?(i%2?c.panel:c.low):c.low);
+  kit['in'+q]=a.build();kit['out'+q]=o.build();kit['shut'+q]=f.build();
+  facets(l,[[0,.07,-.02,.05],[0,-.02,-.005,.034],[0,-.05,0,.018],[0,-.215,.0,.016]],5,i=>i<2?c.belly:c.leg);
+  // Each foot is a folded web: toes on the ridges, scallops between them.
+  const top=P(0,-.2,.006),rim=[[-2.5,.05],[-.75,.135],[-.38,.115],[0,.165],[.38,.115],[.75,.135],[2.5,.05]].map(([v,r],i)=>P(Math.sin(v+q*.12)*r,i%2?-.245:-.236,.0+Math.cos(v+q*.12)*r));
+  for(let i=1;i<rim.length;i++)l.tri(top,rim[i-1],rim[i],i%2?c.leg:c.web);l.tri(top,rim.at(-1),rim[0],c.web);
   kit['leg'+q]=l.build()
  }
- const t=sculpt(27);for(let i=-3;i<=3;i++)t.quad(P(i*.014-.02,.05,-.3),P(i*.014+.02,.05,-.3),P(i*.03+.018,.045-.004*Math.abs(i),-.47+.012*Math.abs(i)),P(i*.03-.018,.045-.004*Math.abs(i),-.47+.012*Math.abs(i)),i%2?c.back:c.dark);
- kit.tail=t.build();
+ const tones=[c.white,c.shade,c.nape,c.side].map(v=>new T.Color(v).convertSRGBToLinear()),rgb=[],dice=sceneryRandom(8);
+ // White throat, dark nape. The foot of the neck wears the color of the breast it sinks into.
+ for(let i=1;i<neckRings;i++)for(let k=0;k<neckSides;k++){const t=tones[i<3?3:k>1&&k<5?2:k===1||k===5?1:0],v=.95+.1*dice();for(let n=0;n<6;n++)rgb.push(t.r*v,t.g*v,t.b*v)}
+ kit.neckPaint=new T.Float32BufferAttribute(rgb,3);
  plantPaint();return pelicanKit=kit
+}
+// The neck is bent every frame through its joints, so it never shows a hinge.
+function bendNeck(g,knots){
+ const pos=g.attributes.position.array,nor=g.attributes.normal.array,n=neckSides,ring=bendNeck.ring??=Array.from({length:neckRings*n},()=>new T.Vector3()),[c,t,a,b,e,f]=bendNeck.v??=Array.from({length:6},()=>new T.Vector3());
+ for(let i=0;i<neckRings;i++){
+  const u=i/(neckRings-1)*(knots.length-1),k=Math.min(knots.length-2,Math.floor(u)),m=u-k,A=knots[Math.max(0,k-1)],B=knots[k],C=knots[k+1],D=knots[Math.min(knots.length-1,k+2)];
+  const at=(p,q,r,s)=>.5*(2*q+(r-p)*m+(2*p-5*q+4*r-s)*m*m+(3*q-p-3*r+s)*m*m*m),way=(p,q,r,s)=>.5*(r-p+2*(2*p-5*q+4*r-s)*m+3*(3*q-p-3*r+s)*m*m);
+  c.set(at(A.p.x,B.p.x,C.p.x,D.p.x),at(A.p.y,B.p.y,C.p.y,D.p.y),at(A.p.z,B.p.z,C.p.z,D.p.z));t.set(way(A.p.x,B.p.x,C.p.x,D.p.x),way(A.p.y,B.p.y,C.p.y,D.p.y),way(A.p.z,B.p.z,C.p.z,D.p.z)).normalize();
+  a.copy(B.f).lerp(C.f,m);a.addScaledVector(t,-a.dot(t)).normalize();b.copy(a).cross(t);const r=B.r+(C.r-B.r)*m;
+  for(let j=0;j<n;j++){const w=(j+.5)*2*Math.PI/n;ring[i*n+j].copy(c).addScaledVector(a,r*1.08*Math.cos(w)).addScaledVector(b,r*.92*Math.sin(w))}
+ }
+ let o=0;
+ for(let i=1;i<neckRings;i++)for(let j=0;j<n;j++){
+  const k=(j+1)%n,p=ring[(i-1)*n+j],q=ring[i*n+j],r=ring[i*n+k],s=ring[(i-1)*n+k];
+  for(const tri of [[p,q,r],[p,r,s]]){e.copy(tri[1]).sub(tri[0]).cross(f.copy(tri[2]).sub(tri[0])).normalize();for(const v of tri){v.toArray(pos,o);e.toArray(nor,o);o+=3}}
+ }
+ g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true
 }
 function pelican(perch,shore,index){
  const kit=pelicanParts(),root=new T.Group(),body=new T.Group(),low=new T.Group(),high=new T.Group(),head=new T.Group(),jaw=new T.Group(),wings=[],shut=[],legs=[];
  const add=(parent,g,casts=true)=>{const m=new T.Mesh(g,sceneryPaint);m.castShadow=casts;m.receiveShadow=true;parent.add(m);return m};
  root.name='Pelican';scene.add(root);root.add(body);body.add(low);low.add(high);high.add(head);head.add(jaw);
- skinMesh(body,kit.body);add(body,kit.tail,false);skinMesh(low,kit.low);skinMesh(high,kit.high);skinMesh(head,kit.skull);add(head,kit.bill);add(jaw,kit.jaw,false);
+ add(body,kit.body);add(head,kit.head);add(jaw,kit.jaw,false);
+ const throat=new T.BufferGeometry(),flat=()=>new T.BufferAttribute(new Float32Array(kit.neckPaint.count*3),3);
+ throat.setAttribute('position',flat());throat.setAttribute('normal',flat());throat.setAttribute('color',kit.neckPaint);
+ const neck=add(body,throat);neck.frustumCulled=false;
+ // Chest, two joints, and the back of the head: where each is, which way its front faces, how thick.
+ const knots=[[body,0,.02,.2,.108,-.6],[low,0,.05,0,.084],[high,0,-.02,0,.062],[high,0,.12,0,.053],[head,0,.012,0,.054]].map(([o,x,y,z,r,down=0])=>({o,at:new T.Vector3(x,y,z),front:new T.Vector3(0,down,down?.8:1),r,p:new T.Vector3(),f:new T.Vector3()}));
+ const poseNeck=()=>{for(const k of knots){k.p.copy(k.at);k.f.copy(k.front);for(let o=k.o;o!==body;o=o.parent){o.updateMatrix();k.p.applyMatrix4(o.matrix);k.f.transformDirection(o.matrix)}}bendNeck(throat,knots)};
  low.position.set(0,.085,.27);high.position.y=.235;head.position.y=.225;jaw.position.set(0,-.014,.095);
  for(const q of [-1,1]){
   const inner=new T.Group(),outer=new T.Group(),leg=new T.Group();
@@ -80,7 +117,7 @@ function pelican(perch,shore,index){
  const p=root.position,home=perch,cast=index*1.7;
  const target={p,root,hp:1,max:1,aimHeight:.45,size:.42,label:'pelican',wild:true};awebos.push(target);
  let mode='perch',act='look',age=0,span=between(1,4),calm=0,alarm=0,from=null,path=null,seen=null,look=0,scan=index*.05,goal=null,step=0,end=null,orbit=null,plunge=null,meal=0,wake=0;
- let open=0,phase=cast,amp=0,effort=0;
+ let open=0,phase=cast,amp=0,effort=0,posed=false;
  perch.bird=target;p.set(perch.x,perch.y,perch.z);root.rotation.y=perch.yaw??between(0,6.3);
  // A pose is a set of joint angles that every frame moves toward.
  const now={pitch:-.5,rise:.36,low:-.05,high:-.35,head:.95,yaw:0,jaw:0,pouch:1,roll:0,legs:0,tuck:0},want={...now};
@@ -125,10 +162,13 @@ function pelican(perch,shore,index){
   const back=plunge.back,q=free(back)?back:shore.perches.find(q=>q.sky===home.sky&&free(q));
   if(q)fly(q,{perch:q});else circle();wake=1.6
  }
+ // It stands taller than it sits or flies.
+ const stance=()=>mode==='swim'?0:.06*(1-now.legs);
  function place(yaw){
   const k=open,w=wings;
-  body.rotation.set(now.pitch,0,now.roll);body.position.y=now.rise;
+  body.rotation.set(now.pitch,0,now.roll);body.position.y=now.rise+stance();
   low.rotation.x=now.low;high.rotation.set(now.high,0,0);low.rotation.y=now.yaw*.45;high.rotation.y=now.yaw*.45;head.rotation.set(now.head,now.yaw*.3,0);
+  if(!posed||D(focus,p)<zoom*1.6){posed=true;poseNeck()}
   jaw.rotation.x=now.jaw;jaw.scale.set(1+.22*(now.pouch-1),now.pouch,1);
   const beat=Math.sin(phase),lag=Math.sin(phase-.95);
   for(const {inner,outer,q} of w){
@@ -136,7 +176,7 @@ function pelican(perch,shore,index){
    inner.rotation.set(0,q*(.12+now.tuck),q*(.1+amp*.72*beat-.22*(1-k)));outer.rotation.set(0,q*(.1+now.tuck*.75),q*(-.14+amp*.75*lag))
   }
   for(const s of shut)s.visible=k<.62;
-  legs.forEach((l,i)=>{l.visible=mode!=='swim'&&mode!=='plunge';l.position.set((i?1:-1)*.07,Math.max(.187,now.rise-.17)+.13*now.legs,-.02-.2*now.legs);l.rotation.x=1.45*now.legs})
+  legs.forEach((l,i)=>{l.visible=mode!=='swim'&&mode!=='plunge';l.position.set((i?1:-1)*.07,Math.max(.247,now.rise+stance()-.17)+.03*now.legs,-.02-.2*now.legs);l.rotation.x=1.45*now.legs})
  }
  function ease(dt,rate=7){const k=1-Math.exp(-rate*dt);for(const n in now)now[n]+=(want[n]-now[n])*k}
  const set=(pitch,rise,l,h,hd,rest)=>Object.assign(want,{pitch,rise,low:l,high:h,head:hd,yaw:0,jaw:0,pouch:1,roll:0,legs:0,tuck:0},rest);
@@ -220,7 +260,7 @@ function pelican(perch,shore,index){
   // Face down with the wings thrown wide, one farther than the other, and the neck out along the ground.
   open=near1(open,.9,dt*4);amp=near1(amp,0,dt*1.5);phase+=dt*13*(1-k);
   set(.04,.11,1.25,.2,.12,{yaw:end.side*1.1,jaw:.22,pouch:1.5,tuck:.3,legs:1});ease(dt,7);place();
-  wings[end.side>0?0:1].inner.rotation.y*=2.2;legs.forEach(l=>l.position.y=Math.min(l.position.y,.06+.13*(1-k)));
+  wings[end.side>0?0:1].inner.rotation.y*=2.2;legs.forEach(l=>l.position.y=Math.min(l.position.y,.06+.19*(1-k)));
   if(p.y<=floor+.02){
    p.y=floor+.02;
    if(end.sea){if(end.t>end.over)end.still=true}
@@ -234,7 +274,7 @@ function pelican(perch,shore,index){
   root.updateMatrixWorld(true);root.visible=false;end.still=true;
   const piece=o=>{const list=[];o.traverse(m=>{if(m.isMesh)list.push([m.geometry,m.matrixWorld,m.material])});return list},ahead=new T.Vector3(0,0,1),trunk=body.children.find(m=>m.isMesh),half=(z,axis)=>[sliceSkin(trunk.geometry,[[new T.Vector3(0,0,z),axis]]),trunk.matrixWorld,trunk.material];
   const fling=(list,power,name)=>{const m=flingPiece(list,source,power,name);if(m)spray(m.position,false,.4,source)};
-  fling([...piece(head),...piece(high).slice(0,1)],3.6,'head');fling([half(.05,ahead),...piece(low).slice(0,1)],2,'chest');fling([half(-.06,ahead.clone().negate()),[kit.tail,body.matrixWorld,sceneryPaint]],2.3,'rump');
+  poseNeck();fling([...piece(head),...piece(neck)],3.6,'head');fling([half(.05,ahead)],2,'chest');fling([half(-.06,ahead.clone().negate())],2.3,'rump');
   for(const {inner,outer,q} of wings){if(open>.3){fling([[kit['in'+q],inner.matrixWorld,sceneryPaint]],3,'wing');fling([[kit['out'+q],outer.matrixWorld,sceneryPaint]],3.8,'wing')}else fling([[kit['shut'+q],body.matrixWorld,sceneryPaint]],3.2,'wing')}
   for(const l of legs)if(shoreDice()<.8)fling(piece(l),3.8,'shin');
   spray(at,false,1.15,source)
@@ -260,27 +300,29 @@ function pelican(perch,shore,index){
  },{target,idle,hunt})
 }
 // ---------------------------------------------------------------- Crab
-// Blue crabs work the edge of the quay. Pale ghost crabs dig in up by the cottages.
-const crabPaint=[{shell:0x4f6a58,edge:0x9fb29a,arm:0x3f7fb0,tip:0xd8452e,leg:0x5a94b8,belly:0xe9e4d2},{shell:0xd9b98a,edge:0xf2dfb8,arm:0xf0d9ae,tip:0xffffff,leg:0xe2c08e,belly:0xf7efd9}];
-const crabKits=[];
+// Dark red crabs work the edge of the quay. Sandy ones dig in up by the cottages.
+const crabPaint=[{shell:[0x9c2b22,0x7e211c,0xb33a2a,0x43201c],arm:[0xb0372a,0x8c2820],tip:0x2a1917,leg:0xa93428,shin:0x7a2620,belly:0xd9a98a},{shell:[0xd58a4a,0xbd7238,0xe6a565,0x8d5229],arm:[0xe39a57,0xc67c3f],tip:0x5b3520,leg:0xdb9250,shin:0xb9723a,belly:0xf3dcb4}];
+const crabKits=[],crabHeight=.105;
 function crabParts(kind){
  if(crabKits[kind])return crabKits[kind];
- const c=crabPaint[kind],P=(x,y,z)=>new T.Vector3(x,y,z),kit={};
- const s=sculpt(31+kind),ring=(k,y)=>Array.from({length:18},(_,i)=>{const a=i*Math.PI/9,sx=Math.sin(a),cz=Math.cos(a),spike=cz>.1&&i%2&&k>.9?1.1:1,w=(Math.abs(sx)>.97&&k>.9?1.24:1)*spike;return P(.19*k*sx*w,y,.115*k*cz*spike+(cz<0?.012:0))});
- // Shell: a low dome with a toothed front edge and two long side spines.
- s.loft([ring(.55,-.045),ring(.92,-.018),ring(1,.004),ring(.86,.035),ring(.5,.058),ring(.12,.064)],(i,j)=>i<2?c.belly:i<4?c.edge:c.shell);
- for(let i=0;i<9;i++){const a=i*2.4,r=.03+.011*i;s.geo(sceneryBall,1.35*r*Math.sin(a),.056-.12*r,.75*r*Math.cos(a),.009,.005,.009,shadeHex(c.shell,i%2?1.35:.7))}
- for(const q of [-1,1]){s.bar([q*.045,.01,.1],[q*.055,.075,.118],.013,c.edge);s.geo(sceneryBall,q*.056,.084,.12,.015,.018,.015,0x14110f);s.geo(sceneryBall,q*.06,.09,.132,.005,.005,.004,0xf5f0e4)}
- for(const q of [-1,1])s.bar([q*.015,-.01,.108],[q*.02,-.035,.122],.018,c.belly);
+ const c=crabPaint[kind],P=(x,y,z)=>new T.Vector3(x,y,z),kit={},s=sculpt(31+kind),dice=sceneryRandom(52+kind),mottle=()=>c.shell[Math.floor(dice()**1.5*4)];
+ // Shell: widest at the front corners, narrow behind, with a toothed brow and a low crown.
+ const rim=[[0,.118],[.05,.132],[.085,.118],[.14,.112],[.2,.06],[.165,-.02],[.1,-.105],[0,-.125],[-.1,-.105],[-.165,-.02],[-.2,.06],[-.14,.112],[-.085,.118],[-.05,.132]],ring=(k,y,z=0)=>rim.map(([x,d],i)=>P(k*x,y+(k<.8&&k>.4&&i%2?.008:0),k*d+z));
+ s.loft([ring(.5,-.05,-.005),ring(.88,-.03),ring(1,.006),ring(.9,.03),ring(.6,.066),ring(.22,.078,.005)],(i,j)=>i<2?c.belly:i===2?c.shell[1]:mottle());
+ // Short stalks under the brow.
+ for(const q of [-1,1]){facets(s,[[q*.045,.02,.105,.012],[q*.05,.066,.135,.01]],4,c.shell[0]);s.geo(gem(),q*.051,.076,.139,.017,.019,.017,0x120d0b,0,0,0,0);s.geo(gem(),q*.055,.084,.151,.005,.005,.004,0xffe7c4,0,0,0,0)}
  kit.shell=s.build();
  for(const q of [-1,1]){
-  // The arm reaches forward and in. The upper finger opens on its own joint.
-  const a=sculpt(33),big=q>0?1.18:1;a.bar([0,0,0],[q*.085,.01,.05],.036,c.arm);a.geo(sceneryBall,q*.09,.012,.055,.026,.024,.026,c.arm);
-  a.geo(sceneryBall,q*.075,.014,.115,.034*big,.036*big,.058*big,c.arm);a.geo(leaf,q*.06,.004,.195,.034*big,.1*big,.03,c.tip,1.62,0,0);kit['arm'+q]=a.build();
-  const f=sculpt(34);f.geo(leaf,0,.006,.045,.032*big,.1*big,.026,c.tip,1.48,0,0);f.geo(sceneryBall,0,0,0,.018,.018,.02,c.arm);kit['nip'+q]=f.build()
+  // Heavy arms carried in front. The upper finger opens on its own joint.
+  const a=sculpt(33),big=q>0?1.12:1,f=sculpt(34);
+  facets(a,[[-q*.03,0,-.02,.026],[q*.065,.012,.03,.036],[q*.075,.012,.07,.03]],5,i=>c.arm[i%2]);
+  facets(a,[[q*.082,.008,.05,.026,.022],[q*.08,.008,.1,.066*big,.05*big],[q*.055,.004,.155,.07*big,.054*big],[q*.03,-.008,.19,.042*big,.038*big]],6,(i,k)=>c.arm[(i+k)%2]);
+  facets(a,[[q*.034,-.02,.18,.024*big,.022],[q*.012,-.03,.235,.018,.016],[-q*.014,-.018,.28,.003]],4,i=>i>1?c.tip:c.arm[1]);kit['arm'+q]=a.build();
+  facets(f,[[0,.0,-.015,.022*big,.024],[-q*.012,.016,.045,.019,.018],[-q*.04,-.004,.108,.003]],4,i=>i>1?c.tip:c.arm[0]);kit['nip'+q]=f.build()
  }
- const l=sculpt(35);l.bar([0,0,0],[.1,.05,0],.026,c.leg);l.geo(sceneryBall,.1,.05,0,.015,.015,.015,c.leg);l.bar([.1,.05,0],[.165,-.01,0],.02,c.leg);l.geo(leaf,.182,-.05,0,.018,.09,.018,kind?c.edge:c.tip,Math.PI,0,.3);kit.leg=l.build();
- const b=sculpt(36);b.geo(sceneryBall,0,0,0,.03,.018,.024,c.belly);b.geo(sceneryBall,.02,.008,0,.016,.012,.016,0xe7a58c);kit.meat=b.build();
+ // Thick at the thigh, high at the knee, down to a dark point.
+ const l=sculpt(35);facets(l,[[-.02,0,0,.017,.02],[.05,.045,0,.026,.022],[.115,.078,0,.019,.017],[.168,.022,0,.017,.015],[.185,-.012,0,.012],[.2,-.1,0,.002]],5,(i,k)=>i>4?c.tip:i>2?c.shin:c.leg);kit.leg=l.build();
+ const b=sculpt(36);b.geo(gem(),0,0,0,.03,.018,.024,c.belly);b.geo(gem(),.02,.008,0,.016,.012,.016,0xe7a58c);kit.meat=b.build();
  plantPaint();return crabKits[kind]=kit
 }
 // Every leg on the map is one batch per kind, so a crab costs five draws instead of thirteen.
@@ -295,10 +337,10 @@ function crab(x,z,kind,legs,slot,shore){
  root.name='Crab';scene.add(root);root.add(body);root.position.copy(home);root.rotation.y=between(0,6.3);root.scale.setScalar(size);
  const add=(parent,g,casts=false)=>{const m=new T.Mesh(g,sceneryPaint);m.castShadow=casts;m.receiveShadow=true;parent.add(m);return m};
  add(body,kit.shell,true);
- for(const q of [-1,1]){const arm=new T.Group(),nip=new T.Group();body.add(arm);arm.position.set(q*.105,-.005,.085);arm.add(nip);nip.position.set(q*.072,.03,.15);add(arm,kit['arm'+q]);add(nip,kit['nip'+q]);claws.push({arm,nip,q})}
+ for(const q of [-1,1]){const arm=new T.Group(),nip=new T.Group();body.add(arm);arm.position.set(q*.105,-.012,.075);arm.add(nip);nip.position.set(q*.042,.03,.185);add(arm,kit['arm'+q]);add(nip,kit['nip'+q]);claws.push({arm,nip,q})}
  const p=root.position,cast=slot*2.1,target={p,root,hp:1,max:1,aimHeight:.09,size:.24,label:'crab',wild:true};awebos.push(target);
  let mode='forage',age=0,span=between(1,4),goal=null,step=0,scan=slot*.03,seen=null,scared=0,sunk=0,rear=0,pick=0,end=null,out=true;
- const den=kind?home.clone():null,joint=new T.Object3D(),worldLeg=new T.Matrix4();
+ const den=kind||shore.edge==null?home.clone():null,joint=new T.Object3D(),worldLeg=new T.Matrix4();
  // The nearest way out: down its own hole, or over the side.
  const refuge=()=>den||V(clamp(p.x,x-2.5,x+2.5),shore.edge);
  const free=q=>!hit(q.x,q.z,.2)||hit(q.x,q.z,.2).h<.3;
@@ -315,7 +357,7 @@ function crab(x,z,kind,legs,slot,shore){
   root.updateMatrixWorld(true);
   for(let i=0;i<8;i++){
    const q=i<4?-1:1,j=i%4,t=step+(j%2?Math.PI:0)+(q>0?Math.PI:0),yaw=(j-1.5)*.42;
-   joint.position.set(q*.12,-.012,.05-.045*j);joint.rotation.set(0,(q>0?0:Math.PI)+q*yaw,0);
+   joint.position.set(q*(.15-.02*Math.max(0,j-1)),-.012,.055-.045*j);joint.rotation.set(0,(q>0?0:Math.PI)+q*yaw,0);
    joint.rotateZ(.05+(mode==='run'||mode==='walk'?.3*Math.max(0,Math.sin(t)):.02*Math.sin(clock*2+i))+curl*(-1.5+.12*Math.sin(i*5)));joint.rotateY(mode==='run'||mode==='walk'?.22*Math.cos(t):0);
    joint.scale.setScalar(end?.lost?.[i]?0:1);joint.updateMatrix();legs.setMatrixAt(slot*8+i,worldLeg.multiplyMatrices(body.matrixWorld,joint.matrix))
   }
@@ -349,11 +391,11 @@ function crab(x,z,kind,legs,slot,shore){
   // Over on its back with the legs drawn in.
   end.t+=dt;end.v.y-=11*dt;const q=p.clone().addScaledVector(end.v,dt),b=hit(q.x,q.z,.05);if(b&&b.h>.3&&q.y<b.h){end.v.x*=-.4;end.v.z*=-.4}else p.copy(q);
   const sea=shore.wet(p.x,p.z),floor=(sea?shore.surface(p.x,p.z)-.02:heightAt(p.x,p.z))+.012;
-  body.rotation.z=end.turn*Math.PI*smooth(end.t/.42);body.position.y=.075;for(const {arm,q} of claws)arm.rotation.set(.3,-q*.5,0);
+  body.rotation.z=end.turn*Math.PI*smooth(end.t/.42);body.position.y=.085;for(const {arm,q} of claws)arm.rotation.set(.3,-q*.5,0);
   if(p.y<=floor&&end.v.y<0){p.y=floor;if(sea&&!end.wet){end.wet=true;plop(p.clone(),.5)}if(end.v.y<-1.4&&!sea){end.v.y*=-.3;end.v.x*=.5;end.v.z*=.5}else{end.v.set(0,0,0);if(end.t>1)end.still=true}}
   drawLegs(smooth(end.t/.7)*.62)
  }
- body.position.y=.078;
+ body.position.y=crabHeight;
  return dt=>{
   root.userData.action=mode;
   if(mode==='dead')return dead(dt);
@@ -385,9 +427,9 @@ function crab(x,z,kind,legs,slot,shore){
   }
   rear=near1(rear,raise,dt*5);
   if(out&&mode!=='sink')p.y=den||p.z>shore.edge+.45?heightAt(p.x,p.z):.05;
-  body.position.y=.078+.02*rear+(mode==='run'?.012*Math.abs(Math.sin(step)):0)-(den?.2*sunk:0);body.rotation.set(-.42*rear,0,rear*.09*Math.sin(age*5));
+  body.position.y=crabHeight+.02*rear+(mode==='run'?.012*Math.abs(Math.sin(step)):0)-(den?.2*sunk:0);body.rotation.set(-.42*rear,0,rear*.09*Math.sin(age*5));
   // Picking: one claw to the mouth, then the other.
-  for(const {arm,nip,q} of claws){const eat=mode==='forage'?Math.max(0,Math.sin(pick+(q>0?0:Math.PI))):0;arm.rotation.set(.32-1.15*rear+.35*(mode==='forage'?1-eat:0)-.25*eat,q*(.55*rear-.55*eat-.1),q*.25*rear);nip.rotation.x=-.12-.6*rear*(.35+.65*snap)-.35*Math.max(0,eat-.6)}
+  for(const {arm,nip,q} of claws){const eat=mode==='forage'?Math.max(0,Math.sin(pick+(q>0?0:Math.PI))):0;arm.rotation.set(.32-1.15*rear+.35*(mode==='forage'?1-eat:0)-.25*eat,q*(.55*rear-.55*eat-.1),q*.25*rear);nip.rotation.x=-.4-.6*rear*(.35+.65*snap)-.35*Math.max(0,eat-.6)}
   if(D(focus,p)<zoom*1.6)drawLegs()
  }
 }

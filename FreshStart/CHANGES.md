@@ -27,6 +27,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 16:35 -08:00 | Claude | 0.98.37: new pelicans and crabs, and a zoo in the Test Range
+- Files: shore.js, zoo.js (new), animals.js, falls.js, ambush.js, game.js, bounds.js, interaction.js, menu.js, tools/range.js, tools/sim.cjs, tools/mission-shell.html, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt's Last Tide notes 1, 2 and 5. Pelicans and crabs are rebuilt from broad flat facets after his pictures (`facets`), about 1,000 polygons each instead of 14,600 and 3,100. A pelican's neck bends as one piece (`bendNeck`). The zoo west of the snake and awebo pens holds the cow and dog (moved from Neighbors), Bigfoot, fish, frogs, pelicans and crabs, with a rifleman, endless grenades and Reset Zoo.
+- Tested: `range 43 --zoo` shoots, grenades and resets every kind, also with `--kids`. Every other range check, Last Tide on seeds 43, 67, 1, 2 and 5, `--west` and `--shore`, the other missions once each, menu checks, full build with the route scan. Zoo played with a mouse in Chrome.
+- Good to know: `quarry` in animals.js makes any animal a target, and `burst` blows one up. The koi and frog code moved to the top of falls.js as `pondKoi` and `pondFrog`, so those in Twin Falls can be killed now. The dogs on the maps and Fort Switchback's Bigfoot still cannot. `rangeWest` in game.js is the range's west edge. Making a three.js object as a script loads uses up the test dice, so `gem` waits until it is needed.
+
 ### 2026-12-30 16:12 -08:00 | Claude | 0.98.36: walk into every building on Dry Creekbed
 - Files: houses.js (new), tools/houses-test.js (new), tools/check.js, game.js, towers.js, vision.js, creek.js, scenery.js, menu.js, tools/sim.cjs, tools/mission-shell.html, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Dead Freight note 4 from Matt's 12/30 playthrough, on Dry Creekbed only until he has reviewed it.

@@ -18,6 +18,112 @@ function waterSheet(rows,material,name){
  const m=new T.Mesh(g,material);m.name=name;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);return m
 }
 const waterTones=[0x2b7280,0x438987,0x78ab96,0xbb945b,0xd9b67c];
+// Koi, each with its own patches laid over pale scales.
+function koi(i){
+ const [base,patch,ink,fin]=[[0xf3ece0,0xe0561f,0x23262a,0xf6e3cf],[0xe98a2b,0xf2b04a,0x9c4a1c,0xf3bd72],[0xf4efe6,0xd8402a,0xd8402a,0xf5ece2],[0x2b3036,0xd96a26,0xf0e6d6,0x474d54],[0xf0c64c,0xf7dc86,0xc88f2c,0xf5dc98]][i%5];
+ const r=sceneryRandom(i*7+3),spots=Array.from({length:4},(_,k)=>[7+k*9+5*r(),r()*2-1,4+4*r(),k%2?ink:patch]);
+ return salmonModel({fin,ray:shadeHex(fin,.78),skin:(ring,a,j,head)=>{
+  const side=j<10?1:-1,scale=(ring+j)%2?1:.93;
+  if(a>2.3)return shadeHex(base,.98);
+  for(const [at,lean,size,c] of spots)if(Math.hypot(ring-at,(side*a-lean)*4.2)<size)return shadeHex(c,scale);
+  return shadeHex(base,head?1:scale)
+ }})
+}
+// A tree frog with folding legs, a throat that fills and eyes that blink.
+function frog(i){
+ const g=new T.Group(),body=new T.Group(),q=sculpt(61+i),[skin,dark,pale]=[[0x6fa83a,0x4c7d2b,0xe2e0a4],[0x8aa83c,0x5f7a2a,0xe9dfa8],[0x4f9148,0x356a35,0xdde2ae],[0x93853d,0x665c2b,0xe6d9a6]][i%4];
+ g.add(body);
+ q.geo(sceneryBall,0,.088,-.02,.098,.068,.13,skin);q.geo(sceneryBall,0,.108,.085,.082,.052,.075,skin);q.geo(sceneryBall,0,.066,.03,.082,.05,.12,pale);
+ for(let k=0;k<7;k++)q.geo(sceneryBall,.06*Math.sin(k*2.3),.145-.012*(k%3),-.09+.026*k,.017,.009,.02,dark);
+ for(const e of [-1,1]){
+  q.bar([e*.066,.13,.07],[e*.075,.105,-.12],.012,shadeHex(skin,1.18));q.bar([e*.012,.098,.158],[e*.074,.095,.1],.008,dark);
+  q.geo(sceneryBall,e*.05,.158,.095,.033,.032,.034,skin);q.geo(sceneryBall,e*.063,.164,.108,.024,.025,.022,0xe6bd3c);q.geo(sceneryBall,e*.074,.165,.117,.012,.009,.014,0x11130e);q.geo(sceneryBall,e*.018,.118,.156,.006,.005,.005,dark);
+  q.bar([e*.075,.075,.07],[e*.115,.045,.09],.026,skin);q.bar([e*.115,.045,.09],[e*.1,.008,.13],.02,skin);for(const t of [-.03,0,.03])q.bar([e*.1,.006,.13],[e*.1+t,.004,.162-Math.abs(t)*.3],.009,shadeHex(skin,1.1))
+ }
+ q.mesh(body);
+ const throat=prop(0,.076,.115,.06,.045,.055,pale,sceneryBall,body),tongue=prop(0,.09,.2,.012,.012,.1,0xd9707a,box,body),lids=[-1,1].map(e=>prop(e*.063,.17,.107,.027,.022,.025,shadeHex(skin,.92),sceneryBall,body));
+ // Thigh, shin and long foot fold flat on the pad and stretch out behind in flight.
+ const legs=[-1,1].map(e=>{
+  const hip=new T.Group(),knee=new T.Group(),ankle=new T.Group();hip.position.set(e*.07,.06,-.08);knee.position.set(0,0,.15);ankle.position.set(0,0,.15);body.add(hip);hip.add(knee);knee.add(ankle);
+  const a=sculpt(4),b=sculpt(5),c=sculpt(6);a.bar([0,0,0],[0,0,.15],.042,skin);a.bar([0,.018,.03],[0,.018,.12],.03,dark);a.mesh(hip);b.bar([0,0,0],[0,0,.15],.028,shadeHex(skin,.94));b.mesh(knee);
+  c.bar([0,0,0],[0,0,.08],.018,shadeHex(skin,.9));for(const t of [-.035,0,.035])c.bar([0,0,.07],[t,0,.135],.011,shadeHex(skin,1.08));c.mesh(ankle);
+  return (k)=>{hip.rotation.y=e*(.75+2.25*k);knee.rotation.y=-e*(2.75-2.6*k);ankle.rotation.y=e*(2.55-2.5*k);hip.rotation.x=.12*k}
+ });
+ g.traverse(m=>m.castShadow=false);
+ return {g,body,throat,tongue,lids,legs}
+}
+// One koi and its lap of a pond. The zoo in the Test Range has some too.
+function pondKoi(i,{x,z,rx,rz,level},ripple){
+ const f=koi(i),size=.72+.13*(i*2%4),dir=i%2?1:-1,rings=[ripple(),ripple()],drops=Array.from({length:7},()=>{const m=prop(0,-1,0,.05,.05,.05,0xdff4ee,sceneryBall);m.castShadow=false;return m});
+ let end;scene.add(f);f.scale.setScalar(size);f.traverse(m=>m.castShadow=false);
+ const lap=dir*(.13+.017*i),k=.3+.056*i,period=19+i*2.7;
+ const p=a=>{const c=k+.07*Math.sin(a*2.3+i);return [x+rx*c*Math.sin(a),z+rz*c*Math.cos(a)]};
+ // Shot: belly up at the surface. Blown up: out of the water in two halves.
+ quarry(f,f,'fish',.42,.02,(source,blast)=>{
+  for(const m of [...rings,...drops])m.visible=false;
+  end={t:0,roll:f.rotation.z,y:f.position.y};plop(f.position.clone().setY(level+.27),blast?1.3:.7);
+  if(blast&&!kids)burst(f,f.children[0],[],source,3.2)
+ });
+ return dt=>{
+  if(Math.hypot(focus.x-x,focus.z-z)>zoom+22)return;
+  if(end){
+   end.t+=dt;const k=smooth(end.t/1.2);
+   f.position.y=end.y+(level-.03*size-end.y)*k+.012*Math.sin(clock*1.4+i);f.rotation.set(0,f.rotation.y+.05*dt*dir,end.roll+(Math.PI*.94-end.roll)*k+.05*Math.sin(clock*.9+i),'YXZ');
+   f.userData.flex(0,.2*(1-k));return
+  }
+  const surge=.5*Math.sin(clock*.8+i*2),a=clock*lap+i*1.7+surge*Math.sign(lap)*.22,cycle=(clock+i*5.3)%period,leap=cycle<1?cycle:0,[fx,fz]=p(a),[nx,nz]=p(a+dir*.04),[bx,bz]=p(a-dir*.12);
+  const yaw=Math.atan2(nx-fx,nz-fz),bend=wrap(yaw-Math.atan2(fx-bx,fz-bz));
+  f.position.set(fx,leap?.12+1.15*Math.sin(Math.PI*leap):.115+.012*Math.sin(clock*1.1+i),fz);
+  f.rotation.set(leap?-1.15*Math.cos(Math.PI*leap):0,yaw,leap?dir*.9*Math.sin(Math.PI*leap):-.35*bend,'YXZ');
+  // Add up the beat, so easing the pace never whips the tail.
+  const step=clamp(clock-(f.userData.last??clock),0,.1);f.userData.last=clock;
+  f.userData.flex(f.userData.beat=(f.userData.beat??i)+step*(leap?.62:.2+.018*i+.07*Math.cos(clock*.8+i*2)),leap?.9:.75);
+  // One ring as it breaks the surface and a splash where it comes down.
+  rings.forEach((m,j)=>{const t=(cycle-(j?.96:.03))/1.5;m.visible=t>0&&t<1;if(!m.visible)return;if(cycle<1||j&&!m.userData.set){m.position.set(fx,level+.012,fz);m.userData.set=j}if(t>.9)m.userData.set=0;m.scale.setScalar(.4+(j?2.6:1.5)*t);m.material.opacity=.75*(1-t)});
+  drops.forEach((m,j)=>{const t=(cycle-.97)/.5;m.visible=t>0&&t<1;if(m.visible){const b=j*.9,o=rings[1].position;m.position.set(o.x+.5*t*Math.sin(b),level+(1+.4*(j%3))*2.2*t*(1-t)*.5,o.z+.5*t*Math.cos(b));m.scale.setScalar(.06*(1-t)+.012)}})
+ }
+}
+// One frog and the pads it may land on.
+function pondFrog(i,landing,level,ripple){
+ const {g,body,throat,tongue,lids,legs}=frog(i),wave=ripple(),size=1.45+.2*(i%3),r=sceneryRandom(i+11);
+ scene.add(g);let from=landing[i*2%landing.length],to=from,start=-9,next=1.5+i*1.3,yaw=r()*6,want=yaw,croak=r()*5,snap=3+r()*6;
+ while(from.frog)from=landing[(landing.indexOf(from)+1)%landing.length];from.frog=g;to=from;
+ // A bang sends it to the next pad. Shot: flat on its back. Blown up: legs everywhere.
+ let end;const limbs=[...body.children].filter(o=>o.isGroup);
+ const target=quarry(g,body,'frog',.26,.12,(source,blast)=>{
+  end={t:0,y:g.position.y};wave.visible=tongue.visible=false;from.frog=to.frog=null;report('splat',g.position,'',.5);
+  if(blast&&!kids)burst(g,body.children[0],limbs,source,3);else if(!kids)spray(g.position.clone().add(V(0,0,.15)),false,.35,source)
+ });
+ target.awebo.scare=(q,radius)=>{if(D(q,g.position)<radius)next=Math.min(next,clock+.1*(i%4))};
+ return dt=>{
+  if(end){
+   end.t+=dt;const k=smooth(end.t/.35),rest=from.g.position.y+.02,h=clamp(end.t/.45,0,1);
+   g.position.y=end.y+(rest-end.y)*h+.35*Math.sin(Math.PI*h);body.rotation.x=0;g.rotation.z=Math.PI*k;g.scale.setScalar(size);g.position.y+=.17*size*k;
+   for(const pose of legs)pose(.55*k+.04*Math.sin(end.t*30)*Math.max(0,1-end.t));for(const l of lids)l.visible=true;return
+  }
+  if(clock>next){
+   const near=landing.filter(p=>!p.frog&&Math.hypot(p.x-from.x,p.z-from.z)<3.1);
+   if(near.length){to=near[Math.floor(r()*near.length)];to.frog=g;want=Math.atan2(to.x-from.x,to.z-from.z);start=clock+.75;next=clock+4+5*r()}else{want=yaw+(r()-.5)*2;next=clock+1.5+2*r()}
+  }
+  // Turn to face the jump, crouch, spring with legs trailing, then settle.
+  const t=clock-start,far=Math.hypot(to.x-from.x,to.z-from.z),air=.34+.1*far,u=clamp(t/air,0,1),flying=t>0&&u<1;
+  const crouch=t<0?smooth((t+.3)/.26):0,squash=t>air?Math.max(0,1-(t-air)/.3):0;
+  yaw+=clamp(wrap(want-yaw),-dt*5,dt*5);
+  if(u>=1&&from!==to){from.frog=null;from=to;to.dip=1;croak=clock+.8+2*r()}
+  const base=(flying?level+.03:from.g.position.y+.016);
+  g.position.set(from.x+(to.x-from.x)*(from===to?0:u),base+(flying?(.3+.2*far)*Math.sin(Math.PI*u):0),from.z+(to.z-from.z)*(from===to?0:u));
+  g.rotation.set(flying?-.75*Math.cos(Math.PI*u):0,yaw,0,'YXZ');
+  const breath=.03*Math.sin(clock*3.2+i);g.scale.set(size*(1+.12*crouch+.16*squash),size*(1-.24*crouch-.3*squash+breath*.6),size*(1+(flying?.14*Math.sin(Math.PI*u):0)));
+  const kick=flying?smooth(u/.18)*(1-smooth((u-.66)/.3)):0;for(const pose of legs)pose(kick);
+  body.rotation.x=-.12-.16*crouch+.02*Math.sin(clock*1.3+i);
+  // A run of croaks, then quiet. Eyes shut for a moment every few seconds.
+  if(clock>croak+2.2)croak=clock+3+6*r();
+  const c=clock>croak&&!flying?Math.max(0,Math.sin((clock-croak)*8.6)):0;throat.scale.set(.055+.024*c,.037+.018*c,.045+.024*c);throat.position.set(0,.069-.021*c,.117+.01*c);
+  const blink=(clock+i*1.37)%3.4<.13||flying&&u>.75;for(const l of lids)l.visible=blink;
+  if(clock>snap+.24)snap=clock+4+7*r();const lick=clock>snap&&!flying&&t>air?Math.sin(Math.PI*(clock-snap)/.24):0;tongue.visible=lick>.05;tongue.scale.z=.2*lick+.001;tongue.position.z=.15+.1*lick;
+  const w=(t-air)/1.1;wave.visible=w>0&&w<1;if(wave.visible){wave.position.set(from.x,level+.01,from.z);wave.scale.setScalar(from.r*2+1.5*w);wave.material.opacity=.6*(1-w)}
+ }
+}
 // The catch, seen close: a coho salmon with scales, gill plates, jaws and rayed fins.
 function salmonModel(coat){
  const s=sculpt(29),g=new T.Group(),v=(x,y,z)=>new T.Vector3(x,y,z),n=20;
@@ -241,40 +347,6 @@ function twinFallsWater(bend,exits){
   for(let i=0;i<6;i++){const m=ripple();ticks.push(()=>{const t=(clock*.33+i/6)%1;m.position.set(-45.2,.056,mouths[i%2]);m.scale.set(1.4+4.2*t,1.4+3.4*t,1);m.material.opacity=.6*(1-t)})}
  }
  function ripple(){const m=new T.Mesh(new T.PlaneGeometry(1,1),skin(ripple.map,{opacity:0}));m.rotation.x=-Math.PI/2;m.name='Ripple';fogObject(m);scene.add(m);return m}
- // Koi, each with its own patches laid over pale scales.
- function koi(i){
-  const [base,patch,ink,fin]=[[0xf3ece0,0xe0561f,0x23262a,0xf6e3cf],[0xe98a2b,0xf2b04a,0x9c4a1c,0xf3bd72],[0xf4efe6,0xd8402a,0xd8402a,0xf5ece2],[0x2b3036,0xd96a26,0xf0e6d6,0x474d54],[0xf0c64c,0xf7dc86,0xc88f2c,0xf5dc98]][i%5];
-  const r=sceneryRandom(i*7+3),spots=Array.from({length:4},(_,k)=>[7+k*9+5*r(),r()*2-1,4+4*r(),k%2?ink:patch]);
-  return salmonModel({fin,ray:shadeHex(fin,.78),skin:(ring,a,j,head)=>{
-   const side=j<10?1:-1,scale=(ring+j)%2?1:.93;
-   if(a>2.3)return shadeHex(base,.98);
-   for(const [at,lean,size,c] of spots)if(Math.hypot(ring-at,(side*a-lean)*4.2)<size)return shadeHex(c,scale);
-   return shadeHex(base,head?1:scale)
-  }})
- }
- // A tree frog with folding legs, a throat that fills and eyes that blink.
- function frog(i){
-  const g=new T.Group(),body=new T.Group(),q=sculpt(61+i),[skin,dark,pale]=[[0x6fa83a,0x4c7d2b,0xe2e0a4],[0x8aa83c,0x5f7a2a,0xe9dfa8],[0x4f9148,0x356a35,0xdde2ae],[0x93853d,0x665c2b,0xe6d9a6]][i%4];
-  g.add(body);
-  q.geo(sceneryBall,0,.088,-.02,.098,.068,.13,skin);q.geo(sceneryBall,0,.108,.085,.082,.052,.075,skin);q.geo(sceneryBall,0,.066,.03,.082,.05,.12,pale);
-  for(let k=0;k<7;k++)q.geo(sceneryBall,.06*Math.sin(k*2.3),.145-.012*(k%3),-.09+.026*k,.017,.009,.02,dark);
-  for(const e of [-1,1]){
-   q.bar([e*.066,.13,.07],[e*.075,.105,-.12],.012,shadeHex(skin,1.18));q.bar([e*.012,.098,.158],[e*.074,.095,.1],.008,dark);
-   q.geo(sceneryBall,e*.05,.158,.095,.033,.032,.034,skin);q.geo(sceneryBall,e*.063,.164,.108,.024,.025,.022,0xe6bd3c);q.geo(sceneryBall,e*.074,.165,.117,.012,.009,.014,0x11130e);q.geo(sceneryBall,e*.018,.118,.156,.006,.005,.005,dark);
-   q.bar([e*.075,.075,.07],[e*.115,.045,.09],.026,skin);q.bar([e*.115,.045,.09],[e*.1,.008,.13],.02,skin);for(const t of [-.03,0,.03])q.bar([e*.1,.006,.13],[e*.1+t,.004,.162-Math.abs(t)*.3],.009,shadeHex(skin,1.1))
-  }
-  q.mesh(body);
-  const throat=prop(0,.076,.115,.06,.045,.055,pale,sceneryBall,body),tongue=prop(0,.09,.2,.012,.012,.1,0xd9707a,box,body),lids=[-1,1].map(e=>prop(e*.063,.17,.107,.027,.022,.025,shadeHex(skin,.92),sceneryBall,body));
-  // Thigh, shin and long foot fold flat on the pad and stretch out behind in flight.
-  const legs=[-1,1].map(e=>{
-   const hip=new T.Group(),knee=new T.Group(),ankle=new T.Group();hip.position.set(e*.07,.06,-.08);knee.position.set(0,0,.15);ankle.position.set(0,0,.15);body.add(hip);hip.add(knee);knee.add(ankle);
-   const a=sculpt(4),b=sculpt(5),c=sculpt(6);a.bar([0,0,0],[0,0,.15],.042,skin);a.bar([0,.018,.03],[0,.018,.12],.03,dark);a.mesh(hip);b.bar([0,0,0],[0,0,.15],.028,shadeHex(skin,.94));b.mesh(knee);
-   c.bar([0,0,0],[0,0,.08],.018,shadeHex(skin,.9));for(const t of [-.035,0,.035])c.bar([0,0,.07],[t,0,.135],.011,shadeHex(skin,1.08));c.mesh(ankle);
-   return (k)=>{hip.rotation.y=e*(.75+2.25*k);knee.rotation.y=-e*(2.75-2.6*k);ankle.rotation.y=e*(2.55-2.5*k);hip.rotation.x=.12*k}
-  });
-  g.traverse(m=>m.castShadow=false);
-  return {g,body,throat,tongue,lids,legs}
- }
  function pondLife(){
   const s=sculpt(37),{x,z,rx,rz}=pond,level=.21,seg=60;
   const edge=(a,k)=>{const w=1+.07*Math.sin(a*3+1)+.05*Math.cos(a*7)+.02*Math.sin(a*17);return [x+rx*k*w*Math.sin(a),z+rz*k*w*Math.cos(a)]};
@@ -309,55 +381,10 @@ function twinFallsWater(bend,exits){
   // Nobody wades in from the playable side.
   for(let i=0;i<seg;i++){const [px,pz]=edge(i*2*Math.PI/seg,1.06);if(px<45&&px<x)blocks.push({x:(px+46)/2,z:pz,w:46-px,d:.9,h:.32})}
   // Koi cruise under the surface, bank into their turns and leap now and then.
-  for(let i=0;i<9;i++){
-   const f=koi(i),size=.72+.13*(i*2%4),dir=i%2?1:-1,rings=[ripple(),ripple()],drops=Array.from({length:7},()=>{const m=prop(0,-1,0,.05,.05,.05,0xdff4ee,sceneryBall);m.castShadow=false;return m});
-   scene.add(f);f.scale.setScalar(size);f.traverse(m=>m.castShadow=false);
-   const lap=dir*(.13+.017*i),k=.3+.056*i,period=19+i*2.7;
-   const p=a=>{const c=k+.07*Math.sin(a*2.3+i);return [x+rx*c*Math.sin(a),z+rz*c*Math.cos(a)]};
-   ticks.push(()=>{
-    if(Math.hypot(focus.x-x,focus.z-z)>zoom+22)return;
-    const surge=.5*Math.sin(clock*.8+i*2),a=clock*lap+i*1.7+surge*Math.sign(lap)*.22,cycle=(clock+i*5.3)%period,leap=cycle<1?cycle:0,[fx,fz]=p(a),[nx,nz]=p(a+dir*.04),[bx,bz]=p(a-dir*.12);
-    const yaw=Math.atan2(nx-fx,nz-fz),bend=wrap(yaw-Math.atan2(fx-bx,fz-bz));
-    f.position.set(fx,leap?.12+1.15*Math.sin(Math.PI*leap):.115+.012*Math.sin(clock*1.1+i),fz);
-    f.rotation.set(leap?-1.15*Math.cos(Math.PI*leap):0,yaw,leap?dir*.9*Math.sin(Math.PI*leap):-.35*bend,'YXZ');
-    // Add up the beat, so easing the pace never whips the tail.
-    const step=clamp(clock-(f.userData.last??clock),0,.1);f.userData.last=clock;
-    f.userData.flex(f.userData.beat=(f.userData.beat??i)+step*(leap?.62:.2+.018*i+.07*Math.cos(clock*.8+i*2)),leap?.9:.75);
-    // One ring as it breaks the surface and a splash where it comes down.
-    rings.forEach((m,j)=>{const t=(cycle-(j?.96:.03))/1.5;m.visible=t>0&&t<1;if(!m.visible)return;if(cycle<1||j&&!m.userData.set){m.position.set(fx,level+.012,fz);m.userData.set=j}if(t>.9)m.userData.set=0;m.scale.setScalar(.4+(j?2.6:1.5)*t);m.material.opacity=.75*(1-t)});
-    drops.forEach((m,j)=>{const t=(cycle-.97)/.5;m.visible=t>0&&t<1;if(m.visible){const b=j*.9,o=rings[1].position;m.position.set(o.x+.5*t*Math.sin(b),level+(1+.4*(j%3))*2.2*t*(1-t)*.5,o.z+.5*t*Math.cos(b));m.scale.setScalar(.06*(1-t)+.012)}})
-   })
-  }
+  for(let i=0;i<9;i++)ticks.push(pondKoi(i,{...pond,level},ripple));
   // Each frog claims its next pad before it jumps, so two never share one.
   const landing=pads.filter(p=>p.solid&&p.r>.25);
-  for(let i=0;i<Math.min(6,landing.length-2);i++){
-   const {g,body,throat,tongue,lids,legs}=frog(i),wave=ripple(),size=1.45+.2*(i%3),r=sceneryRandom(i+11);
-   scene.add(g);let from=landing[i*2%landing.length],to=from,start=-9,next=1.5+i*1.3,yaw=r()*6,want=yaw,croak=r()*5,snap=3+r()*6;
-   while(from.frog)from=landing[(landing.indexOf(from)+1)%landing.length];from.frog=g;to=from;
-   ticks.push(dt=>{
-    if(clock>next){
-     const near=landing.filter(p=>!p.frog&&Math.hypot(p.x-from.x,p.z-from.z)<3.1);
-     if(near.length){to=near[Math.floor(r()*near.length)];to.frog=g;want=Math.atan2(to.x-from.x,to.z-from.z);start=clock+.75;next=clock+4+5*r()}else{want=yaw+(r()-.5)*2;next=clock+1.5+2*r()}
-    }
-    // Turn to face the jump, crouch, spring with legs trailing, then settle.
-    const t=clock-start,far=Math.hypot(to.x-from.x,to.z-from.z),air=.34+.1*far,u=clamp(t/air,0,1),flying=t>0&&u<1;
-    const crouch=t<0?smooth((t+.3)/.26):0,squash=t>air?Math.max(0,1-(t-air)/.3):0;
-    yaw+=clamp(wrap(want-yaw),-dt*5,dt*5);
-    if(u>=1&&from!==to){from.frog=null;from=to;to.dip=1;croak=clock+.8+2*r()}
-    const base=(flying?level+.03:from.g.position.y+.016);
-    g.position.set(from.x+(to.x-from.x)*(from===to?0:u),base+(flying?(.3+.2*far)*Math.sin(Math.PI*u):0),from.z+(to.z-from.z)*(from===to?0:u));
-    g.rotation.set(flying?-.75*Math.cos(Math.PI*u):0,yaw,0,'YXZ');
-    const breath=.03*Math.sin(clock*3.2+i);g.scale.set(size*(1+.12*crouch+.16*squash),size*(1-.24*crouch-.3*squash+breath*.6),size*(1+(flying?.14*Math.sin(Math.PI*u):0)));
-    const kick=flying?smooth(u/.18)*(1-smooth((u-.66)/.3)):0;for(const pose of legs)pose(kick);
-    body.rotation.x=-.12-.16*crouch+.02*Math.sin(clock*1.3+i);
-    // A run of croaks, then quiet. Eyes shut for a moment every few seconds.
-    if(clock>croak+2.2)croak=clock+3+6*r();
-    const c=clock>croak&&!flying?Math.max(0,Math.sin((clock-croak)*8.6)):0;throat.scale.set(.055+.024*c,.037+.018*c,.045+.024*c);throat.position.set(0,.069-.021*c,.117+.01*c);
-    const blink=(clock+i*1.37)%3.4<.13||flying&&u>.75;for(const l of lids)l.visible=blink;
-    if(clock>snap+.24)snap=clock+4+7*r();const lick=clock>snap&&!flying&&t>air?Math.sin(Math.PI*(clock-snap)/.24):0;tongue.visible=lick>.05;tongue.scale.z=.2*lick+.001;tongue.position.z=.15+.1*lick;
-    const w=(t-air)/1.1;wave.visible=w>0&&w<1;if(wave.visible){wave.position.set(from.x,level+.01,from.z);wave.scale.setScalar(from.r*2+1.5*w);wave.material.opacity=.6*(1-w)}
-   })
-  }
+  for(let i=0;i<Math.min(6,landing.length-2);i++)ticks.push(pondFrog(i,landing,level,ripple));
   ticks.push(dt=>{for(const [i,p] of pads.entries()){p.dip=Math.max(0,p.dip-dt*1.1);p.g.position.y=level+.012+.006*Math.sin(clock*1.2+i)-.045*p.dip*Math.cos((1-p.dip)*11);p.g.rotation.z=.05*p.dip*Math.sin(p.dip*14)}})
  }
  // The best seat on the river. A lawn chair, a rod already cast and a cooler.

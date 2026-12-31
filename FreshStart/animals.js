@@ -119,6 +119,27 @@ function flingPiece(parts,p,power,region){
  effects.push({m,region,contact,debris:true,ttl:7,v:V(Math.sin(a)*s,Math.cos(a)*s,power*(.9+.7*Math.random())),spin:V((Math.random()-.5)*9,(Math.random()-.5)*7,(Math.random()-.5)*9)});
  return m
 }
+// Blown apart: the trunk in two halves, the rest at the joints. Limbs are taken as they stand.
+function burst(root,trunk,limbs,p,power,axis='z'){
+ root.updateMatrixWorld(true);root.visible=false;
+ const out=new T.Vector3(),at=new T.Vector3();trunk.geometry.computeBoundingBox();trunk.geometry.boundingBox.getCenter(at);out[axis]=1;
+ const fling=(parts,k,name)=>{const m=flingPiece(parts,p,k,name);if(m)spray(m.position,false,.3+.3*Math.min(1,power-2.5),p)};
+ for(const limb of limbs){const parts=[];limb.traverse(m=>{if(m.isMesh)parts.push([m.geometry,m.matrixWorld,m.material])});fling(parts,power*1.25,'shin')}
+ for(const q of [-1,1])fling([[sliceSkin(trunk.geometry,[[at,out.clone().multiplyScalar(q)]]),trunk.matrixWorld,trunk.material]],power*.75,'chest');
+ spray(trunk.localToWorld(at.clone()),false,1,p)
+}
+// Puts an animal on the list that clicks, bullets and blasts look through. It takes this many
+// bullets, or one blast. `hurt` hears about the ones that do not finish it.
+function quarry(root,body,label,size,aimHeight,die,bullets=1,hurt){
+ const t={p:root.position,root,hp:bullets,max:bullets,aimHeight,size,label,wild:true};
+ t.awebo={body,kill(source,blast){
+  if(!t.hp)return;
+  const from=source||t.p.clone().add(V(1,0));
+  if(!blast&&--t.hp){if(!kids)spray(body.getWorldPosition(V(0,0)),false,.35,from);return hurt?.(from)}
+  t.hp=0;die(from,!!blast)
+ }};
+ awebos.push(t);return t
+}
 const both=list=>list.flatMap(p=>{const q=p.slice();q[1]=-q[1];if(p[0]==='c')q[5]=-q[5];return [p,q]});
 // A tapering horn, ear or tail switch along a curve.
 function taper(s,points,radii,color,flat=1){
@@ -304,9 +325,7 @@ function shag(parent,g,count,long,seed,keep=()=>true){
 function bigPrint(g,s){
  for(const [c,o] of [['#d9c78e66',.04],['#33240fbb',0]]){g.fillStyle=c;g.beginPath();g.ellipse(o,.05+o,.17,.34,0,0,7);g.fill();g.beginPath();g.ellipse(o,-.26+o,.13,.15,0,0,7);g.fill();for(let k=0;k<5;k++){g.beginPath();g.ellipse(s*(-.14+k*.07)+o,.46-k*k*.012+o,.045-.004*k,.06,0,0,7);g.fill()}}
 }
-// The trail is what it left on the way in. The way home runs from where it
-// stands, up the hills and out of sight.
-function sasquatch(x,z,trail,home){
+function sasquatchModel(x,z){
  const root=site(x,z),body=new T.Group(),head=new T.Group(),arms=[],legs=[],fur=0x573720,dark=0x382417,lite=0x7b5634,hide=0x73574a,deep=0x4b352b,lip=0x5b3a33;
  root.name='Sasquatch';root.add(body);
  const coat=(px,py,pz,up)=>{const n=terrainNoise(px*9+3,py*4+pz*7,1,5);return [n>.62?lite:n<.36||up<-.45?dark:fur,.9+.16*up]};
@@ -360,6 +379,19 @@ function sasquatch(x,z,trail,home){
   const tread=skin('sasquatch foot'+q,sole,.0125,(a,b,c,up)=>c>.13||b<-.095?[up>.5&&c>.255?0x8d7565:hide,.92+.14*up]:coat(a,b,c,up),.002);
   skinMesh(foot,tread);shag(foot,tread,200,.045,12,(a,b,c)=>c<.12&&b>-.07)
  }
+ // Two bones from hip to ankle, in the plane it walks in.
+ const THIGH=.52,CALF=.43,HEEL=.15;
+ function stand(i,ankle,pitch,lean,height){
+  const {leg,shin,foot}=legs[i],c=Math.cos(lean),n=Math.sin(lean),up=ankle.u-height,y=up*c+ankle.f*n+.06,f=-up*n+ankle.f*c+.02;
+  const d=clamp(Math.hypot(y,f),.3,THIGH+CALF-.002),a=Math.atan2(f,-y),A=Math.acos((THIGH*THIGH+d*d-CALF*CALF)/(2*THIGH*d)),B=Math.acos((CALF*CALF+d*d-THIGH*THIGH)/(2*CALF*d));
+  leg.rotation.x=-(a+A);shin.rotation.x=A+B;foot.rotation.x=pitch-lean-B+a
+ }
+ return {root,body,head,arms,legs,stand,HEEL}
+}
+// The trail is what it left on the way in. The way home runs from where it
+// stands, up the hills and out of sight.
+function sasquatch(x,z,trail,home){
+ const {root,body,head,arms,legs,stand,HEEL}=sasquatchModel(x,z);
  // The stolen crate, hugged to the chest until company arrives.
  const crate=fieldCase(0,0,false,true);crate.name='Stolen supplies';scene.remove(crate);body.add(crate);crate.position.set(0,.42,.42);
  root.traverse(m=>m.isMesh&&fogObject(m));
@@ -389,13 +421,6 @@ function sasquatch(x,z,trail,home){
   const turn=new T.Quaternion().setFromUnitVectors(V(0,0,1),n).multiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),f.turn));
   m.setMatrixAt(m.count++,new T.Matrix4().compose(V(f.x,f.z,f.y+.03),turn,V(.8,.8,1)));m.instanceMatrix.needsUpdate=true
  };
- // Two bones from hip to ankle, in the plane it walks in.
- const THIGH=.52,CALF=.43,HEEL=.15;
- function stand(i,ankle,pitch,lean,height){
-  const {leg,shin,foot}=legs[i],c=Math.cos(lean),n=Math.sin(lean),up=ankle.u-height,y=up*c+ankle.f*n+.06,f=-up*n+ankle.f*c+.02;
-  const d=clamp(Math.hypot(y,f),.3,THIGH+CALF-.002),a=Math.atan2(f,-y),A=Math.acos((THIGH*THIGH+d*d-CALF*CALF)/(2*THIGH*d)),B=Math.acos((CALF*CALF+d*d-THIGH*THIGH)/(2*CALF*d));
-  leg.rotation.x=-(a+A);shin.rotation.x=A+B;foot.rotation.x=pitch-lean-B+a
- }
  const spark=glint(x+.2,1.5,z+.5,2),yaw=.75,turnTo=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;root.rotation.y=yaw;
  // Turning on the spot takes real steps: one foot lifts and replants, then the
  // other. The body comes round in one sweep over a few long steps.

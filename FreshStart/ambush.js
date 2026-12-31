@@ -1437,6 +1437,7 @@ function drillResult(d){
  if(d.steps)return penBrief(d);
  const red=d.units.filter(u=>!u.enemy),blue=d.units.filter(u=>u.enemy);
  if(d===drills[7])return !d.props[0].destroyed?d.tip:alive(blue[0])?'Breach open! Take out the exposed guard.':'Guard down. Reset to repeat.';
+ if(d===zoo)return zooCount();
  if(d.manual){
   const hp=blue.reduce((n,u)=>n+Math.max(u.hp,0),0),loss=blue.reduce((n,u)=>n+u.max,0)-hp;
   if(!d.started)return d.tip;
@@ -1555,11 +1556,12 @@ function buildDrills(){
   }
 
   }
-  const half=tutorial?5.85:d.manual?6.6:7.3;
-  const back=z-(d.length?28:8),front=z+8;
+  const half=tutorial?5.85:d.half||(d.manual?6.6:7.3);
+  const back=z-(d.length?28:d.deep||8),front=z+8;
   if(d.manual||d.steps){
-   const sand=new T.Mesh(new T.PlaneGeometry(half*2,front-back),new T.MeshStandardMaterial({map:penSand}));
-   sand.rotation.x=-Math.PI/2;sand.position.set(x,.008,z);sand.receiveShadow=true;scene.add(sand)
+   const map=d.half?penSand.clone():penSand;if(d.half){map.repeat.set(half*.255,(front-back)*.128);map.needsUpdate=true}
+   const sand=new T.Mesh(new T.PlaneGeometry(half*2,front-back),new T.MeshStandardMaterial({map}));
+   sand.rotation.x=-Math.PI/2;sand.position.set(x,.008,(front+back)/2);sand.receiveShadow=true;scene.add(sand)
   }
   const fence=new T.Group();scene.add(fence);
   lowFence(fence,x,back,half*2,true);
@@ -1604,7 +1606,7 @@ function clearDrill(d){
 }
 function drillCamera(d){
  if(tutorial)return rangeView(V(d.x-1,d.z+(d.length?-8:1)),Math.max(17,(d.length?48:30)*height/width),d===drills[0]?2.36:Math.PI/2);
- rangeView(V(d.x,d.z-(d.length?d.length/2-3:0)),Math.max(16,(d.length?d.length+17:22)*height/width),Math.PI/2)
+ rangeView(V(d.x,d.z-(d.length?d.length/2-3:d.deep?3:0)),Math.max(d.deep?25:16,(d.length?d.length+17:d.view||22)*height/width),d.yaw??Math.PI/2)
 }
 function openDrill(d,reset=false){
  // Queueing left on from another pen would swallow every order in this one.
@@ -1616,6 +1618,7 @@ function openDrill(d,reset=false){
 }
 function populateDrill(d){
  if(!d.units.length){
+  d.restock?.();
   for(const enemy of [false,true])for(const [dx,dz,role='rifle',hp] of enemy?d.blue:d.red){
    const x=d.x+dx,z=d.z+dz;
    const u=role==='tank'?behemoth(x,z,enemy):kit(spawn(soldierAsset.scene,soldierAsset.animations,x,z,enemy,false,false,role),role);
@@ -1636,11 +1639,14 @@ function populateDrill(d){
 // Keep the active station reachable even when the starting line is off screen.
 function drillLabels(click){
  if(!tutorial&&neighborLabels(click))return true;
+ if(!tutorial&&!click)zooLabels();
  // The drill in progress keeps its place. Its neighbors give way.
  let mine;
  for(const d of tutorial?[...new Set([live||course[0],...course])]:drills){
   const [sx,sy]=tutorial?at(V(d.x+5,d.z+6.5)):at(V(d.x,d.z+8.7));
   const pinned=tutorial?d===live:d===activeDrill;
+  // Its buttons are on the panel, and a pinned label would cover the pond.
+  if(d===zoo&&pinned)continue;
   const x=pinned?clamp(sx-79,86,width*.5):sx-79;
   const y=pinned?clamp(sy,Math.min(208,height*.45),Math.max(height*.46,height*.72-74)):sy;
   if(!pinned&&(x<74||x>width-74||y<14||y>height-14))continue;
@@ -1944,10 +1950,7 @@ function buildNeighbors(){
   add('Dock orange',(x,z)=>ranchHand(x,z,0x374459,0x302523,'dock')),
   ...navyLooks.map((look,i)=>add(['Seaman','Signalman','Gun crew','Boatswain','Quartermaster','Navy officer'][i],(x,z)=>sailor(x,z,i)))
  ];
- const cow=ranchCow(51,-3.6,.9,0x7c3520),dog=yardDog(57,-3.6);
- neighbors.push({name:'Cow',root:cow.root},{name:'Dog',root:dog.root});
  return dt=>{
-  cow(clock);dog(dt);
   for(const p of people)p.pose(clock,false,p.look.kind==='pilot'?null:'idle')
  }
 }
@@ -1958,7 +1961,7 @@ function showNeighbors(){
 function neighborLabels(click){
  if(zoom>Math.max(21,20*height/width))return false;
  for(const {name,root} of neighbors){
-  const p=root.position,[x,y]=at(p,root.name==='Yard dog'?1.45:root.name==='Cow'?2.1:2.18);
+  const p=root.position,[x,y]=at(p,2.18);
   if(x<0||x>width||y<0||y>height)continue;
   const w=8+name.length*3.7;
   if(click){
@@ -2027,6 +2030,7 @@ function rangeTick(dt){
   }
  }
  if(tutorial)trainingTick();
+ if(!tutorial)zooTick(dt);
  rangeVisitors?.(dt);soundRange?.tick(dt);arcade?.tick();
  if(flockPen.birds.length){
   const visitors=trainees.filter(u=>alive(u)&&!u.tank&&D(u.p,flockPen)<18);

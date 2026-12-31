@@ -392,7 +392,7 @@ function forcePick(x,y,list){
    if(Math.hypot(x-a,y-b)<Math.max(9,.15*height/zoom))return s.target
   }
  }
- for(const t of awebos)if(t.hp&&t.root.visible){const [a,b]=at(t.awebo.body.getWorldPosition(V(0,0)));if(Math.hypot(x-a,y-b)<Math.max(13,.3*height/zoom))return t}
+ for(const t of awebos)if(t.hp&&t.root.visible){const [a,b]=at(t.awebo.body.getWorldPosition(V(0,0)));if(Math.hypot(x-a,y-b)<Math.max(13,Math.max(.3,t.size||0)*height/zoom))return t}
  let best,dist=Infinity;
  for(const u of units){
   if(u.tank||u.dummy||!alive(u)||!u.root.visible||!near(u,x,y))continue;

@@ -12,6 +12,8 @@ const practice=options.get('mission')==='range';
 const tutorial=practice&&options.get('tutorial')==='1';
 // The south edge of the test range. Raise it to add another row of pens.
 const rangeSouth=74;
+// The west edge leaves room for the zoo.
+const rangeWest=tutorial?61:81;
 const ambush=options.get('mission')==='ambush';
 // Blank maps made in the level editor play as a plain skirmish.
 const battle=!practice&&(options.get('editor')||options.get('test'))==='blank';
@@ -1241,7 +1243,7 @@ function route(a,b,r=.29){
   const path=roundRoute(a,ridgeRoute(a,b,r),r);
   return r<.5?quickRoute(a,b,path,r):path
  }
- b.x=clamp(b.x,practice?-61:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?rangeSouth:creek?creekArea[3]:fieldSouth);
+ b.x=clamp(b.x,practice?-rangeWest:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?rangeSouth:creek?creekArea[3]:fieldSouth);
  if(clear(a,b,r))return [b]
  const path=gridRoute(a,b,r);
  if(r>=.5)return path;
@@ -1292,7 +1294,7 @@ function gridRoute(a,b,r,vaults){
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    if(!i&&!j)continue;
    let x=Math.round(2*p.x)+i,z=Math.round(2*p.z)+j,key=x*512+z,q=V(x/2,z/2),c=cur.c+D(p,q);
-   if((practice?Math.abs(x)>122:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>2*rangeSouth:creek?z< -140||z>creekArea[3]*2:z< -fieldLimit*2||z>fieldSouth*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
+   if((practice?x<-2*rangeWest||x>122:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>2*rangeSouth:creek?z< -140||z>creekArea[3]*2:z< -fieldLimit*2||z>fieldSouth*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
    seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
   }
   if(vaults)for(const v of vaults){
@@ -1303,7 +1305,7 @@ function gridRoute(a,b,r,vaults){
    seen.set(key,c);push({p:v.end.clone(),c,key,vault:{wall:v.wall,start,end:v.end,dir},f:c+1.14*D(v.end,b),prev:cur})
   }
   if(!cur.prev&&!open.length){
-   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:Math.abs(v.x)<=(practice?61:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?rangeSouth:creek?creekArea[3]:fieldSouth)&&clear(a,v,r),r)){
+   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:v.x>=(practice?-rangeWest:-fieldLimit)&&v.x<=(practice?61:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?rangeSouth:creek?creekArea[3]:fieldSouth)&&clear(a,v,r),r)){
     const c=D(a,q),key=q.x*1024+q.z*2;seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
    }
   }
@@ -4818,7 +4820,7 @@ function frame(dt){
  if(x||z)viewMove=viewBack=null;
  pan(x,z,dt);
  if(harbor){focus.x=clamp(focus.x,-92,92);focus.z=clamp(focus.z,-104,92)}
- else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-61:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?61:creek?creekArea[1]+2:fieldLimit+2);
+ else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-rangeWest:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?61:creek?creekArea[1]+2:fieldLimit+2);
  if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?rangeSouth:creek?creekArea[3]+1:fieldSouth+2);camera();
  const step=operation?.cinematic?dt:dt*rate;
  const n=Math.max(1,Math.ceil(step*30));for(let i=0;i<n&&!ended;i++)update(step/n)

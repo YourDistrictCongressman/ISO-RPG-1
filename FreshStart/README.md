@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.36
+# Orange Alarm / Texans campaign v0.98.37
 
 ## Campaign route checks
 
@@ -174,7 +174,7 @@ Five pens teach it: Squad up, Squad shapes, Same speed, Squad Overwatch and Two 
 ## Test Range
 Choose **Test Range → Snake pen** to watch two rattlesnakes coil and shelter under rocks or inside a hollow saguaro. Try 0.25× speed and Q/E for a closer look. Ctrl-click the cactus with a Behemoth to destroy it. Reset snakes restores both snakes and their shelters.
 
-Open Test Range on the main menu. Choose Neighbors to inspect the Copper Ranch farmer and livestock. Choose Arcade and click the cabinet to play a tiny Dry Creekbed. Choose Awebo pen and right-click inside the fence to visit the twelve ptarmigans. Up to three defenders can call at once, with staggered starts. Dummies selects the five left lanes. Blues selects the matching squad on the right facing four passive riflemen and a Behemoth. Press 1 through 5 for the rifleman, gunner, medic, Commander or Behemoth. Close-up smoothly lowers the camera to frame the selected model. Wheel zoom keeps the current angle. Rotate with Q and E and use the wheel to zoom. Specialists selects the Scout, Engineer and Demolitions lanes. Overview returns to all thirteen lanes.
+Open Test Range on the main menu. Choose Neighbors to inspect the campaign's civilians and sailors. Choose Zoo for the animals. Choose Arcade and click the cabinet to play a tiny Dry Creekbed. Choose Awebo pen and right-click inside the fence to visit the twelve ptarmigans. Up to three defenders can call at once, with staggered starts. Dummies selects the five left lanes. Blues selects the matching squad on the right facing four passive riflemen and a Behemoth. Press 1 through 5 for the rifleman, gunner, medic, Commander or Behemoth. Close-up smoothly lowers the camera to frame the selected model. Wheel zoom keeps the current angle. Rotate with Q and E and use the wheel to zoom. Specialists selects the Scout, Engineer and Demolitions lanes. Overview returns to all thirteen lanes.
 
 Right-click a range target or Blue unit, or use Fire lane to order each selected unit to attack its assigned target. Fire 10x assigns the gold endurance targets with ten times normal HP. Watch ammo and reload time above selected infantry. Cease fire cancels the selected orders. Each 100 HP bullseye folds down at zero and resets two seconds later. Blues respawn after seven seconds. Firing requires a new order. The green practice patient loses 50 HP three seconds after reaching full health. The left medic walks over to treat it. Troops are protected from damage in practice.
 
@@ -283,9 +283,13 @@ On Twin Falls the Behemoth starts at 80% HP and the Engineer takes the wrench of
 
 `roofView(x, z, w, d, ways)` in `missions.js` says when a building the squad can enter should lose its roof: someone can see in through one of the `ways` in, stands within 1.6 metres of the walls, or has spotted an enemy inside. It holds for 0.8 seconds after the last look. Use it for any new building people can walk into.
 
+## Zoo
+
+`zoo.js` puts every flavor animal in one yard west of the snake and awebo pens: cow, dog, Bigfoot, fish, frogs, pelicans and crabs, with a rifleman whose grenades do not run out. It is an ordinary drill, so **Reset Zoo** works like the other resets and brings every animal back. `quarry` in `animals.js` puts an animal on the list that clicks, bullets and blasts look through, and `burst` takes one apart. Koi and frogs come from `pondKoi` and `pondFrog` in `falls.js`, so those in Twin Falls can be shot too. `rangeWest` in `game.js` is the west edge of the range. Check it with `node tools/sim.cjs range 43 --zoo`.
+
 ## Shore life
 
-`shore.js` adds eleven brown pelicans and eighteen crabs to Last Tide. They join the `awebos` list, where `wild` means stray rounds count as well as ordered ones. `startleNear` tells them about gunfire and blasts. Perches and crab spots are listed in `shoreLife`. Splashes and deaths use the shared effects and their dice, so a seeded battle can play out differently than before they were added. Check them with `node tools/sim.cjs harbor 43 --shore`. To remove them, delete the file, its script tag in `tools/mission-shell.html`, its name in `tools/sim.cjs`, the `shore` lines in `harbor.js` and the `--shore` block in `tools/harbor-test.js`.
+`shore.js` adds eleven brown pelicans and eighteen crabs to Last Tide. They join the `awebos` list, where `wild` means stray rounds count as well as ordered ones. `startleNear` tells them about gunfire and blasts. Perches and crab spots are listed in `shoreLife`. Both animals are built from a few broad flat facets by `facets`, about 1,000 polygons each, and `bendNeck` bends a pelican's neck through its joints. Splashes and deaths use the shared effects and their dice, so a seeded battle can play out differently than before they were added. Check them with `node tools/sim.cjs harbor 43 --shore`. To remove them, delete the file, its script tag in `tools/mission-shell.html`, its name in `tools/sim.cjs`, the `shore` lines in `harbor.js` and the `--shore` block in `tools/harbor-test.js`.
 
 ## Hangar S-4
 

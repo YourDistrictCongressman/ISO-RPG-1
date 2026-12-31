@@ -3,10 +3,30 @@ function check(){
  const tick=n=>{while(n--)update(1/30)};
  if(process.argv.includes('--neighbors')){
   tick(3);
-  assert(neighbors.length===12+navyLooks.length,'campaign visitors');
+  assert(neighbors.length===10+navyLooks.length,'campaign visitors');
   assert(new Set(neighbors.map(n=>n.name)).size===neighbors.length,'distinct labels');
   for(const {name,root} of neighbors)assert(name&&root.visible&&root.parent===scene&&root.position.length()<65,'placed '+name);
   return
+ }
+ if(process.argv.includes('--zoo')){
+  // Every kind of animal: shot by the zoo's rifleman, blown up, then back again after a reset.
+  const kinds=['cow','dog','bigfoot','fish','frog','pelican','crab'],of=k=>zoo.animals.filter(t=>t.label===k),run=(n,until)=>{for(let i=0;i<n*30&&!until?.();i++)tick(1);return !until||until()};
+  openDrill(zoo,true);const first=zoo.animals.length,all=awebos.length,own=()=>scene.children.filter(o=>D(o.position,V(zoo.x,zoo.z))<20&&!effects.some(e=>e.m===o)).length,objects=own();run(20);
+  for(const k of kinds)assert(of(k).length,'no '+k);
+  for(const t of zoo.animals)assert([t.p.x,t.p.y,t.p.z].every(Number.isFinite)&&t.hp===t.max,'lost '+t.label);
+  for(const k of kinds){
+   openDrill(zoo,true);run(1);const u=zoo.units[0];
+   const shown=()=>of(k).find(t=>t.hp&&t.root.visible&&t.p.y<3);let prey=shown();
+   assert(run(60,()=>{if(!prey.hp)return true;if(!u.forced){prey=shown()||prey;select([u]);forceOrder([u],prey)}return false}),k+' outlived the rifleman');
+   run(4);assert(zoo.animals.every(t=>[t.p.x,t.p.y,t.p.z,t.root.rotation.z].every(Number.isFinite)),k+' fell apart');
+   openDrill(zoo,true);run(1);prey=of(k).find(t=>t.root.visible&&t.p.y<3);detonate(prey.p.clone().add(V(.5,.4,.1)),null,false,zoo);assert(!prey.hp,k+' outlived a grenade');run(4)
+  }
+  // The player's own throw, into the middle of the pond.
+  openDrill(zoo,true);run(1);toggleThrow();tick(32);order(V(zoo.pond.x,zoo.pond.z),null,false);assert(run(12,()=>of('frog').concat(of('fish')).some(t=>!t.hp)),'the pond keeps grenades out');
+  assert(zoo.units[0].frags===fragLimit(zoo.units[0]),'grenades run out');
+  openDrill(zoo,true);assert(zoo.animals.length===first&&zoo.animals.every(t=>t.hp===t.max)&&awebos.length===all,'reset');
+  run(9);openDrill(zoo,true);assert(own()<objects+12,'reset leaves '+(own()-objects)+' things behind');
+  const t0=performance.now();for(let i=0;i<300;i++)zooTick(1/60);console.log('zoo ok, '+first+' animals',((performance.now()-t0)/300).toFixed(3)+' ms a frame');return
  }
  if(process.argv.includes('--scenery')){
   for(const kind of ['pear','stalk','stone']){
@@ -213,7 +233,7 @@ function check(){
  if(process.argv.includes('--pens')){
   const [wall,test,splash]=drills.slice(7);
   assert(test.z>0&&splash.z>0&&wall.z<0,'armor tests on firing apron');
-  assert(drills.every(d=>rails.some(r=>r.x===d.x&&r.z===d.z-(d.length?28:8))),'fenced stations');
+  assert(drills.every(d=>rails.some(r=>r.x===d.x&&r.z===d.z-(d.length?28:d.deep||8))),'fenced stations');
   openDrill(wall,true);select([wall.units[1]]);forceOrder(chosen(),{ground:true,p:V(wall.x,wall.z),hp:1,aimHeight:.6});tick(120);
   assert(wall.props[0].destroyed&&wall.started&&wall.units[0].ammo<capacity(wall.units[0])&&!alive(wall.units[2]),'tank opens firing lane');
   openDrill(test,true);const t=test.units.at(-1);
