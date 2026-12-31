@@ -18,8 +18,28 @@ function roamCheck(){
  const b=units.find(u=>u.beast&&u.hp>0)||P().roam().spare();b.place(ridge.hero.p.x+9,ridge.hero.p.z);if(b.parked)b.hunt(9);const hp=b.hp;detonate(b.p.clone());if(!(b.hp<hp-500))throw Error('Grenades do nothing');
  for(let i=0;i<9&&b.hp>0;i++)detonate(b.p.clone());if(b.hp>0)throw Error('Grenades never finish it');for(let i=0;i<60;i++)update(1/60);console.log('grenades: '+hp+' to dead')
 }
+// Visit places in any order, then go wherever the map says. Every place must do its part, and the night must end.
+// With --rush it only looks in and runs on, whatever is going on by then. The squad can't die here. tools/night-orders.cjs runs all the orders.
+function orderCheck(tour){
+ const P=operation.probe,{spots}=P(),left=[...tour],log=[],rush=process.argv.includes('--rush');let last=-1,stay=0;
+ const did=p=>{const s=P();return {one:s.marks[0],two:s.marks[1],camp:s.campSeen&&s.first.hp<=0,cabin:s.cabinDone,hill:s.pyreSeen||s.stage===7,lost:s.rescued}[p]};
+ for(let i=0;i<30*1200&&!ended;i++){
+  for(const u of team())u.hp=u.max;
+  const main=operation.markers().find(m=>m.length===3),to=left.length?spots[left[0]]:main;
+  if(i%15===0&&to)for(const [k,u] of team().entries())if(!u.actor&&!u.path.length&&D(u.p,V(to[0],to[1]))>2)u.path=route(u.p,V(to[0]+(k?(k%3-1)*.9:0),to[1]+(k?(Math.floor(k/3)-1)*.9:0)),.29);
+  if(P().stage===7)left.length=0;
+  if(left.length&&D(ridge.hero.p,V(...to))<2.2){stay+=1/30;if(stay>150)throw Error(left[0]+' never did anything, '+tour+' '+log.join(' '))}
+  if(left.length&&stay>2&&(rush||did(left[0]))){log.push(left.shift()+'@'+Math.round(clock)+'/'+P().stage);stay=0;for(const u of team())u.path=[]}
+  update(1/30);if(P().stage!==last){last=P().stage;log.push('>'+last)}
+ }
+ const s=P(),named=tour.join(' ')||'nothing first',late=log.join(' ');
+ if(!ended||!/let you go|asleep/.test(operation.result))throw Error(named+': stuck at stage '+s.stage+', '+operation.goal()+' '+late);
+ if(!s.cabinDone||s.pair.some(b=>b.hp>0)||s.old.hp>0)throw Error(named+': a fight was skipped '+late);
+ console.log(named+': home at '+Math.round(clock)+'s '+log.join(' '))
+}
 function check(){
  if(process.argv.includes('--roam'))return roamCheck();
+ const tour=process.argv.find(a=>a.startsWith('--order='));if(tour)return orderCheck(tour.slice(8).split(',').filter(Boolean));
  let glimpsed=0,lingers=0;const P=operation.probe,log=[],order=(p,who=team())=>{for(const [i,u] of who.entries()){if(u.path.length||D(u.p,V(...p))<2.6||units.some(b=>b.beast&&b.hp>0&&b.root.visible))continue;u.path=route(u.p,V(p[0]+(i%3-1)*1.1,p[1]+(Math.floor(i/3)-1)*1.1),.29)}};
  let last=-1,ripped=0,most=0;const tearing=breakApart;
  const spots=()=>{const {stage,spots:s,clues}=P();return [s.one,s.two,(clues.find(c=>!c.found)?.p||s.camp),s.camp,s.camp,s.cabin,s.hill,s.hill][stage]};

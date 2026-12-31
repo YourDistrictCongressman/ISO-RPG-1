@@ -3252,25 +3252,30 @@ function closeEyes(u){
  if(u.fabrics?.has(mesh)){u.fabrics.set(mesh,rest);mesh.material.map=closedAtlas}
  else {mesh.material=rest;fogObject(mesh)}
 }
-// The trigger finger is sculpted into the hand. Bend its two distal
-// sections in bind space once, sharing the relaxed mesh across casualties.
+// Both hands are sculpted around a rifle. Open them in bind space once, sharing the relaxed mesh across
+// casualties: the trigger finger curls in, the other fingers uncurl at the knuckles, the thumbs stay.
 const looseHands=new WeakMap();
 function relaxGrip(u){
  const m=u.model.getObjectByName('Infantry_1');
  if(!m)return;
  const base=m.geometry;
  if(looseHands.has(base)){m.geometry=looseHands.get(base);return}
- const hand=m.skeleton.bones.indexOf(u.bones['hand.R']);
- const local=m.skeleton.boneInverses[hand].clone().multiply(m.bindMatrix);
- const bind=local.clone().invert(),p=V(0,0),g=base.clone();
- const {skinIndex,position}=g.attributes;
- for(let i=0;i<position.count;i++){
-  if(skinIndex.getX(i)!==hand)continue;
-  p.fromBufferAttribute(position,i).applyMatrix4(local);
-  if(p.y<=.106)continue;
-  p.y-=.106;
-  p.applyAxisAngle(V(0,1),-.98*smooth(p.y/.065));
-  p.y+=.106;p.applyMatrix4(bind);position.setXYZ(i,p.x,p.y,p.z)
+ const p=V(0,0),g=base.clone(),{skinIndex,position}=g.attributes;
+ for(const side of ['R','L']){
+  const hand=m.skeleton.bones.indexOf(u.bones['hand.'+side]),local=m.skeleton.boneInverses[hand].clone().multiply(m.bindMatrix),bind=local.clone().invert();
+  // Turn what lies past a knuckle about it. `k` eases in from the joint.
+  const bend=(at,axis,angle,k)=>p.sub(at).applyAxisAngle(axis,angle*smooth(k)).add(at);
+  for(let i=0;i<position.count;i++){
+   if(skinIndex.getX(i)!==hand)continue;
+   p.fromBufferAttribute(position,i).applyMatrix4(local);const {x,y,z}=p;
+   if(side==='R'){
+    if(y>.106&&z>-.005)bend(new T.Vector3(0,.106,0),new T.Vector3(0,0,1),-.98,(y-.106)/.065);
+    else if(z<.004&&x>.012&&y>.03)bend(new T.Vector3(.012,.07,0),new T.Vector3(0,0,1),.75,(x-.012)/.05);
+    else continue
+   }else if(y>(x<-.03?.082:.1)&&!(x>.028&&z<-.012&&y<.14))bend(new T.Vector3(0,.112,.018),X,.5,(.018-z)/.05);
+   else continue;
+   p.applyMatrix4(bind);position.setXYZ(i,p.x,p.y,p.z)
+  }
  }
  g.computeVertexNormals();
  looseHands.set(base,g);looseHands.set(g,g);m.geometry=g
@@ -3293,7 +3298,7 @@ function rehearseDeaths(stage,skin){
   if(bare){indexHelmet(u);if(!u.slim)uncover();removeHelmet(u);load()}
   closeEyes(u);relaxGrip(u);load();back();
   // Blown apart: the eyes shut first.
-  if(bare){closeEyes(u);if(!u.body)uncover();load();back()}
+  if(bare){closeEyes(u);relaxGrip(u);if(!u.body)uncover();load();back()}
  }
 }
 function settleLimbs(u,start,k){
@@ -3345,11 +3350,13 @@ function settleLimbs(u,start,k){
    upper=dir(sign*.47,-.27,.92);
    fore=dir(sign*.72,-.79,.31+.13*s)
   }
-  point(arm,elbow,upper,weight(.38+.035*sign));
-  point(elbow,hand,fore,weight(.51-.04*sign));
+  point(arm,elbow,upper,weight(.2+.035*sign));
+  point(elbow,hand,fore,weight(.28-.04*sign));
   const palm=fore.clone().applyAxisAngle(Y,.23*s);
   palm.y=back||lower?-.06:-.75;
-  point(hand,null,palm.normalize(),weight(.61+.04*sign))
+  point(hand,null,palm.normalize(),weight(.61+.04*sign));
+  // Some land palm up and some palm down.
+  roll(hand,palm,1.2*Math.sin(u.seed*5.3+sign*1.9+start)*weight(.61+.04*sign))
  }
 }
 // The slope under a body, and how far its plane sits above his feet. Null on level ground.
@@ -3388,8 +3395,9 @@ function fall(u,dt){
  blend(u,u.impact,weight);
  u.model.position.y=u.impact.height*(1-weight);
  if(k>=.16)closeEyes(u);
- if(k>=.55)relaxGrip(u);
- if(!kids&&k>.33)settleLimbs(u,start,k);
+ // His weapon is already falling.
+ if(k>=.1)relaxGrip(u);
+ if(!kids&&k>.16)settleLimbs(u,start,k);
  if(u.slope){
   const lie=smooth((k-.15)/.6);
   u.model.quaternion.slerp(u.slope.tilt,lie);u.model.position.y+=u.slope.lift*lie

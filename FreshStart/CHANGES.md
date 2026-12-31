@@ -24,6 +24,24 @@ None.
 
 Newest first.
 
+### 2026-12-31 02:20 -08:00 | Claude | 0.98.63: Night Training in any order, and hands that let go
+- Files: hunt.js, game.js, effects.js, menu.js, tools/bigfoot-test.js, tools/night-orders.cjs, tools/menu-check.cjs, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt found that going to the cabin before the camp broke the mission, and that soldiers die with their hands still around a rifle.
+  - The tracks to the camp now run west of where they did, well clear of the cabin. The next track is marked on the map until the camp is in reach, and the Scout says which way the goal is when a squad is slow.
+  - Every place in Night Training works whenever the squad gets there, unless a fight is on. `stage` is only what they are asked to do next, and `free` in `tick` says whether a place may start.
+    - Marker two before marker one: the run-by and the tracks start there. Marker one still counts later.
+    - A track or the camp before the markers: the drill is called off and the story goes on from there.
+    - Cabin before the camp: the two men come out and the siege runs. After it the goal is the pyre, and the camp stays on the map as an extra with its own attack.
+    - Cabin while the first Bigfoot is hunting: the men come out and join in, and the siege starts once it is dead and the squad is back at the cabin.
+    - Pyre before the cabin is held: the Commander won't light it while there are people out there to find. After that it can be lit.
+    - Sergeant Boone can be found at any time. The men in the cabin and the marker with his cap know whether he has been.
+  - Bigfoot lets go of a man after five blows, so somebody who can't be killed (God mode) is not held forever.
+  - Grabbed, a soldier drops his weapon, kicks and claws, and goes limp just before the end (`struggle`). If he is saved he picks it up again (`rearm`).
+  - `relaxGrip` now opens both hands, not only the trigger finger, as soon as the weapon falls, and blown up bodies get it too. Arms leave the rifle pose earlier in a fall (`settleLimbs`), and hands land palm up or palm down.
+  - `tools/menu-check.cjs` fails if a `build=` number or the README does not match the version.
+- Tested: `node tools/night-orders.cjs`, 254 of 254 walks reach the end. `bigfoot` seeds 43, 1, 2, 9 `--hard` and 43 `--kids` (2 to 10 of 10 home), `--roam`, `base 43`, `ambush 45`, `harbor 45`, `combat 43`, `range 43 --zoo`, `ambush 43 --reactions`, menu checks. Falls, blasts, the rip, a rescue in the middle of one and the hands were stepped through in Chrome.
+- Good to know: `node tools/night-orders.cjs` walks the places in all 120 orders, twice each, and takes about 20 minutes. Its soldiers can't die.
+
 ### 2026-12-31 02:00 -08:00 | Claude | 0.98.62: Reset stays up by the zoo
 - Files: ambush.js, menu.js, tools/range.js, tools/sim.cjs, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt saw the Reset button go away by the zoo. `drillLabels` left out the zoo's floating label while the zoo was open, to keep it off the pond. It now stays at the front fence, between the animal names, or right above the panel.

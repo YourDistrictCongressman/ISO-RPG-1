@@ -328,8 +328,8 @@ function innards(end,wide,deep){
 }
 function breakApart(u,helmetOnly=false,grounded=false,torn=false){
  const separate=!torn&&detachHelmets&&!fixedHelmet(u);
- // However somebody dies, their eyes are shut.
- if(!helmetOnly)closeEyes(u);
+ // However somebody dies, their eyes are shut and their hands are empty.
+ if(!helmetOnly){closeEyes(u);relaxGrip(u)}
  if(separate&&!grounded)indexHelmet(u);
  u.root.updateMatrixWorld(true);
  const groups=new Map(),waist=[];

@@ -56,4 +56,8 @@ plain(false)();assert(!elements.page.innerHTML.includes('Bonus Content')&&elemen
 location.hash='#bonus';plain(false)();assert(!elements.page.innerHTML.includes('mission=bigfoot'));
 location.hash='';plain(true)();assert(elements.page.innerHTML.includes('<b>04</b>Bonus Content')&&elements.page.innerHTML.includes('<b>05</b>Test Range'));
 location.hash='#bonus';plain(true)();assert(elements.page.innerHTML.includes('&mission=bigfoot"'));
+// Browsers keep an old copy of the game unless every build number moves with the version.
+{const text=fs.readFileSync('menu.js','utf8'),version=text.match(/OA  \/  ([\d.]+)/)[1],builds=[...text.matchAll(/build=(\d+)/g)].map(m=>m[1]);
+ assert(builds.length>1&&builds.every(b=>b===version.replace(/\./g,'')),'build= must match '+version+' in menu.js: '+builds);
+ assert(fs.readFileSync('README.md','utf8').split('\n')[0].endsWith('v'+version),'README.md has another version')}
 console.log('Menu checks passed')
