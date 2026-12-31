@@ -1459,7 +1459,7 @@ function primeEffects(steps){
  }
  // Soldiers and tanks waiting out of sight are drawn too, so meeting them loads nothing.
  const waiting=[],shown=[],culled=[];
- if(!steps)for(const u of units)waiting.push(u.root);
+ if(!steps)for(const u of [...units,...reserve.map(r=>r.u)])waiting.push(u.root);
  if(!steps)for(const s of [rangeSnake,farSnake,...penSnakes])if(s)waiting.push(s.group);
  for(const r of waiting){
   shown.push(r.visible);r.visible=true;
@@ -1467,6 +1467,7 @@ function primeEffects(steps){
  }
  const done=()=>{
   waiting.forEach((r,i)=>r.visible=shown[i]);for(const m of culled)m.frustumCulled=true;
+  for(const {u} of reserve)scene.remove(u.root);
   scene.remove(preview);
   // Keep the double-sided blast program cached for later volleys.
   primeEffects.blast=preview.children[3].material;
@@ -1665,12 +1666,14 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
  if(!rifle)model.traverse(o=>{if(o.isSkinnedMesh){fitUniformMesh(o.geometry);bootTread(o.material.map)}});
  if(!wardrobe&&hit(x,z))throw Error('Blocked mission spawn '+x+','+z)
  const mixer=new T.AnimationMixer(model);
- let carbine;const bones={};
+ let carbine,skeleton;const bones={};
  model.traverse(o=>{
  if(o.name==='Carbine')carbine=o; if(o.isBone)bones[o.name.replace(/([LR])$/,'.$1').replace('..','.')]=o;
  if(!o.isMesh)return;
  o.castShadow=true;o.frustumCulled=false;
  if(enemy||o.isSkinnedMesh)o.material=o.material.clone();
+ // The two parts of a body bend with the same bones, so one set of them will do.
+ if(o.isSkinnedMesh){if(skeleton)o.skeleton=skeleton;else skeleton=o.skeleton}
  if(o.isSkinnedMesh){
   const shirt=fieldShirt(o.material.map,rifle);
   o.material.map=enemy?factionSkin(shirt,'Blue',rifle):shirt
@@ -1690,6 +1693,17 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
  }
  fitMagazine(u);u.seed=units.length*5.37+1;u.relax=u.quiet=0;u.nextSmoke=24+((units.length*37+17)%68);
  circle.visible=false;root.rotation.y=enemy?-.525:Math.PI-.825;units.push(u);return u
+}
+// Soldiers who walk on later are dressed while the map loads. Making one takes a quarter of a second at worst.
+const reserve=[];
+function setAside(role,enemy=false){
+ const dice=seed,u=kit(spawn(soldierAsset.scene,soldierAsset.animations,0,0,enemy,false,true,role),role);
+ seed=dice;units.pop();u.root.visible=false;reserve.push({role,enemy,u})
+}
+function recruit(role,x,z,enemy=false,wardrobe=false){
+ const i=wardrobe?-1:reserve.findIndex(r=>r.role===role&&r.enemy===enemy);
+ if(i<0)return kit(spawn(soldierAsset.scene,soldierAsset.animations,x,z,enemy,false,wardrobe,role),role);
+ const [{u}]=reserve.splice(i,1);units.push(u);scene.add(u.root);u.p.set(x,0,z);u.root.visible=true;return u
 }
 const alive=u=>u.hp>0&&!u.lost,team=()=>units.filter(u=>alive(u)&&!u.enemy&&!u.dummy),chosen=()=>acting?acting.filter(alive):team().filter(u=>u.selected);
 // Frame numbers in the Blender timeline. Supply is spent at hand release.

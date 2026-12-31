@@ -61,6 +61,19 @@ function wireQuality(values,changed){
 }
 
 // Everything below runs inside a mission.
+// Send a soldier's bones to the graphics card only when they moved. The dead lie still, and the
+// outlines draw everyone a second time in the same pose.
+if(globalThis.THREE){
+ const bones=THREE.Skeleton.prototype,update=bones.update;
+ bones.update=function(){
+  const now=this.boneMatrices,picture=this.boneTexture,version=picture?.version;update.call(this);
+  if(!picture)return;
+  let old=this.sent;const n=now.length;
+  if(old?.picture!==picture){old=this.sent=new Float32Array(n).fill(NaN);old.picture=picture}
+  let i=0;while(i<n&&now[i]===old[i])i++;
+  if(i===n)picture.version=version;else old.set(now)
+ }
+}
 const authoredSharpness=new WeakMap();
 let shadowLook,shadowTurn=0,trimList=[],trimNext=0;
 const smokeScale=()=>[.5,1,1.5][graphics.smoke];
@@ -118,6 +131,27 @@ function listSmallParts(){
  for(const o of scene.children)walk(o);
  return out.sort((a,b)=>a.r-b.r)
 }
+// The shadow map reaches well past the view. Leave out whatever could only shade ground off screen:
+// follow each caster down the sunlight to 14 m below the ground it stands on, farther than any drop
+// in the game, and see whether that path crosses the view.
+let viewEdges,viewMatrix,casterAt,casterEnd,sunFall;
+const shadowTest={intersectsObject(m){
+ if(!shadowTest.all.intersectsObject(m))return false;
+ const g=m.geometry;casterAt.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld);
+ const r=g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis(),drop=Math.max(0,casterAt.y-heightAt(casterAt.x,casterAt.z))+14;
+ casterEnd.copy(casterAt).addScaledVector(sunFall,drop);
+ return viewEdges.planes.every(p=>p.distanceToPoint(casterAt)>-r||p.distanceToPoint(casterEnd)>-r)
+}};
+function drawView(){
+ const s=sun.shadow;
+ if(!viewEdges){
+  viewEdges=new THREE.Frustum();viewMatrix=new THREE.Matrix4();[casterAt,casterEnd,sunFall]=[0,0,0].map(()=>new THREE.Vector3());
+  shadowTest.all=s.getFrustum()
+ }
+ cam.updateMatrixWorld();viewEdges.setFromProjectionMatrix(viewMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ sunFall.copy(sun.target.position).sub(sun.position);sunFall.divideScalar(-sunFall.y);
+ s.getFrustum=()=>shadowTest;renderer.render(scene,cam);delete s.getFrustum
+}
 // One frame of the mission view. Parts too small to see are left out for this draw
 // alone, so copies made from them elsewhere are never affected.
 const leftOut=[],unshaded=[];
@@ -135,7 +169,7 @@ function renderView(){
   }
  }
  for(const u of units)u.hands?.();
- renderer.render(scene,cam);
+ drawView();
  for(let i=0;i<leftOut.length;i+=2)leftOut[i].layers.mask=leftOut[i+1];
  for(const m of unshaded)m.castShadow=true;
  leftOut.length=unshaded.length=0

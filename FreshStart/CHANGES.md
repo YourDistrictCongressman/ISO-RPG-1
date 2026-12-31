@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 16:56 -08:00 | Claude | 0.98.40: Ambush freeze gone, fewer shadow draws and pose uploads
+- Files: game.js, ambush.js, editor.js, settings.js, quality.js, menu.js, README.md, CHANGES.md, mission.html
+- What and why: Ambush no longer freezes for a quarter second when Mr. Bell is found: he and the soldiers who walk on later are dressed while the map loads. Shadows that fall off screen are skipped on every map. Each soldier's pose goes to the graphics card once when it changes, not up to four times a frame. The picture is unchanged.
+- Tested: ambush 43 (also `--exit` and `--kit`), creek 43, base 43, combat 43, range 43 --lessons, quality and menu checks.
+- Good to know: the harbor 43 check has failed (squad lost) since 0.98.38. This save does not change that.
+
 ### 2026-12-30 16:45 -08:00 | Claude | 0.98.39: icebox against the gas station wall
 - Files: game.js, tools/field.js, menu.js, README.md, CHANGES.md, mission.html
 - What and why: `field 43` and `corners 43` had failed since 0.98.36, from the building interiors. The gas station is deeper now, so an enemy could step into view through the 30 cm gap between its wall and the icebox. The icebox stands against the wall. The overlap check skips walls and furniture that belong to one building.

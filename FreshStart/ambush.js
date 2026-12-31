@@ -587,6 +587,8 @@ function ridgeDeploy(template,clips){
    batchParts(trail);fogObject(trail);break
   }
  }
+ // Mr. Bell, the three from the trees and the five in the Machine Gunner's scene.
+ if(!layout){if(ridge.hideout)setAside('butler');for(let i=0;i<8;i++)setAside('rifle',true)}
 }
 
 function butlerPose(u,t,remember){
@@ -1300,7 +1302,7 @@ function ridgeTick(dt){
  // Wait for actual exploration, even with automatic squad contact enabled.
  if(ridge.hideout&&!ridge.butler&&allies.some(u=>D(u.p,ridge.hideout)<9*Math.sqrt(3)&&canSee(u,ridge.hideout))){
   const p=ridge.hideout;
-  const guest=ridge.butler=kit(spawn(soldierAsset.scene,soldierAsset.animations,p.x,p.z),'butler');
+  const guest=ridge.butler=recruit('butler',p.x,p.z);
   ridge.glint.visible=false;guest.p.y=heightAt(p.x,p.z);guest.max=100;guest.selected=false;
   guest.root.rotation.y=1.15;refresh();
   bellLine()

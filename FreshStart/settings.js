@@ -21,6 +21,7 @@ function changeMode(enabled){
  }
  if(cargo.runner)leaveTruck(cargo.runner);
  kids=enabled;clearCases();
+ for(const {u} of reserve)scene.remove(u.root,u.circle);reserve.length=0;
  for(const item of pickups){
   const m=throwable();m.position.copy(item.m.position);m.rotation.copy(item.m.rotation);
   scene.remove(item.m);scene.add(m);item.m=m
