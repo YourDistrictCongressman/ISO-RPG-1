@@ -25,7 +25,7 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
  m.root.traverse(o=>o.isMesh&&fogObject(o));m.root.visible=false;m.root.userData.floor=0;m.root.rotation.y=yaw0;
  const mark=ring(.8,0xff3b22);mark.visible=false;scene.add(mark);
  const model=new T.Object3D(),u={root:m.root,p:m.root.position,model,bones:{head:m.head},circle:mark,enemy:true,actor:true,beast:true,role:'beast',name,hp,max:hp,kneel:0,ammo:0,cd:0,seed:x+z,path:[],lastHit:-9,flinch:-9,silver};
- let state='wait',since=0,phase=0,speed=0,yaw=yaw0,target=null,path=[],plan=0,goal=null,done=null,hurtSum=0,breaks=0,roared=false,side=1,held=null,halves=null,grip=0,ripAfter=0,parked=true,spotted=-9,struck=false,fallen=null,slide=0,ending='back',P=m.base(),from=P,blend=1,landed=false,shine=0,step=0,shotFrom=null;
+ let state='wait',since=0,phase=0,speed=0,yaw=yaw0,target=null,path=[],plan=0,goal=null,done=null,hurtSum=0,breaks=0,roared=false,side=1,held=null,halves=null,grip=0,ripAfter=0,parked=true,spotted=-9,struck=false,fallen=null,slide=0,ending='back',P=m.base(),from=P,blend=1,landed=false,shine=0,step=0,torn=false,push=null,pin=null,pinned=0,leapAt=0,off=null,aim=null;
  const set=s=>{if(s!==state){from=P;blend=0}state=s;since=0;landed=false};
  const prey=()=>team().filter(v=>!v.tank&&!v.actor);
  const alone=v=>prey().filter(o=>o!==v&&D(o.p,v.p)<4).length;
@@ -53,7 +53,7 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
   const c=prey().reduce((p,v)=>p.add(v.p),V(0,0)).divideScalar(Math.max(1,prey().length)),a0=Math.atan2(u.p.x-c.x,u.p.z-c.z);
   for(let i=0;i<18;i++){
    const a=a0+(i%2?1:-1)*(.5+.17*i),x=inWoods(c.x+Math.sin(a)*range),z=inWoods(c.z+Math.cos(a)*range);
-   if(!hit(x,z,.6)&&!prey().some(v=>D(v.p,V(x,z))<range*.6)&&!inTeamSight(prey(),V(x,z)))return V(x,z)
+   if(!hit(x,z,.6)&&D(u.p,V(x,z))>11&&!prey().some(v=>D(v.p,V(x,z))<range*.6)&&!inTeamSight(prey(),V(x,z)))return V(x,z)
   }
   return V(inWoods(c.x+Math.sin(a0)*range),inWoods(c.z+Math.cos(a0)*range))
  }
@@ -61,9 +61,9 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
  function blow(power,reach,throwing){
   let any=false;
   for(const v of prey())if(D(v.p,u.p)<reach&&Math.abs(wrap(toward(v.p)-yaw))<1.15){
-   any=true;const away=toward(v.p);
+   any=true;
    damage(v,kids?Math.round(power*.6):power,u.p,false,false,v.p.clone().add(V(0,0,1.1)));
-   if(alive(v)){v.startled=clock+.9;v.path=[];v.shove={x:Math.sin(away)*throwing,z:Math.cos(away)*throwing,until:clock+.38}}
+   if(alive(v))knockDown(v,u.p,throwing)
   }
   return any
  }
@@ -78,10 +78,11 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
  }
  function drop(hurt){
   const v=held;held=null;if(!v)return;
-  v.actor=false;v.beheld=null;v.root.quaternion.identity();v.root.rotation.set(0,yaw,0);
-  const p=[1.1,1.5,-1.1].map(k=>V(u.p.x+Math.sin(yaw)*k,u.p.z+Math.cos(yaw)*k)).find(p=>!hit(p.x,p.z,.3))||u.p;
-  v.p.set(p.x,heightAt(p.x,p.z),p.z);v.startled=clock+1.4;
-  if(hurt&&alive(v))damage(v,hurt,u.p,false,false,v.p.clone().add(V(0,0,1)))
+  v.actor=false;v.beheld=null;
+  const from=v.p.clone(),tilt=v.root.quaternion.clone(),head=Y.clone().applyQuaternion(tilt),free=[1.5,1.9,-1.5,0].map(k=>V(u.p.x+Math.sin(yaw)*k,u.p.z+Math.cos(yaw)*k)).find(p=>!hit(p.x,p.z,.3))||u.p;
+  v.root.quaternion.identity();v.root.rotation.set(0,Math.atan2(-head.x,-head.z),0);v.p.set(free.x,heightAt(free.x,free.z),free.z);
+  if(hurt&&alive(v))damage(v,hurt,u.p,false,false,v.p.clone().add(V(0,0,1)));
+  if(alive(v))knockDown(v,u.p,0,{from,tilt})
  }
  function rip(){
   const v=held,{mid,axis}=carry();
@@ -90,6 +91,7 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
   held=null;v.beheld=null;v.actor=false;const n=effects.length;v.rent=true;
   damage(v,v.hp+1,u.p,true,true);
   halves=effects.slice(n).filter(e=>e.region==='top'||e.region==='legs').map(e=>{e.held=true;return {e,s:e.region==='top'?1:-1,off:e.m.position.clone().sub(mid),q:e.m.quaternion.clone()}});
+  entrails(halves);
   spray(mid,false,1.7,null);spray(mid.clone().addScaledVector(axis,.25),false,1.5,null);cry('rend',mid);
   const near=prey().filter(o=>D(o.p,u.p)<13);for(const o of near)o.startled=clock+.7;
   if(near[0])speak(near[Math.floor(Math.random()*near.length)],['It tore them in half!','Oh God. Oh God.','Shoot it! Shoot it!'][Math.floor(Math.random()*3)],3)
@@ -100,16 +102,22 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
  }
  function think(dt){
   since+=dt;
-  if(ended&&!['wait','leave','grab'].includes(state))set('wait');
+  if(ended&&!['wait','leave','grab','slip'].includes(state))withdraw();
   if(state==='wait'){speed=0;return m.idle(clock+u.seed)}
   // Crossing between the trees, as it does before anybody has made it angry.
   if(state==='cross'){if(go(goal,goal.pace||4.6,dt)){const f=done;set('wait');f?.()}return m.run(phase,speed)}
-  if(state==='lurk'){speed=0;if(target=choose())turn(toward(target.p),dt,3);if(since>goal){roared=false;set('charge')}return m.idle(clock+u.seed)}
+  if(state==='lurk'){speed=0;if(target=choose())turn(toward(target.p),dt,3);if(since>goal||since>.6&&clock-spotted<.15){roared=false;set('charge')}return m.idle(clock+u.seed)}
   if(state==='charge'){
    if(clock>=plan||!target||!alive(target)||target.actor)target=choose();
-   if(!target){set('wait');return P}
+   // Everybody is on the ground, or gone. It stands over them until one gets up.
+   if(!target){speed=0;return m.idle(clock+u.seed)}
+   if(u.raiding&&(struck||since>9)){withdraw();return P}
    const d=D(target.p,u.p);
    if(!roared&&(d<10&&clear(u.p,target.p,.05)||u.bluff&&d<6)){roared=true;speed=0;set('roar');cry('beastroar');return P}
+   // From a few strides out it can leave the ground and come down on somebody. Not on the Commander.
+   if(d>3.6&&d<8&&speed>5&&clock>leapAt&&target!==ridge.hero&&!target.tower&&Math.abs(wrap(toward(target.p)-yaw))<.5&&clear(u.p,target.p,.3)){
+    leapAt=clock+9+6*Math.random();if(Math.random()<.5){off=u.p.clone();aim=target;cry('beastgrowl');set('leap');return P}
+   }
    if(d<1.5){
     speed=0;const frail=target.hp<.45*target.max;
     if(clock>ripAfter&&target!==ridge.hero&&prey().length>2&&(frail||Math.random()<.6))grab(target);
@@ -126,6 +134,34 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
    if(t>=1)set('charge');
    return heavy?m.smash(Math.min(1,t)):m.swipe(Math.min(1,t),side)
   }
+  if(state==='leap'){
+   const t=Math.min(1,since/1.15),f=clamp((t-.28)/.52,0,1),to=aim.p;
+   // It steers until its feet are off the ground, and then he had better move.
+   if(t<.28){turn(toward(to),dt,8);const d=D(to,u.p),k=Math.max(0,d-.7)/Math.max(.01,d);goal=V(u.p.x+(to.x-u.p.x)*k,u.p.z+(to.z-u.p.z)*k);off.copy(u.p)}
+   else if(!landed){u.p.lerpVectors(off,goal,f);u.p.y=heightAt(u.p.x,u.p.z)+2*4*f*(1-f)}
+   if(f===1&&!landed){
+    landed=true;struck=true;u.p.y=heightAt(u.p.x,u.p.z);const q=V(u.p.x+Math.sin(yaw)*.8,u.p.z+Math.cos(yaw)*.8);report('smash',q,'',1.4);dust(q);dust(u.p);
+    for(const v of prey())if(D(v.p,q)<1.7){
+     if(!pin&&v===aim){pin=v;pinned=0}
+     damage(v,kids?22:40,u.p,false,false,v.p.clone().add(V(0,0,1.1)));if(alive(v))knockDown(v,u.p,v===pin?.25:1.6)
+    }
+    if(pin?.downed)pin.downed.pin=u;else pin=null
+   }
+   if(t===1)set(pin?'pound':'charge');
+   return m.leap(t)
+  }
+  // On top of him, and at it again, until he is dead or it has been shot enough to think better of it.
+  if(state==='pound'){
+   if(!pin||!alive(pin)||!pin.downed){pin=null;if(u.raiding)withdraw();else set('charge');return P}
+   if(pinned>.2*u.max){cry('beastgrunt');pin=null;if(u.raiding)withdraw();else{struck=false;goal=hideout(25);plan=0;set('flee')}return P}
+   turn(pin.root.rotation.y+Math.PI,dt,6);
+   const t=since/1.2,s=V(pin.p.x-.62*Math.sin(pin.root.rotation.y),pin.p.z-.62*Math.cos(pin.root.rotation.y)),step=s.sub(u.p).setY(0);
+   // It walks up over him between one blow and the next.
+   if(t<.45||since>.8)u.p.addScaledVector(step,Math.min(1,dt*3.5));
+   if(t>=.48&&!landed){landed=true;const q=pin.p.clone().add(V(-.8*Math.sin(pin.root.rotation.y),-.8*Math.cos(pin.root.rotation.y)));report('smash',q,'',1.2);dust(q);pin.downed.jolt=clock;damage(pin,kids?26:44,u.p,false,false,q.setY(q.y+.35))}
+   if(t>=1){since=0;landed=false}
+   return m.smash(Math.min(1,t))
+  }
   if(state==='grab'){
    const part=smooth((since-1.35)/.3);
    if(held&&part>.3)rip();
@@ -138,22 +174,43 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
    if(go(goal,9,dt)||since>7){hurtSum=0;goal=4+3*Math.random();set('lurk')}
    return m.run(phase,speed)
   }
-  // A bluff ends in the dark. It can come back in earnest.
-  if(state==='slip'){if(go(goal,9,dt)||since>8)park();return m.run(phase,speed)}
+  // Behind a trunk with the squad in front of it. The moment anybody lays eyes on it, it is off.
+  if(state==='watch'){
+   speed=0;if(target=choose())turn(toward(target.p),dt,3);
+   if(clock-spotted<.2){if(goal===null)goal=clock+.22;if(clock>goal){u.bolted=clock;cry('limb');withdraw()}}else goal=null;
+   return m.idle(clock+u.seed)
+  }
+  // Rocked back by a blast, down on its fists, then up again.
+  if(state==='reel'){
+   const t=since/1.15;u.p.x+=0;if(push){const k=Math.max(0,1-since/.5)*dt*3.4,x=u.p.x+push.x*k,z=u.p.z+push.z*k;if(!hit(x,z,.3))u.p.set(x,heightAt(x,z),z)}
+   if(t>=1){roared=true;set('charge')}
+   return m.flinch(m.smash(.54+.46*smooth((t-.45)/.55)),1.3*(1-smooth(t/.7)),side)
+  }
+  // Away into the dark, and never gone while somebody is still looking at it. It can come back in earnest.
+  if(state==='slip'){if(go(goal,9,dt)||since>8){if(clock-spotted<.8){goal=hideout(36);plan=0;since=0}else park()}return m.run(phase,speed)}
   if(state==='leave'){if(go(goal,8.5,dt)){remove();}return m.run(phase,speed)}
   return P
  }
  function dust(p){for(let i=0;i<7;i++){const a=i*.9;billow(p.clone().setY(p.y+.1),V(Math.sin(a)*1.6,Math.cos(a)*1.6,.5),'dust',.5,.8,.5)}}
- function park(){parked=true;u.angry=u.bluff=false;m.root.visible=eyes.visible=mark.visible=false;shine=0;set('wait');const i=units.indexOf(u);if(i>=0)units.splice(i,1)}
+ function withdraw(){u.angry=u.bluff=u.raiding=false;struck=false;hurtSum=0;goal=hideout(32);plan=0;set('slip')}
+ function park(){parked=true;u.angry=u.bluff=u.raiding=false;m.root.visible=eyes.visible=mark.visible=false;shine=0;set('wait');const i=units.indexOf(u);if(i>=0)units.splice(i,1)}
  function remove(){u.gone=true;m.root.visible=eyes.visible=mark.visible=false;const i=units.indexOf(u);if(i>=0)units.splice(i,1)}
- u.hurt=(power,source)=>{
+ u.hurt=(power,source,blast)=>{
   if(u.hp<=0||state==='leave')return;
-  power=godMode&&source?godDamage(u,power):power;u.hp-=power;hurtSum+=power;u.flinch=u.lastHit=clock;shotFrom=source;
+  power=godMode&&source?godDamage(u,power):power;u.hp-=power;hurtSum+=power;pinned+=power;u.flinch=u.lastHit=clock;
   if(power>=15)spray(V(u.p.x,u.p.z,u.p.y+1.4),kids,.8,source);
   if(held){grip+=power;if(grip>=(u.silver?620:430)&&since<1.35){drop(20);cry('beastgrunt');set('charge')}}
   if(u.hp<=0){
-   u.hp=0;drop(10);letGo();u.settled=true;mark.visible=false;u.selected=false;fallen=P;slide=speed;ending=u.silver?'knees':speed>5&&!endings.used.has('front')?(endings.used.add('front'),'front'):endings();cry('beastroar',u.p,.8);set('dead');return
+   u.hp=0;pin=null;u.p.y=heightAt(u.p.x,u.p.z);drop(10);letGo();u.settled=true;mark.visible=false;u.selected=false;fallen=P;slide=speed;if(blast&&source){
+    // Close to it, there is nothing left to fall. Farther off it is thrown.
+    if(!kids&&power>=800){m.root.visible=true;m.tear(source,3.8);torn=true;eyes.visible=false}
+    push=V(u.p.x-source.x,u.p.z-source.z).normalize();slide=6.4;ending='blown';cry('beastroar',u.p,.8);set('dead');return
+   }
+   ending=u.silver?'knees':speed>5&&!endings.used.has('front')?(endings.used.add('front'),'front'):endings();cry('beastroar',u.p,.8);set('dead');return
   }
+  if(state==='watch')return withdraw();
+  if(u.raiding&&hurtSum>.22*u.max&&!['grab','leap','pound'].includes(state)){cry('beastgrowl');return withdraw()}
+  if(blast&&power>300&&source&&!['grab','slip','flee','leap'].includes(state)){push=V(u.p.x-source.x,u.p.z-source.z).normalize();cry('beastgrunt');set('reel');return}
   if(state==='lurk'&&since>.5){roared=true;set('charge')}
   if(breaks<(u.silver?2:1)&&hurtSum>(struck?.42:.7)*u.max&&['charge','roar','smash','swipe'].includes(state)){breaks++;struck=false;goal=hideout(25);plan=0;cry('beastgrowl');set('flee')}
  };
@@ -163,15 +220,20 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
   place(x,z){u.p.set(x,heightAt(x,z),z)},
   // From here on it hunts. It joins the unit list, so it can be seen and shot.
   hunt(wait=2.5,bluff=false){parked=false;u.bluff=bluff;if(!units.includes(u))units.push(u);u.angry=true;goal=wait;set('lurk');cry('limb');if(!u.silver)cry('beastgrowl')},
+  // Hidden and watching. A raid out of it is one rush: a blow lands, or it takes too much, and it is gone.
+  watch(){parked=false;spotted=-9;u.bolted=0;if(!units.includes(u))units.push(u);goal=null;set('watch')},
+  raid(){u.raiding=u.angry=true;struck=roared=false;ripAfter=clock+99;hurtSum=0;cry('beastgrowl');set('charge')},
   leave(){letGo();drop();goal=hideout(30);plan=0;set('leave')},
   // Out of the world until it is wanted: not drawn, and nobody can come across it.
-  park,
+  park,withdraw,
   update(dt,seen){
    if(u.gone||parked)return;
    if(state==='dead'){
+    if(torn)return;
     since+=dt;if(since<3.4)m.die(since,ending,fallen);
     // Whatever speed it had carries it on.
-    slide=Math.max(0,slide-dt*13);const x=u.p.x+Math.sin(yaw)*slide*dt,z=u.p.z+Math.cos(yaw)*slide*dt;if(slide&&!hit(x,z,.4)){u.p.x=x;u.p.z=z}
+    slide=Math.max(0,slide-dt*13);const face=push?Math.atan2(-push.x,-push.z):yaw;if(push&&ending==='blown'){yaw+=wrap(face-yaw)*Math.min(1,dt*12);m.root.rotation.y=yaw}
+    const way=ending==='blown'?push:{x:Math.sin(yaw),z:Math.cos(yaw)},x=u.p.x+way.x*slide*dt,z=u.p.z+way.z*slide*dt;if(slide&&!hit(x,z,.4)){u.p.x=x;u.p.z=z}
     m.ember(1-smooth(since/1.1));eyes.visible=false;m.root.visible=clearFog||m.root.visible&&since<3.4||seen(u);return
    }
    const next=think(dt);if(u.gone)return;
@@ -179,12 +241,19 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
    const k=1-(clock-u.flinch)/.25;if(k>0&&state!=='grab'){P=m.mix(P,P,0);m.flinch(P,k,side)}
    m.root.rotation.y=yaw;m.apply(P);
    shine+=clamp((u.angry?1:0)-shine,-dt*2,dt*2);m.ember(shine);
-   if(held){const c=carry();held.root.quaternion.setFromUnitVectors(Y,c.axis);held.p.copy(c.mid).addScaledVector(c.axis,-.98);
+   if(held){
+    // Slung between two fists he rolls, and never hangs quite straight.
+    const c=carry(),w0=smooth(since/.4),off=V(-c.axis.z,c.axis.x).normalize();c.axis.applyAxisAngle(off,w0*(.1*Math.sin(clock*5.1)+.05*Math.sin(clock*8.3))).applyAxisAngle(Y,w0*.08*Math.sin(clock*3.7));
+    held.root.quaternion.setFromUnitVectors(Y,c.axis).multiply(new T.Quaternion().setFromAxisAngle(Y,w0*(.42*Math.sin(clock*3.3)+.12*Math.sin(clock*9.1))));held.p.copy(c.mid).addScaledVector(c.axis,-.98);
     const w=Math.sin(clock*17),b=held.bones;b['thigh.L'].rotation.x+=w*.09;b['thigh.R'].rotation.x-=w*.09;b['upper_arm.L'].rotation.z+=w*.08;b['upper_arm.R'].rotation.z+=w*.08}
-   if(halves){const c=carry(),part=smooth((since-1.35)/.3);for(const h of halves)h.e.m.position.copy(c.mid).add(h.off).addScaledVector(c.axis,h.s*.42*part)}
+   if(halves){const c=carry(),part=smooth((since-1.35)/.3);for(const h of halves){
+    // Each half swings down from the fist that has it, open end lowest.
+    const grip=c.axis.clone().multiplyScalar(h.s*.72),turn=c.axis.clone().multiplyScalar(-h.s).cross(V(0,0,-1)).normalize(),drop=new T.Quaternion().setFromAxisAngle(turn,part*(.62+.2*Math.sin(clock*6.1+h.s))+.3*part*Math.exp(-3*Math.max(0,since-1.6))*Math.sin((since-1.5)*13));
+    h.e.m.quaternion.copy(drop).multiply(h.q);h.e.m.position.copy(h.off).sub(grip).applyQuaternion(drop).add(grip).add(c.mid).addScaledVector(c.axis,h.s*.42*part)
+   }}
    // Out of sight there are only the eyes.
    if(seen(u,state==='cross'?27:0))spotted=clock;
-   m.root.visible=clearFog||clock-spotted<.12;
+   m.root.visible=clearFog||!!insert&&state==='cross'||clock-spotted<.12;
    eyes.visible=shine>.3&&!m.root.visible&&Math.sin(clock*.9+u.seed)>-.96;
    if(eyes.visible){m.root.updateMatrixWorld(true);m.head.localToWorld(eyes.position.set(0,.16,.2));eyes.rotation.y=yaw}
    mark.position.copy(u.p);mark.position.y+=.05
@@ -193,6 +262,80 @@ function beastUnit(x,z,{silver=false,hp=2400,name='beast'}={}){
  Object.defineProperties(u,{state:{get:()=>state},parked:{get:()=>parked},spotted:{get:()=>spotted},held:{get:()=>held}});
  beasts.push(u);return u
 }
+// A few loops of gut still join the halves. They stretch, sag and part, then lie wherever the halves do.
+const strands=[];
+function entrails(halves){
+ if(kids||halves.length<2)return;
+ const ends=halves.map(({e})=>{const core=e.m.children.find(m=>m.name==='Innards');core?.geometry.computeBoundingSphere();return {m:e.m,at:core?core.geometry.boundingSphere.center:V(0,0)}});
+ for(const [i,color] of [0xc65a5c,0xb44650,0xd57a70].entries()){
+  const mat=new T.MeshStandardMaterial({color:new T.Color(color).convertSRGBToLinear(),roughness:.45}),list=Array.from({length:10},()=>{const m=new T.Mesh(sceneryRod,mat);m.castShadow=true;fogObject(m);scene.add(m);return m});
+  strands.push({ends,list,mat,i,long:.8+.35*i})
+ }
+}
+function drape(){
+ for(let k=strands.length-1;k>=0;k--){
+  const s=strands[k],[a,b]=s.ends;
+  if(!a.m.parent||!b.m.parent){for(const m of s.list)scene.remove(m);s.mat.dispose();strands.splice(k,1);continue}
+  a.m.updateMatrixWorld();b.m.updateMatrixWorld();const A=a.m.localToWorld(a.at.clone()),B=b.m.localToWorld(b.at.clone()),far=A.distanceTo(B),n=s.list.length,pts=[];
+  if(far>s.long)s.cut=true;
+  for(let i=0;i<=n;i++){
+   const u=i/n;let p;
+   if(!s.cut){p=A.clone().lerp(B,u);p.y-=Math.sin(Math.PI*u)*Math.sqrt(Math.max(.01,s.long*s.long-far*far))*.5}
+   // Parted: what is left hangs from either end.
+   else{const e=u<.5?A:B,o=u<.5?B:A,v=Math.min(u,1-u)*2,l=s.long*.5*v;p=e.clone().addScaledVector(V(o.x-e.x,o.z-e.z).normalize(),l*.3);p.y-=l*.9}
+   p.x+=.035*Math.sin(u*11+s.i*2+clock*2.3);p.z+=.035*Math.cos(u*9+s.i*3+clock*1.9);p.y=Math.max(p.y,heightAt(p.x,p.z)+.03);pts.push(p)
+  }
+  s.list.forEach((m,i)=>{const p=pts[i],q=pts[i+1],d=q.clone().sub(p),l=d.length();m.visible=a.m.visible&&!(s.cut&&i===n/2-1||s.cut&&i===n/2);m.position.copy(p).addScaledVector(d,.5);m.scale.set(.05-.006*s.i,l*1.12+.01,.05-.006*s.i);if(l>.001)m.quaternion.setFromUnitVectors(Y,d.divideScalar(l))})
+ }
+}
+// Struck by something that weighs four times as much: off his feet and onto his back, a moment to
+// find out what happened, and up again. He is nobody's to order, and nobody's prey, until he stands.
+// Let go from overhead, `air` is where he starts: he drops the whole way and lands flat on his back.
+function knockDown(v,from,far,air){
+ if(v.downed||v.tower)return;
+ if(v.toss)endThrow(v);
+ const away=Math.atan2(v.p.x-from.x,v.p.z-from.z),pose=snapshot(v);restore(v);
+ v.actor=true;v.path=[];v.slot=null;v.watch=v.prone=false;v.moving=false;v.kneel=0;
+ v.downed={t:0,pose,yaw:v.root.rotation.y,turn:wrap(away+Math.PI-v.root.rotation.y),x:Math.sin(away)*far,z:Math.cos(away)*far,rest:(air?.7:.35)+.4*Math.random()};
+ if(air)Object.assign(v.downed,{air,turn:0,land:v.p.clone(),up:v.root.quaternion.clone()});
+ else if(!kids)spray(v.p.clone().add(V(0,0,1.25)),false,1,from)
+}
+function knocked(v,dt){
+ const d=v.downed,down=d.air?.46:.6,up=1.05;d.t+=dt;
+ if(d.base)blend(v,d.base,0);
+ if(!alive(v)){v.actor=false;v.downed=null;v.root.rotation.set(0,v.root.rotation.y,0);v.p.y=heightAt(v.p.x,v.p.z);return}
+ // Held down, he stays down.
+ if(d.pin){if(d.pin.hp<=0||!['leap','pound'].includes(d.pin.state))d.pin=null;else d.t=Math.min(d.t,down+.02)}
+ const t=d.t,k=t<down?d.air?1:(t/down)**1.3:1-.78*smooth((t-down-d.rest)/up),in0=smooth(t/(d.air?.34:.16));
+ // Most of the way back is covered in the air.
+ const s=dt/down*Math.max(0,1.7*(1-t/down)),x=v.p.x+d.x*s*.6,z=v.p.z+d.z*s*.6;if(t<down&&!hit(x,z,.28))v.p.set(x,heightAt(x,z),z);
+ if(d.air&&!d.landed){
+  const f=Math.min(1,t/down);v.root.quaternion.copy(d.air.tilt).slerp(d.up,smooth(f*1.15));v.p.lerpVectors(d.air.from,d.land,f);v.p.y=d.air.from.y+(d.land.y-d.air.from.y)*f*f;
+  if(f===1){d.landed=true;v.root.rotation.set(0,d.yaw,0);report('punch',v.p,'',.9);for(let i=0;i<6;i++)billow(v.p.clone().setY(v.p.y+.1),V(Math.sin(i)*1.2,Math.cos(i)*1.2,.35),'dust',.4,.6,.4)}
+ }else v.root.rotation.y=d.yaw+d.turn*smooth(t/.22);
+ v.mixer.setTime((falls[0][0]+falls[0][1]*k)/30);d.base=snapshot(v);
+ blend(v,d.pose,in0);v.model.position.y=d.pose.height*(1-in0);
+ if(d.jolt)v.model.position.y+=.09*Math.exp(-9*(clock-d.jolt))*Math.abs(Math.sin(26*(clock-d.jolt)));
+ if(k>.33)settleLimbs(v,falls[0][0],k);
+ v.circle.position.copy(v.p);v.circle.position.y+=.048;
+ if(t>=down+d.rest+up){v.actor=false;v.downed=null;v.mode=null;v.rawHip=null;v.rest.clear();v.startled=clock+.2}
+}
+// Sergeant Boone, from the soldier's own parts: no hat, a bandage, three stripes and a grey moustache.
+// Everything that makes him look like himself is in here, ready to be put on another body.
+function booneKit(u){
+ if(!fixedHelmet(u)){indexHelmet(u);u.model.traverse(m=>{if(m.isSkinnedMesh&&m.material.map){m.material=m.material.clone();m.material.map=uncoveredHead(m.material.map)}});removeHelmet(u)}
+ const s=sculpt(6),cloth=0xe9e0c8,ash=0x8f8a80,gold=0xe8c05a;
+ // The bandage goes round twice, a little crooked, with a stain over one eye and a loose end.
+ for(const [y,tilt] of [[.158,.07],[.176,-.05]])s.geo(sceneryRod,0,y,.004,.222,.026,.25,cloth,tilt,0,.05);
+ s.box(-.055,.172,.118,.05,.034,.012,kids?0x47b7dd:0x8c2320,-.05,-.42,.05);s.box(.09,.13,-.085,.022,.09,.008,cloth,.2,.6,.25);
+ for(const q of [-1,1])s.box(q*.022,.058,.112,.044,.017,.02,ash,0,q*.3,-q*.24);
+ s.geo(ball,0,.185,-.008,.205,.13,.235,0x77726a);
+ s.mesh(u.bones.head);
+ for(const [side,q] of [['L',1],['R',-1]]){const a=sculpt(7);for(let i=0;i<3;i++)for(const k of [-1,1])a.box(q*.067,.1+.026*i,k*.017,.01,.042,.013,gold,k*.85,0,0);a.mesh(u.bones['upper_arm.'+side])}
+ fogObject(u.root)
+}
+// `stage` is how far the mission has come in there, so the scene player goes by another name.
+const playScene=o=>stage(o);
 function huntMission(){
  const start=[0,64],one=[-27,45],two=[18,27],camp=[-37,-10],lodge=[37,-20],porch=[37,-15.2],hill=[-2,-58],lost=[56,6];
  // The way from the second marker to the camp, on foot and barefoot.
@@ -201,17 +344,19 @@ function huntMission(){
   {p:[26.8,14],text:'Look at this. Barefoot, and longer than my forearm.'},
   {p:[22.4,1.6],text:'That pine is as thick as my leg. Something snapped it at head height.'},
   {p:[7.6,-4.4],text:'Boughs, all bent into a ring. That’s a bed. It’s still warm.'},
-  {p:[-6.4,.4],text:'Somebody stacked these logs. You would need a crane.'},
-  {p:[-22.6,-7],text:'That is Sergeant Boone’s cap. The marker is still tied to it.'}
+  {p:[-6.4,.4],text:'Whole trees, roots and all, stood up against each other. You would need a crane.'},
+  {p:[-22.6,-7],text:'Our missing marker. And that’s Sergeant Boone’s cap on top of it.'}
  ];
- const opens=[[...start,8],[...one,4.6],[...two,5],[...camp,7.8],[...lodge,8.4],[...hill,10],[...lost,3.8],[-52,14,2.6]];
- const routes=[routeLine([[2,98],[1,82],[0,72],[...start],[-10,55],[...one],[-22,36],[-4,30],[...two]],2.6,'dirt'),
-  routeLine([[...camp],[-27,-19],[-10,-25],[8,-21],[24,-13],[...porch]],2.4,'dirt'),
+ const opens=[[...start,8],[...one,4.6],[...two,5],[...camp,7.8],[...lodge,8.4],[...hill,10],[...lost,3.8],[-52,14,2.6],[-6.6,-6.4,3.6],[one[0]+.5,one[1]+5,4.6],[two[0],two[1]+4.5,4.6],[-22.6,-2.6,4.2],[-46,-25,4.4],[12,-38,4.4]];
+ // Vehicles only ever get as far as the trailhead and the back road. In between nobody has cut or worn more than a footpath.
+ const foot=[routeLine([[start[0]-3,start[1]-5],[-10,55],[...one],[-22,36],[-4,30],[...two]],1.2,'trail'),routeLine([[...camp],[-27,-19],[-10,-25],[8,-21],[24,-13],[...porch]],1.2,'trail')];
+ for(const r of foot)r.inside=false;
+ const routes=[...foot,routeLine([[2,98],[1,82],[0,72],[...start]],2.6,'dirt'),
   routeLine([[...porch],[45,-15],[46,-27],[34,-39],[16,-47],[...hill],[4,-69],[7,-86],[4,-108]],2.8,'dirt')];
  const later=[],pings=[],watchers=[],beams=[];
- let stage=0,at=0,hearth,lamp,glow,mist=[],fire,signal=0,lit=0,first,pair=[],stalker,old,extra=[],hush=false,sergeant,boone,stash=[],rescued=false,found=0,ended0=0,zone,nag=0,talked=false,met=0,siege=0,siege2=0,bluffed=false,paced=0,fright=null,stones=[],won=0,embers=0,intro=false;
+ let stage=0,at=0,hearth,lamp,glow,mist=[],fire,signal=0,lit=0,first,pair=[],stalker,old,extra=[],hush=false,sergeant,boone,stash=[],rescued=false,found=0,ended0=0,zone,nag=0,hold=0,met=0,siege=0,siege2=0,bluffed=false,paced=0,fright=null,stones=[],won=0,embers=0,intro=false,prowl=[],prowler=null,prowlAt=0,rushAt=0,rushes=0,whistled=0,scene1=false;
  // Lines and noises that a quick squad has already left behind stay unsaid.
- const after=(s,fn)=>later.push({at:clock+s,fn,stage}),next=n=>{stage=n;at=clock};
+ const after=(s,fn)=>later.push({at:clock+s,fn,stage}),anyway=(s,fn)=>later.push({at:clock+s,fn}),next=n=>{stage=n;at=clock};
  const voice=role=>team().find(u=>u.role===role)||team().find(u=>u!==ridge.hero)||ridge.hero;
  const lead=()=>ridge.hero,center=()=>{const s=team();return s.reduce((p,u)=>p.add(u.p),V(0,0)).divideScalar(Math.max(1,s.length))};
  const compass=p=>{const c=center(),a=Math.atan2(p.x-c.x,-(p.z-c.z));return ['north','north-east','east','south-east','south','south-west','west','north-west'][(Math.round(a/(Math.PI/4))+8)%8]};
@@ -277,7 +422,7 @@ function huntMission(){
  }
  // It keeps level with the squad behind the trees, on the side where it will be seen the least.
  function pace(beast,from,to,time,line){
-  beast.place(...from);beast.cross([to],6.4,()=>beast.park());after(.5,()=>{report('limb',beast.p,'',1.2);scare(beast,time)});
+  beast.place(...from);beast.cross([to],6.4,()=>beast.withdraw());after(.5,()=>{report('limb',beast.p,'',1.2);scare(beast,time)});
   if(line)after(1.3,()=>{const u=team().filter(u=>u!==ridge.hero).sort((a,b)=>D(a.p,beast.p)-D(b.p,beast.p))[0]||ridge.hero;speak(u,line,3)})
  }
  const reached=(p,r)=>team().find(u=>D(u.p,V(...p))<r);
@@ -291,15 +436,46 @@ function huntMission(){
  };
  // Trunks propped against each other by something with hands.
  const lattice=(x,z,yaw)=>{
-  const g=site(x,z),s=sculpt(9);g.rotation.y=yaw;
-  for(const [a,b] of [[[-2.1,0,-.3],[1.5,3.7,.3]],[[2.1,0,.4],[-1.4,3.9,-.2]],[[-.3,0,1.9],[.1,3.2,-.5]],[[.4,0,-2],[0,3.3,.3]],[[-1.6,1.5,0],[1.7,1.6,.1]]])s.bar(a,b,.2,[0x5b4734,0x4c3b2b,0x66503a][Math.floor(s.roll()*3)]);
-  s.mesh(g);for(const q of [-1,1])blocks.push({x:x+q*1.9*Math.cos(yaw),z:z-q*1.9*Math.sin(yaw),w:.5,d:.5,h:1})
+  const g=site(x,z),s=sculpt(Math.round(9+x)),bark=[0x5b4734,0x4c3b2b,0x66503a];g.rotation.y=yaw;
+  // Whole pines, snapped off or pulled up. Nobody has trimmed them: the boughs are still on.
+  const log=(a,b,w,root)=>{
+   const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),L=d.length();d.normalize();const u=new T.Vector3(-d.z,0,d.x).normalize(),v=d.clone().cross(u),c=bark[Math.floor(3*s.roll())];
+   const at=k=>A.clone().addScaledVector(d,L*k),arr=p=>[p.x,p.y,p.z];
+   for(let i=0;i<4;i++)s.bar(arr(at(i/4)),arr(at((i+1)/4+.01)),w*(1-.14*i),c);
+   for(let i=0;i<13;i++){
+    const k=.2+.78*i/12,t=i*2.4+s.roll(),out=u.clone().multiplyScalar(Math.cos(t)).addScaledVector(v,Math.sin(t)).addScaledVector(d,.35).normalize(),l=(1.75-1.05*k)*(.6+.6*s.roll()),p=at(k);
+    if(p.y+out.y*l<.12)out.y=Math.abs(out.y)*.4;
+    const e=p.clone().addScaledVector(out,l);s.bar(arr(p),arr(e),.1-.04*k,c);
+    // Half of them have lost their needles.
+    if(i%2)for(let j=0;j<5;j++){const f=.45+.13*j,q=p.clone().addScaledVector(out,l*f),z=j%2?1:-1;s.bar(arr(q),arr(q.clone().addScaledVector(u,z*.34).addScaledVector(out,.24).add(new T.Vector3(0,-.1,0))),.085,[0x24382a,0x35502f,0x4b4a2b][j%3])}
+    else{const q=p.clone().addScaledVector(out,l*.6);s.bar(arr(q),arr(q.clone().addScaledVector(v,.4*(s.roll()-.5)).addScaledVector(out,.3)),.045,c)}
+   }
+   if(root)for(let i=0;i<9;i++){const t=i*.7,o=u.clone().multiplyScalar(Math.cos(t)).addScaledVector(v,Math.sin(t)),p=at(0);s.bar(arr(p),arr(p.clone().addScaledVector(o,.55+.3*s.roll()).addScaledVector(d,-.15)),.12,0x3a2c20)}
+   else for(let i=0;i<6;i++){const t=i*1.05,o=u.clone().multiplyScalar(Math.cos(t)*w*.32).addScaledVector(v,Math.sin(t)*w*.32),p=at(0).add(o);s.bar(arr(p),arr(p.clone().addScaledVector(d,-.2-.25*s.roll())),.08,0xc9a472)}
+  };
+  log([-3,.2,-.5],[1.9,5.5,.4],.56,true);log([3.1,.15,.6],[-1.7,5.9,-.2],.6);log([-.4,.2,2.9],[.2,5.2,-1.1],.5,true);log([.7,.15,-3],[-.1,5.3,.9],.52);log([-2.6,2.5,.35],[3.5,2.9,.15],.42);
+  s.mesh(g);const c=Math.cos(yaw),n=Math.sin(yaw);for(const [a,b] of [[-2.7,-.45],[2.8,.55],[-.35,2.6],[.6,-2.7]])blocks.push({x:x+a*c+b*n,z:z-a*n+b*c,w:.8,d:.8,h:1.2})
  };
- const stake=(x,z,n,up)=>{
-  const g=site(x,z),s=sculpt(3);
-  if(up){s.box(0,.6,0,.09,1.2,.09,0xb98a55);s.box(0,1.16,0,.34,.26,.05,0xf2ead2);const l=new T.Mesh(ball,new T.MeshBasicMaterial({color:0x7dff8a}));l.scale.set(.1,.24,.1);l.position.set(0,1.42,0);g.add(l);signBoard(g,String(n),0,.03,1.16,.3,'#b5432c')}
-  else{s.box(0,.1,0,.09,.2,.09,0xb98a55);s.box(.5,.05,.3,.09,.08,1.1,0xb98a55,0,.9)}
-  s.mesh(g)
+ // A control point on a land navigation course: a white post with a red top, its number on a plate, the
+ // orange and white flag hung under it, and a punch on a cord to prove you were there.
+ const stake=(g,n,y0=0)=>{
+  const s=sculpt(3),red=0xd8481e,white=0xe9e4d4,cream=0xf2ead2;
+  s.box(0,y0+.72,0,.1,1.44,.1,white);s.box(0,y0+1.36,0,.104,.2,.104,red);s.box(0,y0+1.475,0,.13,.03,.13,0x8f3a1c);s.box(0,y0+.09,0,.108,.18,.108,0x6d5a42);
+  s.box(0,y0+1.15,.062,.3,.2,.018,cream);for(const q of [-1,1])s.rod(q*.12,y0+1.15,.074,.016,.01,0x4a4238,Math.PI/2);
+  // Three square faces, each split corner to corner.
+  const c=[0,1,2].map(i=>[.17*Math.sin(i*2.094+.52),.17*Math.cos(i*2.094+.52)+.2]),P=(p,y)=>new T.Vector3(p[0],y0+y,p[1]);
+  for(let i=0;i<3;i++){const a=c[i],b=c[(i+1)%3];for(const f of [0,1]){const t=[[P(a,.98),P(a,.68),P(b,.98)],[P(b,.98),P(a,.68),P(b,.68)]];s.tri(...(f?t[0].reverse():t[0]),cream);s.tri(...(f?t[1].reverse():t[1]),0xf0641e)}}
+  s.bar([0,y0+1.02,.05],[0,y0+1.02,.36],.018,0x3a352c);for(const p of c)s.bar([p[0],y0+.98,p[1]],[0,y0+1.02,.2],.008,0x3a352c);
+  s.bar([.055,y0+1.03,.03],[.12,y0+.72,.05],.009,0x3a352c);s.box(.125,y0+.69,.05,.035,.07,.03,red);
+  s.mesh(g);
+  const tag=document.createElement('canvas');tag.width=96;tag.height=64;const q=tag.getContext('2d');q.fillStyle='#f2ead2';q.fillRect(0,0,96,64);q.fillStyle='#d8481e';q.beginPath();q.moveTo(96,0);q.lineTo(96,64);q.lineTo(34,64);q.fill();q.fillStyle='#1d1a15';q.font='bold 46px Arial';q.textAlign='center';q.fillText(n,30,48);
+  const map=new T.CanvasTexture(tag);map.encoding=T.sRGBEncoding;const m=new T.Mesh(new T.PlaneGeometry(.27,.18),new T.MeshStandardMaterial({map,roughness:.85}));m.position.set(0,y0+1.15,.073);g.add(m)
+ };
+ // All that is left where the second one stood: the hole, the earth that came up with it, and a scrap of cord.
+ const socket=(x,z)=>{
+  const g=site(x,z),s=sculpt(3);s.rod(0,.012,0,.26,.024,0x17110c);
+  for(let i=0;i<15;i++){const a=i*2.4,r=.2+.32*s.roll();s.box(r*Math.sin(a),.04,r*Math.cos(a),.09+.12*s.roll(),.08,.1,[0x3d2c1c,0x4c3825][i%2],s.roll(),a,s.roll())}
+  s.box(.62,.03,.3,.09,.05,.34,0xe9e4d4,0,.9,.1);s.bar([.3,.03,-.4],[.62,.03,-.2],.012,0xf0641e);s.mesh(g)
  };
  const tent=(x,z,yaw,down)=>{
   const g=site(x,z),s=sculpt(5+Math.round(x)),c=0x59613f,h=down?.36:1.5;g.rotation.y=yaw;
@@ -328,6 +504,18 @@ function huntMission(){
     const p=path.getPoint(i/n),d=path.getTangent(i/n),s=i%2?1:-1;
     dc.save();dc.globalAlpha=faint;dc.translate(p.x+d.z*s*.22,p.z-d.x*s*.22);dc.rotate(Math.atan2(-d.x,d.z)+s*-.12);dc.scale(.8,.8);bigPrint(dc,s);dc.restore()
    }
+  })
+ }
+ // Flattened needles and a few scuffs of bare earth. It comes and goes, and in places there is nothing.
+ function footpath(){
+  onGround(()=>{
+   const roll=sceneryRandom(17);
+   for(const r of foot){let k=0;for(let i=1;i<r.list.length;i++){const a=r.list[i-1],b=r.list[i],l=D(a,b),n=Math.max(1,Math.round(l/.3)),yaw=Math.atan2(b.z-a.z,b.x-a.x);
+    for(let j=0;j<n;j++,k++){
+     const worn=smooth((terrainNoise(k*.045,r.list.length,1,7)-.3)/.35),f=(j+roll())/n,o=.22*Math.sin(k*.09)+(roll()-.5)*.26,x=a.x+(b.x-a.x)*f-Math.sin(yaw)*o,z=a.z+(b.z-a.z)*f+Math.cos(yaw)*o;if(worn<.08)continue;
+     dc.globalAlpha=worn*(.34+.24*roll());dc.fillStyle=['#b8a273','#a58f62','#c6b183'][k%3];dc.beginPath();dc.ellipse(x,z,.3+.22*roll(),.13+.09*roll(),yaw+.3*(roll()-.5),0,7);dc.fill();
+     if(k%9===0){dc.globalAlpha=worn*.3;dc.fillStyle='#2c2216';dc.beginPath();dc.ellipse(x,z,.13,.05,yaw,0,7);dc.fill()}
+    }}}dc.globalAlpha=1
   })
  }
  function light(){
@@ -359,10 +547,11 @@ function huntMission(){
   fieldProp('van',start[0]+4.4,start[1]+3,1);fieldProp('pickup',start[0]-6.4,start[1]+4,0);
   hearth=campfire(start[0]-3.4,start[1]+.5);
   fieldProp('crate',start[0]+4.6,start[1]-3);tent(start[0]-7,start[1]-2.4,1.1);
-  stake(...one,1,true);stake(...two,2,false);
+  stake(site(...one),'1');socket(...two);
+  footpath();
   prints([[34,40],[27,34],[20,30],[19.5,25]],.6,9);prints(trail,.95,7);prints([[-30,-16],[-14,-20],[2,-16],[20,-20],[30,-28],[20,-44],[4,-52]],.55,8);
   snapped(24.6,-1.6,-2.2,1.75);snapped(-11,4,2.4,1.5);snapped(-42.4,-3,.6,1.6);snapped(-4,-30,1.9,1.8);snapped(27,-46,.4,1.7);snapped(48,-20,2.7,1.6);
-  lattice(-6.2,-3.4,.4);lattice(-46,-24,1.2);lattice(12,-38,2);
+  lattice(-6.6,-6.4,.4);lattice(-46,-25,1.2);lattice(12,-38,2);
   // A bed of boughs, trodden into a ring.
   const nest=site(clues[2].p[0]-.4,clues[2].p[1]-2.6),b=sculpt(12);
   for(let i=0;i<70;i++){const a=i*2.4,r=1.05+.6*b.roll();b.bar([r*Math.sin(a),.08+.28*b.roll(),r*Math.cos(a)],[(r+.1)*Math.sin(a+.8),.1+.34*b.roll(),(r+.1)*Math.cos(a+.8)],.07,[0x24382a,0x35502f,0x4b3b27][i%3])}
@@ -388,14 +577,18 @@ function huntMission(){
    for(let i=0;i<5;i++){dc.strokeStyle='#2a1d1230';dc.lineWidth=.5-.06*i;dc.beginPath();dc.moveTo(camp[0]-1+i*.1,camp[1]-1);dc.quadraticCurveTo(camp[0]-4,camp[1]-6,camp[0]-9+i*.1,camp[1]-9);dc.stroke()}
    if(!kids)for(const [x,z,r] of [[camp[0]-.8,camp[1]-1.2,.8],[camp[0]-2.4,camp[1]-3.4,.6],[camp[0]-5.6,camp[1]-7,.45],[clues[4].p[0],clues[4].p[1]-.3,.3]])for(let i=0;i<9;i++){dc.fillStyle='#4a0d0d50';dc.beginPath();dc.ellipse(x+r*Math.sin(i*2.1)*.7,z+r*Math.cos(i*3.3)*.7,r*(.3+.05*i),r*(.2+.04*i),i,0,7);dc.fill()}
   });
-  const cap=site(...clues[4].p),k=sculpt(4);k.rod(0,.07,0,.24,.12,0x5b6a3c);k.box(0,.03,.17,.2,.02,.14,0x4d5a33);k.box(.3,.03,0,.5,.05,.07,0xb98a55,0,.5);k.mesh(cap);
+  // The second marker, carried down here and rammed into the ground, with the cap hung on it.
+  const post=site(clues[4].p[0]-.2,clues[4].p[1]-.6),hat=new T.Group();post.rotation.set(.1,.3,-.17,'YXZ');post.scale.setScalar(1.2);stake(post,'2',-.16);
+  const k=sculpt(4),drab=0x6a7345,dim=0x535c36;k.geo(sceneryRod,0,.035,0,.27,.07,.31,drab);k.geo(sceneryRod,0,.1,-.01,.285,.07,.32,drab,.06);k.geo(sceneryRod,0,.14,-.01,.25,.022,.29,dim,.06);k.geo(sceneryRod,0,.022,0,.278,.024,.318,dim);
+  k.geo(sceneryRod,0,.018,.17,.24,.018,.2,dim,.22);for(let i=0;i<3;i++)for(const q of [-1,1])k.box(q*.021,.07+.021*i,.157,.05,.012,.012,0xe8c05a,0,0,-q*.6);k.mesh(hat);
+  hat.position.set(.02,1.33,.01);hat.rotation.set(.12,.5,.2);hat.scale.setScalar(1.3);post.add(hat);
   fire=campfire(...hill,true);fieldProp('drum',hill[0]+2.8,hill[1]+1.4);
   for(const [x,z,w,d,h] of [[lost[0]+2.4,lost[1]-1,3.2,6,2.8],[-62,-34,6,8,3],[58,36,6,7,3.2],[-58,30,5,6,2.6],[60,-40,5,4,2.2],[-44,-52,6,4,2.4],[34,56,7,5,3],[-34,64,6,5,2.6],[-60,-2,5,7,2.8]])outcrop(x,z,w,d,h,0x5d6067);
   for(const [x,z] of [[hill[0]-5.6,hill[1]+2],[hill[0]+5.4,hill[1]-2.4],[hill[0]+1,hill[1]+6],[-12,38],[8,33],[31,-5],[-46,-1],[20,-24],[-16,-31],[27,-36],[-22,54],[44,-33]])fieldProp('rock',x,z);
   stash=[medicalSupplies(-52,14),medicalSupplies(camp[0]-6.8,camp[1]+1),medicalSupplies(lodge[0]-3,lodge[1]+3.7)];
   pines();
   // Built now, because a coat takes a moment to grow.
-  const far=6-fieldLimit;first=beastUnit(far,far);pair=[beastUnit(far,far,{hp:2900}),beastUnit(far,far,{hp:2900})];stalker=beastUnit(far,far,{hp:3300});old=beastUnit(far,far,{silver:true,hp:6000,name:'old one'});
+  const far=6-fieldLimit;first=beastUnit(far,far);prowl=[beastUnit(far,far,{hp:2700}),beastUnit(far,far,{hp:2700})];pair=[beastUnit(far,far,{hp:2900}),beastUnit(far,far,{hp:2900})];stalker=beastUnit(far,far,{hp:3300});old=beastUnit(far,far,{silver:true,hp:6000,name:'old one'});
   if(onHard())extra=[beastUnit(far,far)];
   for(let i=0;i<7;i++){const e=eyeShine();watchers.push({e,x:0,z:0,off:i*1.7})}
  }
@@ -422,40 +615,81 @@ function huntMission(){
   }
   for(const w of watchers){w.e.visible=!!w.on&&clock>w.on&&Math.sin(clock*.7+w.off*3)>-.93&&!team().some(u=>D(u.p,w.e.position)<9);w.e.position.set(w.x+.1*Math.sin(clock*.4+w.off),1.95+w.off%.4,w.z)}
   glow.intensity=1.1*(.9+.1*Math.sin(clock*7.3));shiver();fly(dt);
+  // In a scene nobody is steering them, so they turn here.
+  if(insert&&fright)for(const u of fright.who.keys())if(u.turnTo!=null)face(u,u.turnTo,dt);
+  for(const u of units)if(u.downed)knocked(u,dt);
+  drape();
   for(const u of beasts)u.update(dt,seen);
-  for(let i=units.length-1;i>=0;i--){const v=units[i],s=v.shove;if(!s)continue;if(clock>s.until||!alive(v)){v.shove=null;continue}
-   const k=dt/.38,x=v.p.x+s.x*k*.6,z=v.p.z+s.z*k*.6;if(!hit(x,z,.28))v.p.set(x,heightAt(x,z),z)}
+ }
+ // The first run-by, with the controls held so that nobody misses it. Nothing else is said until it is over.
+ function runBy(){
+  scene1=true;hush=true;calm();running=[];
+  const near=center(),wood=V(12,17),who=friend=>team().filter(u=>u!==ridge.hero&&!u.actor)[friend%Math.max(1,team().length-1)]||ridge.hero;
+  const cues=[[.7,()=>report('limb',V(40,14),'',1.5)],[1.2,()=>{scare(first,13);speak(voice('scout'),'Did you hear that?',1.7)}],[2.7,()=>report('limb',V(36,14),'',1.6)],
+   [3,()=>{first.place(41,14);first.cross([[34,13.6],[22,14.6],[10,13.6],[-4,14.6],[-18,13.8],[-34,14.4]],8.2,()=>first.withdraw())}],
+   [4.1,()=>speak(who(1),'There! In the trees!',2)],[6.3,()=>speak(who(3),'What is that? What is that?',2.1)],[9.4,()=>speak(voice('medic'),'Where did it go? I lost it!',2.3)],
+   [11.3,()=>report('whoop',V(-44,-2),'',1.3)],[12.4,()=>speak(lead(),'Nobody shoot. Watch behind us. That was no deer.',3.6)]];
+  playScene({cast:[],hold:14.4,talk:true,view:t=>{
+   while(cues[0]&&t>=cues[0][0])cues.shift()[1]();
+   // Their faces, then the timber, then back to them turning in circles.
+   const k=smooth((t-2.3)/1)*(1-smooth((t-8.7)/1.1)),x=clamp(first.p.x-3.5,-8,28);
+   return {p:near.clone().lerp(V(near.x*.12+x*.88,wood.z+.6),k),size:11.5+6*k}
+  },done(t){if(first.state==='cross')first.park();at+=t;for(const e of later)e.at+=t;calm();scare(first,3);hold=clock+3.4;hush=false}})
+ }
+ // They keep up with the squad wherever it goes, out of sight, and pick their moment. Anyone who catches
+ // one at it sees it leave. Left alone it comes in fast, hits somebody and is gone again.
+ function roam(t){
+  const wild=stage===2&&t>16||stage===5&&!met&&t>8||stage===6&&t>10&&(!bluffed||down(stalker)||stalker.parked)&&!signal;
+  if(prowler&&(prowler.parked||down(prowler))){prowlAt=clock+(down(prowler)?30:prowler.bolted?4:14)+6*Math.random();prowler=null;if(stage<7)for(const w of watchers)w.on=0}
+  if(!prowler){
+   if(!wild||clock<prowlAt)return;
+   prowler=prowl.filter(u=>!down(u)).sort((a,b)=>b.hp-a.hp)[0];if(!prowler)return;
+   const c=center();prowler.place(...edge(c,17+5*Math.random(),6.283*Math.random()));prowler.watch();
+   // Red eyes in the dark, on every side but the one that matters. There is nothing behind them to shoot.
+   watchers.forEach((w,i)=>{w.on=0;if(i<3){const [x,z]=edge(c,15+3*Math.random(),i*2.1+Math.random());w.x=x;w.z=z;w.on=clock+4+3*i}});
+   // On the trail it only follows them, to begin with. A squad that wanders is fair game.
+   rushAt=Math.max(rushAt,clock+3.5+3*Math.random(),stage===2?at+58:0);return
+  }
+  if(prowler.bolted){const b=prowler.bolted;if(!prowler.told){prowler.told=b;const u=team().filter(u=>u!==ridge.hero&&!u.actor).sort((a,b)=>D(a.p,prowler.p)-D(b.p,prowler.p))[0];scare(prowler,3);if(u)speak(u,['There! It was right there!','It was watching us!','Behind the tree! It’s running!'][Math.floor(3*Math.random())],2.6)}return}
+  if(prowler.state!=='watch')return;
+  if(clock>rushAt-6)prowler.angry=true;
+  if(!wild){prowler.park();prowler=null;return}
+  // They walked on. It has gone round through the trees and is ahead of them again.
+  if(D(prowler.p,center())>25)prowler.place(...edge(center(),17+5*Math.random(),6.283*Math.random()));
+  if(clock>rushAt){rushes++;rushAt=clock+34+22*Math.random();calm();prowler.raid();const u=voice(['gunner','scout','medic'][rushes%3]);after(.9,()=>speak(u,['Contact! It’s in with us!','It’s coming! It’s coming!','Close up! Close up!'][rushes%3],2.4))}
+ }
+ // Three blasts is the call for help. It carries a long way, and it leads to him.
+ function whistle(){
+  whistled=clock;for(let i=0;i<3;i++)anyway(i*.55,()=>{sound(2150,.03,.34);sound(2240,.018,.34)});
+  const p=V(...lost);pings.push({x:p.x,z:p.z,label:'WHISTLE',until:clock+7});say('Three blasts on a whistle, to the '+compass(p)+'.')
  }
  const edge=(p,d,a)=>{for(let i=0;i<24;i++){const t=a+i*.26*(i%2?1:-1),x=inWoods(p.x+Math.sin(t)*d),z=inWoods(p.z+Math.cos(t)*d);if(!hit(x,z,.6)&&!seen({p:V(x,z)}))return [x,z]}return [inWoods(p.x+Math.sin(a)*d),inWoods(p.z+Math.cos(a)*d)]};
  function send(u,from,wait,d=23,bluff){const c=center();calm();u.place(...edge(c,d,from));u.hunt(wait,bluff)}
  const down=u=>u.hp<=0||u.gone;
  function tick(dt){
   life(dt);
-  for(let i=later.length-1;i>=0;i--)if(clock>=later[i].at){const [e]=later.splice(i,1);if(e.stage===stage)e.fn()}
+  for(let i=later.length-1;i>=0;i--)if(clock>=later[i].at){const [e]=later.splice(i,1);if(e.stage===undefined||e.stage===stage)e.fn()}
   for(let i=pings.length-1;i>=0;i--)if(clock>pings[i].until)pings.splice(i,1);
   for(const s of stash)s();
-  const t=clock-at,friends=team();
+  const t=clock-at,friends=team();roam(t);
   if(!intro){intro=true;speak(lead(),'Night navigation. Two markers, then the instructors’ camp for coffee. Lights on, stay together.',6)}
   // Somebody was up on the rocks the whole time.
-  if(!rescued&&reached(lost,3.6)){
-   rescued=true;boone=fieldUnit('rifle',lost[0]+.6,lost[1]+2.6);boone.hp=Math.round(boone.max*.6);boone.path=route(boone.p,V(...lost));torch(boone);
-   speak(boone,kids?'You found me! It wanted to hug everybody.':'It took Harris. It just picked him up. Don’t let it get its hands on you. Shoot until it drops you.',7);sound(680,.05,.3);refresh()
+  if(!rescued&&(stage>2||found>4)&&stage!==4&&!(siege&&stage===5)&&stage<7&&clock-whistled>(whistled?38:9)&&!fright)whistle();
+  if(!rescued&&reached(lost,4.6)){
+   rescued=true;boone=fieldUnit('rifle',lost[0]+.6,lost[1]+2.6);boone.max=140;boone.hp=95;boone.path=route(boone.p,V(...lost));booneKit(boone);torch(boone);
+   const tale=kids?['Don’t squirt! Sergeant Boone. I run this course.','It came in behind the tents without a sound. It wanted to hug everybody.','Harris got the biggest hug of all. I ran for it, and left my cap on your marker so you’d know.','Stay close together. They’re shy of a crowd, and they can’t stand a big splash.']
+    :['Don’t shoot! Sergeant Boone. I run this course.','It came in behind the tents. Not a sound. It had Harris over its head before anyone was on his feet.','It pulled him in half. I ran. I put my cap on your marker so somebody would know, and I blew that whistle all night.','Stay close together. They pick off whoever’s alone. And use your grenades. It’s the one thing they back away from.'];
+   tale.forEach((line,i)=>anyway(i*5.4,()=>alive(boone)&&speak(boone,line,5.2)));anyway(tale.length*5.4,()=>speak(lead(),'You’re with us now, Sergeant.',3));sound(680,.05,.3);refresh()
   }
   if(stage===0){
    if(t>9&&!nag){nag=1;knock(46,22,1)}
    if(reached(one,3)){next(1);sound(620,.05,.25);speak(voice('scout'),'Marker one.',2.5);nag=0;after(3,()=>knock(48,8,3));after(7.5,()=>speak(voice('gunner'),'Who chops wood at two in the morning?',4));after(12.5,()=>speak(lead(),'Nobody lives up here. Keep moving.',4))}
   }else if(stage===1){
-   if(!talked&&friends.some(u=>D(u.p,V(...two))<13)){
-    talked=true;hush=true;
-    // It runs past behind the trees, not looking at anybody.
-    first.place(46,14);first.cross([[34,13.6],[22,14.6],[10,13.6],[-4,14.6],[-18,13.8],[-34,14.4]],6,()=>first.park());report('limb',V(44,14),'',1.4);
-    after(1.6,()=>{scare(first,10.5);speak(friends.find(f=>D(f.p,first.p)<26)||voice('scout'),'Movement! In the trees!',2.4)});
-    after(4.4,()=>speak(voice('gunner'),'What is that? What is that?',2.4));after(7,()=>speak(voice('medic'),'Where did it go? I lost it!',2.6));
-    after(9.8,()=>speak(lead(),'Watch behind us. That was no deer.',3.4));after(14,()=>whoop(-40,2))
+   if(!scene1&&friends.some(u=>D(u.p,V(...two))<13)){
+    runBy();return
    }
-   if(reached(two,2.8)&&!fright){next(2);nag=0;sound(420,.05,.25);speak(voice('scout'),'Marker two is gone. Pulled clean out of the ground. There are tracks, going down into the trees.',6.5);after(7,()=>speak(lead(),'The instructors aren’t answering. Follow the tracks. Stay close.',5))}
+   if(reached(two,2.8)&&clock>hold){next(2);nag=0;sound(420,.05,.25);speak(voice('scout'),'Marker two is gone. Pulled clean out of the ground. There are tracks, going down into the trees.',6.5);after(7,()=>speak(lead(),'The instructors aren’t answering. Follow the tracks. Stay close.',5))}
   }else if(stage===2){
-   if(t>14)hush=false;
    for(const [i,c] of clues.entries())if(!c.found){const u=friends.find(f=>D(f.p,V(...c.p))<4.2);if(u){
     for(const o of clues.slice(0,i+1))o.found=true;found=i+1;speak(u,c.text,5);sound(520,.04,.2);nag=clock;
     if(i===1)after(4.5,()=>knock(-30,-22,2));
@@ -529,7 +763,7 @@ function huntMission(){
   if(stage===2)for(const c of clues)if(c.found&&c===clues.filter(c=>c.found).at(-1))list.push([...c.p,'TRACKS','#d9c78e']);
   if(stage===3||stage===4&&!ended0)list.push([...camp,'CAMP']);
   if(stage===5&&!met)list.push([...porch,'CABIN']);if(stage===6)list.push([...hill,'SIGNAL PYRE']);
-  if(siege&&!rescued)list.push([...lost,'BIG ROCKS','#d9c78e']);
+  if((siege||whistled)&&!rescued)list.push([...lost,siege?'BIG ROCKS':'WHISTLE','#d9c78e']);
   for(const p of pings)list.push([p.x,p.z,p.label,'#cdd9ee',true]);
   return list
  }
@@ -543,10 +777,10 @@ function huntMission(){
    stage>=7&&['Hold the light until they leave',!!won]],
    optional:[['Find the missing sergeant',rescued],['Bring everybody home',won?!units.some(u=>!u.enemy&&!alive(u)):false,units.some(u=>!u.enemy&&!alive(u))]]}
  }
- return {title:'Bigfoot Hunt',series:'BONUS CONTENT',brief:'A night navigation drill in the high timber, forty miles behind the line. Two markers and a hot drink at the instructors’ camp. The locals told us to camp somewhere else. We asked them why, and they changed the subject.',
+ return {title:'Night Training',series:'BONUS CONTENT',brief:'A night navigation drill in the high timber, forty miles behind the line. Two markers and a hot drink at the instructors’ camp. The locals told us to camp somewhere else. We asked them why, and they changed the subject.',
   region:'mountains',ground:0x4d5240,stone:0x6b6d70,routes,sight:.62,build,deploy,tick,life,goal,markers,tasks,objectives,
   ambience:[{clip:'night',level:bedLevels.night,reach:9,near:()=>hush?60:0}],
   epilogue(){if(won&&!embers&&clock-won>9.5){embers=1;report('knock',V(hill[0],4-fieldLimit),'',1.4)}},
   // For the walkthrough check.
-  probe:()=>({stage,first,pair,stalker,old,rescued,clues,scared:()=>!!fright,spots:{one,two,camp,cabin:porch,hill,lost}})}
+  probe:()=>({roam:()=>({prowler,rushes,spare:()=>prowl.find(u=>!down(u))}),stage,first,pair,stalker,old,rescued,clues,scared:()=>!!fright,spots:{one,two,camp,cabin:porch,hill,lost}})}
 }

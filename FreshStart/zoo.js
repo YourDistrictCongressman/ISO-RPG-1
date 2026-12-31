@@ -75,7 +75,7 @@ function zooDog(x,z){
 function zooBigfoot(x,z){
  const m=sasquatchModel(x,z),{root,body}=m;root.name='Bigfoot';let t=0,phase=0,pace=0,wave=0,way=1,hurt=9,end,torn,ending;root.rotation.y=.2;
  quarry(root,handle(body,.45),'bigfoot',.8,1.35,(p,blast)=>{
-  ending=m.deaths[Math.floor(Math.random()*m.deaths.length)];end=0;if(blast&&!kids){torn=true;m.tear(p)}else{sound(70,.4,.7);if(!kids)spray(body.localToWorld(new T.Vector3(0,.5,.2)),false,1,p)}
+  ending=blast?'blown':m.deaths[Math.floor(Math.random()*m.deaths.length)];end=0;if(blast&&!kids){torn=true;m.tear(p)}else{sound(70,.4,.7);if(!kids)spray(body.localToWorld(new T.Vector3(0,.5,.2)),false,1,p)}
  },6,()=>{hurt=0;sound(92,.2,.5)});
  return dt=>{
   if(torn)return;t+=dt;

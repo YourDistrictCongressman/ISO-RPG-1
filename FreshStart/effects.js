@@ -309,13 +309,30 @@ function unpacked(m){
  return out
 }
 // `torn` leaves two pieces, parted at the waist, instead of coming apart at every joint.
+// What is inside a soldier pulled in two: a wall of flesh across each half, the end of the spine, the
+// last ribs and a few loops of gut. `end` is 1 for the upper half, which opens downward, and -1 for the legs.
+// The frame runs up the spine with the belly in front, and the waist is `wide` by `deep`.
+function innards(end,wide,deep){
+ const s=sculpt(end+7),meat=0x8e1c20,dark=0x4d0c12,fat=0xd98f70,bone=0xe9dcb8,gut=[0xc65a5c,0xb44650,0xd57a70],n=14,ring=(k,y)=>Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n;return new T.Vector3(k*wide*Math.sin(a),end*(y+(i%2?.012:-.008)),k*deep*Math.cos(a))});
+ const rows=[[ring(1.02,0),fat],[ring(.86,.006),meat],[ring(.55,.03),dark],[ring(0,.045),dark]];
+ for(let i=1;i<rows.length;i++)for(let j=0;j<n;j++){const k=(j+1)%n,a=rows[i-1][0],b=rows[i][0];s.quad(a[j],a[k],b[k],b[j],rows[i-1][1],j%2?1:.86)}
+ // The spine, snapped, with marrow showing.
+ for(let i=0;i<3;i++){const y=end*(.03-.042*i);s.geo(sceneryRod,0,y,-deep*.55,.05,.03,.046,bone,.05*i,.4*i,0);s.box(0,y,-deep*.55-.03,.018,.02,.04,bone)}
+ s.geo(sceneryRod,0,-end*.078,-deep*.55,.026,.014,.026,0x9c2428);
+ if(end>0)for(const q of [-1,1])for(let i=0;i<2;i++){const y=.02-.03*i,k=.8-.1*i;s.bar([q*wide*k,y,-deep*.25],[q*wide*(k-.06),y-.018,deep*.32],.022,bone);s.bar([q*wide*(k-.06),y-.018,deep*.32],[q*wide*(k-.3),y-.012,deep*.62],.018,bone)}
+ // Loops hang out of the top half and lie heaped in the bottom one.
+ const loop=(pts,w,c)=>{for(let i=1;i<pts.length;i++)s.bar(pts[i-1],pts[i],w,c)};
+ if(end>0){loop([[-.06,.02,.02],[-.075,-.05,.05],[-.04,-.1,.06],[0,-.07,.055],[.015,.01,.03]],.042,gut[0]);loop([[.05,.02,.03],[.07,-.07,.02],[.055,-.15,.035],[.025,-.17,.05]],.036,gut[1]);loop([[-.01,.02,-.01],[.01,-.05,-.01],[.05,-.045,.05]],.04,gut[2])}
+ else for(const [cx,cz,r,y,w,c,t,k] of [[-.3,.12,.46,.012,.05,0,0,9],[.34,-.05,.4,.02,.046,1,1.4,8],[.05,.38,.34,.045,.044,2,2.6,8],[-.08,-.1,.27,.06,.042,0,4,6]]){const p=[];for(let i=0;i<k;i++){const a=t+i*.74,q=r*(1+.24*Math.sin(i*2.3+t));p.push([wide*(cx+q*Math.sin(a)),y+.014*Math.sin(i*2.1+t),deep*(cz+q*Math.cos(a))])}loop(p,w,gut[c])}
+ const m=s.mesh(new T.Group());m.name='Innards';return m
+}
 function breakApart(u,helmetOnly=false,grounded=false,torn=false){
  const separate=!torn&&detachHelmets&&!fixedHelmet(u);
  // However somebody dies, their eyes are shut.
  if(!helmetOnly)closeEyes(u);
  if(separate&&!grounded)indexHelmet(u);
  u.root.updateMatrixWorld(true);
- const groups=new Map();
+ const groups=new Map(),waist=[];
  u.model.traverse(m=>{
   if(!m.isSkinnedMesh)return;
   const g=m.geometry,{skinIndex,skinWeight,uv,position}=g.attributes;
@@ -329,7 +346,7 @@ function breakApart(u,helmetOnly=false,grounded=false,torn=false){
    for(let k=1;k<4;k++)if(weight[i*4+k]>weight[i*4+slot])slot=k;
    const id=skinIndex.array[i*4+slot],name=m.skeleton.bones[id].name;
    labels.push(helmet?.[i]?(name.startsWith('strap')?name:'helmet'):regions[id]);
-   points.push(pose(i,new T.Vector3()))
+   points.push(pose(i,new T.Vector3()));if(torn&&/pelvis|spine/.test(name))waist.push(points[i])
   }
   for(let i=0;i<(g.index?g.index.count:position.count);i+=3){
    const a=g.index?g.index.getX(i):i,b=g.index?g.index.getX(i+1):i+1,c=g.index?g.index.getX(i+2):i+2;
@@ -360,6 +377,16 @@ function breakApart(u,helmetOnly=false,grounded=false,torn=false){
    chunk.userData.contact=[...new Set(tris.map(v=>v.p))].map(p=>p.clone())
   }
  });
+ if(torn&&waist.length){
+  // Fitted to the skin around the waist, whatever he wears and however he is lying.
+  const at=n=>u.bones[n].getWorldPosition(new T.Vector3()),low=at('pelvis'),up=at('chest').sub(low).normalize(),right=at('thigh.L').sub(at('thigh.R')),mid=at('spine');right.addScaledVector(up,-right.dot(up)).normalize();
+  const front=right.clone().cross(up).normalize(),near=waist.map(p=>p.clone().sub(mid)).filter(p=>Math.abs(p.dot(up))<.1&&p.dot(front)>0),mean=v=>Math.min(.3,near.reduce((n,p)=>n+Math.abs(p.dot(v)),0)/Math.max(1,near.length)*1.5);
+  for(const [key,end] of [['top',1],['legs',-1]])if(groups.has(key)){
+   const m=innards(end,Math.max(.12,mean(right)),Math.max(.09,mean(front)));
+   m.geometry.applyMatrix4(new T.Matrix4().makeBasis(right,up,front).setPosition(mid.clone().addScaledVector(up,end*.03)));
+   const pos=m.geometry.attributes.position;m.castShadow=true;m.userData.stains=[];m.userData.contact=Array.from({length:pos.count},(_,i)=>new T.Vector3().fromBufferAttribute(pos,i));m.parent?.remove(m);groups.get(key).add(m)
+  }
+ }
  // Hats, hair, goggles and the butler's whole head hang on the head bone. They stay on it.
  if(!helmetOnly){
   const key=torn?'top':'head',worn=[];u.bones.head.traverseVisible(m=>{if(m.isMesh&&!m.isSkinnedMesh&&!m.material.transparent)worn.push(m)});

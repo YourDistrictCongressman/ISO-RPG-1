@@ -10,7 +10,8 @@ const sceneOn=role=>unitScenes[role]&&!layout&&!tutorial&&options.get('scenes')!
 //  aim(u,t)   what a cast member shoots at, or null. Left out, the nearest foe in range.
 //  view(t)    where the camera looks: {p,size}
 //  limit      seconds before any foe still standing is finished off
-function stage({cast,aim,view,limit=9,done}){
+//  hold       with no foes in it, how long the scene runs. talk shows speech bubbles
+function stage({cast,aim,view,limit=9,hold=0,talk=false,done}){
  const home={p:focus.clone(),size:wheelGoal??zoom},dice=seed,foes=cast.filter(u=>u.enemy);
  if(grenading||thrower?.toss?.approach)cancelThrow();
  drag=null;viewMove=viewBack=wheelGoal=null;running=[];
@@ -18,7 +19,7 @@ function stage({cast,aim,view,limit=9,done}){
   takeControl(u);u.path=[];u.focus=null;if(u.slot&&D(u.slot.p,u.p)>.29)u.slot=null
  }
  for(const u of cast){u.actor=true;u.root.visible=true;u.sure=!u.enemy&&u.role!=='gunner'}
- document.body.classList.add('staged');
+ document.body.classList.add('staged');document.body.classList.toggle('spoken',talk);
  let t=0,quiet=0;
  const near=u=>cast.filter(v=>v.enemy!==u.enemy&&alive(v)&&D(u.p,v.p)<unitRange(u)&&sightline(sight(u),sight(v),0)).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
  function act(u,dt){
@@ -37,18 +38,19 @@ function stage({cast,aim,view,limit=9,done}){
    for(const u of cast)act(u,dt);
    operation?.life?.(dt);carryOn(dt);worldLife(dt,true);
    if(t>limit)for(const u of foes)if(alive(u))damage(u,9999,cast.find(v=>!v.enemy).p);
-   if(!foes.some(alive))quiet+=dt
+   if(t>=hold&&!foes.some(alive))quiet+=dt
   }
   // Out in .9 s, a moment on the result, and back in .8.
   const look=view(t),k=skip?0:smooth(t/.9)*(1-smooth((quiet-1.1)/.8));
   focus.lerpVectors(home.p,look.p,k);zoom=home.size+(look.size-home.size)*k;camera();
   if(!skip&&quiet<1.9)return;
-  insert=null;document.body.classList.remove('sceneEnd','staged');
+  insert=null;document.body.classList.remove('sceneEnd','staged','spoken');
   for(const u of foes)if(alive(u))damage(u,9999,cast.find(v=>!v.enemy).p);
   for(const u of cast){u.actor=u.sure=false;u.aware=null;if(!u.reload)u.ammo=capacity(u)}
   // The mission's own dice carry on as if nothing had happened.
   seed=dice;done(t);refresh()
- }
+ };
+ insert.talk=talk
 }
 // Someone who is only here for the scene. Missions do not count him.
 function extra(role,x,z,yaw=0){

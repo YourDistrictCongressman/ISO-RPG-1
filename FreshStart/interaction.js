@@ -558,7 +558,7 @@ function highlightObject(t,healing=false){
    for(const root of t.b.meshes)root.traverse(m=>{if(m.isMesh)add(m)});
    for(const {m,matrix} of t.b.instances)add(m,matrix)
   }else if(t?.snake)t.snake.group.traverse(m=>{if(m.isMesh)add(m)});
-  else if(t?.awebo||t?.livestock)t.root.traverse(m=>{if(m.isMesh&&!m.material.transparent)add(m)});
+  else if(t?.awebo||t?.livestock||t?.beast)t.root.traverse(m=>{if(m.isMesh&&!m.material.transparent)add(m)});
   else if(t?.model)t.model.traverse(m=>{if(m.isSkinnedMesh||m.isMesh&&m.material.isMeshStandardMaterial&&!m.material.transparent)add(m)})
  }
  if(!overlays.length)return;

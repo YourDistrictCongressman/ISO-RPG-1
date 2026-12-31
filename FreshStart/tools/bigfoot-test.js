@@ -1,5 +1,25 @@
 // Walks the squad through the bonus hunt, then checks the rip, the beasts' health and that Kid's Mode has no blood.
+// With --roam it leaves the trail instead, and checks that they come for it out there and are never caught standing.
+function roamCheck(){
+ const P=operation.probe,ways=[[50,50],[56,-6],[10,-6],[-50,20],[-52,-50],[30,-52],[-10,40]];let w=0,stood=0,worst=0,watched=0,bolts=0,laid=0,was=null;
+ for(const u of team())u.hp=u.max=900;
+ for(let i=0;i<60*420;i++){
+  const s=P(),go=s.stage<2?[s.spots.one,s.spots.two][s.stage]:ways[w%ways.length];
+  if(i%30===0){if(s.stage>1&&D(ridge.hero.p,V(...go))<4)w++;for(const [k,u] of team().entries())if(!u.actor&&!u.path.length)u.path=route(u.p,V(go[0]+k%3-1,go[1]+Math.floor(k/3)-1),.29)}
+  update(1/60);
+  const b=s.roam().prowler;if(b!==was){if(b)watched++;was=b}
+  stood=b&&b.state==='watch'&&b.root.visible?stood+1/60:0;worst=Math.max(worst,stood);if(b?.bolted&&!b.noted){bolts++;b.noted=true}if(b&&!b.bolted)b.noted=false;
+  if(process.argv.includes('--trace')){for(const u of units)if(!u.enemy&&u.hp<=0&&!u.told){u.told=1;console.log(clock|0,'stage',s.stage,u.role,'died',u.rent,units.filter(b=>b.beast).map(b=>b.state+' '+(b.hp|0)+' '+(!!b.raiding)+' '+D(b.p,u.p).toFixed(1)).join('; '))}}
+  for(const u of team()){if(u.downed&&!u.laid)laid++;u.laid=!!u.downed;if(u.downed&&u.downed.t>4)throw Error('Never got up')}
+ }
+ const {rushes}=P().roam();console.log('roamed',w,'legs: hidden',watched,'times, seen and gone',bolts,', ambushes',rushes,', knocked down',laid,', longest in view while hiding',worst.toFixed(2)+'s, squad',team().map(u=>u.hp|0).join());
+ if(rushes<3||worst>.6||!laid)throw Error('The woods are too quiet');
+ // A grenade at its feet must hurt it, and enough of them must finish it.
+ const b=units.find(u=>u.beast&&u.hp>0)||P().roam().spare();b.place(ridge.hero.p.x+9,ridge.hero.p.z);if(b.parked)b.hunt(9);const hp=b.hp;detonate(b.p.clone());if(!(b.hp<hp-500))throw Error('Grenades do nothing');
+ for(let i=0;i<9&&b.hp>0;i++)detonate(b.p.clone());if(b.hp>0)throw Error('Grenades never finish it');for(let i=0;i<60;i++)update(1/60);console.log('grenades: '+hp+' to dead')
+}
 function check(){
+ if(process.argv.includes('--roam'))return roamCheck();
  const P=operation.probe,log=[],order=(p,who=team())=>{for(const [i,u] of who.entries()){if(u.path.length||D(u.p,V(...p))<2.6||units.some(b=>b.beast&&b.hp>0&&b.root.visible))continue;u.path=route(u.p,V(p[0]+(i%3-1)*1.1,p[1]+(Math.floor(i/3)-1)*1.1),.29)}};
  let last=-1,ripped=0,most=0;const tearing=breakApart;
  const spots=()=>{const {stage,spots:s,clues}=P();return [s.one,s.two,(clues.find(c=>!c.found)?.p||s.camp),s.camp,s.camp,s.cabin,s.hill,s.hill][stage]};

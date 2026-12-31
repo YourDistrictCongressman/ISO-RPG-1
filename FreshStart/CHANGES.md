@@ -24,6 +24,19 @@ None.
 
 Newest first.
 
+### 2026-12-31 01:10 -08:00 | Claude | 0.98.58: Night Training, roaming Bigfoots, cutscene, knockdowns, grenades and gore
+- Files: hunt.js, bigfoot.js, effects.js, game.js, animals.js, zoo.js, gun.js, interaction.js, scenes.js, menu.js, tools/bigfoot-test.js, tools/mission-shell.html, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt's notes from the next playthroughs. The mission is now called Night Training, and its menu text no longer mentions Bigfoot.
+  - Bigfoots roam (`roam`). One hides near the squad wherever it goes, shows red eyes, rushes in, hits somebody and is gone. One that is seen hiding runs at once. None can vanish while a soldier is looking at it.
+  - The first run-by is a scene that holds the controls (`runBy`). `stage` in scenes.js takes `hold` and `talk` for a scene with no enemies and with speech.
+  - An order to shoot a Bigfoot lasts while it slips behind trees, and it lights up when pointed at. Grenades hurt it, rock it back, throw it, or blow it apart. Easter egg Bigfoots still can't be targeted.
+  - A blow knocks a soldier down, and a soldier dropped from a lift lands on his back. Both have to get up.
+  - A third attack (`leap`): it jumps on a soldier with both fists, pins him and slams again until he is dead or it has lost a fifth of its health, then runs. The punch now starts in the hips and the shoulder.
+  - Soldiers pulled in half have insides (`innards`) and a few strands of gut (`entrails`). Neither appears in Kid's Mode. The lift and the pull move more.
+  - Sergeant Boone has his own look and a story, a whistle leads to him, and his cap hangs on the stolen marker. New control markers, a faint trail, whole trees in the log stacks, and a big toe that joins the foot.
+- Tested: `bigfoot` seeds 43, 1, 2, 3, 8, 9 `--hard` and 43 `--kids` (4 to 10 of 10 home), `--roam` with seeds 43 and 5, `base 43`, `ambush 45`, `harbor 45`, `radar 43`, `tanks 43`, `range 43 --zoo`, `dry 43`, `combat 43`, menu checks and a full build with route scans. The scene, every attack, both kinds of blast, the rip, the falls, Boone, the markers and the prints were stepped through by script in Chrome.
+- Good to know: not timed on a phone, and the sounds were not checked by ear. Boone is a rifleman with extra parts until the new body is ready.
+
 ### 2026-12-31 00:39 -08:00 | Claude | 0.98.57: Bigfoot Hunt is longer, Bigfoot moves and dies better, eyes close on every death
 - Files: hunt.js, bigfoot.js, effects.js, game.js, animals.js, zoo.js, menu.js, tools/bigfoot-test.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt's notes from the first playthrough.

@@ -2123,6 +2123,8 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
   const distance=u.tower?p.distanceTo(u.p):Math.max(0,D(p,u.p)-(u.tank?tkSide(0):0));
   if(distance>=reach||!clear(p,u.p,0,true))continue;
   let power=blastDamage(distance,shell,reach)*(volley?.power||1);
+  // It takes a lot of bullets, and a blast counts for as many.
+  if(u.beast){u.hurt(Math.ceil(power*weapons.beastBlast),p,true);continue}
   if(volley&&!u.tank){
    // Twin barrels share one casualty and one damage budget per soldier.
    const direct=u===volley.target;
@@ -3708,7 +3710,8 @@ function update(dt){
    if(clock>=u.fleeUntil)u.fleeing=false
   }
   let t=u.focus;
-  if(t&&(!alive(t)||!t.root.visible)){
+  // A beast slips behind trunk after trunk. An order to shoot it outlasts that.
+  if(t&&(!alive(t)||!t.root.visible&&!(t.beast&&!t.parked&&clock-t.spotted<3))){
    if(u.pursuing&&u.path===u.pursuing&&!alive(t))u.path=[];
    u.pursuing=null;t=u.focus=null
   }
@@ -4486,6 +4489,7 @@ function near(u,x,y){
   const [fx,fy]=at(u.p,(u.role==="commander"?2.34:2.02)+u.model.position.y);
   if(Math.abs(fx-x)<53&&y>=fy-29&&y<fy+7)return true
  }
+ if(u.beast){const [i,j]=at(u.p,1.15);return Math.hypot(x-i,(y-j)*.6)<Math.max(24,.85*height/zoom)}
  let [i,j]=at(u.p,.95+u.model.position.y*.55);return Math.hypot(x-i,(y-j)*.65)<Math.max(17,(u.tank?tk(1.36):.56)*height/zoom)}
 // Zoom affects only the orthographic scale. Explicit range presets own pitch and framing.
 let wheelGoal=null,viewMove=null,viewBack=null;
@@ -4627,7 +4631,7 @@ function eggStatus(){
 // The campaign is won. The main menu looks for this to show Bonus Content.
 function unlockBonus(){
  let kept=true;try{localStorage.setItem('oa.bonus','1')}catch{kept=false}
- $('dialog').querySelector('h2').insertAdjacentHTML('afterend','<p class="bonus" style="border:1px solid #ffb14f;padding:10px 12px"><strong style="color:#ffb14f">Bonus content unlocked</strong><br>'+(kept?'You finished the campaign. Bigfoot Hunt is waiting under Bonus Content on the main menu.':'You finished the campaign, but this browser would not save the unlock. Allow site storage and win again to keep it.')+'</p>')
+ $('dialog').querySelector('h2').insertAdjacentHTML('afterend','<p class="bonus" style="border:1px solid #ffb14f;padding:10px 12px"><strong style="color:#ffb14f">Bonus content unlocked</strong><br>'+(kept?'You finished the campaign. Night Training is waiting under Bonus Content on the main menu.':'You finished the campaign, but this browser would not save the unlock. Allow site storage and win again to keep it.')+'</p>')
 }
 function finish(win){
  const next=nextMission(win);
@@ -4944,7 +4948,7 @@ function frame(dt){
  for(const m of awning)m.material.opacity+=( (fade?.12:1)-m.material.opacity)*Math.min(1,dt*16);
  if(operation||practice||creek||ambush)sunFollows();
  visibility();blowSocks();renderView();
- if(insert||operation?.cinematic){document.body.classList.add('sceneEnd');if(tutorial)instructorLabels();return}
+ if(insert||operation?.cinematic){document.body.classList.add('sceneEnd');if(insert?.talk){ctx.clearRect(0,0,width,height);dialogue()}if(tutorial)instructorLabels();return}
  showSilhouettes();hud()
 }
 function fpsMeter(el,enabled,start){

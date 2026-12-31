@@ -49,7 +49,7 @@ i{height:4px;display:block;background:#89b96b;margin-top:6px}.active i{backgroun
 @media(max-width:640px){:root{--acts:124px}#commands{left:calc(var(--map) + 16px)}#abilities,#plan{grid-template-columns:1fr}}
 #recover.cue{background:#ffae54;color:#27190e}
 .staged:after{content:'Space skips';position:fixed;right:20px;bottom:16px;font:600 13px 'Segoe UI';color:#fff2ce;text-shadow:0 1px 3px #000}@media(pointer:coarse){.staged:after{content:'Tap to skip'}}
-.sceneEnd #commands,.sceneEnd #actions,.sceneEnd #top,.sceneEnd #brief,.sceneEnd #map,.sceneEnd #roster,.sceneEnd #overlay{display:none}
+.sceneEnd #commands,.sceneEnd #actions,.sceneEnd #top,.sceneEnd #brief,.sceneEnd #map,.sceneEnd #roster,.sceneEnd:not(.spoken) #overlay{display:none}
 #sergeant{position:fixed;transform:translate(-50%,-100%);width:min(348px,80vw);display:flex;flex-direction:column;gap:3px;text-align:center;pointer-events:none;z-index:3}
 #sergeant:empty{display:none}
 #sergeant:not(.docked):after{content:'';position:absolute;top:100%;left:calc(50% - 8px + var(--arrow));border:8px solid transparent;border-top-color:#191d1c}

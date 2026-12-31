@@ -164,7 +164,7 @@ function sasquatchModel(x,z,{silver=false}={}){
   const {foot}=legs[i],sole='sasquatch foot'+q;
   if(!skins.has(sole+' done')){
    const pad=[['e',0,-.03,-.02,.08,.085,.092,.05],['e',0,-.075,.04,.086,.045,.15,.04],['e',0,-.082,.16,.094,.036,.08,.03],['e',0,-.08,-.075,.072,.04,.06,.03]];
-   for(let k=0;k<5;k++)pad.push(['e',q*(-.068+k*.036),-.09,.262-k*k*.0055,.024-.0024*k,.024-.002*k,.034-.003*k,.008]);
+   for(let k=0;k<5;k++)pad.push(['c',q*(-.066+k*.034),-.09,.2-k*k*.004,.017-.001*k,q*(-.074+k*.0385),-.092,.268-k*k*.0065-(k?0:.004),(k?.022:.03)-.0018*k,.006]);
    const g=skin(sole,pad,.0125,(a,b,c,up)=>c>.15||b<-.095?[up>.5&&c>.255?0x7a6355:hide,.88+.14*up]:coat(a,b,c,up),.002);
    skins.set(sole+' done',furred(g,330,.06,12,(p)=>new T.Vector3(0,-.6,.7),(a,b,c)=>c<.15&&b>-.075))
   }
@@ -225,17 +225,35 @@ function sasquatchModel(x,z,{silver=false}={}){
  // Both fists come up over the head and down through whatever is in front. The blow lands at t = .5.
  function smash(t){
   const P=base(),up=span(t,0,.36)*(1-span(t,.4,.5)),hit=span(t,.4,.5)*(1-span(t,.66,1)),cock=span(t,.24,.4)*(1-span(t,.43,.5));P.y+=.05*up-.24*hit;P.lean=.16-.3*up+.42*hit;P.chest=[.12-.34*up+.42*hit,0,0];P.head=[-.26+.1*up-.5*hit,0,0];P.jaw=.3*up+.6*hit;P.out=.05+.12*(up+hit);
-  P.arms=[-1,1].map(q=>[-.06-2.5*up-1.05*hit,-q*.3*up,q*(.12*(1-up)-.06*up-.14*hit),-.32-1.05*up-.4*cock+.1*hit,0,0,.1-.5*up-.3*cock+.25*hit,0,-q*.1]);P.shrug=[0,1].map(()=>[.12*up-.2*hit,.3*hit-.15*up]);P.grip=[.3+.7*Math.max(up,hit),.3+.7*Math.max(up,hit)];P.feet[1].f=.22*hit;P.feet[0].f=-.2*hit;return P
+  P.arms=[-1,1].map(q=>[-.06-2.5*up-1.05*hit,-q*.3*up,q*(.12*(1-up)-.06*up-.14*hit),-.32-1.05*up-.4*cock+.1*hit,0,0,.1-.5*up-.3*cock+.25*hit,0,-q*.1]);P.shrug=[0,1].map(()=>[.28*up-.26*hit,.42*hit-.28*up]);P.chest[1]=.12*up-.1*hit;P.sz=-.08*up+.12*hit;P.grip=[.3+.7*Math.max(up,hit),.3+.7*Math.max(up,hit)];P.feet[1].f=.22*hit;P.feet[0].f=-.2*hit;return P
  }
- // One long backhand. Lands at t = .45.
+ // One long backhand. It starts in the feet: the hips open and close, the chest follows, the shoulder is
+ // thrown forward, and the elbow and the hand come last. Lands at t = .45.
  function swipe(t,side=1){
-  const P=base(),i=side>0?1:0,back=span(t,0,.3)*(1-span(t,.32,.5)),out=span(t,.32,.5)*(1-span(t,.62,1));P.lean=.16+.12*out;P.chest=[.16,side*(.7*back-.85*out),0];P.twist=side*(.25*back-.3*out);P.head=[-.3,-side*(.7*back-.8*out),0];P.jaw=.2+.3*out;
-  const whip=span(t,.4,.54)*(1-span(t,.62,1));P.arms[i]=[-.5-.9*(back+out),side*(.35*back-.3*out),side*(.3+1.05*back-.5*out),-.35-1.15*Math.max(back,out-whip)+.15*whip,0,0,-.35*Math.max(back,out-whip)+.3*whip,0,-side*.2];P.shrug[i]=[.12*back,.35*out-.3*back];P.shrug[1-i]=[0,-.2*out];P.grip[i]=.45;P.arms[1-i][0]=.25*out;P.arms[1-i][3]=-.6;P.out=.12;P.y-=.05*(back+out);return P
+  const P=base(),i=side>0?1:0,back=span(t,0,.3)*(1-span(t,.32,.5)),out=span(t,.32,.5)*(1-span(t,.62,1)),hip=span(t,.25,.42)*(1-span(t,.6,1)),past=span(t,.46,.62)*(1-span(t,.68,1));
+  P.lean=.16-.07*back+.2*out;P.twist=side*(.4*back-.5*hip);P.roll=side*(-.09*back+.1*out);P.sz=-.09*back+.17*hip;P.sx=side*(.07*back-.08*hip);P.y-=.1*back+.05*out;
+  P.chest=[.16-.08*back+.1*out,side*(.8*back-.95*out-.16*past),side*(.17*back-.22*out)];P.head=[-.3,-side*(.85*back-.95*out),-side*.1*out];P.jaw=.2+.4*out;
+  const whip=span(t,.4,.54)*(1-span(t,.62,1));P.arms[i]=[-.5-.55*back-.95*out,side*(.45*back-.4*out-.25*past),side*(.3+.72*back-.5*out),-.35-1.3*Math.max(back,out-whip)+.2*whip,0,0,-.4*Math.max(back,out-whip)+.35*whip,0,-side*.2];
+  P.shrug[i]=[.2*back+.05*out,.62*out-.55*back];P.shrug[1-i]=[.1*back-.06*out,.3*back-.4*out];P.grip[i]=.45+.3*out;
+  P.arms[1-i]=[-.35*back+.5*out,0,-side*(.2+.35*out),-.7-.4*back,0,0,.1,0,side*.1];P.out=.12+.05*back;P.feet[i].f=-.2*back+.3*hip;P.feet[i].p=.25*back*(1-hip);P.feet[1-i].f=.1*back-.2*hip;P.feet[1-i].p=.35*hip;return P
  }
- // Holding somebody overhead by both ends. `part` pulls the ends apart.
+ // Down on its haunches, up with both fists behind its head, and everything lands at once. In the air
+ // from t = .28 to .8. Whoever moves it along carries it up and over.
+ function leap(t){
+  const P=base(),low=span(t,0,.2)*(1-span(t,.24,.34)),air=span(t,.26,.4)*(1-span(t,.76,.84)),up=span(t,.3,.55)*(1-span(t,.75,.83)),hit=span(t,.75,.83);
+  P.y-=.34*low+.26*hit;P.lean=.16+.5*low+.22*air+.42*hit;P.chest=[.12+.25*low-.45*up+.42*hit,0,0];P.head=[-.26-.35*low-.15*air-.5*hit,0,0];P.jaw=.2*low+.75*air+.6*hit;P.out=.06+.16*(low+air+hit);
+  P.arms=[-1,1].map(q=>[-.06+1*low-2.75*up-1.05*hit,-q*.3*up,q*(.12+.35*low-.1*up-.14*hit),-.32-.5*low-1.15*up+.1*hit,0,0,.1-.5*up+.25*hit,0,-q*.1]);P.shrug=[0,1].map(()=>[.32*up-.25*hit,-.3*low-.3*up+.45*hit]);P.grip=[.3+.7*Math.max(up,hit),.3+.7*Math.max(up,hit)];
+  P.feet[0]={f:-.12*low-.5*air-.24*hit,u:HEEL+.34*air,p:.35*low+1.1*air};P.feet[1]={f:.1*low-.12*air+.24*hit,u:HEEL+.46*air,p:.3*low+.8*air};return P
+ }
+ // Holding somebody overhead by both ends. `part` pulls the ends apart. It is hard work: it rocks from foot
+ // to foot, sinks and heaves, and when they give it all goes at once, through the back and the shoulders.
  function hold(k,part=0,t=0){
-  const P=base(),low=1-k,strain=k*(1-part)*Math.sin(t*38)*.02;P.y+=.02*k-.1*low;P.lean=.16+.3*low-.12*k;P.chest=[.12+.3*low-.2*k,strain,strain];P.head=[-.3-.18*k,0,strain];P.jaw=.25*k+.5*part;P.out=.12;
-  P.arms=[-1,1].map(q=>[-.75*low-2.62*k+.1*part,0,q*(.02+.52*k+.5*part)+strain,-.5*low-.42*k+.25*part,0,0,-.1,0,-q*.15]);P.grip=[.75,.75];return P
+  const P=base(),low=1-k,pull=k*(1-part)*span(t,.45,1.3),strain=pull*Math.sin(t*38)*.02,rock=k*Math.sin(t*5.4),twist=k*Math.sin(t*4.1+.5),give=part*Math.exp(-2.6*Math.max(0,t-1.4)),snap=give*Math.sin(Math.max(0,t-1.36)*9);
+  P.sx=.09*rock;P.sz=.05*k-.1*pull+.1*give;P.y+=.02*k-.1*low-.1*pull*(.7+.3*Math.sin(t*8.5))+.05*give;P.lean=.16+.3*low-.12*k-.12*pull+.2*give;P.roll=.1*rock*(1-.4*part);P.twist=.17*twist+.12*snap;
+  P.chest=[.12+.3*low-.2*k-.24*pull+.3*snap,.2*twist*(1-part)+strain+.22*snap,-.17*rock+strain];P.head=[-.3-.18*k+.16*pull-.25*give,-.22*twist+.45*part*Math.sin(t*10)*Math.exp(-1.8*Math.max(0,t-1.5)),.14*rock+strain];P.jaw=.25*k+.25*pull+.5*part;P.out=.12+.07*pull;
+  const tip=.16*Math.sin(t*4.7+.8)*k*(1-.5*part);
+  P.arms=[-1,1].map(q=>[-.75*low-2.62*k+.1*part+q*tip+.14*pull,q*.1*pull,q*(.02+.52*k+.62*part+.12*snap)+strain+.5*tip,-.5*low-.42*k-.34*pull+.36*part+q*.5*tip,0,0,-.1-.2*pull+.25*part,0,-q*.15-tip]);P.grip=[.75,.75];
+  P.shrug=[-1,1].map(q=>[.1*k+.14*pull-.12*part+q*.5*tip,.12*pull-.25*part]);P.feet[0].f=.17*k+.05*pull;P.feet[1].f=-.2*k-.06*pull;P.feet[1].p=.18*pull;return P
  }
  // Where the fists are, in the world.
  const fists=()=>arms.map(({hand})=>hand.localToWorld(new T.Vector3(0,-.12,.02)));
@@ -276,16 +294,24 @@ function sasquatchModel(x,z,{silver=false}={}){
    P.y=1.05-.72*e;P.lean=.16*(1-e)-.12*e*(1-k);P.chest=[.12*(1-k)+.42*e*(1-k)+.15*jolt,.1*k,0];P.head=[-.26+.55*e*(1-k)+.2*k-.4*span(t,.7,1.1)*(1-k),.15*e-.6*k,0];
    P.arms=[[.45*e*(1-k)+.3*k,0,-(.12+.4*e+.6*k),-.3+.15*k,0,0,.2*(1-k),0,0],[-.75*e+1.02*k,0,.12-.25*e*(1-k)+.5*k,-1.5*e+1.3*k,0,0,-.2*(1-k),0,.2*e]];P.shrug=[[.14*e*(1-k),0],[0,.2*e]];
    P.feet=[{f:.72*e*(1-k)+.02*k,u:HEEL-.02*e-.76*k,p:-.5*e+.9*k},{f:.5*e*(1-k)+.26*k,u:HEEL-.5*k,p:-.1*e+.2*k}];P.out=.2*e;return [-1.5*k,0]
+  },
+  // Lifted off its feet by a blast, arms and legs trailing, then down hard on its back and up once more.
+  blown(t,P){
+   const s=clamp(t/.66,0,1),r=clamp((t-.66)/.3,0,1),fly=span(t,0,.12)*(1-span(t,.56,.74)),k=span(t,.04,.66),b=bump(t,.96),rest=span(t,.96,1.7);
+   P.y=1.05;P.lean=.16*(1-k)+.42*fly;P.chest=[.42*fly-.05*rest,.2*fly-.16*rest,.12*fly];P.head=[.35*fly-.15*(1-fly)*k,.62*rest,0];
+   P.arms=[-1,1].map((q,i)=>[-1.35*fly-(i?-.3:-.25)*rest,0,q*(.12+.75*fly+(i?1.15:.7)*rest),-.4*fly-(i?.35:.15)*rest,0,0,-.4*fly,0,0]);P.shrug=[0,1].map(()=>[.1*fly,.3*fly]);
+   P.feet=[{f:.42*fly+.05*rest,u:HEEL+.2*fly-.05*rest,p:.7*fly+.3*rest},{f:.6*fly+.3*rest,u:HEEL+.42*fly+.24*rest,p:.5*fly+.1*rest}];P.out=.08+.22*Math.max(fly,rest);
+   return [-(1.52*k-.05*b),.12*fly,1.15*4*s*(1-s)+.16*4*r*(1-r)]
   }
  };
  const bump=(t,at)=>t>at?Math.exp(-6*(t-at))*Math.abs(Math.sin(14*(t-at))):0;
  function die(t,kind='back',from){
   const P=base();P.jaw=.5*span(t,0,.3)-.2*span(t,1.8,2.8);P.grip=[.3+.4*span(t,0,.3)-.35*span(t,1.6,2.6),.25+.4*span(t,0,.3)-.3*span(t,1.9,2.9)];
-  const [over,aside]=deaths[kind](t,P);root.rotation.order='YXZ';root.rotation.x=over;root.rotation.z=aside;
+  const [over,aside,up=0]=deaths[kind](t,P);root.rotation.order='YXZ';root.rotation.x=over;root.rotation.z=aside;
   apply(from&&t<.3?mix(from,P,smooth(t/.3)):P);for(const l of lids)l.visible=t>1.3;
-  const floor=root.userData.floor||0;root.position.y=floor;root.updateMatrixWorld(true);let h=9;for(const [o,x,y,z,r] of props)h=Math.min(h,o.localToWorld(low.set(x,y,z)).y-r);root.position.y=2*floor-h
+  const floor=root.userData.floor||0;root.position.y=floor;root.updateMatrixWorld(true);let h=9;for(const [o,x,y,z,r] of props)h=Math.min(h,o.localToWorld(low.set(x,y,z)).y-r);root.position.y=2*floor-h+up
  }
- return {root,body,chest,head,jaw,arms,legs,pelt,frame,stand,HEEL,close,shoulders,ember,base,apply,mix,stride,run,idle,lean,roar,smash,swipe,hold,fists,flinch,die,deaths:Object.keys(deaths),tear:(p,power=3.4)=>tearSasquatch({root,head,arms,legs,pelt,frame},p,power)}
+ return {root,body,chest,head,jaw,arms,legs,pelt,frame,stand,HEEL,close,shoulders,ember,base,apply,mix,stride,run,idle,lean,roar,smash,swipe,leap,hold,fists,flinch,die,deaths:Object.keys(deaths).filter(k=>k!=='blown'),tear:(p,power=3.4)=>tearSasquatch({root,head,arms,legs,pelt,frame},p,power)}
 }
 // Blown apart at the joints. The pelt is posed first, then each region is cut clean where it meets the next.
 function tearSasquatch({root,head,arms,legs,pelt,frame},p,power){

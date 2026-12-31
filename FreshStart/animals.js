@@ -309,7 +309,13 @@ function yardDog(x,z){
 // ---------------------------------------------------------------- The thing in the timber
 // One print, three times the size of a boot. The canvas is centered on the sole.
 function bigPrint(g,s){
- for(const [c,o] of [['#d9c78e66',.04],['#33240fbb',0]]){g.fillStyle=c;g.beginPath();g.ellipse(o,.05+o,.17,.34,0,0,7);g.fill();g.beginPath();g.ellipse(o,-.26+o,.13,.15,0,0,7);g.fill();for(let k=0;k<5;k++){g.beginPath();g.ellipse(s*(-.14+k*.07)+o,.46-k*k*.012+o,.045-.004*k,.06,0,0,7);g.fill()}}
+ for(const [c,o] of [['#d9c78e66',.03],['#33240fbb',0]]){
+  // One outline, so nothing shows where its parts overlap. Each toe runs back into the ball of the foot.
+  const blob=(x,y,a,b,turn=0)=>{g.moveTo(x+o+a*Math.cos(turn),y+o+a*Math.sin(turn));g.ellipse(x+o,y+o,a,b,turn,0,6.2832)};
+  g.fillStyle=c;g.beginPath();blob(0,.08,.165,.31);blob(0,-.24,.125,.16);
+  for(let k=0;k<5;k++)blob(s*(-.115+k*.061),.4-k*k*.014,k?.034-.002*k:.052,.1-.006*k,-s*(-.16+.08*k));
+  g.fill()
+ }
 }
 // The trail is what it left on the way in. The way home runs from where it
 // stands, up the hills and out of sight.
