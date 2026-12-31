@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 15:46 -08:00 | Claude | 0.98.83: a narrower mission panel
+- Files: tools/mission-shell.html, menu.js, README.md, CHANGES.md
+- What and why: Matt found the panel with the mission title and log too wide, with empty space right of most lines. It is now 264 px wide instead of 355 on every map, with less padding, and long lines wrap with a hanging indent. Wrapping makes it taller on some maps, so on windows up to 930 px high the whole panel stops above a full roster and scrolls. Before, only the log scrolled, up to 720 px.
+- Tested: menu-check; all ten missions and Night Training in Chromium at 1280x720, Copper Ranch also at 1440x800, 1600x900 and 1920x1080 with 14 extra roster buttons.
+- Good to know: `#brief` in tools/mission-shell.html sets it. Copper Ranch has the longest log and is the only one that needs to scroll. The phone layout in touch.js has its own width and is unchanged.
+
 ### 2026-12-31 15:44 -08:00 | Claude | 0.98.82: a bigger Fort Switchback and a longer Bigfoot trail
 - Files: base.js, game.js, animals.js, tools/base-test.js, menu.js, README.md, CHANGES.md
 - What and why: Matt found the map claustrophobic. It is now 96 m on a side instead of 68, 40% longer each way. The yard is unchanged. Attacks start at the new edge and the convoy comes 4 s later to match. The prints still start at the raided cache but run 49 m instead of 20, through close timber in the northwest (`timber`, `prints` and `den` in base.js), and Bigfoot moved to their end. He shows from 13 m instead of 10 and bolts at 9.5 m instead of 7.5.

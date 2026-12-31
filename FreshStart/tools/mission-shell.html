@@ -9,7 +9,7 @@ h1,h2{font:900 25px 'Arial Black',sans-serif;letter-spacing:-1px;margin:4px 0}#g
 i{height:4px;display:block;background:#89b96b;margin-top:6px}.active i{background:#34472f}
 #dialog{max-height:94vh;overflow-y:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:min(460px,95vw);line-height:1.7;padding:28px;border-top:4px solid #ff792f}#dialog h2{font-size:33px}#dialog button{margin:8px 8px 0 0}
 [hidden]{display:none!important}@media(max-width:800px){#brief{font-size:12px}}
-#brief{width:355px;pointer-events:none}#repair{border-top:1px solid #ffffff35;margin-top:13px;padding-top:11px}#repair strong{font-size:17px;color:#ffcc68}#percent{float:right;font:bold 18px Consolas;color:#fff}#progress{width:100%;height:17px;display:block;margin:9px 0 6px;appearance:none;background:#080b08;border:1px solid #87836e}#progress::-webkit-progress-bar{background:#080b08}#progress::-webkit-progress-value{background:#ffb039}#progress::-moz-progress-bar{background:#ffb039}#detail{font-size:13px;color:#f8dfac}
+#brief{width:264px;padding:10px 12px;text-wrap:pretty;pointer-events:none}#missionLog>div{padding-left:1.2em;text-indent:-1.2em}#repair{border-top:1px solid #ffffff35;margin-top:13px;padding-top:11px}#repair strong{font-size:17px;color:#ffcc68}#percent{float:right;font:bold 18px Consolas;color:#fff}#progress{width:100%;height:17px;display:block;margin:9px 0 6px;appearance:none;background:#080b08;border:1px solid #87836e}#progress::-webkit-progress-bar{background:#080b08}#progress::-webkit-progress-value{background:#ffb039}#progress::-moz-progress-bar{background:#ffb039}#detail{font-size:13px;color:#f8dfac}
 #fps{z-index:3;position:fixed;right:21px;top:83px;font:bold 14px Consolas;color:#94ffcd;background:#0c1918db;padding:6px 10px;pointer-events:none}
 #top{display:flex;align-items:center;gap:4px}#pace{display:flex;align-items:center;gap:6px}input{accent-color:#ff862c}#speed{width:102px}#speedText{width:46px;font:bold 14px Consolas}#dialog{max-height:94vh;overflow:auto}#dialog label{display:flex;align-items:center;justify-content:space-between;margin:14px 0}
 @media(max-width:800px){#speed{width:64px}#top{right:6px;top:8px}#top button{min-width:26px;padding:6px}#brief{left:6px;top:8px;width:41%;padding:8px}}
@@ -65,7 +65,8 @@ i{height:4px;display:block;background:#89b96b;margin-top:6px}.active i{backgroun
 .objectives strong{display:block;margin-top:4px}
 .objectives .done{color:#b5d399}.objectives .missed{color:#deb19a}
 #dialog .objectives{padding:6px 12px 10px;background:#0003;margin:10px 0;text-align:left}
-@media(max-height:720px){#missionLog{max-height:21vh;overflow:auto;pointer-events:auto;font-size:12px}}
+@media(max-height:930px){#brief{max-height:calc(76vh - var(--map) - 44px);overflow:auto}#missionLog{pointer-events:auto}}
+@media(max-height:720px){#missionLog{font-size:12px}}
 @media(max-height:840px){
  .ambush #brief{padding:8px 12px;max-height:calc(100vh - var(--map) - 231px);overflow:auto;pointer-events:auto}
  .ambush #logPanel,.ambush .objectives{line-height:1.25;font-size:12px}
