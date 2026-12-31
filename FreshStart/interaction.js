@@ -212,7 +212,7 @@ function burnVehicle(b){
  const root=b.meshes[0],car=carOf(b),g=new T.Group(),hull=new T.Group(),light=!!car;
  g.position.copy(root.position);g.quaternion.copy(root.quaternion);g.add(hull);
  if(light){
-  const m=new T.Mesh(carShape(car.form,car.paint,!kids),plantPaint());m.castShadow=m.receiveShadow=true;m.scale.set(Math.max(b.w,b.d)/4.86,.94,1);m.userData.car={...car,wreck:true};hull.add(m);
+  const m=carBody(car.form,car.paint,!kids);m.scale.set(Math.max(b.w,b.d)/4.86,.94,1);m.userData.car={...car,wreck:true};hull.add(m);
   // Dark openings where the doors were.
   const s=sculpt(3);for(const q of [-1,1])s.box(.15,.68,q*.9,.92,.5,.09,0x15110f);s.mesh(hull)
  }else{

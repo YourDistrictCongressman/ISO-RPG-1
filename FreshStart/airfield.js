@@ -183,10 +183,12 @@ function fellPanel(p,sign){
 // A small aircraft on its wheels, nose towards +z. low adds a second wing under the first. bare leaves
 // the engine cowling off. Its measurements come from the span, so it can be fitted to a hangar.
 function lightPlane(g,{span=8,low=false,color=0xe9dfc8,trim=0xb53125,mark,bare=false}={}){
- const s=sculpt(span*7+low),dark=0x2b2f30,glassy=0x3a5663,V3=(x,y,z)=>new T.Vector3(x,y,z),n=14;
- const rows=[[2.42,1.34,.3,.3],[2.3,1.35,.46,.46],[1.62,1.35,.52,.54],[1.6,1.35,.5,.52],[.7,1.36,.52,.6],[-.5,1.34,.5,.56],[-1.7,1.24,.33,.4],[-2.9,1.12,.17,.25],[-3.75,1.05,.05,.16]];
+ const s=sculpt(span*7+low),clear=sculpt(9),dark=0x2b2f30,glassy=0x3a5663,V3=(x,y,z)=>new T.Vector3(x,y,z),n=14;
+ const rows=[[2.42,1.34,.3,.3],[2.3,1.35,.46,.46],[1.62,1.35,.52,.54],[1.6,1.35,.5,.52],[1.2,1.355,.51,.56],[.7,1.36,.52,.6],[-.5,1.34,.5,.56],[-1.7,1.24,.33,.4],[-2.9,1.12,.17,.25],[-3.75,1.05,.05,.16]];
  const ring=([z,y,w,h])=>Array.from({length:n},(_,j)=>{const a=j*2*Math.PI/n,p=Math.sin(a),q=Math.cos(a);return V3(w*Math.sign(p)*Math.abs(p)**.75,y+h*Math.sign(q)*Math.abs(q)**.75,z)});
- s.loft(rows.slice(bare?3:0).map(ring),(i,j)=>{const a=(j+.5)*2*Math.PI/n;return Math.abs(Math.cos(a)+.12)<.2?trim:color});
+ // The top of the body is open under a glazed cabin.
+ const hull=rows.slice(bare?3:0);
+ s.loft(hull.map(ring),(i,j)=>{const a=(j+.5)*2*Math.PI/n;return !low&&hull[i]?.[0]<1&&hull[i][0]>-1&&Math.cos(a)>.35?null: Math.abs(Math.cos(a)+.12)<.2?trim:color});
  // An airfoil, from section to section. Each is [x, height, chord, middle].
  const wing=(list,k,c)=>s.loft(list.map(([x,y,l,m])=>[[.5,0],[.34,.09],[.05,.12],[-.5,.01],[-.2,-.03],[.3,-.05]].map(([o,q])=>V3(x,y+q*l*k,m+o*l))),(i,j)=>i===1||i===list.length-1?trim:c),h=span/2;
  const deck=low?2.42:2.06,plane=(half,y,l,m)=>[[-half,y+.06,l*.62,m],[-half+.45,y+.05,l,m],[0,y,l,m],[half-.45,y+.05,l,m],[half,y+.06,l*.62,m]];
@@ -200,9 +202,10 @@ function lightPlane(g,{span=8,low=false,color=0xe9dfc8,trim=0xb53125,mark,bare=f
    for(const z of [.2,.8]){s.bar([q*.45,1,z],[q*h*.69,2.42,z],.014,0x8e9492);s.bar([q*.5,2.42,z],[q*h*.66,1,z],.014,0x8e9492)}}
  }else{
   // A glazed cabin under the wing, with lift struts.
-  for(const q of [-1,1]){s.box(q*.47,1.82,.95,.03,.36,.62,glassy,0,0,q*.1);s.box(q*.46,1.82,.22,.03,.36,.62,glassy,0,0,q*.1);s.box(q*.43,1.8,-.42,.03,.3,.46,glassy,0,0,q*.12);s.bar([q*.48,1,.62],[q*h*.56,2.05,.62],.07,color);s.bar([q*.48,1,.3],[q*h*.56,2.05,.3],.05,color);
+  s.box(0,1.62,.35,.86,.03,1.7,0x3a342b);s.box(0,1.76,1,.8,.24,.06,dark);for(const q of [-1,1]){s.box(q*.21,1.8,.3,.34,.36,.08,0x7a5638,-.12);s.box(q*.21,1.67,.52,.34,.1,.4,0x6b4a30)}
+  for(const q of [-1,1]){clear.box(q*.47,1.82,.95,.03,.36,.62,glassy,0,0,q*.1);clear.box(q*.46,1.82,.22,.03,.36,.62,glassy,0,0,q*.1);clear.box(q*.43,1.8,-.42,.03,.3,.46,glassy,0,0,q*.12);s.bar([q*.48,1,.62],[q*h*.56,2.05,.62],.07,color);s.bar([q*.48,1,.3],[q*h*.56,2.05,.3],.05,color);
    s.box(q*.525,1.35,.55,.015,.72,.7,shadeHex(color,.9));s.box(q*.54,1.42,.28,.02,.04,.12,dark)}
-  s.box(0,1.95,.3,.84,.28,1.5,shadeHex(color,.92));s.box(0,1.88,1.22,.8,.4,.03,glassy,-.55)
+  s.box(0,1.95,.3,.84,.28,1.5,shadeHex(color,.92));clear.box(0,1.88,1.22,.8,.4,.03,glassy,-.55)
  }
  // Engine, or its cowling with a cooling slot, then the spinner and propeller.
  if(bare){s.box(0,1.35,1.95,.42,.4,.62,0x4b5152);for(const q of [-1,1])for(let i=0;i<3;i++){s.rod(q*.32,1.38,1.75+i*.22,.17,.26,0x7d8584,0,0,Math.PI/2);for(let k=0;k<3;k++)s.rod(q*(.25+k*.07),1.38,1.75+i*.22,.21,.02,0x9aa19f,0,0,Math.PI/2)}for(const q of [-1,1])s.bar([q*.3,1.15,1.7],[q*.34,.98,2.3],.06,0x8a5a3a);s.bar([-.2,1.6,1.7],[.2,1.62,2.1],.03,0xb8301f)}
@@ -211,6 +214,7 @@ function lightPlane(g,{span=8,low=false,color=0xe9dfc8,trim=0xb53125,mark,bare=f
  for(const q of [-1,1]){s.bar([q*.3,.95,1.05],[q*.88,.34,1.25],.08,trim);s.bar([q*.3,.95,.5],[q*.88,.34,1.2],.05,trim);s.rod(q*.95,.29,1.22,.58,.17,0x26282a,0,0,Math.PI/2);s.rod(q*.95,.29,1.22,.26,.19,0xd8d2bd,0,0,Math.PI/2);for(const e of [-1,1])s.box(q*.95,.07,1.22+e*.36,.3,.12,.13,0xe2b23c)}
  s.bar([0,1,-3.5],[0,.16,-3.75],.05,dark);s.rod(0,.13,-3.78,.24,.08,0x26282a,0,0,Math.PI/2);
  if(mark)for(const q of [-1,1]){s.rod(q*h*.66,deck+.2,.55,.8,.012,0xf4efe2);s.rod(q*h*.66,deck+.215,.55,.42,.012,mark);s.rod(q*.36,1.28,-1.55,.46,.02,0xf4efe2,0,0,Math.PI/2);s.rod(q*.375,1.28,-1.55,.24,.02,mark,0,0,Math.PI/2)}
+ if(clear.count)paintedGlass(clear.build(),g);
  const m=s.mesh(g);m.material=m.material.clone();m.material.side=T.DoubleSide;m.material.shadowSide=T.BackSide;return m
 }
 // Arched hangar with four sliding leaves and a button beside them. Face 0 opens south, 1 east, 2 north, 3 west.

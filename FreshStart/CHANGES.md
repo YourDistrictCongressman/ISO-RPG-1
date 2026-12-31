@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 01:45 -08:00 | Claude | 0.98.60: sliding doors that slide, clean floors, glass in vehicles
+- Files: rail.js, houses.js, scenery.js, game.js, interaction.js, base.js, airfield.js, tools/houses-test.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt's Dead Freight notes. The welding shop and freight station doors part into two whole leaves that hang in front of the wall, where they used to squash to one side. Weeds and pebbles that came up through a floor are sunk (`weedFloors`), and the outcrop beside the crew bunks moved a little east. Cars, vans, pickups, the cargo truck, Humvees and light planes have see-through glass with seats, a dash and a wheel inside. All vehicle glass, the bus, train, Huey and transport plane included, now follows the See-through windows setting, so on Low and Ultra low it is a dark pane.
+- Tested: `--houses` on all ten maps, which now also fails if anything from outdoors comes up through a floor, rail 45, ambush 45, dry 43, airfield 43, harbor 45, base 43, quality test, menu checks, full build with route scans. Pictures in Chrome with the glass on and off.
+- Good to know: `carBody` makes a car with its glass, so use it in place of `carShape` for anything whole. The freight station's windows moved out by 0.6 m to clear the open doors. The mobile howitzer keeps dark armored glass.
+
 ### 2026-12-31 01:16 -08:00 | Claude | 0.98.59: gear keeps its own colors
 - Files: quality.js, ambush.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Straps, collars, rifles and other gear are back to their own colors. Since 0.98.55 the red or blue outline of the body behind showed through them. A living soldier's gear is now batched only after `unitSilhouettes` has marked it. Clearing a drill's soldiers no longer disposes of the rifle paint everyone shares.

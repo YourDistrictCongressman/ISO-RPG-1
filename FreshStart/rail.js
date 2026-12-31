@@ -103,11 +103,12 @@ function railMission(){
   put(0,h+.42,.13,.09,.09,.26,0x2b2e2f);s.geo(sceneryRod,x,y+h+.35,z+.27,.3,.12,.3,0x2f4d45);s.geo(sceneryBall,x,y+h+.28,z+.27,.12,.1,.12,0xffdf9c)
  }
  // A pair of shut sliding doors hung from a rail, braced like the real thing. Faces f along Z.
- function sliders(s,x,y,z,f,w,h,color,lite,rail=0x2a2e2f){
-  const put=(u,v,o,a,b,c,k,rz)=>s.box(x+u,y+v,z+f*o,a,b,c,k,0,0,rz);
+ // Given a pair of sculptures, each leaf goes in its own, so the two can part.
+ function sliders(s,x,y,z,f,w,h,color,lite,pair=[s,s]){
+  const rail=0x2a2e2f,put=(u,v,o,a,b,c,k,rz)=>s.box(x+u,y+v,z+f*o,a,b,c,k,0,0,rz);
   put(0,h+.13,.12,w*1.94,.1,.1,rail);
   for(const q of [-1,1]){
-   const c=q*w/4,l=w/2-.03;put(c,h/2,.07,l,h,.07,color);
+   const c=q*w/4,l=w/2-.03,s=pair[+(q>0)],put=(u,v,o,a,b,c,k,rz)=>s.box(x+u,y+v,z+f*o,a,b,c,k,0,0,rz);put(c,h/2,.07,l,h,.07,color);
    for(let i=1;i<6;i++)put(c-l/2+i*l/6,h/2,.108,.02,h-.1,.01,shadeHex(color,.7));
    for(const v of [.09,h*.5,h-.09])put(c,v,.125,l,.15,.04,lite);for(const e of [-1,1])put(c+e*(l/2-.07),h/2,.125,.14,h,.04,lite);
    const run=l-.28,rise=h*.5-.24;for(const e of [0,1])put(c,h*(.25+.5*e),.12,Math.hypot(run,rise),.1,.03,lite,(e?-1:1)*q*Math.atan2(rise,run));
@@ -117,7 +118,7 @@ function railMission(){
   put(0,.03,.1,w+.1,.06,.12,rail)
  }
  let station,stationFade=1;
- const slideDoor=(c,w,h,f,color,lite,side)=>({c,w,top:h,kind:'slide',side,draw:s=>sliders(s,w/2,0,0,f,w,h,color,lite)});
+ const slideDoor=(c,w,h,f,color,lite,side)=>({c,w,top:h,kind:'slide',side,draw:(s,pair)=>sliders(s,w/2,0,0,f,w,h,color,lite,pair)});
  function freightHouse(){
   const {x0,x1,z0,z1,h}=dock,{x,z,w,d}=shed,board=0x9c4a34,lite=0xad5940,dark=0x7d3a2a,roof=0x4b5150,plank=[0x8b6f4b,0x96784f,0x806543];
   const s=sculpt(62),g=site(0,0);
@@ -166,7 +167,7 @@ function railMission(){
   for(const f of F)b.box(x,eave-.1,z+f*(d/2+.01),w+.1,.2,.1,cream);
   for(const f of F){
    for(const q of [-5.1,5.1])sliders(b,x+q,h,z+f*d/2,f,2.5,2.35,0x51645a,0x6f8276);b.box(x,h+2.48,z+f*(d/2+.12),4.85,.1,.1,0x2a2e2f);
-   for(const q of [-2.55,2.55])windowUnit(b,x+q,h+1.75,z+f*d/2,.95,1.2,f>0?0:Math.PI,{bars:2})
+   for(const q of [-3.15,3.15])windowUnit(b,x+q,h+1.75,z+f*d/2,.95,1.2,f>0?0:Math.PI,{bars:2})
   }
   // Agent's door and windows face the open end of the platform.
   for(const q of [-1.9,1.9])windowUnit(b,x-w/2,h+1.6,z+q,.95,1.25,-Math.PI/2,{bars:2});
@@ -615,7 +616,7 @@ function railMission(){
   for(const [x,z] of [[-13.4,11],[13,-1.6],[-4.6,-13],[17.6,-10.2],[36.4,4.4],[-24.4,14.2]]){fieldProp('fuel',x,z);fieldProp('drum',x+.83,z)}
   for(const [x,z] of [[-39,4.6],[-38.6,16.4],[-36,35],[-26,36.4],[-20.6,31],[-31,39],[40,14.4],[27.4,16.4],[39.4,32],[27.6,36.6],[-39.4,-3.6],[-36,-16],[39.6,-4],[3.4,39],[14,35.4],[-14.6,38],[-40,28.4],[34,39],[-24.4,29.4],[7,34]])fieldProp('tree',x,z);
   for(const [x,z] of [[-36.4,.4],[38.6,12.8],[25,32],[-17,34.6],[9.6,31.6],[-39,-19],[-36,28.6],[-22,-16.4]])fieldProp('rock',x,z);
-  outcrop(40,24,4,7,2.4,0x8d7558);outcrop(-41,33,3,5,2.2,0x8d7558);outcrop(20,40,7,3,2.3,0x8d7558);outcrop(-40.4,-10,3,4.4,2.3,0x8d7558);
+  outcrop(40.8,24,4,7,2.4,0x8d7558);outcrop(-41,33,3,5,2.2,0x8d7558);outcrop(20,40,7,3,2.3,0x8d7558);outcrop(-40.4,-10,3,4.4,2.3,0x8d7558);
   siding();stash=medicalSupplies(-31.5,-16.6)
  }
 

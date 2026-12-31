@@ -172,8 +172,8 @@ function addDoor(L,alongX,q,c,w,top,{kind='room',color=0x6d4b30,side,way=0,draw,
  const spot=H.to(alongX?c:q,alongX?q:c),p=V(L.x+spot[0],L.z+spot[1],L.y);
  leaf.position.set(alongX?c-w/2:q,0,alongX?q:c-w/2);if(side&&!L.i)leaf.position.y=L.y;
  const rest=alongX?0:-Math.PI/2;leaf.rotation.y=rest;
- let grip;
- if(draw)draw(s);
+ let grip;const pair=slide&&[sculpt(c),sculpt(c+1)];
+ if(draw)draw(s,pair);
  else if(roll){
   leaf.position.y+=top;
   for(let y=.1;y<top;y+=.2)s.box(w/2,-y,0,w-.02,.19,.05,(y*5|0)%2?0x8f9791:0x858d87);
@@ -189,12 +189,14 @@ function addDoor(L,alongX,q,c,w,top,{kind='room',color=0x6d4b30,side,way=0,draw,
    s.box(w-.1,1.02,f*.06,.05,.2,.06,0xe2c27a)
   }
  }
- s.mesh(leaf);if(clear.count)houseGlass.push(glazed(clear.mesh(leaf)));grip=new T.Object3D();grip.position.set(roll?w/2:w-.1,roll&&!slide?-top+.5:1.02,0);leaf.add(grip);
- if(side&&trim){for(const e of [-1,1])L.clad(side,c+e*(w/2+.06),slide?.02:.14,0,top+.12,.03,.14,dark);L.clad(side,c,w+.26,top,top+.14,.03,.14,dark)}
+ if(s.count)s.mesh(leaf);const halves=pair&&pair.filter(s=>s.count).map(s=>s.mesh(leaf));if(clear.count)houseGlass.push(glazed(clear.mesh(leaf)));grip=new T.Object3D();grip.position.set(roll?w/2:w-.1,roll&&!slide?-top+.5:1.02,0);leaf.add(grip);
+ if(side&&trim){if(!slide)for(const e of [-1,1])L.clad(side,c+e*(w/2+.06),.14,0,top+.12,.03,.14,dark);L.clad(side,c,w+.26,top,top+.14,.03,.14,dark)}
  const block={x:p.x,z:p.z,w:alongX!==!!H.odd?w:wallThick,d:alongX!==!!H.odd?wallThick:w,h:roll?H.h:top,door:!roll,shutter:roll,house:H};
  if(!L.i)block.h+=H.base*!roll;(L.i?L.solids:blocks).push(block);
  if(roll)leaf.traverse(m=>{if(m.isMesh)m.material=m.material.clone()});
  const o={H,level:L.i,w,top,p,leaf,rest,roll,slide,block,alongX,side,way,open:false,held:false,k:0,swing:way||1,until:0};
+ // The two leaves of a sliding door part along their rail and hang in front of the wall.
+ if(halves?.length)o.move=k=>halves.forEach((m,i)=>m.position.x=(i?1:-1)*w*.47*k);
  // He stands a pace back from the leaf, on whichever side he can reach.
  const across=V(...H.to(...alongX?[0,1]:[1,0])),along=V(...H.to(...alongX?[1,0]:[0,1]));
  o.spots=[-1,1].map(f=>p.clone().addScaledVector(across,f*.72).addScaledVector(along,roll?0:w*.2));
@@ -236,7 +238,7 @@ function doorTick(o,dt){
  const was=o.k;o.k=clamp(o.k+(o.open?1:-1)*dt*(o.roll?.9:3.4),0,1);
  if(was===o.k)return;
  const k=smooth(o.k),shut=o.k<.3;
- if(o.move)o.move(k);else if(o.slide)o.leaf.scale.x=1-.93*k;else if(o.roll)o.leaf.scale.y=1-.93*k;else o.leaf.rotation.y=o.rest+o.swing*1.72*k;
+ if(o.move)o.move(k);else if(o.roll)o.leaf.scale.y=1-.93*k;else o.leaf.rotation.y=o.rest+o.swing*1.72*k;
  if(o.block.destroyed===shut||o.block.destroyed===undefined&&!shut){o.block.destroyed=!shut;sceneryVersion++}
 }
 
@@ -261,10 +263,21 @@ function closedForm(H){
   const m=C[kind]=new T.Mesh(all,kind==='glass'?paneMaterial():sceneryPaint);m.castShadow=kind==='shell';m.receiveShadow=true;C.g.add(m)
  }
 }
+// Weeds and pebbles are strewn without regard to the buildings. Any that came up through a floor, or
+// would lean in through a wall, are sunk out of sight.
+function weedFloors(){
+ const wild=new Set([rock,leaf].map(g=>g.attributes)),p=new T.Vector3();
+ scene.traverse(m=>{
+  if(!m.isInstancedMesh||!wild.has(m.geometry.attributes)&&!looseGrowth.has(m.name)&&!/^(Planting|Pebbles)/.test(m.name))return;
+  m.updateWorldMatrix(true,false);const a=m.instanceMatrix.array;
+  for(let i=0;i<m.count;i++){p.fromArray(a,i*16+12).applyMatrix4(m.matrixWorld);if(houses.some(H=>inFootprint(H,p,.35))){a[i*16+13]=-1000;m.instanceMatrix.needsUpdate=true}}
+ })
+}
 // The floor someone is on is open to view: no roof or floor above it, and the walls between it and
 // the camera cut down to waist height. With people on both floors the upper one turns half clear.
 function houseTick(friends,dt){
- if(!houses.length)return;
+ glassSetting();if(!houses.length)return;
+ if(!houses.weeded){houses.weeded=true;weedFloors()}
  for(const o of houseDoors)doorTick(o,dt);
  // Door glass follows the setting here. Windows fade with their wall below.
  if(houseGlass.on!==graphics.glass){houseGlass.on=graphics.glass;for(const {material:m} of houseGlass){m.transparent=!!graphics.glass;m.opacity=graphics.glass?.3:1;m.depthWrite=!graphics.glass}}

@@ -8,6 +8,17 @@ function check(){
  const go=p=>{select([u]);order(p,null,false)};
  assert(houses.length,'no buildings here');
  if(ambush)u.actor=false;
+ // Weeds, rocks and boulders stay outdoors.
+ {const mat=new T.Matrix4(),v=new T.Vector3(),own=new Set(houses.flatMap(H=>[...H.faders.map(e=>e.g),H.doorway,H.closed?.g])),men=new Set(units.map(u=>u.root));
+ const look=o=>{
+  if(own.has(o)||men.has(o)||!o.visible)return;
+  const p=o.isMesh&&(o.isInstancedMesh||/Outcrop|stone/.test(o.name||o.parent.name))&&o.geometry.attributes.position;if(p)o.updateWorldMatrix(true,false);
+  for(let i=0;p&&i<(o.isInstancedMesh?o.count:1);i++){
+   mat.copy(o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(i,mat);mat.premultiply(o.matrixWorld);v.setFromMatrixPosition(mat);if(!houses.some(H=>inFootprint(H,v,2)))continue}
+   for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k).applyMatrix4(mat);const H=houses.find(H=>inFootprint(H,v,-.22)&&v.y>H.base+.07&&v.y<H.base+2);assert(!H,(o.name||'Something')+' comes up through the floor of '+H?.name+' '+fix(v))}
+  }
+  for(const c of o.children)look(c)
+ };scene.children.forEach(look)}
  // Furniture may touch walls, windows, doors and other furniture, but not run through them.
  let clips=0;const clip=(H,L,...say)=>{clips++;console.log('CLIP',H.name,L.i,...say)},deep=(a,b,by)=>['x','y','z'].every(k=>Math.min(a.max[k],b.max[k])-Math.max(a.min[k],b.min[k])>by);
  for(const H of houses)for(const L of H.levels){

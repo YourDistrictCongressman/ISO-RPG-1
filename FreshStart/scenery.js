@@ -431,7 +431,7 @@ const carCache=new Map();
 // Flipped wrecks keep the bonnet shut and drop their debris on the ground they lie on.
 function carShape(type,paint,wrecked,flipped=false){
  const key=type+paint+wrecked+flipped;if(carCache.has(key))return carCache.get(key);
- const f=carShapes[type],s=sculpt(paint%97+type.length+(wrecked?31:0)),V3=(x,y,z)=>new T.Vector3(x,y,z);
+ const f=carShapes[type],s=sculpt(paint%97+type.length+(wrecked?31:0)),clear=sculpt(7),V3=(x,y,z)=>new T.Vector3(x,y,z);
  const chrome=wrecked?0x6d655a:0xc9c6b6,black=0x1f1f20,glass=wrecked?0x151517:0x2a434d,seam=shadeHex(paint,.5),lite=shadeHex(paint,1.13),low=shadeHex(paint,.8);
  const at=(x,k)=>{const b=f.body;let i=1;while(i<b.length-1&&b[i][0]<x)i++;const a=b[i-1],c=b[i],t=clamp((x-a[0])/(c[0]-a[0]),0,1);return a[k]+(c[k]-a[k])*t};
  const burn=(tone,y)=>wrecked?new T.Color(tone).lerp(new T.Color(s.roll()<.35?0x74432a:0x2f2723),.5+.22*s.roll()).getHex():tone;
@@ -439,6 +439,8 @@ function carShape(type,paint,wrecked,flipped=false){
  const xs=[];for(let i=0;i<f.body.length-1;i++){const [a]=f.body[i],[b]=f.body[i+1],n=Math.max(1,Math.round((b-a)/.32));for(let j=0;j<n;j++)xs.push(a+(b-a)*j/n)}xs.push(f.body.at(-1)[0]);
  const deck=wrecked?.64:.4,bay=wrecked&&!flipped?[f.cab[1]+.12,f.body.at(-1)[0]-.3]:null;
  if(bay)xs.push(...bay),xs.sort((a,b)=>a-b);
+ // The deck is open under the glass, down to the floor of the cabin.
+ const front=f.cab[1]-.92,back=front-.88,well=wrecked?null:[f.solid?front-.55:Math.max(f.cab[0]+.06,back-.42),f.cab[1]-.05];if(well)xs.push(...well);
  // Lift the sill over each wheel to open the arch. Ribs at both ends of each arch keep the sill down between the wheels.
  const reach=f.wheel+.11,sillAt=x=>{let y=at(x,1);for(const a of f.axles){const k=Math.abs(x-a)/reach;if(k<1)y=Math.max(y,f.wheel+(f.wheel+.09)*Math.sqrt(1-k*k)-.02)}return Math.min(y,at(x,2)-.12)};
  for(const a of f.axles)xs.push(a-reach,a+reach);xs.sort((a,b)=>a-b);
@@ -447,16 +449,19 @@ function carShape(type,paint,wrecked,flipped=false){
   const sill=sillAt(x),mid=Math.max(sill+.03,y0+h*.42),shoulder=Math.max(mid+.02,y1-.13);
   return [[-w*.93,sill],[-w,mid],[-w*.985,shoulder],[-w*.87,y1-.015],[-w*deck,y1+.022],[w*deck,y1+.022],[w*.87,y1-.015],[w*.985,shoulder],[w,mid],[w*.93,sill],[w*.6,sill],[-w*.6,sill]].map(([z,y])=>V3(x,y,z))
  });
- s.loft(rings,(i,j)=>j===4&&bay&&xs[i]>bay[0]+.001&&xs[i]<=bay[1]+.001?null:j>=9?black:burn(j===0||j===8?low:j===2||j===6?lite:paint));
+ s.loft(rings,(i,j)=>j===4&&bay&&xs[i]>bay[0]+.001&&xs[i]<=bay[1]+.001||well&&j>2&&j<6&&xs[i]>well[0]+.001&&xs[i]<=well[1]+.001?null:j>=9?black:burn(j===0||j===8?low:j===2||j===6?lite:paint));
  // Cabin: glass between painted posts under a crowned roof.
  const [r0,f0,r1,f1]=f.cab,b=f.belt,top=f.roof-.07,wb=at(0,3)*.9,wt=wb-(f.solid?.1:.17);
  const base=[V3(r0,b,-wb),V3(f0,b,-wb),V3(f0,b,wb),V3(r0,b,wb)],roof=[V3(r1,top,-wt),V3(f1,top,-wt),V3(f1,top,wt),V3(r1,top,wt)];
  const lerp=(p,q,t)=>p.clone().lerp(q,t),post=(p,q,w)=>s.bar(p.toArray(),q.toArray(),w,burn(paint));
  if(!wrecked){
-  for(let i=0;i<4;i++){const k=(i+1)%4;if(i===3&&f.solid)s.quad(base[i],base[k],roof[k],roof[i],paint);else s.quad(base[i],base[k],roof[k],roof[i],glass)}
+  for(let i=0;i<4;i++){const k=(i+1)%4;if(i===3&&f.solid)s.quad(base[i],base[k],roof[k],roof[i],paint);else clear.quad(base[i],base[k],roof[k],roof[i],glass)}
+  carCabin(s,f,well,front,back,at(0,3)*.87,paint);
   // Sky reflections run diagonally across the panes.
   for(const [i,k] of [[0,1],[2,3],[1,2]]){const o=n=>p=>p,A=lerp(base[i],roof[i],.12),B=lerp(base[k],roof[k],.12),C=lerp(base[k],roof[k],.9),D=lerp(base[i],roof[i],.9),out=lerp(base[i],base[k],.5).setY(0).sub(V3((r0+f0)/2,0,0)).normalize().multiplyScalar(.012);
-   const p=(u,v)=>lerp(lerp(A,B,u),lerp(D,C,u),v).add(out);s.quad(p(.3,0),p(.42,0),p(.6,1),p(.48,1),0x6f929b);s.quad(p(.47,0),p(.5,0),p(.68,1),p(.65,1),0x86a5aa)}
+   const p=(u,v)=>lerp(lerp(A,B,u),lerp(D,C,u),v).add(out);clear.quad(p(.3,0),p(.42,0),p(.6,1),p(.48,1),0x6f929b);clear.quad(p(.47,0),p(.5,0),p(.68,1),p(.65,1),0x86a5aa)}
+  // A van has a bulkhead behind the seats, where its steel sides begin.
+  if(f.solid){const q=[[base,0,1],[base,3,2],[roof,3,2],[roof,0,1]].map(([a,i,k])=>lerp(a[i],a[k],.6));s.quad(...q,0x4a4b46)}
   if(f.solid)for(const z of [-1,1]){const i=z<0?0:3,k=z<0?1:2,p=(u,v)=>lerp(lerp(base[i],base[k],u),lerp(roof[i],roof[k],u),v).add(V3(0,0,z*.014));s.quad(p(0,0),p(.62,0),p(.62,1),p(0,1),paint)}
  }else{s.box((r0+f0)/2,b+.02,0,f0-r0-.2,.04,wb*1.8,0x191615);for(const x of [f0-.85,f0-1.5]){s.box(x,b-.02,-.36,.5,.5,.46,0x241c19,0,0,.1);s.box(x,b-.02,.36,.5,.5,.46,0x2b211c,0,0,.14)}}
  for(let i=0;i<4;i++){post(base[i],roof[i],.085);post(roof[i],roof[(i+1)%4],.075);post(base[i],base[(i+1)%4],.05)}
@@ -515,8 +520,22 @@ function carShape(type,paint,wrecked,flipped=false){
   for(const x of [a+.45,0,b-.8])s.box(x,y+.015,0,.09,.05,1.3,0x36322d)
  }
  if(wrecked)for(let i=0;i<14;i++){const a=i*2.4,r=1.2+s.roll(),x=r*1.6*Math.sin(a);s.box(x,flipped?1.43-.05*x:.03,r*.75*Math.cos(a),.08+.3*s.roll(),.03,.06+.2*s.roll(),i%3?0x3a302a:burn(paint),0,a,.1)}
- const g=s.build();carCache.set(key,g);return g
+ const g=s.build();if(clear.count)g.userData.glass=clear.build();carCache.set(key,g);return g
 }
+// What shows through a car's glass: a tub sunk between the doors, seats, dash and wheel. The nose is at +X.
+function carCabin(s,f,[x0,x1],front,back,w,paint){
+ const b=f.belt,y=b-.46,mid=(x0+x1)/2,L=x1-x0,trim=0x2d2b28,hide=[0xa0754c,0x7c7468,0xb09a6a][paint%3],pipe=shadeHex(hide,1.2);
+ s.box(mid,y,0,L,.03,w*2,0x26241f);
+ for(const q of [-1,1])s.box(mid,b-.22,q*(w+.012),L,.48,.03,shadeHex(hide,.7));
+ for(const x of [x0,x1])s.box(x,b-.22,0,.03,.48,w*2,trim);
+ const seat=(x,z,wide)=>{s.box(x,y+.2,z,.5,.2,wide,hide);s.box(x-.27,y+.5,z,.13,.56,wide,hide,0,0,.16);s.box(x-.315,y+.76,z,.15,.05,wide+.01,pipe,0,0,.16)};
+ for(const q of [-1,1]){seat(front,q*w*.5,w*.8);s.box(front-.35,y+.88,q*w*.5,.09,.15,w*.42,hide,0,0,.16)}
+ if(!f.solid&&back-.36>x0)seat(back,0,w*1.8);
+ // The driver sits on the left.
+ s.box(x1-.17,b-.05,0,.32,.16,w*1.96,trim,0,0,-.1);s.box(x1-.34,b-.02,-w*.5,.05,.13,.36,0x15171a);s.box(x1-.335,b-.1,.02,.03,.1,.24,0x8b8a80);
+ s.bar([x1-.3,b-.1,-w*.5],[x1-.47,b+.02,-w*.5],.04,trim);s.geo(carWheel,x1-.48,b+.03,-w*.5,1,1,1,0x1b1b1a,0,Math.PI/2,0)
+}
+
 const carTypes={sedan:'sedan',suv:'suv',pickup:'pickup',van:'van'};
 // What shows with the bonnet up: a scorched V8 between the inner wings, with its
 // air cleaner, radiator, battery, brake servo, belts and hoses.
@@ -553,11 +572,15 @@ function engineBay(s,[x0,x1],w,y,paint,burn){
  for(const z of [-w*.92,0,w*.92])lid(len/2,z,len*.94,.03,-.028,.06,0x2f2a25);for(const d of [.07,len*.5,len-.07])lid(d,0,.06,.03,-.028,w*1.9,0x2f2a25);
  const top=up(len*.72,-.03);s.bar([x1-.08,y,w*.8],[top[0],top[1],w*.82],.018,alloy)
 }
+function carBody(form,paint,wreck,flipped){
+ const g=carShape(form,paint,wreck,flipped),m=new T.Mesh(g,plantPaint());m.castShadow=m.receiveShadow=true;m.userData.car={form,paint,wreck};
+ if(g.userData.glass)paintedGlass(g.userData.glass,m);return m
+}
 function civilianVehicle(root,type,length,paint){
  const spot=Math.abs(Math.round(root.position.x*3+root.position.z*5)),wreck=type==='wreck';
  const form=wreck?['sedan','pickup','sedan','suv'][spot%4]:carTypes[type]||'sedan';
  plantPaint();
- const m=new T.Mesh(carShape(form,paint,wreck,wreck&&spot%4===2),sceneryPaint);m.castShadow=m.receiveShadow=true;m.name='Vehicle '+form;m.userData.car={form,paint,wreck};
+ const m=carBody(form,paint,wreck,wreck&&spot%4===2);m.name='Vehicle '+form;
  // A wreck keeps a full car's proportions. The heat only sags it a little wider.
  m.scale.set(wreck?clamp(length/4.86,.95,1.05):length/4.86,1,wreck?1.06:1);
  // Some wrecks went over. The rest burned where they stopped.

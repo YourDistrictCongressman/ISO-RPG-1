@@ -86,6 +86,21 @@ function vehicleGlass(pane){
  pane.material=vehicleGlass.material??=new T.MeshStandardMaterial({color:0x76aec1,transparent:true,opacity:.24,roughness:.18,depthWrite:false});
  pane.castShadow=false;return pane
 }
+// Panes built in a sculpture carry their own tints and share one material. A car in a garage gets
+// its own copy, which follows the building.
+function paintedGlass(geometry,parent){
+ const m=new T.Mesh(geometry,paintedGlass.material??=new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.24,roughness:.25,side:T.DoubleSide,depthWrite:false}));
+ m.name='Vehicle glass';m.userData.glass=true;m.receiveShadow=true;parent.add(m);return m
+}
+// Glass in vehicles follows the same setting as windows. Switched off, it is a dark pane.
+function glassSetting(){
+ const see=!!graphics.glass,list=[[vehicleGlass.material,.24],[paintedGlass.material,.24],...Object.values(hueyGlass).map(m=>[m,.24])];
+ for(const [m,clearness] of list){
+  if(!m||m.userData.see===see)continue;
+  m.userData.see=see;m.userData.sheen??=m.roughness;m.roughness=see?m.userData.sheen:.9;m.transparent=see;m.opacity=see?clearness:1;m.depthWrite=!see;
+  const c=m.userData.tint??=m.color.clone();if(!m.vertexColors)see?m.color.copy(c):m.color.set(0x2a434d).convertSRGBToLinear()
+ }
+}
 const plainPaint=new Set();
 function plainColor(c){
  const m=new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:.87});plainPaint.add(m);return m
@@ -293,6 +308,7 @@ function batchParts(group,looseRocks=false){
  }
 }
 const wheelDisk=new T.CylinderGeometry(.5,.5,1,28);
+const carWheel=new T.TorusGeometry(.18,.02,4,12);
 let hazardLabel;
 function fuelLabel(){
  if(hazardLabel)return hazardLabel;
@@ -425,7 +441,10 @@ function cargoTruck(display=false){
  for(let j=-5;j<=5;j++)put(j*.208,-1.7,1.16,.198,3.36,.045,j%2?0x856441:0x997550);
  put(0,-3.33,1.54,2.31,.12,.82);
  put(0,-4.23,1.46,2.18,1.46,.95);
- put(0,-4.23,2.17,2.08,1.37,.62,glass);
+ vehicleGlass(put(0,-4.23,2.17,2.08,1.37,.62,glass));
+ // Two seats, the dash and the wheel show through it.
+ for(const x of [-.5,.5]){put(x,-3.84,2.12,.72,.13,.42,0x5f4a33);put(x,-4.12,1.97,.72,.46,.09,0x6b553b)}
+ put(0,-4.78,1.96,1.98,.2,.08,black);put(-.5,-4.56,2.08,1,1,1,black,carWheel).rotation.x=-.5;
  put(0,-4.23,2.52,2.26,1.56,.15,dark);
  put(0,-4.96,2.19,.056,.08,.65);
  put(0,-5.74,1.48,1.56,1.61,.78);
@@ -837,7 +856,7 @@ for(let k=0;k<3;k++){
  for(let i=0;i<2400;i++){let x=creek?rand()*68-39:rand()*51-25,z=rand()*(creek?154:51)-(creek?88:25);if(creek&&Math.abs(x-creekCenter(z))<3.4)x+=7;if(Math.abs(x)<4)x+=x<0?-5:5;
  if(onLot(x,z))x+=creek?200:Math.sign(x)*24;
  let s=rand()*.3+.07;dummy.position.set(x,heightAt(x,z),z);dummy.scale.set(.11,k==2?.15:s*1.55,.13);dummy.rotation.set(rand()-.5,rand()*6,rand()-.5);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix)}
- if(k<2)batch.name='Grass';
+ batch.name=k<2?'Grass':'Pebbles';
  for(const m of plotBatch(batch,24))if(k===2)for(let i=0;i<m.count;i++)looseStones.push({m,i})
 }
 // Prickly pears and worn markings break up the roadside.

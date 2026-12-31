@@ -68,7 +68,7 @@ function musterBoard({roster,waves,deadline,buy,recruit}){
 // The M998 as it left South Bend in 1985: a wide, flat-sided body, a slotted nose
 // with round lamps, X-ribbed doors and an upright split windshield. Faces +x.
 function humvee(root,style='slant',paint=0x566443){
- const s=sculpt(paint%89+style.length),V3=(x,y,z)=>new T.Vector3(x,y,z),lite=shadeHex(paint,1.14),low=shadeHex(paint,.8),dark=shadeHex(paint,.6),black=0x1c1d1a,glass=0x2c444c,shine=0x6f929b,r=.47,axles=[-1.65,1.65];
+ const s=sculpt(paint%89+style.length),clear=sculpt(5),V3=(x,y,z)=>new T.Vector3(x,y,z),lite=shadeHex(paint,1.14),low=shadeHex(paint,.8),dark=shadeHex(paint,.6),black=0x1c1d1a,glass=0x2c444c,shine=0x6f929b,r=.47,axles=[-1.65,1.65];
  // Everything rides high: the frame and geared hubs sit above the axle line.
  s.box(0,.6,0,4.1,.18,.95,black);for(const x of axles){s.bar([x,.52,-.8],[x,.52,.8],.12,0x2b2b27);s.box(x,.56,0,.4,.26,.5,0x2b2b27)}s.bar([-1.5,.5,.2],[1.5,.52,.1],.09,0x33332e);
  // The hull, notched over all four wheels.
@@ -90,7 +90,7 @@ function humvee(root,style='slant',paint=0x566443){
  s.rod(2.31,.98,-.36,.08,.05,black,0,0,Math.PI/2);
  s.box(2.44,.62,0,.14,.17,1.9,black);for(const q of [-.62,.62]){s.box(2.35,.66,q,.2,.1,.09,black);s.geo(sceneryRod,2.53,.6,q,.13,.05,.13,0x77766c,Math.PI/2)}for(const q of [-.3,.3])s.bar([2.5,.62,q],[2.5,1.02,q],.045,black);s.bar([2.5,1.02,-.3],[2.5,1.02,.3],.045,black);
  // Upright two-pane windshield in a heavy frame.
- const top=1.86,wx=.6,wt=.44,W=.93,quad=(a,b,c,d,t)=>s.quad(V3(...a),V3(...b),V3(...c),V3(...d),t);
+ const top=1.86,wx=.6,wt=.44,W=.93,quad=(a,b,c,d,t)=>(t===glass||t===shine?clear:s).quad(V3(...a),V3(...b),V3(...c),V3(...d),t);
  for(const q of [-1,1]){quad([wx,1.26,q*.05],[wx,1.26,q*W],[wt,top,q*(W-.06)],[wt,top,q*.05],glass);quad([wx+.006,1.32,q*.3],[wx+.006,1.32,q*.42],[wt+.02,top-.06,q*.68],[wt+.02,top-.06,q*.56],shine);s.bar([wx,1.24,q*W],[wt,top,q*(W-.05)],.09,paint);s.bar([wx+.03,1.3,q*.18],[wx-.06,1.62,q*.5],.018,black)}
  s.bar([wx,1.24,0],[wt,top,0],.08,paint);s.bar([wx,1.25,-W],[wx,1.25,W],.09,paint);s.bar([wt,top,-W],[wt,top,W],.09,paint);
  const canvas=0x77714d,cargo=style==='cargo',cab=cargo?-.42:-1.12,cover=cargo?canvas:lite;
@@ -130,7 +130,11 @@ function humvee(root,style='slant',paint=0x566443){
  s.box(-2.33,.98,.3,.17,.42,.32,0x4b5638);s.bar([-2.33,1.22,.2],[-2.33,1.22,.4],.03,0x3b442d);s.bar([-1.0,.62,-1.02],[-1.35,.62,-1.08],.08,0x4b463f);
  s.bar([.95,1.1,-.9],[.95,1.62,-.9],.09,black);s.box(.95,1.66,-.9,.16,.08,.16,black);
  for(const q of cargo?[1]:[-1,1]){let last=[-2.1,1.18,q*.95];for(let i=1;i<=6;i++){const p=[-2.1-.06*i-.012*i*i,1.18+.36*i,q*.95];s.bar(last,p,.022-.002*i,black);last=p}}
- s.mesh(root).name='Vehicle humvee';
+ // Four canvas seats either side of the wide tunnel, two in the cargo truck. Dash, wheel and radio.
+ s.box(cargo?.1:-.3,1.14,0,cargo?.9:1.6,.2,.42,0x3a3d31);s.box(.42,1.2,0,.26,.24,1.8,0x2a2c26);s.box(.27,1.24,-.56,.04,.14,.34,0x121412);s.box(.2,1.34,.05,.3,.14,.3,0x4a5240);
+ for(const x of cargo?[-.02]:[.02,-.76])for(const q of [-1,1]){s.box(x,1.14,q*.56,.44,.14,.5,0x6e6a4a);s.box(x-.23,1.4,q*.56,.1,.5,.5,0x787352,0,0,.12)}
+ s.bar([.3,1.24,-.56],[.18,1.36,-.56],.04,black);s.geo(carWheel,.17,1.37,-.56,1,1,1,black,0,Math.PI/2,0);
+ s.mesh(root).name='Vehicle humvee';paintedGlass(clear.build(),root);
  root.userData.wheels=[];
  for(const x of axles)for(const q of [-1,1]){
   // Big lugged tyres on plain two-piece rims.
