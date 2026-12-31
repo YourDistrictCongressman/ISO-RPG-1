@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.50
+# Orange Alarm / Texans campaign v0.98.51
 
 ## Campaign route checks
 
@@ -181,6 +181,9 @@ Open Test Range on the main menu. Choose Neighbors to inspect the campaign's civ
 Right-click a range target or Blue unit, or use Fire lane to order each selected unit to attack its assigned target. Fire 10x assigns the gold endurance targets with ten times normal HP. Watch ammo and reload time above selected infantry. Cease fire cancels the selected orders. Each 100 HP bullseye folds down at zero and resets two seconds later. Blues respawn after seven seconds. Firing requires a new order. The green practice patient loses 50 HP three seconds after reaching full health. The left medic walks over to treat it. Troops are protected from damage in practice.
 
 Run node tools/sim.cjs range to check the thirteen lanes, patient, suspension clearance and turret rotation.
+
+## Tank Test map
+A temporary map under Mission Select, Universal Maps. It parks the 22 light tank concepts and every past Behemoth in rows, with soldiers, tanks and walls to shoot at to the north. A plain number drives itself. A number ending in B needs an Engineer: select one, then click the tank to climb in, and use Climb out to leave. Everything is in `tanktest.js`: `STATS` holds each tank's speed, range and gun. The rest of the game reads those through `u.kind`, which only this map sets. `node tools/sim.cjs tanks 43` drives and fires all of them. To remove the map, delete `tanktest.js`, `tools/tanks.js` and the `tankTest`, `conceptTanks` and `u.kind` lines.
 
 ## Difficulty and enemy reactions
 The difficulty slider in Settings changes the HP of your squad: 20% more on Easy, 20% less on Hard. Enemies who are shot at always react. They kneel, go prone, run for cover, fall back, warn nearby soldiers or charge, depending on health, distance and cover. Once they are in contact, nearby enemies settle on one plan and one of them calls it out: get to cover, form up, push up, search, hold or fall back. A near miss from one bullet can take a moment to register. A second one always counts, and so does any blast nearby. Nobody stays standing in the open after a grenade. The code is in `reactions.js`. Run `node tools/sim.cjs ranch 43 --reactions` to check it on any mission, add `--blast` for grenades, and add `--easy` or `--hard` to change the difficulty of a run.

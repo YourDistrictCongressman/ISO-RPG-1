@@ -1,5 +1,5 @@
 'use strict';
-const groundRange=u=>u.role==='butler'?1.26:u.tank?16:u.role==='bazooka'?15:u.role==='scout'?(u.watch&&u.prone?19.5:15):u.role==='engineer'?10:machineGun(u)?13.4:u.role==='medic'?7:10.7;
+const groundRange=u=>u.role==='butler'?1.26:u.tank?u.kind?.range||16:u.role==='bazooka'?15:u.role==='scout'?(u.watch&&u.prone?19.5:15):u.role==='engineer'?10:machineGun(u)?13.4:u.role==='medic'?7:10.7;
 // Everyone sees half again as far and shoots 40% farther than the figures above.
 // The drills are laid out for the plain figures, and a cheat brings those back.
 const farSight=()=>practice||oldReach?1:1.5,farFire=()=>practice||oldReach?1:1.4;

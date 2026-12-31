@@ -21,7 +21,7 @@ function backdrop(){
  const art=document.getElementById('art');
  // A phone shows a still picture here and keeps its memory for the mission.
  document.body.classList.toggle('phone',onPhone);if(onPhone)return;
- const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09850'+(motion?.matches?'&freeze=1':'');
+ const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09851'+(motion?.matches?'&freeze=1':'');
  if(portrait?.getAttribute('src')===src)return;
  portrait?.remove();portrait=null;
  if(!src)return;
@@ -53,7 +53,7 @@ function menu(){
  let html='';
  const listing=view==='select'||view==='campaign';
  document.body.classList.toggle('listing',listing);
- const start='mission.html?build=09850&'+new URLSearchParams(prefs);
+ const start='mission.html?build=09851&'+new URLSearchParams(prefs);
  if(listing){
   html='<h2>'+(view==='campaign'?'Campaign':'Mission Select')+'</h2>';
   html+='<div class="tabs">'+names.map(t=>'<a aria-current="'+(team===t?'page':'false')+'" style="--team:'+teams[t]+'" href="#'+view+'/'+t+'">'+badge(t)+t+'</a>').join('')+'</div>';
@@ -70,7 +70,7 @@ function menu(){
    const id='<b>'+String(i+1).padStart(2,'0')+'</b>';
    html+=team==='Texans'?'<a '+(i?'':'class="go" ')+'href="'+start+'&mission='+mission+'">'+id+title+'</a>':'<button disabled>'+id+' Coming soon</button>'
   }
-  if(view==='select')html+='<small>UNIVERSAL MAPS</small><a href="'+start+'&mission=range">Test Range</a>';
+  if(view==='select')html+='<small>UNIVERSAL MAPS</small><a href="'+start+'&mission=range">Test Range</a><a href="'+start+'&mission=tanks">Tank Test (temporary)</a>';
   html+=back()
  }else if(view==='settings'){
   html=`<h2>Settings</h2><label>Kid's Mode<input id="kids" type="checkbox"></label>

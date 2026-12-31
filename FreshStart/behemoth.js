@@ -251,6 +251,7 @@ function tankUnit(parts,enemy,teamColor){
 // The lower run travels backwards relative to the hull. Each side integrates
 // its own signed displacement, including pivot turns with no forward motion.
 function setTrack(track){
+ if(track.roll)return track.roll(track);
  if(track.wheels)return rollKit(track);
  const straight=3.408,r=.493,arc=Math.PI*r,total=2*(straight+arc);
  const m=new T.Object3D();

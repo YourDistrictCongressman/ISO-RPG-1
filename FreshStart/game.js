@@ -16,7 +16,7 @@ const rangeSouth=74;
 const rangeWest=tutorial?61:81,rangeEast=tutorial?61:78;
 const ambush=options.get('mission')==='ambush';
 // Blank maps made in the level editor play as a plain skirmish.
-const battle=!practice&&(options.get('editor')||options.get('test'))==='blank';
+const battle=!practice&&(tankTest||(options.get('editor')||options.get('test'))==='blank');
 let leftOrders=options.get('leftOrders')==='true',autoWatch=options.get('autoWatch')==='true';
 let showFPS=options.get('fps')==='true',showVision=options.get('enemyVision')==='true',showRange=options.get('reachLine')!=='false';
 // Cheats stay out of Settings until the FPS counter has been switched five times.
@@ -34,7 +34,7 @@ function toughen(u){
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:34,rail:43,harbor:90})[fieldId]||22;
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:34,rail:43,harbor:90,tanks:56})[fieldId]||22;
 // Twin Falls runs a little farther to the south than to the other sides.
 const fieldSouth=({locks:50})[fieldId]||fieldLimit,fieldScale=150/(fieldSouth+2);
 const harbor=fieldId==='harbor';
@@ -42,7 +42,7 @@ const operation=typeof campaignIds!=='undefined'&&campaignIds.indexOf(fieldId)>=
  ({ranch:()=>ranchMission(),rail:()=>railMission(),base:()=>baseMission(),locks:()=>locksMission(),porch:()=>porchMission(),airfield:()=>airfieldMission(),radar:()=>radarMission(),harbor:()=>harborMission()})[fieldId]():null;
 const creek=!ambush&&!practice&&!battle&&!operation;
 const layout=readLayout(options);
-if(layout?.editing)clearFog=true;
+if(layout?.editing||tankTest)clearFog=true;
 if(layout)options.set('seed','43');
 const ball=new T.SphereGeometry(.5,14,10);
 function waterBlaster(original){
@@ -104,7 +104,7 @@ for(let i=0;i<140000;i++){dc.fillStyle=i%2?'#ffd99338':'#8b4c313d';dc.fillRect(r
 }
 const tex=new T.CanvasTexture(dirt);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;
 // The painted ground stops just past the edge, where the open country begins.
-const groundSpan=operation?fieldSouth*2+12:76;
+const groundSpan=operation?fieldSouth*2+12:tankTest?124:76;
 let ground=new T.Mesh(creek?creekGround():new T.PlaneGeometry(groundSpan,groundSpan),new T.MeshStandardMaterial({map:tex}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 if(ambush){
  const map=new T.CanvasTexture(dirt);
@@ -757,7 +757,7 @@ function deploy(scene,clips){
  }
  roamingPair();
  if(ambush){ridgeDeploy(scene,clips);if(layout)deployLayout();syncEnemyVisibility();return}
- if(layout?.map==='blank'){deployLayout();return}
+ if(layout?.map==='blank'){deployLayout();if(tankTest)conceptTanks.deploy();return}
  for(const [x,z,enemy,lost,role] of starts){
   if(layout&&enemy){layout.defaults.push({type:role||'rifle',x,z,turn:0,enemy:true,guard:z<=-20,bags:role==='gunner'});continue}
   const u=spawn(scene,clips,x,z,!!enemy,!!lost,false,role||'rifle');
@@ -1062,7 +1062,7 @@ function moveUnit(u,aim,dt){
   return travel
 }
 function advance(u,aim,dt,path=u.yielding?.path||u.path){
- if(!path.length){face(u,u.tank?u.root.rotation.y:aim,dt);u.pace=0;return 0}
+ if(!path.length){face(u,u.tank?u.hullAim??u.root.rotation.y:aim,dt);u.pace=0;return 0}
  let look=u.tank?1.4:.64,prev=u.p,goal=path.at(-1);
  for(const p of path){
   const d=D(prev,p);
@@ -1071,7 +1071,7 @@ function advance(u,aim,dt,path=u.yielding?.path||u.path){
  }
  const yaw=Math.atan2(goal.x-u.p.x,goal.z-u.p.z);
  const error=Math.abs(face(u,yaw,dt));
- let top=u.tank?tankTopSpeed:infantrySpeed(u);
+ let top=u.tank?u.kind?.speed||tankTopSpeed:infantrySpeed(u);
  const march=path[0].march;
  if(march?.squad){if(march.squad.together)top=squadPace(u,march,top)}
  else if(march&&rearRank(u)){
@@ -1098,7 +1098,7 @@ function advance(u,aim,dt,path=u.yielding?.path||u.path){
   stop=Math.sqrt(36*remaining)
  }
  const speed=Math.min(top*turn,stop);
- u.pace=(u.pace||0)+clamp(speed-(u.pace||0),-dt*(u.tank?turn<.5||u.strain<1?9:3:24),dt*(u.tank?tankTopSpeed/4:16));
+ u.pace=(u.pace||0)+clamp(speed-(u.pace||0),-dt*(u.tank?turn<.5||u.strain<1?9:3:24),dt*(u.tank?u.kind?.speed*.55||tankTopSpeed/4:16));
  if(u.protectSpeed)u.pace=Math.min(u.pace,top);
  let budget=u.pace*dt,moved=0;
  while(path.length&&budget>0){
@@ -2078,8 +2078,8 @@ function throwOverlay(){
  }
  ctx.restore()
 }
-function blastDamage(distance,shell=false){
- const radius=shell?weapons.shellRadius:outer,core=shell?weapons.shellCore:inner;
+function blastDamage(distance,shell=false,radius=shell?weapons.shellRadius:outer){
+ const core=shell?weapons.shellCore:inner;
  return weapons.blast*clamp((radius-distance)/(radius-core),0,1)
 }
 // Hull direction is independent of the turret. A grenade landing on the
@@ -2104,8 +2104,9 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
  if(!visual)for(const u of operation?.civilians?units.concat(operation.civilians):units){
   if(!alive(u)||practice&&u.station!==station||shell&&u.enemy===shell.enemy)continue;
   const distance=u.tower?p.distanceTo(u.p):Math.max(0,D(p,u.p)-(u.tank?tkSide(0):0));
-  if(distance>=(shell?weapons.shellRadius:outer)||!clear(p,u.p,0,true))continue;
-  let power=blastDamage(distance,shell);
+  const reach=volley?.reach||(shell?weapons.shellRadius:outer);
+  if(distance>=reach||!clear(p,u.p,0,true))continue;
+  let power=blastDamage(distance,shell,reach)*(volley?.power||1);
   if(volley&&!u.tank){
    // Twin barrels share one casualty and one damage budget per soldier.
    const direct=u===volley.target;
@@ -2522,7 +2523,7 @@ function face(u,yaw,dt){
  let step=0;
  if(u.tank){
   // Tracks bite and let go gradually, so the hull eases into and out of a turn.
-  const goal=Math.sign(diff)*Math.min(2.1,Math.sqrt(2*5.5*Math.abs(diff)));
+  const goal=Math.sign(diff)*Math.min(u.kind?.turn||2.1,Math.sqrt(2*5.5*Math.abs(diff)));
   u.yawSpeed=(u.yawSpeed||0)+clamp(goal-(u.yawSpeed||0),-dt*7,dt*7);
   step=u.yawSpeed*dt;if(Math.abs(step)>=Math.abs(diff)&&step*diff>=0){step=diff;u.yawSpeed=0}
  }
@@ -3477,6 +3478,7 @@ function briefing(){
   $('repair').hidden=true;return
  }
  if(ambush){$('goal').hidden=true;return ridgeBrief()}
+ if(tankTest){$('goal').textContent=conceptTanks.brief();return}
  if(battle){
   $('goal').textContent=team().length+' Texans / '+units.filter(v=>v.enemy&&alive(v)).length+foeText(' SSF')+' remaining. '+(kids?'Splash the blue team.':'Clear the opposing team.');
   return
@@ -3561,7 +3563,7 @@ function stepShots(dt){
     if(armor&&armor.distance<=(j+1)*stride){
      const {tank,point}=armor;p.copy(point);
      if(alive(tank)&&!s.pelletOrigin&&(tank.enemy!==s.u.enemy||tank===s.forced))
-      damage(tank,Math.round(bulletDamage(s.u,true)*armorFactor(tank,point.clone().sub(s.v))),s.u.p,false,s.forced===tank,point);
+      damage(tank,Math.round((s.power?s.power[1]:bulletDamage(s.u,true))*armorFactor(tank,point.clone().sub(s.v))),s.u.p,false,s.forced===tank,point);
      sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
     }
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
@@ -3573,7 +3575,7 @@ function stepShots(dt){
     victim??=operation?.civilians?.find(w=>alive(w)&&D(w.p,p)<(w.livestock?.52:.27)&&p.y>w.p.y);
     if(victim){
       if(p.y<victim.p.y+(victim.livestock?1.48:1.79+victim.model.position.y-.5*(victim.flat||0))){
-       const power=Math.round((s.pelletOrigin?pelletDamage(D(s.pelletOrigin,p)):bulletDamage(s.u,false))*(s.rocket?victim.role==='bazooka'?weapons.suit[0]/weapons.suit[1]:1:hitMultiplier(victim,p,s.v)));
+       const power=Math.round((s.pelletOrigin?pelletDamage(D(s.pelletOrigin,p)):s.power?s.power[0]:bulletDamage(s.u,false))*(s.rocket?victim.role==='bazooka'?weapons.suit[0]/weapons.suit[1]:1:hitMultiplier(victim,p,s.v)));
        damage(victim,power,s.u.p,false,s.forced===victim,p);s.struck=victim
       }
       else continue;
@@ -3690,7 +3692,7 @@ function update(dt){
   const rear=u.slot,spotter=rear?.escort&&rear.b.tank;
   const supported=spotter&&alive(spotter)&&D(u.p,rear.p)<1.65;
   if(t&&!u.tower&&!u.enemy&&!practice&&!u.fleeing&&!u.yielding&&!u.climb&&!u.toss&&u.role!=='butler'){
-   const ready=D(u.p,t.p)<unitRange(u)&&clearArmor(u,t)&&(sightline(sight(u),sight(t),0)||corner(u)&&fightingPosition(u.slot,t));
+   const ready=D(u.p,t.p)<unitRange(u)&&clearArmor(u,t)&&(u.kind?.over||sightline(sight(u),sight(t),0)||corner(u)&&fightingPosition(u.slot,t));
    if(ready&&!(u.path.length&&u.path===u.stepping)){
     if(u.pursuing===u.path)u.path=[];
     u.pursuing=null;
@@ -3715,7 +3717,7 @@ function update(dt){
     u.path=firingRoute(u,u.p,v,.29);u.chaseAt=clock+.5
    }
   }
-  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&D(u.p,o.p)<unitRange(u)&&sightline(sight(u),sight(o),0)&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
+  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&D(u.p,o.p)<unitRange(u)&&(u.kind?.over||sightline(sight(u),sight(o),0))&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
   if(u.role==="butler")targets=targets.filter(v=>!v.tank);
   if(u.moving&&u.path.length&&!u.tank&&u.role!=='butler'&&!u.focus&&!u.forced)
    targets=targets.filter(v=>Math.abs(bearing(u,v))<=movingArc);
@@ -3760,7 +3762,7 @@ function update(dt){
  stepShots(dt);
  stepEffects(dt);
  if(battle){
-  if(!units.some(v=>v.enemy&&(alive(v)||!v.settled)))finish(team().length>0)
+  if(!tankTest&&!units.some(v=>v.enemy&&(alive(v)||!v.settled)))finish(team().length>0)
   return
  }
  if(medicTip&&clock>medicTip){
@@ -3937,6 +3939,7 @@ function refresh(){
  el=actions;
  if(operation)operation.actions?.(button);
  if(!list.length)return;
+ if(tankTest)conceptTanks.actions(button);
  squadButtons(button,list);
  if((operation||ambush||practice||layout)&&phase&&list.includes(activeHero())){button('',useCigar).id='recover';cigarButton()}
  if((operation||ambush||practice||layout)&&foot.some(v=>v.role==='gunner'))button('B  Sandbags',deployBags);
@@ -4441,6 +4444,7 @@ canvas.onpointerdown=e=>{
  }else drag={x,y,a:x,b:y}
 }
 function orderAt(x,y,queue){
+ if(tankTest&&conceptTanks.orderAt(x,y))return;
  let t=orderTargetAt(x,y);
  if(!t){
   if(operation?.gateAt?.(x,y))return operation.toggleGate();
@@ -4954,7 +4958,7 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
  }
  if(battle){
   document.body.classList.add('battle');document.querySelector('#brief h1').textContent=layout.name;
-  $('brief').querySelector('small').textContent='SKIRMISH';document.title='Orange Alarm / '+layout.name
+  $('brief').querySelector('small').textContent=tankTest?'TEMPORARY MAP':'SKIRMISH';document.title='Orange Alarm / '+layout.name
  }
  let countFrame,due=0;resetMeter=()=>{countFrame=fpsMeter($('fps'),showFPS,performance.now())};resetMeter();
  function loop(now){

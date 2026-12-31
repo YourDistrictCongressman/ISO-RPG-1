@@ -697,9 +697,13 @@ function tankPose(u,t,dt,travel=0){
  const yaw=u.root.rotation.y;
  if(u.bearing===undefined)u.bearing=yaw;
  const aim=t?Math.atan2(t.p.x-u.p.x,t.p.z-u.p.z):clock<u.holdBearingUntil?u.bearing:yaw;
- u.bearing+=clamp(wrap(aim-u.bearing),-dt*1.3,dt*1.3);
+ const swing=dt*(u.kind?.swing||1.3),arc=u.kind?.arc;
+ u.bearing+=clamp(wrap(aim-u.bearing),-swing,swing);
+ // Some tanks on the Tank Test map can only swing part of the way. The hull turns for the rest.
+ u.hullAim=null;
+ if(arc){u.bearing=yaw+clamp(wrap(u.bearing-yaw),-arc,arc);if(t&&Math.abs(wrap(aim-yaw))>arc*.9)u.hullAim=aim}
  u.turret.rotation.y=wrap(u.bearing-yaw);
- const readyPitch=aimBarrels(u,t,dt);
+ const readyPitch=aimBarrels(u,u.kind?.over?null:t,dt);
  for(const tip of u.guns){
   tip.parent.position.z=Math.min(-.09,tip.parent.position.z+dt*1.35);
   if(!kids&&u.root.visible&&clock<tip.userData.ventUntil&&clock>=tip.userData.ventAt){
@@ -714,7 +718,8 @@ function tankPose(u,t,dt,travel=0){
   if(u.seenFor<1.25)return
  }
  if(!t||!readyPitch||Math.abs(wrap(aim-u.bearing))>.045||u.cd>0)return;
- const volley={target:t,hits:new Map()};
+ if(u.kind&&conceptTanks.shoot(u,t))return;
+ const volley={target:t,hits:new Map(),power:u.kind?.hit,reach:u.kind?.reach};
  const axis=u.guns[0].getWorldDirection(new T.Vector3());
  for(const tip of u.guns){
   const start=tip.getWorldPosition(V(0,0)),end=t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0)));
@@ -725,7 +730,7 @@ function tankPose(u,t,dt,travel=0){
   shots.push({u,m,bomb:true,shell:true,volley,origin:start,ttl:time,arc:{time,position:k=>{
    const p=start.clone().lerp(end,k);p.y+=.045*k*(1-k);return p
   }}});
-  if(!kids){muzzleFlash(u,tip);cannonBlast(start,axis,u.station)}
+  if(!kids){muzzleFlash(u,tip);cannonBlast(start,axis,u.station,u.kind?.flash)}
   else{
   const plume=new T.Group();scene.add(plume);plume.position.copy(start);plume.lookAt(start.clone().add(axis));
   for(let i=0;i<8;i++){
@@ -749,8 +754,8 @@ function tankPose(u,t,dt,travel=0){
  if(u.forced===t)u.forced=null;
  if(u.station===drills[9])u.focus=null;
  u.holdBearingUntil=clock+3;
- u.cd=weapons.tankDelay[+!!u.enemy];
- hearNoise(u.p,23.5,u);report('tank',u.p)
+ u.cd=u.kind?.wait||weapons.tankDelay[+!!u.enemy];
+ hearNoise(u.p,23.5,u);report('tank',u.p,'',u.kind?.loud||1)
 }
 // Sandbags are traversable low cover. They have their own local axes so
 // a diagonal emplacement is not approximated by a wide impassable box.
@@ -2214,7 +2219,7 @@ function practiceButtons(button){
 function dummyLabel(d){
  const [x,y]=at(d.p,d.hp>0?(d.endurance?2.32:1.94):.55);
  const compact=height/zoom<26;
- const label=compact?(d.hp>0?(d.heal?'+ ':'')+d.hp:Math.ceil(d.resetAt-clock)+'s'):d.hp>0?(d.heal?'Aid  ':d.endurance?'10x  ':'')+d.hp+' HP':'Reset '+Math.ceil(d.resetAt-clock)+'s';
+ const label=d.kind?d.kind.id+' empty':compact?(d.hp>0?(d.heal?'+ ':'')+d.hp:Math.ceil(d.resetAt-clock)+'s'):d.hp>0?(d.heal?'Aid  ':d.endurance?'10x  ':'')+d.hp+' HP':'Reset '+Math.ceil(d.resetAt-clock)+'s';
  ctx.save();ctx.font=compact?'bold 11px Segoe UI':'bold 12px Segoe UI';ctx.textAlign='center';
  const w=ctx.measureText(label).width+(compact?6:14);
  ctx.fillStyle='#1c2324';ctx.fillRect(x-w/2,y-11,w,23);

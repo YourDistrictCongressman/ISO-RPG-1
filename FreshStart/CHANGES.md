@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 23:50 -08:00 | Claude | 0.98.51: temporary Tank Test map
+- Files: tanktest.js (new), tools/tanks.js (new), ambush.js, behemoth.js, editor.js, effects.js, game.js, settings.js, vision.js, tools/mission-shell.html, tools/sim.cjs, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt asked to drive and shoot all the light tank concepts and every past Behemoth on one temporary map, to choose which to promote. It holds 45 tanks, 15 of which an Engineer climbs into, plus targets. Tanks 21 (Prairie Dog) and 22 (Pronghorn) are new. Tank Test is in Mission Select under Universal Maps.
+- Tested: `tanks 43` with and without `--kids`, range, combat, ambush, dry, ranch and base on seed 43, menu checks, full build with route scans. Boarding and every kind of gun looked at in Chrome.
+- Good to know: the hooks in shared files only act when a tank has `u.kind`, which nothing but this map sets. About 800 draw calls, so expect fewer frames than on a mission. Touch controls and a real playthrough by hand not checked.
+
 ### 2026-12-30 23:38 -08:00 | Claude | 0.98.50: clean helmet stripes and bedroll
 - Files: game.js, suit.js, menu.js, README.md, CHANGES.md, mission.html
 - What and why: Matt saw a blotch on top of some helmets, in the middle of the faction stripe, and a glitch on top of the Rifleman's bedroll.

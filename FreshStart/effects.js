@@ -621,7 +621,7 @@ function newFlare(){
 }
 function muzzleFlash(u,tip){
  const m=muzzlePool.pop()||newFlare(),mg=machineGun(u);
- const length=(u.tank?tk(1.98):mg?.57:u.role==='medic'?.29:.44)*(.9+.23*Math.random());
+ const length=(u.tank?tk(1.98)*(u.kind?.flash||1):mg?.57:u.role==='medic'?.29:.44)*(.9+.23*Math.random());
  const radius=length*(u.tank?.26:.32);
  m.rotation.z=Math.random()*Math.PI;
  m.scale.set(radius,radius,length);m.material.opacity=.94;
@@ -715,19 +715,20 @@ function shapeBillow(e,dt){
   m.material.opacity=e.opacity*smooth(k*13)*(1-smooth((k-.21)/.79))
  }
 }
-function cannonBlast(start,axis,station){
+function cannonBlast(start,axis,station,scale=1){
  const lateral=Y.clone().cross(axis).normalize();
  for(let i=0;i<9;i++){
   const a=i*2.4,r=i?.32+Math.random()*.45:0;
   const origin=start.clone().addScaledVector(axis,.26+.157*i);
   const v=axis.clone().multiplyScalar(3+1.99*i).addScaledVector(lateral,16*r*Math.sin(a));
   v.y+=16*r*Math.cos(a);
-  billow(origin,v,'jet',.72+i*.185+Math.random()*.27,.19+Math.random()*.09,.97,station,i*.003)
+  if(scale<1){origin.lerp(start,1-scale);v.multiplyScalar(scale)}
+  billow(origin,v,'jet',scale*(.72+i*.185+Math.random()*.27),.19+Math.random()*.09,.97,station,i*.003)
  }
  const base=start.clone().addScaledVector(axis,1.42);
  base.y=heightAt(base.x,base.z)+.12;
  for(const sign of [-1,1]){
-  billow(base,axis.clone().multiplyScalar(4).addScaledVector(lateral,sign*8),'dust',3.85,1.14,.74,station,.04)
+  billow(base,axis.clone().multiplyScalar(4).addScaledVector(lateral,sign*8),'dust',3.85*scale,1.14,.74,station,.04)
  }
 }
 // Burnt ground under each blast, and soot on a wall a tank shell bursts against. Every mark on the
