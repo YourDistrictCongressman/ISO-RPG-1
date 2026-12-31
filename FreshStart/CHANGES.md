@@ -27,6 +27,17 @@ None.
 
 Newest first.
 
+### 2026-12-30 16:12 -08:00 | Claude | 0.98.36: walk into every building on Dry Creekbed
+- Files: houses.js (new), tools/houses-test.js (new), tools/check.js, game.js, towers.js, vision.js, creek.js, scenery.js, menu.js, tools/sim.cjs, tools/mission-shell.html, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Dead Freight note 4 from Matt's 12/30 playthrough, on Dry Creekbed only until he has reviewed it.
+  - The gas station, Auto Parts, diner, Feed & Seed and Radio KCTX have furnished rooms, washrooms and working doors. The diner has a second floor with the owner's bedroom, bathroom and kitchen, up a staircase.
+  - All but Auto Parts are larger. Their fronts stay on the same line and they grow away from the road. One cactus moved from behind the radio station.
+  - Soldiers open doors in their way and the doors shut behind them. Clicking a door sends the nearest soldier to it. Garage shutters only open that way.
+  - The roof and the walls facing the camera clear while one of your soldiers is inside, stands at an open front door, or can see an enemy inside. With soldiers on both floors the upper one turns half clear.
+  - A supply case is in the Auto Parts stock room.
+- Tested: `dry 43 --houses` (new) walks to every bit of floor, works every door and stair, and checks that shut doors hide what is behind them. All other Dry Creekbed runs, one run of radar, porch, locks, ranch, rail and airfield, full build with route scans, menu and quality checks. 36 scripted battles before and after: 3.0 survivors on average both times. Doors and stairs clicked through in Chrome.
+- Good to know: `openHouse` in houses.js is meant for the other maps too. `walksThrough` in houses.js now covers the `door` blocks from missions.js. Upper floors are towers with `cells` of their own. Nobody shoots or throws through windows or off the upper floor, and enemies do not use stairs. `storefront` in scenery.js is gone. The last walk in tools/check.js is two seconds longer, because seed 43 ran out of time a second before the repair was done.
+
 ### 2026-12-30 16:02 -08:00 | Claude | 0.98.35: faster fights near tanks and late in a battle
 - Files: README.md, CHANGES.md, behemoth.js, effects.js, settings.js, ambush.js, menu.js, mission.html
 - What and why: second part of Matt's 30 FPS on the Ambush plateau. Every sight and shot check near a tank tested all 7,600 triangles of its armor; `hitArmor` first looks at boxes around small runs of them. Each hit left its blood drops behind as a separate object that was drawn for the rest of the mission; dried drops now share one batch (`soakIn`). Body parts under 10 cm cast no shadow.

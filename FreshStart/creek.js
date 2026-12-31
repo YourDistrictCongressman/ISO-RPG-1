@@ -422,7 +422,7 @@ function levelSheet(){
  g.fillStyle='#d6c28d';for(let i=1;i<6;i++)g.fillRect(i*12,0,1,h);for(let i=1;i<4;i++)g.fillRect(0,i*12,w,1);
  for(let z=creekArea[2];z<=creekArea[3];z+=1.2)dot(creekCenter(z),z,2,3,'#6d95a3');
  for(let z=creekArea[2];z<=creekArea[3];z+=1.2)dot(0,z,2,3,'#8a5a3a');
- for(const b of blocks)if(b.w>4.5&&b.d>3.5&&b.h>2.4)dot(b.x,b.z,Math.max(4,Math.round(b.d*.62)),Math.max(4,Math.round(b.w*.72)),'#4b4238');
+ for(const b of blocks.concat(houses))if(b.w>4.5&&b.d>3.5&&b.h>2.4)dot(b.x,b.z,Math.max(4,Math.round(b.d*.62)),Math.max(4,Math.round(b.w*.72)),'#4b4238');
  const mark=(x,z)=>{const [u,v]=at(x,z).map(Math.round);g.fillStyle='#c22f1c';for(let i=-3;i<=3;i++){g.fillRect(u+i,v+i,1,1);g.fillRect(u+i,v-i,1,1);g.fillRect(u+i+1,v+i,1,1);g.fillRect(u+i+1,v-i,1,1)}};
  mark(radio.x,radio.z);
  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;map.magFilter=T.NearestFilter;map.generateMipmaps=false;map.minFilter=T.LinearFilter;

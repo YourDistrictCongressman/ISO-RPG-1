@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.35
+# Orange Alarm / Texans campaign v0.98.36
 
 ## Campaign route checks
 
@@ -182,6 +182,8 @@ Run node tools/sim.cjs range to check the thirteen lanes, patient, suspension cl
 
 ## Difficulty and enemy reactions
 The difficulty slider in Settings changes the HP of your squad: 20% more on Easy, 20% less on Hard. Enemies who are shot at always react. They kneel, go prone, run for cover, fall back, warn nearby soldiers or charge, depending on health, distance and cover. Once they are in contact, nearby enemies settle on one plan and one of them calls it out: get to cover, form up, push up, search, hold or fall back. A near miss from one bullet can take a moment to register. A second one always counts, and so does any blast nearby. Nobody stays standing in the open after a grenade. The code is in `reactions.js`. Run `node tools/sim.cjs ranch 43 --reactions` to check it on any mission, add `--blast` for grenades, and add `--easy` or `--hard` to change the difficulty of a run.
+
+Every building on Dry Creekbed can be entered. `houses.js` holds the walls, doors, stairs, furniture and see-through view, and `townHouse` lays out the five buildings. Soldiers open doors in their way and the doors shut behind them. Clicking a door sends the nearest soldier to open or close it, and garage shutters only open that way. The roof and the walls facing the camera clear while one of your soldiers is inside, stands at an open front door, or can see an enemy inside. Upstairs in the diner, the floor below stays closed, and with soldiers on both floors the upper one turns half clear. Upper floors are towers with a collision grid of their own (`storeyOf`, `inStorey`). To add a building to another map, start with `openHouse`, add walls, rooms, doors and furniture, and end with `finishHouse`. `node tools/sim.cjs dry 43 --houses` walks into every room and works every door and stair.
 
 Run `node tools/sim.cjs <map> 43 --roads` to list anything solid standing on a road, track or stream. It fails if a building is on one.
 

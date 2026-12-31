@@ -16,15 +16,15 @@ function addTower(o){
 }
 // Storage tanks wait here until the collision grid exists.
 const climbTanks=[];
-const aloft=u=>u.tower?.state==='stay';
+const aloft=u=>u.tower?.state==='stay'&&!u.tower.t.cells;
 // Height above the local ground, for anything that measures a straight line.
 const lift=p=>Math.max(0,(p.y||0)-heightAt(p.x,p.z)-1);
 function towerRoom(t,u){return t.riders.includes(u)||t.riders.filter(alive).length<t.spots.length}
 function boardTower(u,t){
  const taken=t.riders.filter(v=>alive(v)&&v!==u).map(v=>v.tower.spot);
- const spot=t.spots.findIndex((_,i)=>!taken.includes(i));if(spot<0)return false;
+ const spot=t.cells?0:t.spots.findIndex((_,i)=>!taken.includes(i));if(spot<0)return false;
  t.riders=t.riders.filter(v=>alive(v)&&v!==u);t.riders.push(u);
- u.tower={t,spot,s:0,state:'up'};u.mount=null;u.slot=null;u.watch=u.prone=false;u.pace=0;u.path=[];
+ u.tower={t,spot,s:0,state:'up',goal:u.mountGoal};u.mount=null;u.slot=null;u.watch=u.prone=false;u.pace=0;u.path=[];
  u.climbSeat=null;return true
 }
 function leaveTower(u){
@@ -56,6 +56,7 @@ function towerStep(u,dt){
  const c=u.tower;if(!c)return false;
  const {t}=c,seat=t.spots[c.spot];
  if(c.state==='stay'){
+  if(t.cells)return upstairsStep(u,dt);
   if(!u.path.length)return false;
   u.tower.state='down'
  }

@@ -659,7 +659,7 @@ batchParts(mill);batchParts(wheel);return wheel
 }
 const lots=[];
 function onLot(x,z){
- return lots.some(l=>Math.abs(x-l.x)<l.half&&z>l.z-.8&&z<l.lane+2.8||
+ return houses.some(H=>inFootprint(H,{x,z},.8))||lots.some(l=>Math.abs(x-l.x)<l.half&&z>l.z-.8&&z<l.lane+2.8||
   x*Math.sign(l.x)>2.4&&Math.abs(x)<Math.abs(l.x)&&Math.abs(z-l.lane)<2.45)
 }
 const awning=[];let previewStation=false,rotor=new T.Group();
@@ -667,11 +667,10 @@ const teal=0x3a8881,ivory=0xffe4ac,red=0xc44929,iron=0x523c32;
 if(operation)fieldBuild();else if(layout?.map==="blank"){focus.set(0,0,0);zoom=33;angle=goalAngle=0;camera()}else if(practice)buildRange();else if(!ambush){
 for(let a of [[-10,7,5,.47],[-6,8,.5,3],[-13,1.6,4,.6],[-5.4,1.9,4.4,.48],[4,3,.52,4],[8,-3,5,.5],[-8,-9,4,.5],[2.05,-9.3,4,.6],[12,-8,.5,4],[10,-16,4,.5]])roadside(...a);
 function house(x,z,w,d,name,trim){
- const g=site(x,z,w,d,3),front=d/2;
+ const front=d/2;townHouse(x,z,w,d,name,trim);
  if(creek){
   if(name==='LONE STAR GAS'){
-   lots.push({x:-12.8,z:z+front,lane:forecourt.z1-2.4,half:10});paintForecourt();tex.needsUpdate=true;
-   const tall=storefront(g,w,d,name,trim);blocks.at(-1).h=tall;return
+   lots.push({x:-12.8,z:z+front,lane:forecourt.z1-2.4,half:10});paintForecourt();tex.needsUpdate=true;return
   }
   const lane=z+front+2.65,pad=Math.max(4,w/2+.6);
   const side=Math.sign(x),reach=Math.abs(x),depth=lane-z-front+2;
@@ -699,16 +698,15 @@ function house(x,z,w,d,name,trim){
   }
   dc.restore();tex.needsUpdate=true
  }
- const tall=storefront(g,w,d,name,trim);blocks.at(-1).h=tall
 }
-house(-14.4,-9.9,8,5,'LONE STAR GAS',teal);house(18.4,-20.4,12,8,'AUTO PARTS',0x954530);house(18,6,6,5,'DINER',0x466478);
+house(-14.4,-10.7,8,6.6,'LONE STAR GAS',teal);house(18.4,-20.4,12,8,'AUTO PARTS',0x954530);house(20,4.5,10,8,'DINER',0x466478);
 awning.push(...gasForecourt(g=>gasPump(g)));
 for(const m of awning){m.material=m.material.clone();m.material.transparent=true}
 const mill=new T.Group();scene.add(mill);mill.position.set(-15,0,6);mill.scale.setScalar(1.31);
 rotor=millWheel(mill);
 blocks.push({x:-15,z:6,w:2,d:2,h:4.5});
 if(creek){
- house(-10.7,-29.5,6,4,'FEED & SEED',0x536438);house(16,-62,6,5,'RADIO KCTX',0x424d67);
+ house(-12.2,-30.2,9,5.4,'FEED & SEED',0x536438);house(17.5,-62.75,9,6.5,'RADIO KCTX',0x424d67);
  // Stagger the barricades so the road has short crossings and the wash
  // has exits onto the side of each position. Tall screens stop sight.
  roadside(-9.6,-11.6,.9,3.45,1.86,'ice');
@@ -865,7 +863,7 @@ if(!options.has('portrait')){
   hollowSaguaro(11,-18,.13,2);
   hollowSaguaro(-11,-69,.12,3)
  }else if(creek){
-  for(const [x,z] of [[-13,-18],[13,-28],[-14,-40],[17,-47],[-10,-63],[15,-67]])hollowSaguaro(x,z,x*.6,1+Math.abs(z)%3);
+  for(const [x,z] of [[-13,-18],[13,-28],[-14,-40],[17,-47],[-10,-63],[24,-67]])hollowSaguaro(x,z,x*.6,1+Math.abs(z)%3);
   hollowSaguaro(-18,11,2.53,1);
   hollowSaguaro(21,-9.8,-.64,3)
  }
@@ -901,10 +899,14 @@ function ring(radius,c){
 const flag=ring(2.6,0xff9900);flag.visible=false;
 function at(p,dy=0){let v=p.clone();v.y+=dy;v.project(cam);return [(v.x+1)*width/2,(1-v.y)*height/2]}
 const lowWalls=blocks.filter(b=>(b.kind==='wall'||b.kind==='sand')&&b.h<=1.25);
-const cells=new Map();
-for(const b of blocks)for(let x=Math.floor((b.x-b.w/2-2)/5);x<=Math.floor((b.x+b.w/2+2)/5);x++)for(let z=Math.floor((b.z-b.d/2-2)/5);z<=Math.floor((b.z+b.d/2+2)/5);z++){
+function cellGrid(list){
+ const cells=new Map();
+ for(const b of list)for(let x=Math.floor((b.x-b.w/2-2)/5);x<=Math.floor((b.x+b.w/2+2)/5);x++)for(let z=Math.floor((b.z-b.d/2-2)/5);z<=Math.floor((b.z+b.d/2+2)/5);z++){
  const k=x*100+z;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(b)
+ }
+ return cells
 }
+const cells=cellGrid(blocks);
 // Tanks drive over sandbags and fences (crushAhead in behemoth.js), so those never block a hull.
 const crushable=b=>!!b.crush||b.kind==='sand'&&!layout?.editing,tankSized=r=>r>tk(1.1)&&r<tk(1.2);
 // The player's tanks plan with a hull a centimetre slimmer than the enemy's. That marks a
@@ -924,9 +926,13 @@ function kept(b){
  }
  return keeping.has(b)
 }
-function hit(x,z,r=.28){const over=tankSized(r),mine=ours(r);return cells.get(Math.floor(x/5)*100+Math.floor(z/5))?.find(b=>!b.destroyed&&!(b.door&&r>.2)&&!(over&&crushable(b)&&!(mine&&kept(b)))&&Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r)}
+function hit(x,z,r=.28){const over=tankSized(r),mine=ours(r);return (storey||cells).get(Math.floor(x/5)*100+Math.floor(z/5))?.find(b=>!b.destroyed&&!walksThrough(b,r)&&!(over&&crushable(b)&&!(mine&&kept(b)))&&Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r)}
 function clear(a,b,r=.28,tall=false){
  if(ambush&&tall&&!mountainSight(a,b))return false;
+ if(tall&&houses.length){
+  const up=storeyOf(a);if(up!==storeyOf(b))return false;
+  if(up&&storey!==up.cells)return inStorey(up,()=>clear(a,b,r,tall))
+ }
  const high=tall&&towers.length&&Math.max(lift(a),lift(b))>1;
  // Test the whole swept segment against each nearby footprint. Point
  // samples could miss corners and keep replanning the same blocked turn.
@@ -936,11 +942,11 @@ function clear(a,b,r=.28,tall=false){
   let last;const heavy=tankSized(r),mine=ours(r);
   for(let i=0;i<n;i++){
    const k=(i+.5)/n,x=a.x+dx*k,z=a.z+dz*k;
-   const near=cells.get(Math.floor(x/5)*100+Math.floor(z/5));
+   const near=(storey||cells).get(Math.floor(x/5)*100+Math.floor(z/5));
    if(!near||near===last)continue;
    last=near;
    for(const o of near){
-    if(o.destroyed||o.door&&r>.2||heavy&&crushable(o)&&!(mine&&kept(o)))continue;
+    if(o.destroyed||walksThrough(o,r)||heavy&&crushable(o)&&!(mine&&kept(o)))continue;
     const w=o.w/2+r,h=o.d/2+r,ox=o.x-a.x,oz=o.z-a.z;
     if(Math.abs(ox-dx/2)>=w+ax/2||Math.abs(oz-dz/2)>=h+az/2)continue;
     // Crowd separation can leave a unit just inside the planning margin.
@@ -1730,7 +1736,7 @@ function dropFrag(u){
  pickups.push({m,p,marker,station:u.station});u.frags--
 }
 function syncScenerySight(friends,dt){
- operation?.syncSight?.(friends,dt);
+ operation?.syncSight?.(friends,dt);houseTick(friends,dt);
  if(!denPrize)return;
  const {s,p,eggs}=denPrize;
  // The snake's group visibility controls spawning. Hide its meshes independently.
@@ -1889,7 +1895,7 @@ function previewThrow(u,goal,origin=u.p){
  const yaw=Math.atan2(goal.x-origin.x,goal.z-origin.z);
  const start=(u.toss||thrower.toss).release.clone().applyAxisAngle(Y,yaw).add(origin);
  const arc=pathOfThrow(start,goal);
- arc.valid=D(origin,goal)<=throwRange(u)&&arc.end===1&&clear(origin,start,.02,true);
+ arc.valid=D(origin,goal)<=throwRange(u)&&arc.end===1&&clear(origin,start,.02,true)&&!roofBlocks(origin,goal);
  return arc
 }
 // Search from the near edge of the throw circle, then try wider angles.
@@ -2771,7 +2777,7 @@ for(const b of blocks){
    const normal=axis==='x'?V(side,0):V(0,side);
    const p=V(b.x,b.z).addScaledVector(normal,(axis==='x'?b.w:b.d)/2+(full?.36:.39));
    p[axis==='x'?'z':'x']+=offset;
-   p.y=heightAt(p.x,p.z);if(!hit(p.x,p.z,.3))slots.push({b,p,normal,full,out})
+   p.y=heightAt(p.x,p.z);if(!hit(p.x,p.z,.3)&&!houseAt(p))slots.push({b,p,normal,full,out})
   }
  }
 }
@@ -3990,8 +3996,8 @@ function coverPlan(p,list){
 }
 // Pick the actual surface under the mouse. A ground-plane projection alone
 // can land several metres behind a building at this camera angle.
-const faces=blocks.filter(b=>b.h>=.54&&!b.wire&&!b.door).map(b=>({
- b,box:new T.Box3(V(b.x-b.w/2,b.z-b.d/2,heightAt(b.x,b.z)),V(b.x+b.w/2,b.z+b.d/2,b.h+heightAt(b.x,b.z)))
+const faces=blocks.concat(houses.map(H=>H.hull)).filter(b=>b.h>=.54&&!b.wire&&!b.door).map(b=>({
+ b,hull:houses.find(H=>H.hull===b),box:new T.Box3(V(b.x-b.w/2,b.z-b.d/2,heightAt(b.x,b.z)),V(b.x+b.w/2,b.z+b.d/2,b.h+heightAt(b.x,b.z)))
 }));
 function orderPoint(x,y){
  const ground=point(x,y);
@@ -4001,11 +4007,14 @@ function orderPoint(x,y){
    ground.coverTank=t;return ground
   }
  }
+ const floor=storeyPoint(x,y,list);point(x,y);
+ if(floor?.down)return floor.down;
+ if(floor){ground.tower=floor.t;ground.spot=floor.p;return ground}
  if(list.some(u=>!u.tank)){const t=towerAt(x,y);if(t){ground.tower=t;return ground}}
  let nearest=Infinity,result=ground;
  const p=new T.Vector3();
- for(const {b,box} of faces){
-  if(b.destroyed)continue;
+ for(const {b,box,hull} of faces){
+  if(b.destroyed||faceHidden(b,hull))continue;
   if(!ray.ray.intersectBox(box,p))continue;
   const dist=ray.ray.origin.distanceToSquared(p);
   if(dist>=nearest)continue;
@@ -4119,7 +4128,7 @@ function hoverOrders(){
  if(aim&&boundsFrame.out&&!target)return;
  if(mark)targetMark(mark,ack&&confirmed===mark);
  if(!aim||target)return;
- if(operation?.gateAt?.(pointer.x,pointer.y))return;
+ if(operation?.gateAt?.(pointer.x,pointer.y)||doorAt(pointer.x,pointer.y)||storeyHint(pointer.x,pointer.y))return;
  if(towerHint(pointer.x,pointer.y))return;
  const goal=orderPoint(pointer.x,pointer.y),slots=coverPlan(goal,list),taker=taskHint(goal,list);
  if(taker)slots[list.indexOf(taker)]=undefined;
@@ -4192,7 +4201,7 @@ function order(p,target,queue,pendingHero=null){
   }
  }
  if(!target&&!pendingHero&&!p.coverTank&&!p.tower&&outOfPlay(p)>boundSlack)return refuseOrder(p);
- if(p.tower&&!target)return towerOrder(p.tower,list,queue);
+ if(p.tower&&!target)return p.tower.cells?storeyOrder(p.tower,list,queue,p):towerOrder(p.tower,list,queue);
  const line=!target&&p.line&&lineUp(list,p.line,queue);
  const resupply=!target&&!line&&truckOpen()&&D(p,cargo.zone)<2.6;
  const repair=!target&&!line&&(relayOrder(p,list)||operation?.repairAt?.(p)||taskOrder(p,list)),worker=repair&&(repair.by||list.find(u=>repair.fuse?u===relay.carrier:u.role==='engineer'));
@@ -4273,7 +4282,7 @@ function order(p,target,queue,pendingHero=null){
    }
   }
   destinations.push({p:q,tank:u.tank});
-  const from=u.path.at(-1)||u.climb?.end||u.p;
+  const from=u.path.at(-1)||u.climb?.end||(u.tower?.t.cells?u.tower.t.foot:u.p);
   const radius=girth(u);
   let leg;
   if(target&&!practice&&(!clearArmor(u,target)||!sightline(q,sight(target),.06)||hit(q.x,q.z,radius)||!sightline(from,sight(target),0))){
@@ -4311,7 +4320,7 @@ const drawing=()=>drawn&&Math.hypot(drawn.x-drawn.a,drawn.y-drawn.b)>=14;
 // A right press on open ground or cover with a group waits for the release, in case it turns into a line.
 function canDraw(x,y){
  const list=chosen();
- return !tutorial&&list.length>1&&!orderTargetAt(x,y)&&!operation?.gateAt?.(x,y)&&!sceneryPick(x,y,false)&&!(leftOrders?friendAt(x,y):orderTargetAt(x,y,list))
+ return !tutorial&&list.length>1&&!orderTargetAt(x,y)&&!operation?.gateAt?.(x,y)&&!doorAt(x,y)&&!storeyPoint(x,y,list)&&!sceneryPick(x,y,false)&&!(leftOrders?friendAt(x,y):orderTargetAt(x,y,list))
 }
 function drawnLine(){
  const from=point(drawn.x,drawn.y),to=point(drawn.a,drawn.b),p=from.clone().lerp(to,.5);
@@ -4356,6 +4365,7 @@ function orderAt(x,y,queue){
  let t=orderTargetAt(x,y);
  if(!t){
   if(operation?.gateAt?.(x,y))return operation.toggleGate();
+  const door=doorAt(x,y);if(door)return workDoor(door);
   const barrel=sceneryPick(x,y,false);
   if(barrel&&chosen().length)return forceOrder(chosen(),barrel);
   const medics=chosen().filter(u=>u.role==='medic'||u.role==='engineer');
@@ -4449,7 +4459,7 @@ window.onpointerup=e=>{
  if(click&&!arr.length&&leftOrders&&!onPhone&&!e.finger){
   const cmd=tutorial&&basicOrderAt(x,y);
   if(cmd)return order(cmd.p,cmd.target,e.shiftKey);
-  if(chosen().length||operation?.gateAt?.(x,y))orderAt(x,y,e.shiftKey);
+  if(chosen().length||operation?.gateAt?.(x,y)||doorAt(x,y))orderAt(x,y,e.shiftKey);
   return
  }
  select(e.shiftKey?[...chosen(),...arr]:arr)
@@ -4770,6 +4780,7 @@ function hud(){
   }
  }
  if(!paused&&!grenading&&!plotting)taskPromises();
+ doorHint();
  if(pointer&&operation?.gateAt?.(pointer.x,pointer.y)){
   const spot=operation.gateSpot?.();if(spot&&!paused)taskMark(spot);
   pin(operation.penEntry,operation.gateLabel())

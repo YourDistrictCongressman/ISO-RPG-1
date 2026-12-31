@@ -60,7 +60,7 @@ function check(){
    order(foe.p.clone(),null,false);for(let i=0;i<240&&thrower;i++)update(1/30)
   }
  };
- for(const [x,z,n] of [[-3,2,270],[1,-5,280],[-5,-12,270],[-6,-25,300],[-8,-34,300],[-9,-33.4,300],[-10,-45.4,300],[-6,-53,300],[9,-59.5,380]]){
+ for(const [x,z,n] of [[-3,2,270],[1,-5,280],[-5,-12,270],[-6,-25,300],[-8,-34,300],[-9,-33.4,300],[-10,-45.4,300],[-6,-53,300],[9,-59.5,440]]){
   go(x,z);result[z]=tick(n/30);
   if(relay.dropped){go(relay.dropped.p.x,relay.dropped.p.z);tick(8);go(x,z);tick(n/30)}
   if(z===-5)frag(-3.4,-23,3);if(z===-34)frag(3.2,-41.4,4);if(z===-53){frag(2.2,-58.4,2);frag(9,-59.5,3)}

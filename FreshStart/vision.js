@@ -91,8 +91,8 @@ function installVision(){
  function outline(u){
   const a=sight(u),radius=visionRange(u),key=[sceneryVersion,Math.round(a.x*5),Math.round(a.z*5),radius].join(),old=outlines.get(u);
   if(old?.key===key)return;
-  const points=new Float32Array(288),top=1.25+lift(a),nearby=[];
-  for(const b of blocks){
+  const points=new Float32Array(288),up=storeyOf(a),top=up?1.25:1.25+lift(a),nearby=[];
+  for(const b of up?up.solids:blocks){
    const x=b.x-a.x,z=b.z-a.z;
    if(Math.abs(x)<radius+b.w/2&&Math.abs(z)<radius+b.d/2&&b.h>top&&!b.wire&&!b.destroyed)nearby.push({x,z,w:b.w*.5+.01,d:b.d*.5+.01})
   }
