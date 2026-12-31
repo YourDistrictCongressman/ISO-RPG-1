@@ -39,13 +39,15 @@ const pensZ=36,squadPensZ=56;
   at:d=>running.length?null:planMode?at(d):{button:$('planMode'),text:'PRESS V'}});
  const pens=[
   {name:'Tab + camera',mouse:true,walls:[],blue:[],red:[[-5.5,-5.5],[5.5,-5.5,'gunner'],[5.5,5.5,'medic'],[-5.5,5.5,'scout']],
-   tip:'Find any soldier without hunting for him with the mouse.',win:'Tab picks the next soldier, middle mouse moves the view and Space brings it back.',
+   tip:'Find any soldier without hunting for him with the mouse.',win:'Tab picks the next soldier. Q and E rotate the view, the wheel zooms and Space brings it back to him.',
    steps:[
     {say:'Press Tab to select a soldier, and again for the next one. Visit all four. Shift + Tab goes backwards.',enter:d=>d.memo.tabs=new Set(),
      at:d=>({p:(chosen()[0]||red(d)[0]).p,rise:2.3,text:'PRESS TAB'}),done:d=>d.memo.tabs.size>3},
-    {say:'Now slide the view away from him. Hold the middle mouse button and drag, or use W, A, S and D.',enter:d=>d.memo.from=focus.clone(),
+    {say:'Now slide the view away from him. Use W, A, S and D, the arrow keys, or hold the middle mouse button and move the mouse.',enter:d=>d.memo.from=focus.clone(),
      // Tab slides the view by itself, so it is measured from where that slide ends.
      at:()=>null,done:d=>{if(viewMove)d.memo.from=viewMove.point.clone();return !viewMove&&D(focus,d.memo.from)>4}},
+    {say:'Press Q or E to rotate the view, and roll the scroll wheel to zoom in and out. Try both.',enter:d=>Object.assign(d.memo,{goalAngle,zoom}),
+     at:()=>null,done:d=>goalAngle!==d.memo.goalAngle&&Math.abs(zoom-d.memo.zoom)>1},
     {say:'Press Space to center the view on the selected soldier.',
      at:()=>chosen()[0]&&{p:chosen()[0].p,rise:2.3,text:'PRESS SPACE'},done:()=>!grab&&chosen().length>0&&D(focus,chosen()[0].p)<.6}]},
   {name:'Group cover',walls:[[-1,1,4.2],[3.6,1.6,1.7],[-2.4,-5,2.6],[2,-5,2.6]],red:[[-2.4,6],[-1.2,6],[0,6],[1.2,6],[2.4,6]],blue:[[-2.4,-5.64],[2,-5.64]],

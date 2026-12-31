@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 21:21 -08:00 | Claude | 0.98.41: every camera control in the first control drill
+- Files: pens.js, tools/pens-test.js, menu.js, README.md, CHANGES.md, mission.html
+- What and why: Matt asked for the instructor to name every camera control in Tab + camera. The pan step now lists W, A, S and D, the arrow keys and the middle mouse button. A new step has the player rotate with Q or E and zoom with the wheel, and needs both.
+- Tested: range 43 --lessons (as `--controls` and `--squads`), dry 43 --squad, menu checks, full build with route scans. Tab + camera played in the browser with key and wheel events.
+- Good to know: Matt also asked for Auto Overwatch to default to off. It already did, since 0.98.0. Before 0.98.24 the button in a mission changed and saved the setting for everyone, so a browser where it was clicked still has it on. Saved settings were left alone: turn off Auto Overwatch by default in Settings once. The simulator does not run `easeView`, so tests change `zoom`, not `wheelGoal`.
+
 ### 2026-12-30 16:56 -08:00 | Claude | 0.98.40: Ambush freeze gone, fewer shadow draws and pose uploads
 - Files: game.js, ambush.js, editor.js, settings.js, quality.js, menu.js, README.md, CHANGES.md, mission.html
 - What and why: Ambush no longer freezes for a quarter second when Mr. Bell is found: he and the soldiers who walk on later are dressed while the map loads. Shadows that fall off screen are skipped on every map. Each soldier's pose goes to the graphics card once when it changes, not up to four times a frame. The picture is unchanged.
