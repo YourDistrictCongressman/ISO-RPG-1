@@ -75,22 +75,34 @@ function scoutScene(done){
   view:t=>({p:scout.p.clone().lerp(V(0,14.6),smooth((t-1.3)/.9)),size:15}),
   done(t){scout.prone=scout.watch=false;done(t)}})
 }
-// Fort Switchback. A damaged Blue tank puts one volley past a rifleman's shoulder and into the
-// drum behind him. He drops flat. An AT soldier runs up from the barracks, finishes the tank
-// and stays with the squad.
+// Fort Switchback. A damaged Blue tank rolls up while an AT soldier in the yard yells to get down.
+// Its one volley goes past a rifleman's shoulder and into the drum behind him, everyone else
+// drops flat, and the AT soldier finishes it. He stays with the squad.
 function armorScene(done){
- const tank=extra('tank',...armorSpot,Math.atan2(-armorSpot[0],6-armorSpot[1]));
- tank.hp=.3*tank.max;tank.cd=1.3;
- const at=fieldUnit('bazooka',0,12);at.path=route(at.p,V(1.6,9.2));
- const drum=hit(6.7,12,0),miss={ground:true,b:drum,p:V(6.7,12),aimHeight:.6};let puff=0;
- const close=team().filter(u=>u.role==='rifle').sort((a,b)=>a.p.x-b.p.x)[0];
- stage({cast:[at,tank,close],limit:9,view:()=>({p:V(-1,2.4),size:25}),
+ const squad=team(),tank=extra('tank',-10,-17.5,.15),at=fieldUnit('bazooka',-3.4,2.6,false,-2.7);
+ tank.hp=.3*tank.max;tank.cd=99;tank.path=[V(...armorSpot)];
+ const miss={ground:true,b:hit(6.7,12,0),p:V(6.7,12),aimHeight:.6};
+ ridge.hero.line=null; // He says it again once the tank is dealt with.
+ let puff=0,parked=0,fired=0,yelled=false,won=false;
+ const cheer=()=>{if(!won){won=true;speak(at,'Enemy armor down!',3)}};
+ stage({cast:[at,tank,...squad],limit:12,talk:true,view:()=>({p:V(-2,.6),size:27}),
   aim(u,t){
-   if(u===at)return at.path.length||t<3?null:tank;
-   if(u===close){if(tank.cd>5&&!(u.hunker>clock)){u.prone=true;u.hunker=clock+1.6}return null}
+   if(u===at){
+    if(!yelled&&t>1.2){yelled=true;speak(at,'Tank! Get down!',2.6)}
+    if(!alive(tank))cheer();
+    return fired&&clock>fired+1&&alive(tank)?tank:null
+   }
+   if(u!==tank){
+    // Down as the gun goes off, a beat apart, and up again once the tank is burning.
+    const down=fired&&clock>fired+.08*squad.indexOf(u)&&alive(tank);
+    u.prone=!!down;u.hunker=down?clock+.1:0;return null
+   }
    if(clock>=puff){puff=clock+.12;billow(localPoint(tank.body,V(.26,-1.65,1.48)),V(.4,.1,2),'soot',2.2,3.2,.85)}
+   if(tank.path.length)return null;
+   if(!parked){parked=clock;tank.cd=.7}
+   if(!fired&&tank.cd>1)fired=clock;
    return miss
   },
-  done(t){speak(at,'One rocket left its mark. Train more of us in the barracks!',5);done(t)}})
+  done(t){for(const u of squad){u.prone=false;u.hunker=0}cheer();done(t)}})
 }
 const armorSpot=[-8.5,-7.5]; // Open ground beside the north road, clear of every route.

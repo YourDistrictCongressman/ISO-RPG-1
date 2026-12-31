@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 15:16 -08:00 | Claude | 0.98.78: the tank intro on Fort Switchback
+- Files: scenes.js, tools/scenes-test.js, menu.js, README.md, CHANGES.md
+- What and why: Matt's notes. The tank rolls in from the north and the AT soldier, already in the yard, yells "Tank! Get down!" as it comes. When it fires, the other four drop flat and stay down until it is burning. He then says "Enemy armor down!" in place of the line about one rocket. His lines show during the scene, and the Commander's opening line waits until it is over.
+- Tested: base 43 --scenes (plain, --skip, --kids), base 43 and 45, --cues and --squad, the scenes on ambush, ranch and locks, menu-check, the scene stepped through in pictures and run live in Chrome with no page errors.
+- Good to know: the scene is about three and a half seconds longer than before, and the attacks still wait for it. `armorSpot` is where the tank stops.
+
 ### 2026-12-31 15:05 -08:00 | Claude | 0.98.77: Night Training, fairer Bigfoot and a slower start
 - Files: hunt.js, menu.js, README.md, CHANGES.md
 - What and why: Matt's playtest notes. Bigfoot can tear a soldier in half only if that soldier is already hurt. After a pounce his blows do less (32, then 34 each), and before each one the damage he took since the last may put him off: a tenth of his health nearly always does. A snapped pine on the way to marker one and the two small stones now come before the first run-by, which waits for them. The eyes with nothing behind them hid only 9 m away, so behind a car or a tree the squad could walk right up to them. They now close at 13 m, farther than anybody but the Scout can see, and open again elsewhere at the edge. A real one waiting near the camp runs off instead of vanishing.

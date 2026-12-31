@@ -30,7 +30,12 @@ function check(){
   assert(took&&said,'wrench '+took+' line '+said);tick(.2);assert(e.wrench.parent===e.bones.chest,'wrench back on the bag');console.log('locks repaired in '+s.toFixed(1)+' s:',e.line.text);
   assert(/bridge/.test(e.line.text),'line');return
  }
- tick(1,()=>insert);play();
+ tick(1,()=>insert);let low=0,said='';
+ if(process.argv[2]==='base'&&!skip){
+  const step=insert,mates=team();
+  insert=dt=>{step(dt);low=Math.max(low,mates.filter(u=>u.prone).length);for(const u of mates)if(u.line&&!said.includes(u.line.text))said+=u.line.text}
+ }
+ play();
  if(process.argv[2]==='ranch'){const s=team().find(u=>u.role==='scout');assert(!s.prone&&!s.watch,'back on his feet');tick(2);assert(!units.some(u=>u.calling),'radio man was alerted')}
- else assert(team().filter(u=>u.role==='bazooka').length===1&&clock<15,'AT joins'),assert(skip||hit(6.7,12,0)===undefined||hit(6.7,12,0)===null,'the shell hit nothing')
+ else assert(team().filter(u=>u.role==='bazooka').length===1&&clock<15,'AT joins'),assert(skip||low===4&&said.startsWith('Tank! Get down!Enemy armor down!'),low+' drop, lines: '+said),assert(!team().some(u=>u.prone),'everyone back up'),assert(skip||hit(6.7,12,0)===undefined||hit(6.7,12,0)===null,'the shell hit nothing')
 }
