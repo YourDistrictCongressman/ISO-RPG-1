@@ -263,6 +263,7 @@ function handyman(spots,yaw,hold,act,grip){
  const free=u=>alive(u)&&!u.tank&&!u.fleeing&&!u.toss&&!u.climb&&!u.tower&&!u.building&&!u.stationJob&&!u.lost;
  return {
   busy:()=>!!job,
+  stop:drop,
   spot:()=>{
    if(job)return job.p;
    let best=null,far=Infinity;
@@ -293,7 +294,7 @@ function handyman(spots,yaw,hold,act,grip){
    if(grip&&!job.at&&Math.abs(wrap(u.root.rotation.y-yaw(p)))>.15)return;
    job.at+=dt;
    if(grip)u.press={grip,k:smooth(job.at/hold)*(1-smooth((job.at-hold*1.35)/hold))};
-   if(job.at>hold&&!job.acted){job.acted=true;act()}
+   if(job.at>hold&&!job.acted){job.acted=true;act(job.u)}
    if(job.at>(grip?hold*2.4:hold))drop()
   }
  }
@@ -508,7 +509,7 @@ function forceOrder(list,t){
 function forceAim(u){
  const t=u.forced;
  if(!t)return null;
- if(t.hp<=0||t.b?.destroyed||t.root&&!t.root.visible||!t.ground&&!t.snake&&!t.awebo&&!t.civilian&&!units.includes(t)){
+ if(t.hp<=0||t.b?.destroyed||t.root&&!t.root.visible||!t.ground&&!t.snake&&!t.awebo&&!t.civilian&&!(t===toyTrain&&t.out)&&!units.includes(t)){
   u.forced=null;u.path=[];return null
  }
  if(D(u.p,t.p)>=unitRange(u)){

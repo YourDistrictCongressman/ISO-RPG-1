@@ -272,7 +272,7 @@ function railMission(){
   P.line(P.room(px+.07,3.75,-Z,-1.02),'B',[['toilet'],['basin']]);
   const hall=P.room(-X,px-.07,-Z,Z);P.line(hall,'B',[['crates',5],['crates',3],['barrels',2]]);P.line(hall,'L',[['shelf',2,1.9,boxes],['sacks',3,1]]);P.at(hall,'shelf',-.2,.2,Math.PI/2,2,1.5,boxes,true);P.line(hall,'R',[['crates',2]]);
   upperFloor(U,{x0:3.82,x1:X,z0:-1.9,z1:1.9},[0x8f6a42,0x86623c,0x98734a]);Q.keep(3.6,X,-Z,Z);
-  const loft=Q.room(-X,X,-Z,Z);Q.line(loft,'B',[['shelf',1.5,1.8,boxes],['crates',2],['shelf',1.6,1.8,boxes]]);Q.line(loft,'L',[['shelf',1.8,1.8,boxes]]);Q.line(loft,'F',[['crates',3],['deskset',1.5],['cabinet'],['safe']]);Q.at(loft,'crates',-1.6,0,0,5,0x8a6a42);Q.at(loft,'rug',1.4,.4,0,1.8,1.3,0x7a2f22);
+  const loft=Q.room(-X,X,-Z,Z);Q.at(loft,'safe',1.72,.33-Z);stockSafe(H,x+1.72,z+.33-Z);Q.line(loft,'B',[['shelf',1.5,1.8,boxes],['crates',2],['shelf',1.6,1.8,boxes]]);Q.line(loft,'L',[['shelf',1.8,1.8,boxes]]);Q.line(loft,'F',[['crates',3],['deskset',1.5],['cabinet']]);Q.at(loft,'crates',-1.6,0,0,5,0x8a6a42);Q.at(loft,'rug',1.4,.4,0,1.8,1.3,0x7a2f22);
   return finishHouse(H)
  }
  function bunkhouse(x,z){
@@ -407,7 +407,51 @@ function railMission(){
   batchParts(car);return car
  }
  // A retired boxcar on a short, disconnected siding.
- let hopper,woke,saluted,spark;
+ let hopper,woke,saluted,spark,code=false;
+ // The clerk's safe in the loft over Stores. The man in the boxcar knows the numbers. A soldier
+ // goes up, crouches and dials them, and the toy train inside is his.
+ let safe;
+ function stockSafe(H,x,z){
+  const p=V(x,z,H.up.floor),g=new T.Group(),leaf=new T.Group(),dial=new T.Group(),s=sculpt(404),k=sculpt(405),back=new T.Mesh(box,new T.MeshStandardMaterial({color:0x0b0d0c,roughness:1}));
+  g.name='Stores safe';g.position.copy(p);scene.add(g);g.add(back,leaf);leaf.add(dial);
+  back.position.set(0,.47,.35);back.scale.set(.5,.68,.02);leaf.position.set(-.28,.47,.385);
+  s.box(.28,0,0,.56,.74,.05,0x55695f);for(const y of [-.25,.25])s.rod(0,y,.01,.045,.12,0x8d989a);s.box(.13,0,.04,.05,.22,.04,0xb9c2c2);s.mesh(leaf);
+  dial.position.set(.34,.03,.03);k.rod(0,0,0,.2,.03,0x23282a,Math.PI/2);k.rod(0,0,.02,.12,.04,0xb9c2c2,Math.PI/2);k.box(0,.07,.02,.012,.04,.012,0xf3efe0);k.mesh(dial);
+  const toy=toyTrainModel();toy.visible=false;toy.position.set(-.02,.14,.4);g.add(toy);for(const c of toy.userData.cars.slice(1))c.visible=false;
+  safe={H,p,g,leaf,dial,toy,open:0,opened:false,job:null,spot:V(x,z+.98,p.y)}
+ }
+ function safeTick(dt){
+  safe.g.visible=!!safe.H.shown?.[1];
+  safe.open=clamp(safe.open+(safe.opened?dt*1.1:0),0,1);safe.leaf.rotation.y=-1.9*smooth(safe.open);
+  const j=safe.job;if(!j)return;
+  const {u}=j,t=safe.H.up,there=u.tower?.t===t;
+  if(j.at&&u.openCase===j.at)return;
+  // Done with one thing. Behind an open door there is one more.
+  if(j.at&&(!safe.opened||!safe.toy.visible)||!alive(u)||u.focus||u.forced||u.path.length&&there||!there&&u.mount!==t){safe.job=null;return}
+  if(!there||u.tower.state!=='stay'||u.tower.goal||u.tower.walk?.length||safe.opened&&safe.open<1)return;
+  if(D(u.p,safe.p)>1.5){safe.job=null;return}
+  let turned=0;const hand=V(safe.p.x+.06,safe.p.z+.42,safe.p.y+.5);
+  if(safe.opened)stoop(u,hand,()=>{safe.toy.visible=false;winTrain(u)});
+  else stoop(u,hand,()=>{
+   if(!code){report('knock',safe.p,'',.3);speak(u,'Locked. Somebody around here must know the numbers.',4.5);return}
+   safe.opened=safe.toy.visible=true;report('lock',safe.p,'gunner',1.2);report('gate',safe.p,'',.5)
+  },code?2.7:.9,left=>{
+   const k=(code?3:1)-left/.9;safe.dial.rotation.z=2.5*Math.sin(k*Math.PI);
+   if(Math.floor(k)>turned){turned=Math.floor(k);report('click',safe.p)}
+  });
+  j.at=u.openCase
+ }
+ function safeAt(x,y){
+  if(safe.opened&&!safe.toy.visible||!safe.H.shown?.[1])return false;
+  const [i,j]=at(safe.p,.5);return Math.hypot(x-i,y-j)<Math.max(15,.5*height/zoom)
+ }
+ const safeCrew=()=>{const d=u=>D(u.p,safe.p)+(u.tower?.t===safe.H.up?0:20),free=u=>alive(u)&&!u.tank&&!u.fleeing&&!u.toss&&!u.climb&&!u.stationJob&&!u.openCase&&(!u.tower||u.tower.t===safe.H.up)&&u.role!=='butler';return team().filter(free).sort((a,b)=>d(a)-d(b))[0]};
+ function workSafe(){
+  if(safe.job)return;
+  const u=safeCrew();if(!u)return say('Nobody can reach the safe.');
+  storeyOrder(safe.H.up,[u],false,{spot:safe.spot});
+  if(u.tower?.t===safe.H.up||u.mount)safe.job={u}
+ }
  function siding(){
   const car=site(-34,23.5,7.5,2.52,3.65);
   const put=(x,z,y,w,d,h,c,geo)=>prop(x,z,y,w,d,h,c,geo,car);
@@ -459,6 +503,7 @@ function railMission(){
   // he is only here to be found.
   const rise=smooth(t/1.1),salute=smooth((t-6)/.55)*(1-smooth((t-9.6)/.7));
   if(t>5.9&&!saluted){saluted=true;speak(hopper,'Give them hell, soldier. And you never saw me.',6)}
+  if(t>12.2&&!code){code=true;speak(hopper,'Oh, and the safe upstairs at Stores? Four, zero, four, same as the train. I kept their books for years.',7)}
   hopper.pose(clock,false,'safe');
   const bend=1.5*(1-rise);
   for(const {thigh,knee,ankle} of legs){
@@ -814,7 +859,7 @@ function railMission(){
    }
   }
   const squad=team();
-  visit(squad);stash();stationView(squad,dt);
+  visit(squad);safeTick(dt);stash();stationView(squad,dt);
   for(const j of jobs){
    if(!j.zone.visible)continue;
    const contested=units.some(v=>v.enemy&&alive(v)&&D(v.p,j)<3);
@@ -864,8 +909,8 @@ function railMission(){
  function objectives(){
   return {main:[['Throw the switch ahead of Train 404',jobs[0].done],['Secure the manifest',jobs[1].done],
    jobs[0].done&&jobs[1].done&&['Board Train 404 with the Commander',jobs[2].done]],
-   optional:[['Collect medical supplies by the west fence',stash.collected]]}
+   optional:[['Collect medical supplies by the west fence',stash.collected],code&&['Open the safe upstairs at Stores, 4-0-4',safe.opened]]}
  }
- return {epilogue:dt=>{if(!departure)return;if(train.position.x<150)boarding(dt,false);else train.visible=ridge.hero.root.visible=false;diesel(clock)},syncSight,eggFound:()=>woke!==undefined,work:workAtStation,workPose,objectives,tasks,railcar,title:'Dead Freight',brief:'The SSF loaded our stolen supplies onto Train 404. Take them back. Take both yard controls and escort the Commander to the cab.',ground:0x8c7d5d,edge:0x6f6250,region:'badlands',stone:0x8d7558,tree:['mesquite','oak'],routes,height:dockHeight,rise:dock.h,paved:(x,z)=>x>-21.6&&x<41.6&&z<(x>17.4?-7.8:-10.8)||z<-24,clearEdge:(x,z)=>Math.abs(z+26)<5,build,deploy,intro,tick,goal,markers}
+ return {epilogue:dt=>{if(!departure)return;if(train.position.x<150)boarding(dt,false);else train.visible=ridge.hero.root.visible=false;diesel(clock)},syncSight,eggFound:()=>Number(woke!==undefined)+Number(safe.opened),eggTotal:2,gateAt:safeAt,toggleGate:workSafe,gateSpot:()=>safe.spot,gateLabel:()=>(leftOrders?'Click':'Right-click')+' to '+(safe.opened?'take the train':code?'dial 4-0-4':'try the safe'),get penEntry(){return safe.p},work:workAtStation,workPose,objectives,tasks,railcar,title:'Dead Freight',brief:'The SSF loaded our stolen supplies onto Train 404. Take them back. Take both yard controls and escort the Commander to the cab.',ground:0x8c7d5d,edge:0x6f6250,region:'badlands',stone:0x8d7558,tree:['mesquite','oak'],routes,height:dockHeight,rise:dock.h,paved:(x,z)=>x>-21.6&&x<41.6&&z<(x>17.4?-7.8:-10.8)||z<-24,clearEdge:(x,z)=>Math.abs(z+26)<5,build,deploy,intro,tick,goal,markers}
 }
 

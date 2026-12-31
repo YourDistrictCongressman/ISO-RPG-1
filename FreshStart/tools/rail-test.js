@@ -40,13 +40,36 @@ function check(){
  if(process.argv.includes('--hopper')){
   const h=ridge.hero,guest=operation.speaker;
   assert(!guest.root.visible,'hopper hidden behind door frame at spawn');
-  assert(eggStatus().includes('0/1')&&route(h.p,V(-34,28.1)).at(-1).z>27,'hidden and accessible');
+  assert(eggStatus().includes('0/2')&&route(h.p,V(-34,28.1)).at(-1).z>27,'hidden and accessible');
   h.p.copy(V(-33,29));h.frags=0;h.hp-=20;const hp=h.hp;tick(3);
   const gap=()=>{guest.root.updateMatrixWorld(true);return guest.arms[0].elbow.localToWorld(new T.Vector3(0,-.4,0)).distanceTo(guest.head.localToWorld(new T.Vector3(-.15,.24,.17)))};
-  assert(guest.root.visible&&eggStatus().includes('1/1')&&guest.line.until>clock,'awake and talking');
+  assert(guest.root.visible&&eggStatus().includes('1/2')&&guest.line.until>clock,'awake and talking');
   assert(gap()>.5,'arms at rest before the salute '+gap());
   tick(5);assert(gap()<.14,'salute '+gap());tick(4);assert(gap()>.5,'back to rest');
   assert(!h.frags&&h.hp===hp&&!scene.getObjectByName('Hopper supplies'),'no early supplies');return
+ }
+ // The safe over Stores: locked until the man in the boxcar gives the numbers. Then the toy train
+ // inside scouts, gets noticed, gets shot, and stays out of closed buildings.
+ if(process.argv.includes('--safe')){
+  const h=ridge.hero,t=toyTrain,stores=houses.find(H=>H.name==='STORES'),go=()=>{camera();operation.toggleGate()};
+  for(let i=units.length;i--;)if(units[i].enemy){scene.remove(units[i].root,units[i].circle);units.splice(i,1)}
+  select([h]);h.p.copy(V(19.3,27.5));for(const u of team())if(u!==h)u.p.copy(V(-30+units.indexOf(u),34));
+  assert(!t.owned,'nothing found yet');go();tick(22);
+  assert(storeyOf(h.p)===stores.up&&h.line?.text.startsWith('Locked')&&!t.owned&&!h.openCase,'tried the locked safe '+[h.p.toArray(),h.line?.text]);
+  const medic=team().find(u=>u!==h);medic.p.copy(V(-33,29));tick(14);
+  assert(operation.objectives().optional.some(o=>o&&/4-0-4/.test(o[0])&&!o[1]),'combination in the log');
+  go();tick(9);assert(t.owned&&eggStatus().includes('2/2')&&operation.objectives().optional[1][1],'train found '+eggStatus());
+  assert(alive(h)&&!h.openCase&&h.carbine.visible,'back on his feet');
+  trainKey();assert(!t.out,'not from upstairs');
+  select([medic]);medic.path=[];medic.p.copy(V(-24,29));trainKey();tick(1.5);assert(t.out&&t.on&&!chosen().length&&medic.carbine.visible,'set down');
+  driveTrain(V(0,29));tick(9);assert(D(t.p,V(0,29))<.1,'drives '+t.p.toArray());
+  const far=fieldUnit('rifle',11,29,true,Math.PI/2);far.holdFire=true;tick(.2);
+  assert(far.root.visible&&inTeamSight([],far.p,far)&&!inTeamSight([],V(30,29)),'scouts, but not far');
+  for(const o of stores.doors)assert(!o.open,'doors shut');driveTrain(V(stores.x,stores.z+1));tick(9);assert(!inFootprint(stores,t.p),'cannot open doors '+t.p.toArray());
+  select([medic]);medic.p.copy(V(t.p.x-4,t.p.z+2));far.p.copy(V(-38,-38));liftTrain();tick(5);assert(!t.out&&!medic.openCase,'picked up');
+  trainKey();tick(1.5);const a=V(t.p.x,t.p.z);far.holdFire=false;for(let i=0;i<12;i++){const p=V(a.x+6*Math.sin(i),a.z+6*Math.cos(i));if(clear(p,a,.29)){far.p.copy(p);break}}far.ammo=30;medic.p.copy(V(-30,34));h.hp=h.max;
+  let n=0;for(;n<900&&t.out;n++)tick(1/30);assert(!t.out&&t.lost&&n>60,'noticed, then shot after '+[n/30,far.p.toArray(),t.p.toArray()]);assert(far.forced!==t&&far.turnTo==null,'lets it go');
+  select([medic]);trainKey();tick(1.5);assert(!t.out,'one a mission');return
  }
  // The freight platform: up every flight, all the way round, and fire across its edge.
  if(process.argv.includes('--platform')){

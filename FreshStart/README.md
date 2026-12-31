@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.67
+# Orange Alarm / Texans campaign v0.98.68
 
 ## Campaign route checks
 
@@ -120,6 +120,12 @@ During missions, up to two free enemy infantry can investigate sounds outside si
 The minimap shows the finished terrain from above. Objective labels point toward targets out of view.
 
 In Ambush, supplies wait at the crashed helicopter, the line shack and the forest lookout. The Ambush map has a wooded margin, rocky plains and an eroded plateau rim outside the playable diamond.
+
+## The recon train
+
+The man in the boxcar on Dead Freight gives the combination to the safe upstairs at Stores. Right-click the safe and the nearest soldier goes up and dials it. The toy train inside is the map's second Easter Egg, and from then on it comes along on every mission. Press N with a soldier selected and he sets it down. Click it, then right-click where it should go. The squad sees what it sees, out to 18 m, and it is low enough to pass behind sandbags unseen. An enemy within 8 m who notices it stops, stares for 2.6 seconds and shoots it. Blasts and tanks wreck it too. It cannot open doors. Right-click it with soldiers selected, or press Pick up train, and the nearest one fetches it. A wrecked train is back on the next mission.
+
+The train is in `toytrain.js`. `toyTrainModel()` returns the model on its own. Easter eggs found are kept in the browser as `oa.eggs`, a list of short names (`train`), through `findEgg`. `node tools/sim.cjs rail 43 --safe` plays all of it.
 
 ## Fighting tanks
 Press K or click Smoke with a Behemoth selected to fire its smoke launchers. Six canisters lay a half circle 7.5 m ahead of wherever the turret points. For 15 seconds neither side can see or aim through it. Bullets already in the air, shells aimed at bare ground, grenades and blasts still pass. Soldiers within 2 m still see each other. Each Behemoth reloads in 60 seconds. Enemy Behemoths do not use it. `smokeWait` and `smokeTime` in behemoth.js set the times. Kid's Mode calls it Mist.

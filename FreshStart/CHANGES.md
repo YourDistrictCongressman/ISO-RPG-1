@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 12:47 -08:00 | Claude | 0.98.68: a toy recon train in the safe at Stores
+- Files: toytrain.js (new), rail.js, game.js, vision.js, interaction.js, reactions.js, touch.js, tools/mission-shell.html, tools/sim.cjs, tools/rail-test.js, menu.js, README.md, CHANGES.md
+- What and why: Matt wants secrets to give something worth having. The man in the boxcar on Dead Freight now gives the combination to the safe upstairs at Stores. A soldier dials it and finds a toy train with a periscope. It is set down, driven, scouts for the squad, can be shot, and comes along on later missions. The safe moved to the back wall so its door faces the camera. Dead Freight counts two Easter Eggs.
+- Tested: rail 43 to 46 --safe, --hopper, --boxcar, --houses; the full walkthroughs on every map, quality-test, menu-check; setting down, driving and picking up with real mouse clicks in Chrome.
+- Good to know: finds are kept in localStorage `oa.eggs`, a list of short names. `findEgg(id)` in toytrain.js adds one, for other eggs to use later. The train is never in `units`; sight goes through `inTeamSight`. `route` with a radius under .2 never climbs. `handyman` passes the soldier to `act`.
+
 ### 2026-12-31 04:20 -08:00 | Claude | 0.98.67: lighter on slow devices
 - Files: game.js, ambush.js, vision.js, base.js, menu.js, README.md, CHANGES.md
 - What and why: the hint and goal text were rewritten every frame, and the browser laid the page out again each time. `write` only changes text that differs. The convoy strip in base.js moves half a pixel at a time for the same reason. The behind-cover outlines reuse the bones worked out for the body, and `dialogue` sets no font when nobody speaks.

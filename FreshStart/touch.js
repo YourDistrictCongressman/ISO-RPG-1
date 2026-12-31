@@ -55,7 +55,8 @@ function tap(x,y){
   const again=doubled(own.u);
   if(again||!alone)return select(again?own.u.squadUp?[own.u]:sameType(own.u):squadmates(own.u))
  }else lastPick=null;
- if(!chosen().length)return say('Tap a soldier to select him.');
+ if(!own&&trainAt(x,y))return selectTrain();
+ if(!chosen().length&&!toyTrain.on)return say('Tap a soldier to select him.');
  if(foe)[x,y]=at(foe.u.p,.95+foe.u.model.position.y*.55);
  press(x,y)
 }

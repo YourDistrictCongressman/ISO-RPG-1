@@ -5,7 +5,7 @@ const groundRange=u=>u.role==='butler'?1.26:u.tank?u.kind?.range||16:u.role==='b
 const farSight=()=>practice||oldReach?1:1.5,farFire=()=>practice||oldReach?1:1.4;
 // A tower sees and shoots farther. Both are measured along the ground.
 function unitRange(u){return groundRange(u)*(u.role==='butler'?1:farFire())*(aloft(u)?towerRange:1)}
-function visionRange(u){return (u.role==='scout'?26:u.tank?22.5:17.5)*farSight()*(aloft(u)?towerSight:1)*(operation?.sight||1)}
+function visionRange(u){return (u.role==='toy'?12:u.role==='scout'?26:u.tank?22.5:17.5)*farSight()*(aloft(u)?towerSight:1)*(operation?.sight||1)}
 // Smoke stands as a row of round puffs. Nobody sees or aims through one from either side, though
 // two people within arm's reach still see each other. Bullets, blasts and throws pass through.
 const screens=[],smokeReach=2;
@@ -37,7 +37,7 @@ function screenTick(){
  }
 }
 function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&sightline(sight(u),p,.01)&&(!v||clearArmor(u,v))}
-function inTeamSight(friends,p){return clearFog||friends.some(u=>canSee(u,p))}
+function inTeamSight(friends,p,v){return clearFog||friends.some(u=>canSee(u,p,v))||toyTrain.out&&canSee(toyTrain,p,v)}
 // Every lit material dims with the sight map by default, so nothing spawned later
 // (rubble, torn sacks, cloned wreckage) can glow in the dark. A surface that lights
 // itself opts out with userData.selfLitInSight.
@@ -122,7 +122,7 @@ function installVision(){
   if(!job){
    if(clock<next)return;
    next=clock+.12;
-   const observers=team();
+   const observers=toyTrain.out?[...team(),toyTrain]:team();
    const key=sceneryVersion+':'+observers.map(u=>[Math.round(sight(u).x*5),Math.round(sight(u).z*5),visionRange(u)].join(',')).join('|');
    if(key===signature)return;
    job={observers,at:0,whole:!signature||signature==='clear'};signature=key

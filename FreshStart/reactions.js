@@ -110,7 +110,7 @@ function warn(u,source,delay){
 function reactTick(u,t){
  if(u.warned&&clock>=u.warned.at){const w=u.warned;u.warned=null;if(!u.aware)react(u,w.source,false)}
  const r=u.react;
- if(!r){if(u.prone&&u.enemy&&!u.watch)u.prone=false;if(!u.forced?.livestock)contactTick(u,t);return}
+ if(!r){if(u.prone&&u.enemy&&!u.watch)u.prone=false;if(!u.forced?.livestock&&t!==toyTrain)contactTick(u,t);return}
  // Somebody in reach matters more than the shooter out of sight.
  if(t&&D(u.p,t.p)<9||u.fleeing){u.react=null;u.hunker=0;u.prone=false;return}
  if(r.kind==='cover'&&!u.path.length){

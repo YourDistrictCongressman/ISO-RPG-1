@@ -815,7 +815,7 @@ function syncEnemyVisibility(){
  const friends=team();
  syncScenerySight(friends,1);
  for(const u of units)if(u.lost)u.root.visible=clearFog;else if(alive(u)&&!u.actor){
-  u.root.visible=!u.enemy||clearFog||friends.some(f=>canSee(f,sight(u),u))
+  u.root.visible=!u.enemy||inTeamSight(friends,sight(u),u)
  }
 }
 function contactSeparatedUnits(){
@@ -1272,14 +1272,15 @@ function escapeGrid(a,scale,valid,r){
 }
 function route(a,b,r=.29){
  if(creek){b.x=clamp(b.x,creekArea[0],creekArea[1]);b.z=clamp(b.z,creekArea[2],creekArea[3])}
+ // The toy train cannot climb.
  if(ambush||harbor){
   const path=roundRoute(a,ridgeRoute(a,b,r),r);
-  return r<.5?quickRoute(a,b,path,r):path
+  return r<.5&&r>.2?quickRoute(a,b,path,r):path
  }
  b.x=clamp(b.x,practice?-rangeWest:creek?creekArea[0]:-fieldLimit,practice?rangeEast:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?rangeSouth:creek?creekArea[3]:fieldSouth);
  if(clear(a,b,r))return [b]
  const path=gridRoute(a,b,r);
- if(r>=.5)return path;
+ if(r>=.5||r<.2)return path;
  if(creek||practice||path.whole||hit(b.x,b.z,r))return quickRoute(a,b,path,r);
  // Walled in on foot. Look again with every low fence as a possible step.
  const over=gridRoute(a,b,r,vaultPoints(r));
@@ -2190,7 +2191,7 @@ const heardSites=[];
 // Scatter from the impact without revealing the hidden attacker.
 function reactToBlast(p,radius,cause){
  if(practice||ambush&&!phase||ridge.flight)return;
- startleNear(p,radius+13);
+ startleNear(p,radius+13);if(D(p,toyTrain.p)<2.4)wreckTrain();
  const source=hunch(p);
  for(const u of units){
   if(!u.enemy||!alive(u)||u.actor||u.tank||u.fleeing||u.climb)continue;
@@ -3629,6 +3630,7 @@ function stepShots(dt){
     }
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
     if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);const bag=b?.kind==='sand'?b:p.y<heightAt(p.x,p.z)+.79&&bagsAt(p);if(bag&&!s.rocket)wearBags(bag,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
+    if(s.forced===toyTrain&&D(toyTrain.p,p)<.3&&p.y<toyTrain.p.y+.5){wreckTrain();s.ttl=0;break}
     if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
     // Wild animals also stop stray rounds. The rest are only hit on purpose.
     const prey=awebos.find(t=>(t.wild||t===s.forced)&&t.hp&&D(t.p,p)<.8&&aweboHit(t,p));if(prey){prey.awebo.kill(s.u.p);s.ttl=0;break}
@@ -3717,7 +3719,7 @@ function update(dt){
   if(u.station&&!u.climb&&!u.station.started&&u.station!==activeDrill&&!u.path.length&&!u.toss&&!u.forced&&!u.reload)continue;
   if(u.lost){if(u.triage&&u.aid)u.aid.elapsed=.45+.15*Math.sin(clock*4);u.root.visible=clearFog||!!((u.triage||u.absorbed)&&friends.some(v=>D(v.p,u.p)<(creek?17:12)&&canSee(v,u.p)));if(u.root.visible&&!u.tank)pose(u,null,false,dt);if(u.root.visible&&u.absorbed?.kind==='huddle')huddleTalk(u)}if(!alive(u))continue;
   if(u.rangeBlue){if(!u.tank)pose(u,null,false,dt);continue}
-  u.root.visible=clearFog||!!u.station||!u.enemy||friends.some(f=>canSee(f,sight(u),u));
+  u.root.visible=!!u.station||!u.enemy||inTeamSight(friends,sight(u),u);
   if(u.stationJob){(u.stationJob.own?workAtStation:operation.work)(u,dt);continue}
   if(u.repairing||u.openCase){
    const dock=u.openCase?.dock,p=dock||u.openCase?.g.position;
@@ -3818,7 +3820,7 @@ function update(dt){
   else if(!midFrame&&(!u.away&&(u.root.visible||!u.enemy)||t||u.aware||u.unposed>.2)){pose(u,t,u.moving||u.nudged>clock,u.unposed);u.unposed=0}
   u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy
  }
- towerTick(dt);if(creek)relayShow();
+ towerTick(dt);toyTick(dt);if(creek)relayShow();
  operation?.afterMove?.();
  if(ended)return;
  stepShots(dt);
@@ -4001,6 +4003,7 @@ function refresh(){
  if(practice){el=range;practiceButtons(button)}
  el=actions;
  if(operation)operation.actions?.(button);
+ trainButtons(button,list);
  if(!list.length)return;
  if(tankTest)conceptTanks.actions(button);
  squadButtons(button,list);
@@ -4053,6 +4056,7 @@ function sameType(u){
  })
 }
 function select(list){
+ toyTrain.on=false;
  if(ridge.butler&&list.includes(ridge.butler)&&(list.length===1||!ridge.butler.selected))bellLine(true);
  // Selecting anyone in a pen that has been opened hands that pen back to the player.
  if(tutorial){
@@ -4507,7 +4511,7 @@ canvas.onpointerdown=e=>{
  }else drag={x,y,a:x,b:y}
 }
 function orderAt(x,y,queue){
- if(tankTest&&conceptTanks.orderAt(x,y))return;
+ if(tankTest&&conceptTanks.orderAt(x,y)||trainOrder(x,y))return;
  let t=orderTargetAt(x,y);
  if(!t){
   if(operation?.gateAt?.(x,y))return operation.toggleGate();
@@ -4600,13 +4604,14 @@ window.onpointerup=e=>{
   const u=arr.sort((p,q)=>{const [a,b]=at(p.p,.94),[c,d]=at(q.p,.94);return Math.hypot(a-x,b-y)-Math.hypot(c-x,d-y)})[0];
   arr=doubled(u)?u.squadUp?[u]:sameType(u):withSquad(arr)
  }else{lastPick=null;arr=withSquad(arr)}
+ if(click&&!arr.length&&trainAt(x,y))return selectTrain();
  // A plain left click away from the squad is an order.
  const asked=click&&leftOrders&&!onPhone&&!e.finger&&tutorial&&nextClick();
  if(asked&&asked.text==='RIGHT-CLICK'){const [i,j]=at(asked.p,Math.min(asked.rise,1));if(Math.hypot(i-x,j-y)<30)return orderAt(x,y,e.shiftKey)}
  if(click&&!arr.length&&leftOrders&&!onPhone&&!e.finger){
   const cmd=tutorial&&basicOrderAt(x,y);
   if(cmd)return order(cmd.p,cmd.target,e.shiftKey);
-  if(chosen().length||operation?.gateAt?.(x,y)||doorAt(x,y))orderAt(x,y,e.shiftKey);
+  if(chosen().length||toyTrain.on||operation?.gateAt?.(x,y)||doorAt(x,y))orderAt(x,y,e.shiftKey);
   return
  }
  select(e.shiftKey?[...chosen(),...arr]:arr)
@@ -4726,6 +4731,7 @@ onkeydown=e=>{
  if(k==='r'&&!e.repeat)reloadSelected();
  if(k==='t'&&chosen().includes(ridge.butler))bellLine();
  if(k==='g')toggleThrow();
+ if(k==='n')trainKey();
  if(k==='k')popSmoke();
  if(k==='q'||k==='e'){e.preventDefault();turn(k==='q'?-1:1)}
  if(k===' '&&chosen().length){viewMove=viewBack=null;focus.copy(chosen()[0].p);if(practice)focus.y=1}
@@ -4950,7 +4956,7 @@ function hud(){
  if(operation)fieldMarkers();else if(ambush)ridgePins();else if(!battle&&!practice){if(phase===2&&relay.dropped)pin(relay.dropped.p,'DROPPED FUSE');if(phase)pin(flag.position,phase===1?"02   SPARE FUSE":relay.stuck>1.5?"CONTESTED":"03   NORTH RELAY");else contactPin(rally);
   const gun=units.find(u=>u.enemy&&u.role==="gunner"&&alive(u));if(gun&&!layout)contactPin(gun.p,true,3.2)}
  if(kids)for(const s of [rangeSnake,farSnake,...penSnakes])if(s?.down&&clock-s.down.at<9)snooze({bones:{head:s.head}});
- hoverOrders();throwOverlay();planOverlay();if(!practice||zoom<38)dialogue();
+ hoverOrders();trainHud();throwOverlay();planOverlay();if(!practice||zoom<38)dialogue();
  if(practice){drillLabels();instructorLabels();soundRange?.labels()}
  arcade?.label();
  if(drag){ctx.strokeStyle='#fff1b3';ctx.strokeRect(drag.x,drag.y,drag.a-drag.x,drag.b-drag.y)}
