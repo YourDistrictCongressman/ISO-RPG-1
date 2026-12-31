@@ -921,7 +921,7 @@ function porchMission(){
   for(const a of [-1,1]){
    prop(-1.3,a*.952,1.62,.6,.03,.16,red,box,van);
    prop(-1.3,a*.952,1.62,.16,.03,.6,red,box,van);
-   prop(-.2,a*.957,.86,3.9,.03,.13,red,box,van)
+   prop(-.2,a*.957,.915,3.9,.03,.13,red,box,van)
   }
   driver=prop(.9,0,2.2,.34,1.27,.17,red,box,van);
   driver.material=new T.MeshBasicMaterial({color:0xff3621});

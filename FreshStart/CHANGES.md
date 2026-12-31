@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 23:15 -08:00 | Claude | 0.98.45: car door lines and helicopter roof parts
+- Files: scenery.js, huey.js, missions.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt saw a thin piece floating over a car wheel, two blobs behind the helicopter windshield and a row of rectangles on its spine. Door lines now stop at the wheel arch on every car and wreck (`sillAt` in `carShape`). The body meets the ground line at both ends of each arch, which closes gaps beside the wheels. The ambulance's red stripe sits above its wheels. The blobs and rectangles are gone from the Huey and its wreck.
+- Tested: before and after pictures of every car type, wreck and the helicopter, one scripted run each of dry, ambush, porch, ranch, radar and base, `dry 43 --houses`, menu checks, full build with route scans.
+- Good to know: 0.98.44 was pulled before it was saved and comes back under a later number. The change is to shapes only. Collision and cover are the same.
+
 ### 2026-12-30 22:45 -08:00 | Claude | 0.98.43: see-through windows and tidier rooms on Dry Creekbed
 - Files: houses.js, scenery.js, quality.js, tools/houses-test.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt sent seven pictures of furniture clipping through walls, windows and other furniture. All of those are fixed, and so are 15 more the new check found. Windows and glass doors can be seen through by the player, but still block units' sight. Shutters are only on the outside. The car lift is a proper two-post hoist, and sinks, toilets, tubs, stoves, fridges, dressers and chairs have more shape.

@@ -175,8 +175,7 @@ function huey({wreck=false}={}){
   for(const q of [-1,1]){
    skin.box(.42,2.66,q*.585,.42,.36,.05,tone(0x191b17,P(.42,2.66,q*.6)));for(let i=0;i<6;i++)skin.box(.42,2.52+i*.056,q*.615,.4,.018,.04,tone(0x5c6146,P(.42,2.6,q*.6)),q*.5);
    for(const x of [.95,1.4])skin.box(x,2.64,q*(.565-.07*(x-.9)),.3,.24,.03,tone(C.shade,P(x,2.6,q*.5)));
-   for(let i=0;i<5;i++)skin.box(.85+i*.13,2.985-.012*i,q*.24,.05,.02,.2,tone(C.black,P(1,2.9,q*.3)),q*.52);
-   skin.geo(hueyBall,-1.25,2.53,q*.62,.34,.09,.2,C.shade)
+   for(let i=0;i<5;i++)skin.box(.85+i*.13,2.985-.012*i,q*.24,.05,.02,.2,tone(C.black,P(1,2.9,q*.3)),q*.52)
   }
   skin.rod(1.86,3.03,0,.12,.07,C.iron);skin.geo(hueyBall,1.86,3.1,0,.12,.17,.12,0xe5301f);
   skin.bar([-1.3,2.5,.35],[-1.42,2.74,.35],.03,C.steel);skin.bar([-1.42,2.74,.35],[-1.72,2.74,.35],.026,C.steel);
@@ -216,8 +215,6 @@ function huey({wreck=false}={}){
   s.loft([foil(5.95,2.2,1.15,.1),foil(6.3,2.75,.86,.085),foil(6.72,3.4,.72,.07),foil(6.98,3.82,.62,.06),foil(7.03,3.9,.42,.04)],(i)=>i===3?C.white:C.olive,true,0);
   s.loft([foil(6.735,3.44,.725,.076),foil(6.85,3.62,.69,.072)],()=>C.red,false,0);
   s.loft([foil(6.25,1.98,.7,.05),foil(6.45,1.72,.32,.03)],()=>C.olive,true,0);s.bar([6.45,1.85,0],[7.1,1.78,0],.035,C.steel);
-  // Drive shaft cover along the spine.
-  for(let i=0;i<8;i++){const x=2.95+i*.37;s.box(x+.18,2.36+.0*i-.014*i+.015,0,.35,.09,.16,i%2?C.olive:C.shade,0,0,-.005)}
   const wing=(z,len)=>[[-.5,0],[-.25,.05],[.5,.01],[.5,-.01],[-.25,-.05]].map(([a,b])=>P(5.15+a*len+.1*Math.abs(z),2.06+b,z));
   for(const q of [-1,1])s.loft([.18,.62,.98,1.06,1.16,1.24,1.42].map(z=>q>0?wing(z,.62-.07*z):wing(-z,.62-.07*z).reverse()),i=>[0,C.olive,C.olive,C.white,C.red,C.white,C.olive][i]??C.olive,true,0);
   s.box(5.05,2.05,.245,.55,.08,.012,C.red,0,-.055,.08);

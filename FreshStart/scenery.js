@@ -437,11 +437,12 @@ function carShape(type,paint,wrecked,flipped=false){
  const xs=[];for(let i=0;i<f.body.length-1;i++){const [a]=f.body[i],[b]=f.body[i+1],n=Math.max(1,Math.round((b-a)/.32));for(let j=0;j<n;j++)xs.push(a+(b-a)*j/n)}xs.push(f.body.at(-1)[0]);
  const deck=wrecked?.64:.4,bay=wrecked&&!flipped?[f.cab[1]+.12,f.body.at(-1)[0]-.3]:null;
  if(bay)xs.push(...bay),xs.sort((a,b)=>a-b);
+ // Lift the sill over each wheel to open the arch. Ribs at both ends of each arch keep the sill down between the wheels.
+ const reach=f.wheel+.11,sillAt=x=>{let y=at(x,1);for(const a of f.axles){const k=Math.abs(x-a)/reach;if(k<1)y=Math.max(y,f.wheel+(f.wheel+.09)*Math.sqrt(1-k*k)-.02)}return Math.min(y,at(x,2)-.12)};
+ for(const a of f.axles)xs.push(a-reach,a+reach);xs.sort((a,b)=>a-b);
  const rings=xs.map(x=>{
   const y0=at(x,1),y1=at(x,2),w=at(x,3),h=y1-y0;
-  // Lift the sill over each wheel to open the arch.
-  let sill=y0;for(const a of f.axles){const k=Math.abs(x-a)/(f.wheel+.11);if(k<1)sill=Math.max(sill,f.wheel+(f.wheel+.09)*Math.sqrt(1-k*k)-.02)}
-  sill=Math.min(sill,y1-.12);const mid=Math.max(sill+.03,y0+h*.42),shoulder=Math.max(mid+.02,y1-.13);
+  const sill=sillAt(x),mid=Math.max(sill+.03,y0+h*.42),shoulder=Math.max(mid+.02,y1-.13);
   return [[-w*.93,sill],[-w,mid],[-w*.985,shoulder],[-w*.87,y1-.015],[-w*deck,y1+.022],[w*deck,y1+.022],[w*.87,y1-.015],[w*.985,shoulder],[w,mid],[w*.93,sill],[w*.6,sill],[-w*.6,sill]].map(([z,y])=>V3(x,y,z))
  });
  s.loft(rings,(i,j)=>j===4&&bay&&xs[i]>bay[0]+.001&&xs[i]<=bay[1]+.001?null:j>=9?black:burn(j===0||j===8?low:j===2||j===6?lite:paint));
@@ -464,7 +465,7 @@ function carShape(type,paint,wrecked,flipped=false){
  // Seams, trim, handles and mirrors.
  for(const z of [-1,1]){
   const edge=x=>z*(at(x,3)+.004),doors=[f0-.12,...f.posts,r0+.34].filter((x,i,a)=>x<f0&&(type!=='pickup'||x>r0));
-  for(const x of doors){const y0=at(x,1)+.1,y1=at(x,2)-.07;s.box(x,(y0+y1)/2,edge(x),.016,y1-y0,.02,seam);s.box(x+.2,y1-.1,edge(x+.2)+z*.012,.17,.035,.03,chrome)}
+  for(const x of doors){const y0=Math.max(at(x,1)+.1,sillAt(x)+.03),y1=at(x,2)-.07;s.box(x,(y0+y1)/2,edge(x),.016,y1-y0,.02,seam);s.box(x+.2,y1-.1,edge(x+.2)+z*.012,.17,.035,.03,chrome)}
   s.box(0,at(0,1)+.25,edge(0)+z*.004,f.axles[1]-f.axles[0]-f.wheel*2.5,.05,.03,wrecked?seam:type==='van'?0x9b3a2a:chrome);
   s.box(0,at(0,1)+.03,z*at(0,3)*.95,f.axles[1]-f.axles[0]-f.wheel*2.4,.07,.05,black);
   if(!wrecked){s.box(f0-.2,b+.09,z*(wb+.14),.1,.13,.2,paint);s.box(f0-.255,b+.09,z*(wb+.15),.012,.1,.16,0x8fa9ad)}
