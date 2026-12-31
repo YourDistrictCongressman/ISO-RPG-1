@@ -1434,9 +1434,9 @@ function ridgeObjectives(){
 function ridgeBrief(){
  // The short stop on the pad needs no words, only what is in its way.
  $('repair').hidden=!phase||!ridge.contested;
- $('repairLabel').textContent='Landing zone';
+ write('repairLabel','Landing zone');
  $('percent').textContent='';$('progress').value=0;
- $('detail').textContent='Contested! Clear nearby enemies.'
+ write('detail','Contested! Clear nearby enemies.')
 }
 function ridgeMap(){
  const pos=x=>150+x*ridge.scale;

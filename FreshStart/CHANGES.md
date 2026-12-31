@@ -24,6 +24,11 @@ None.
 
 Newest first.
 
+### 2026-12-31 04:20 -08:00 | Claude | 0.98.67: lighter on slow devices
+- Files: game.js, ambush.js, vision.js, base.js, menu.js, README.md, CHANGES.md
+- What and why: the hint and goal text were rewritten every frame, and the browser laid the page out again each time. `write` only changes text that differs. The convoy strip in base.js moves half a pixel at a time for the same reason. The behind-cover outlines reuse the bones worked out for the body, and `dialogue` sets no font when nobody speaks.
+- Checks: ambush 45, creek 43, harbor 45, base 43, rail 45, combat 43, tanks 43, range 43 --lessons, quality-test, menu-check. Fresh-page pictures of soldiers behind cover match 0.98.66 on Dry Creek and Dead Freight.
+
 ### 2026-12-31 03:26 -08:00 | Claude | 0.98.66: shorter hitch when a blast hits a crowd
 - Files: game.js, scenery.js, menu.js, README.md, CHANGES.md
 - What and why: a shell that hit several soldiers did all its work in one frame. `blastWork` now tears one body apart or marks one wound at once and leaves the rest for the next frames, one each. The squad panel redraws once per blast. `rehearseDeaths` also prepares helmets for bodies torn apart. `sculpt().geo` builds the same shapes with less memory.

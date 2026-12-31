@@ -28,7 +28,7 @@ function musterBoard({roster,waves,deadline,buy,recruit}){
  const truck=line.querySelector('svg'),faces=new Map(),buttons=new Map();
  const face=role=>{const c=document.createElement('canvas');c.width=c.height=104;const g=c.getContext('2d');if(faces.has(role))g.drawImage(faces.get(role),0,0);if(role==='medic'){g.fillStyle='#fbf3e0';g.fillRect(70,6,30,30);g.fillStyle='#cf2c22';g.fillRect(81,10,8,22);g.fillRect(74,17,22,8)}return c};
  const add=(role,name,cost,note,art)=>{const b=document.createElement('button');b.title=note;b.append(art);b.insertAdjacentHTML('beforeend','<span>'+name+'</span><em>'+cost+'</em>');b.onclick=()=>buy(role);desk.append(b);buttons.set(role,[b,cost])};
- let drawn='';
+ let drawn='',shownAt='';
  return {
   // Photograph one recruit of each kind with the live renderer.
   shoot(){
@@ -52,8 +52,13 @@ function musterBoard({roster,waves,deadline,buy,recruit}){
    add('armor','Flak vests',5,'+30 HP for every soldier, including recruits',vest.firstChild)
   },
   update({credits,queue,armor,wave}){
-   eta.textContent=clock<deadline?'ETA '+clockText(deadline-clock):'AT THE GATE';
-   const at=100*Math.min(1,clock/deadline)+'%';truck.style.left=at;line.firstElementChild.style.width=at;ticks.forEach((t,i)=>t.className=i<wave?'past':'');
+   const due=clock<deadline?'ETA '+clockText(deadline-clock):'AT THE GATE';
+   if(eta.textContent!==due)eta.textContent=due;
+   // Half a pixel at a time. Moving it every frame made the browser lay the page out every frame.
+   const at=(100*Math.min(1,clock/deadline)).toFixed(1)+'%';
+   if(at!==shownAt){
+    shownAt=at;truck.style.left=at;line.firstElementChild.style.width=at;ticks.forEach((t,i)=>t.className=i<wave?'past':'')
+   }
    const key=credits+armor+queue.map(q=>q.id).join();
    if(key!==drawn){
     drawn=key;stock.textContent=credits;

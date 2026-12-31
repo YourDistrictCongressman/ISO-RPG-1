@@ -1394,10 +1394,10 @@ function fieldCalls(u){
  }else if(fresh)callOut(u,'contact',kids?'Blue team spotted!':'Enemy spotted!',1)
 }
 function dialogue(){
- const boxes=[];
+ const boxes=[],talking=(practice?[...units,...(tutorial?course:drills).map(d=>d.guide).filter(Boolean)]:operation?.speaker?.line?.until>clock?[...units,operation.speaker]:units).filter(u=>!u.fleeing&&u.line&&u.line.until>clock&&alive(u)&&u.root.visible);
+ if(!talking.length)return; // Setting the font alone costs a slow device a quarter of a millisecond.
  ctx.save();ctx.font='bold 14px Segoe UI';ctx.textAlign='center';
- for(const u of practice?[...units,...(tutorial?course:drills).map(d=>d.guide).filter(Boolean)]:operation?.speaker?.line?.until>clock?[...units,operation.speaker]:units){
-  if(u.fleeing||!u.line||u.line.until<=clock||!alive(u)||!u.root.visible)continue;
+ for(const u of talking){
   const [x,y]=at(u.p,(u.role==='commander'?2.34:2.02)+u.model.position.y);
   if(x<0||x>width||y<0||y>height)continue;
   // An instructor in the range talks beside his pen, clear of the men in it.
@@ -1429,6 +1429,8 @@ function dialogue(){
 }
 // The story's enemy is the SSF. Kid's mode calls them the blue team.
 function foeText(t){return kids?t.replace(/\b([Tt]he )?SSF\b(’s)?/g,(m,the,own)=>(the?the:'')+'blue team'+(own||'')).replace(/^b/,'B'):t}
+// The same words written again would still make the browser lay the page out again.
+function write(id,t){const e=$(id);t=mouseWords(t);if(e.textContent!==t)e.textContent=t}
 function say(t){t=foeText(t);if(kids)t=t.replace('a rifleman','a friend');$('hint').textContent=t;notice=clock+4}
 // Cache one sound per weapon. A short transient, pitched body and filtered
 // noise tail are mixed once, then played with slight pitch variation.
@@ -3531,30 +3533,30 @@ function briefing(){
    if(service.textContent!==label)service.textContent=label
   }
  }
- if(operation){$('goal').textContent=foeText(operation.goal());return}
+ if(operation){write('goal',foeText(operation.goal()));return}
  if(practice){
-  $('goal').textContent=drillBrief();$('goal').hidden=tutorial;
+  write('goal',drillBrief());$('goal').hidden=tutorial;
   $('repair').hidden=true;return
  }
  if(ambush){$('goal').hidden=true;return ridgeBrief()}
- if(tankTest){$('goal').textContent=conceptTanks.brief();return}
+ if(tankTest){write('goal',conceptTanks.brief());return}
  if(battle){
-  $('goal').textContent=team().length+' Texans / '+units.filter(v=>v.enemy&&alive(v)).length+foeText(' SSF')+' remaining. '+(kids?'Splash the blue team.':'Clear the opposing team.');
+  write('goal',team().length+' Texans / '+units.filter(v=>v.enemy&&alive(v)).length+foeText(' SSF')+' remaining. '+(kids?'Splash the blue team.':'Clear the opposing team.'));
   return
  }
- $('goal').textContent=[
+ write('goal',[
   "They cut the relay and set a trap for our convoy. Follow the road north to your squad.",
   "Recover a spare fuse from the cargo truck up the road. Take the roadblock head-on or follow the dry wash on the left.",
   "Flank the relay gunner or press G to throw over the wreck. Bring the fuse carrier to the gold ring to fix the radio."
- ][phase];
- if(phase===2&&relay.dropped)$('goal').textContent='The fuse carrier is down. Pick up the fuse at the gold marker, then take it to the relay.';
+ ][phase]);
+ if(phase===2&&relay.dropped)write('goal','The fuse carrier is down. Pick up the fuse at the gold marker, then take it to the relay.');
  $('repair').hidden=phase!==2;
  if(phase!==2)return;
- $('repairLabel').textContent=hold===6?'Warning sent':contested?'Contested':relay.dropped?'Fuse dropped':!workers?(hold?'Repair paused':'Fuse carrier needed'):'Repairing radio';
+ write('repairLabel',hold===6?'Warning sent':contested?'Contested':relay.dropped?'Fuse dropped':!workers?(hold?'Repair paused':'Fuse carrier needed'):'Repairing radio');
  $('detail').classList.toggle('tell',phase===2&&(contested||!!relay.dropped));
  $('progress').value=hold;
- $('percent').textContent=Math.floor(100*hold/6)+'%';
- $('detail').textContent=hold===6?'Transmission sent':contested?foeText('SSF within 4 m. Check behind the mast.'):relay.dropped?'Send someone to pick it up.':!workers?'Only the soldier with the fuse can fix it.':'Fitting the new fuse';
+ write('percent',Math.floor(100*hold/6)+'%');
+ write('detail',hold===6?'Transmission sent':contested?foeText('SSF within 4 m. Check behind the mast.'):relay.dropped?'Send someone to pick it up.':!workers?'Only the soldier with the fuse can fix it.':'Fitting the new fuse');
 }
 // A short camera insert freezes orders, combat and objective timers together.
 let insert=null;
@@ -4953,8 +4955,8 @@ function hud(){
  arcade?.label();
  if(drag){ctx.strokeStyle='#fff1b3';ctx.strokeRect(drag.x,drag.y,drag.a-drag.x,drag.b-drag.y)}
  $('hint').hidden=practice&&clock>=notice&&!grenading&&!planMode;
- if(harbor&&operation.impact())$('hint').innerText=operation.goal();
- else if(clock>notice)$('hint').innerText=plotting?'Click to mark the throw   |   Esc cancels':planMode?'Orders are being queued   |   Enter execute   |   Backspace undo   |   V back to immediate orders':grenading&&thrower===ridge.butler?'Tangerine   |   Direct hit · 1 damage   |   Esc cancels':grenading?'Click to throw   |   '+throwRange(grenadierAt(aimPoint()))+' m range   |   Inner ring = full effect   |   Esc cancels':'Right-click order   |   Right-drag line   |   Tab next unit   |   V queue orders   |   O overwatch   |   Q / E rotate 45°   |   Esc pause';
+ if(harbor&&operation.impact())write('hint',operation.goal());
+ else if(clock>notice)write('hint',plotting?'Click to mark the throw   |   Esc cancels':planMode?'Orders are being queued   |   Enter execute   |   Backspace undo   |   V back to immediate orders':grenading&&thrower===ridge.butler?'Tangerine   |   Direct hit · 1 damage   |   Esc cancels':grenading?'Click to throw   |   '+throwRange(grenadierAt(aimPoint()))+' m range   |   Inner ring = full effect   |   Esc cancels':'Right-click order   |   Right-drag line   |   Tab next unit   |   V queue orders   |   O overwatch   |   Q / E rotate 45°   |   Esc pause');
 }
 function frame(dt){
  afterBlast.shift()?.();

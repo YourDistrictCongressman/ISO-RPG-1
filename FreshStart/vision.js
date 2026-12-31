@@ -304,7 +304,9 @@ function unitSilhouettes(){
    copy.matrixWorld=m.matrixWorld;copy.frustumCulled=false;
    cache.set(m,copy)
   }
-  copy.geometry=m.geometry;layer.add(copy)
+  copy.geometry=m.geometry;layer.add(copy);
+  // The bones were just worked out and sent for the body itself.
+  if(copy.skeleton)copy.skeleton.frame=renderer.info.render.frame
  }
  // One of each outline, so the first soldier behind cover loads nothing.
  const samples=()=>{
