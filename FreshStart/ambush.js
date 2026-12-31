@@ -149,6 +149,24 @@ function ridgeRoute(a,b,r=.29,scale=1){
 }
 // Continue the terrain beyond the last navigable metre. This mesh never
 // enters the obstacle grid. Keep its randomness independent of deployment.
+function rimAt(side,z){
+ const x=side*ridge.width*(1-Math.abs(z)/ridge.depth),forest=smooth((z-19)/14),high=smooth((-z-39)/12);
+ const roll=Math.sin(.37*z+side)+.42*Math.sin(z*1.7)+.21*Math.cos(4*z);
+ const base=heightAt(x,z),lip=1.86+.69*roll;
+ const point=(r,y)=>[x*(1+r/88),y,z*(1+r/88)];
+ const layers=[point(0,base),point(lip,base+.10*roll),point(lip+.56,base+.18-high*2.1+.19*roll),
+  point(lip+1.3,base+.4-high*4.5+.36*roll),point(lip+1.76,base+.72-high*6.7+.39*roll),
+  point(lip+3.2,base+1-high*9+.48*roll),point(9+roll,base+1.6+roll-high*12),
+  point(16+roll,base+2.3+1.5*roll-high*15),point(26+roll*2,base+3.5+roll-high*18),
+  point(38+roll*2,base+roll-high*20-6),point(41+roll*2,-34)];
+ return {layers,forest,high,roll,base,point}
+}
+// Height of the ground on either side of the map edge.
+function rimHeight(x,z){
+ const k=Math.abs(x)/ridge.width+Math.abs(z)/ridge.depth;if(k<=1)return heightAt(x,z);
+ const {layers}=rimAt(Math.sign(x)||1,z/k),i=Math.max(1,layers.findIndex(p=>Math.abs(p[0])>=Math.abs(x))),a=layers[i-1],b=layers[i];
+ return a[1]+(b[1]-a[1])*clamp((x-a[0])/(b[0]-a[0]),0,1)
+}
 function ridgeBorder(batch,vertices,colors){
  let state=6211;
  const noise=()=>((state=state*16807%2147483647)/2147483647);
@@ -158,16 +176,7 @@ function ridgeBorder(batch,vertices,colors){
  }
  const rim=[];
  for(let side of [1,-1])for(let i=0;i<456;i++){
-  const z=side*(i*.5-ridge.depth),x=side*ridge.width*(1-Math.abs(z)/ridge.depth);
-  const forest=smooth((z-19)/14),high=smooth((-z-39)/12);
-  const roll=Math.sin(.37*z+side)+.42*Math.sin(z*1.7)+.21*Math.cos(4*z);
-  const base=heightAt(x,z),lip=1.86+.69*roll;
-  const point=(r,y)=>[x*(1+r/88),y,z*(1+r/88)];
-  const layers=[point(0,base),point(lip,base+.10*roll),point(lip+.56,base+.18-high*2.1+.19*roll),
-   point(lip+1.3,base+.4-high*4.5+.36*roll),point(lip+1.76,base+.72-high*6.7+.39*roll),
-   point(lip+3.2,base+1-high*9+.48*roll),point(9+roll,base+1.6+roll-high*12),
-   point(16+roll,base+2.3+1.5*roll-high*15),point(26+roll*2,base+3.5+roll-high*18),
-   point(38+roll*2,base+roll-high*20-6),point(41+roll*2,-34)];
+  const {layers,forest,high,roll,base,point}=rimAt(side,side*(i*.5-ridge.depth));
   rim.push({layers,forest,high});
   if(i%3)continue;
   const stone=(pos,size,rise,tint)=>batch(rock,tint,pos[0],pos[2],pos[1],size*1.22,size,rise,noise()*.4,noise()*4,noise()*.3);
@@ -446,6 +455,19 @@ function buildRidge(){
   }
  };
  plant(true,1200,54);plant(false,3700,210);
+ // The far east corner grows thick around one old tree, on dice of its own so the rest of
+ // the forest stays put. The small glade keeps crowns from hanging in front of that trunk.
+ {
+  const {x:tx,z:tz}=thicket;let state=7331;const sprout=()=>((state=state*16807%2147483647)/2147483647);
+  const tree=(x,z,h,giant)=>{const w=giant?1.24:.86;owner=destructible({x,z,w,d:w,h:h*.65,tree:true},"tree");blocks.push(owner);woods.push({x,z,giant});(giant?giantTree:pineTree)(batch,x,z,h,sprout);return owner};
+  thicket.tree=tree(tx,tz,15,true);
+  for(let i=0;i<900;i++){
+   const x=tx-3+17*(sprout()*2-1),z=tz+1+12*(sprout()*2-1),low=i%3===0,p={x,z};
+   if(!insideMap(x,z,1)||D(p,thicket)<(low?2.6:6.4)||blocks.some(b=>D(p,b)<(low?.9:2)))continue;
+   if(low){owner=null;const h=.5+.7*sprout();batch(plantShape(i%2?'bush':'scrub',i%3),0xffffff,x,z,0,h,h,h,0,sprout()*6);continue}
+   if(!woods.some(t=>D(t,p)<(t.giant?3.4:2.5)))tree(x,z,4.6+3.4*sprout())
+  }
+ }
  owner=null;
  for(let i=0;i<112;i++){
   const x=105*Math.sin(i*23.83),z=-14+18*Math.sin(i*6.93);
@@ -473,6 +495,54 @@ function buildRidge(){
   if(geo.attributes.color)for(const row of rows)row[1]=null;
   layPlots(geo,geo.attributes.color?plantPaint():new T.MeshStandardMaterial(),rows,42)
  }
+}
+
+// Super Secret Easter Egg. Something in the thick trees leans out and watches whoever
+// comes near. Nothing points to it. Once a soldier has it in view and the player has it
+// on screen, it runs over the rim and is gone.
+const thicket={x:101,z:13};
+function secretBigfoot(){
+ const model=sasquatchModel(thicket.x,thicket.z),{root}=model,tree=thicket.tree;
+ fogObject(root);root.visible=false;
+ const s={root,found:false},post=V(0,0),eye=V(0,0);let side=1,lean=0,stare=0,watched=0,fled,way,gait=0;
+ // The far side of the trunk from the player's own view, leaning out toward the visitor.
+ const hide=u=>{
+  const d=cam.position.clone().sub(focus).setY(0).normalize(),across=V(d.z,-d.x);
+  side=across.x*(u.p.x-tree.x)+across.z*(u.p.z-tree.z)<0?-1:1;
+  post.set(tree.x-d.x*1.15,0,tree.z-d.z*1.15);eye.copy(post).addScaledVector(across,side*1.1);
+  root.position.copy(post);root.rotation.y=Math.atan2(d.x,d.z)
+ };
+ const onScreen=()=>{const [x,y]=at(root.position,1.5);return x>0&&x<width&&y>0&&y<height};
+ s.tick=(dt,allies)=>{
+  if(s.gone)return;
+  const near=allies.reduce((a,b)=>!a||D(b.p,tree)<D(a.p,tree)?b:a,null);if(!near)return;
+  if(fled===undefined){
+   if(lean<.02)hide(near);
+   const close=D(near.p,tree),seen=allies.some(u=>canSee(u,eye));
+   stare=clamp(wrap(Math.atan2(near.p.x-root.position.x,near.p.z-root.position.z)-root.rotation.y),-1.1,1.1);
+   lean=clamp(lean+(close<24?dt*.8:-dt),0,1);root.visible=lean>0&&(clearFog||seen);
+   watched=lean>.3&&seen&&onScreen()?watched+dt:0;
+   if(watched>(close<10?.5:6)||tree.destroyed){
+    fled=clock;s.found=watched>0;
+    // Through the trees to the edge, then over the rim beyond it.
+    const out=[1.03,1.17,1.3].map(k=>V(118*k,8*k));way=[...ridgeRoute(root.position,V(115,8),.5),...out]
+   }
+  }else{
+   const seen=allies.some(u=>canSee(u,root.position));root.visible=clearFog||seen;s.found||=seen&&onScreen();
+   lean=Math.max(0,lean-dt*4);
+   while(way.length&&D(root.position,way[0])<.25)way.shift();
+   if(!way.length){s.gone=true;root.visible=false;return}
+   const speed=6*smooth((clock-fled)/.6),d=way[0].clone().sub(root.position).setY(0),step=Math.min(d.length(),speed*dt);
+   root.position.addScaledVector(d.normalize(),step);root.position.y=rimHeight(root.position.x,root.position.z);
+   root.rotation.y+=wrap(Math.atan2(d.x,d.z)-root.rotation.y)*Math.min(1,dt*9);gait+=step/model.stride(speed)
+  }
+  if(!root.visible)return;
+  const speed=fled===undefined?0:6*smooth((clock-fled)/.6),peek=model.lean(1,side);
+  // A little farther out than the plain lean, so the face clears this trunk. The eyes stay on the visitor.
+  peek.sx+=side*.15;peek.head[1]+=stare;
+  model.apply(model.mix(fled===undefined?model.idle(clock):model.run(gait,speed),peek,smooth(lean)))
+ };
+ return s
 }
 
 // Role attachments share the rifleman's hands, shoulders and animation rig.
@@ -587,6 +657,7 @@ function ridgeDeploy(template,clips){
    batchParts(trail);fogObject(trail);break
   }
  }
+ if(!layout)ridge.bigfoot=secretBigfoot();
  // Mr. Bell, the three from the trees and the five in the Machine Gunner's scene.
  if(!layout){if(ridge.hideout)setAside('butler');for(let i=0;i<8;i++)setAside('rifle',true)}
 }
@@ -1307,6 +1378,7 @@ function ridgeTick(dt){
   guest.root.rotation.y=1.15;refresh();
   bellLine()
  }
+ ridge.bigfoot?.tick(dt,allies);
  cigarButton();for(const f of ridge.caches)f();
  for(const g of ridge.groups)if(!g.found&&allies.some(u=>D(u.p,g.p)<9.5)){
   g.found=true;

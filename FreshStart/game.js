@@ -4541,7 +4541,9 @@ function checkpoint(id){
 }
 function eggStatus(){
  const found=denPrize?!!denPrize.found:ambush?!!ridge.butler:operation?.eggFound?.();
- return found===undefined?'':'<p>Easter Eggs Found '+Number(found)+'/'+(operation?.eggTotal||1)+'</p>'
+ const total=operation?.eggTotal||1,line=(text,done)=>'<p'+(done?' style="color:#b5d399"':'')+'>'+text+'</p>';
+ // A Super Secret Easter Egg is only ever named once it has been found.
+ return (found===undefined?'':line('Easter Eggs Found '+Number(found)+'/'+total,found>=total))+(ridge.bigfoot?.found?line('Super Secret Easter Egg Found: Bigfoot',true):'')
 }
 function finish(win){
  const next=nextMission(win);

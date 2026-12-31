@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 23:30 -08:00 | Claude | 0.98.47: secret Bigfoot on Ambush, egg status colors
+- Files: ambush.js, game.js, tools/ambush.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt asked for a Super Secret Easter Egg. The far east corner of Ambush is thick with trees around one old giant (`thicket`), and a Bigfoot leans out from behind it to watch whoever comes near, then runs over the rim once it is spotted (`secretBigfoot`). Nothing points to it. After a mission the Easter Eggs Found line is white until all are found, then green, and the secret one gets a green line of its own only if it was found.
+- Tested: `ambush 43 --bigfoot` (new, also seeds 44 and 7), the other Ambush checks, egg checks on Dry Creekbed, Copper Ranch and Porch Lights, menu checks, full build with route scans. The lean, run and end screen looked at in Chrome.
+- Good to know: spotted means a soldier can see it and it is on the player's screen. The thicket rolls its own dice, so the rest of the forest is unchanged. Not played by hand.
+
 ### 2026-12-30 23:19 -08:00 | Claude | 0.98.46: new Bigfoot model, rig and motions
 - Files: bigfoot.js (new), animals.js, zoo.js, tools/mission-shell.html, tools/sim.cjs, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt asked for better Bigfoot rigging and animation, shared by every map that has one. `sasquatchModel` moved from animals.js to bigfoot.js. It has one furred skin that bends at the joints, a jaw, gripping hands and red eyes that can light up, with run, lean, roar, smash, swipe, hold and death poses. Fort Switchback and the zoo use it now. Ambush and the bonus mission follow.

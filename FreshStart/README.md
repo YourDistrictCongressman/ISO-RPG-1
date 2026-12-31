@@ -50,7 +50,7 @@ Click Mission Log to expand or collapse the current, completed and optional obje
 
 Extract the complete folder and open index.html in a desktop browser with WebGL. Choose Campaign → Texans → New campaign. Continue opens the latest mission checkpoint in this browser. Winning unlocks the next checkpoint immediately. A new campaign replaces the checkpoint. Blue and Green campaigns are coming soon. Mission Select opens all ten Texans missions, and the Test Range without changing campaign progress.
 
-Dry Creekbed, Ambush, Last Bus at Copper Ranch, Dead Freight, Fort Switchback, Twin Falls, Porch Lights and Dead Air report Easter Eggs Found after each mission. Units already visible to your side show a faction-colored silhouette through obstructions.
+Dry Creekbed, Ambush, Last Bus at Copper Ranch, Dead Freight, Fort Switchback, Twin Falls, Porch Lights and Dead Air report Easter Eggs Found after each mission. The line is white until every egg on the map is found, then green. Super Secret Easter Eggs are not counted there and get a green line of their own only once found (`secretBigfoot` in ambush.js). Units already visible to your side show a faction-colored silhouette through obstructions.
 
 Tutorial opens an eleven-step course. The Commander reports to each sergeant along the central trail, and the mission log crosses off each drill as it is finished. Only the current and previous lines of instruction stay on screen. A gold arrow points at whatever to click next. A finished pen goes under the fog of war until you reset it, with its soldiers still in view. Every pen shows its name and a Reset button at all times, and resetting a finished drill does not change your progress. The lessons are in `training.js`.
 

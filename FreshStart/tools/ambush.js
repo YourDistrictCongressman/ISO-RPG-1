@@ -29,6 +29,18 @@ function check(){
   h.p.copy(g.p);tick(1.5);
   assert(g.found&&patient.hp===68,'treatment completed');return
  }
+ if(process.argv.includes('--bigfoot')){
+  tick(16);const b=ridge.bigfoot,{x,z}=thicket;
+  assert(!b.root.visible&&!eggStatus().includes('Secret'),'secret at spawn');
+  // Watched from every side it can be reached from, with room to be seen.
+  let spots=0;for(let a=0;a<6.28;a+=.2){const p=V(x+12*Math.sin(a),z+12*Math.cos(a));if(!insideMap(p.x,p.z,1)||hit(p.x,p.z,.4))continue;h.p.copy(p);focus.set(0,0,90);camera();b.root.visible=false;tick(3);spots+=b.root.visible;h.p.copy(V(0,90));tick(2);assert(!b.root.visible,'left in view')}
+  console.log('Seen from',spots,'spots at 12 m');assert(spots>3,'never in view');assert(!b.found,'spotted off screen');
+  const p=[...Array(63).keys()].map(i=>V(x+9*Math.sin(i*.1),z+9*Math.cos(i*.1))).find(p=>insideMap(p.x,p.z,1)&&!hit(p.x,p.z,.4)&&route(h.p,p).length);
+  h.p.copy(p);focus.copy(V(x,z));camera();tick(4);
+  assert(b.found&&eggStatus().includes('Super Secret Easter Egg'),'spotted');
+  for(let i=0;i<300&&!b.gone;i++){const q=b.root.position;assert(!insideMap(q.x,q.z)||!hit(q.x,q.z,.2),'ran through a tree');update(1/30)}
+  assert(b.gone&&!b.root.visible&&eggStatus().includes('0/1'),'got away, and not counted with the others');return
+ }
  if(process.argv.includes('--guest')){
   tick(16);
   const p=ridge.hideout;
