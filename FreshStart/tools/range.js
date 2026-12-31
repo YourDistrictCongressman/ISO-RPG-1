@@ -293,6 +293,7 @@ function check(){
    for(let i=0;i<2;i++)detonate(tank.p.clone(),blue,false,d,blue.p,volley);
    assert(tank.hp===hp,'return salvo '+tank.hp)
   }
+  assert(drills.every(d=>outOfPlay(V(d.x,d.z))<-6),'A pen is outside the field');
   const splash=drills[9],p=V(splash.x,splash.z-4),origin=V(p.x,p.z+6);
   const [gun,...group]=splash.units;
   const volley={target:group[4],hits:new Map()};

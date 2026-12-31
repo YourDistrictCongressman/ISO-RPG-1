@@ -1,6 +1,10 @@
 const weapons={
  bullet:238,shell:158,fragTime:.265,blast:130,tankDelay:[6,6],shellCore:.65,shellRadius:2.5,
  capacity:15,box:50,reload:2,gunnerReload:5,commanderReload:3,burst:6,gap:.08,pause:.55,
+ // A rocket bursts beside people as well: this much close in, fading to nothing at the edge.
+ rocket:{splash:55,core:.65,radius:3.5},
+ // Sandbags stop bullets and wear out slowly. This is the share of a round's damage they take.
+ bagWear:.05,
  // A bomb suit lets through this much of a blast and of a bullet.
  suit:[.37,.9],
  // A Scout works the trigger slowly. This multiplies the rifle's delay between shots.

@@ -12,8 +12,8 @@ const practice=options.get('mission')==='range';
 const tutorial=practice&&options.get('tutorial')==='1';
 // The south edge of the test range. Raise it to add another row of pens.
 const rangeSouth=74;
-// The west edge leaves room for the zoo.
-const rangeWest=tutorial?61:81;
+// West leaves room for the zoo, and east for the AT splash pen.
+const rangeWest=tutorial?61:81,rangeEast=tutorial?61:78;
 const ambush=options.get('mission')==='ambush';
 // Blank maps made in the level editor play as a plain skirmish.
 const battle=!practice&&(options.get('editor')||options.get('test'))==='blank';
@@ -1243,7 +1243,7 @@ function route(a,b,r=.29){
   const path=roundRoute(a,ridgeRoute(a,b,r),r);
   return r<.5?quickRoute(a,b,path,r):path
  }
- b.x=clamp(b.x,practice?-rangeWest:creek?creekArea[0]:-fieldLimit,practice?61:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?rangeSouth:creek?creekArea[3]:fieldSouth);
+ b.x=clamp(b.x,practice?-rangeWest:creek?creekArea[0]:-fieldLimit,practice?rangeEast:creek?creekArea[1]:fieldLimit);b.z=clamp(b.z,practice?-65:creek?-70:-fieldLimit,practice?rangeSouth:creek?creekArea[3]:fieldSouth);
  if(clear(a,b,r))return [b]
  const path=gridRoute(a,b,r);
  if(r>=.5)return path;
@@ -1294,7 +1294,7 @@ function gridRoute(a,b,r,vaults){
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    if(!i&&!j)continue;
    let x=Math.round(2*p.x)+i,z=Math.round(2*p.z)+j,key=x*512+z,q=V(x/2,z/2),c=cur.c+D(p,q);
-   if((practice?x<-2*rangeWest||x>122:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>2*rangeSouth:creek?z< -140||z>creekArea[3]*2:z< -fieldLimit*2||z>fieldSouth*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
+   if((practice?x<-2*rangeWest||x>2*rangeEast:creek?x<creekArea[0]*2||x>creekArea[1]*2:Math.abs(x)>fieldLimit*2)||(practice?z< -130||z>2*rangeSouth:creek?z< -140||z>creekArea[3]*2:z< -fieldLimit*2||z>fieldSouth*2)||(seen.get(key)??Infinity)<=c||!clear(p,q,r))continue;
    seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
   }
   if(vaults)for(const v of vaults){
@@ -1305,7 +1305,7 @@ function gridRoute(a,b,r,vaults){
    seen.set(key,c);push({p:v.end.clone(),c,key,vault:{wall:v.wall,start,end:v.end,dir},f:c+1.14*D(v.end,b),prev:cur})
   }
   if(!cur.prev&&!open.length){
-   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:v.x>=(practice?-rangeWest:-fieldLimit)&&v.x<=(practice?61:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?rangeSouth:creek?creekArea[3]:fieldSouth)&&clear(a,v,r),r)){
+   for(const q of escapeGrid(a,2,v=>(creek?v.x>=creekArea[0]&&v.x<=creekArea[1]:v.x>=(practice?-rangeWest:-fieldLimit)&&v.x<=(practice?rangeEast:fieldLimit))&&v.z>=(practice?-65:creek?-70:-fieldLimit)&&v.z<=(practice?rangeSouth:creek?creekArea[3]:fieldSouth)&&clear(a,v,r),r)){
     const c=D(a,q),key=q.x*1024+q.z*2;seen.set(key,c);push({p:q,c,key,f:c+1.14*D(q,b),prev:cur})
    }
   }
@@ -2057,11 +2057,22 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
  if(grenadeTrial&&!station.units.some(v=>v.enemy&&alive(v))&&station.units.some(v=>!v.enemy&&alive(v))){
   instructorLine(station,kids?'There you go! Great splash!':'There you go! Right over the wall.',4)
  }
- if(!visual){blastScenery(p,shell);reactToBlast(p,shell?weapons.shellRadius:outer);hearNoise(p,shell?24.5:22.5)}
+ if(!visual){blastScenery(p,shell);reactToBlast(p,shell?weapons.shellRadius:outer,shell?.tank?'tank':!shell&&origin?'grenade':'blast');hearNoise(p,shell?24.5:22.5);if(volley&&!volley.charred){volley.charred=true;charWall(p)}}
  illuminate(p.clone().addScaledVector(Y,.85),kids?0x66eeff:0xffb239,9,7,.16);
  if(kids)return balloonBurst(p,station);
  explosion(p,shell,station);
  report('blast',p)
+}
+// Everyone near a rocket's impact, except the man it struck, who took the full hit. Like a tank
+// shell it spares its own side. Tanks only feel a rocket that hits them.
+function rocketSplash(p,s){
+ const {splash,core,radius}=weapons.rocket;
+ for(const v of units){
+  if(!alive(v)||v===s.struck||v.tank||v.enemy===s.u.enemy||v.station!==s.u.station)continue;
+  const d=v.tower?p.distanceTo(v.p):D(p,v.p);
+  if(d<radius&&clear(p,v.p,0,true))damage(v,Math.ceil(splash*clamp((radius-d)/(radius-core),0,1)),p,true)
+ }
+ reactToBlast(p,radius,'rocket')
 }
 const shock=new T.RingGeometry(.92,1,52);
 // Witnesses remember a location, never a hidden shooter's coordinates.
@@ -2069,7 +2080,7 @@ const shock=new T.RingGeometry(.92,1,52);
 const heardSites=[];
 // A nearby blast overrides routine sound investigation, even for posted guards.
 // Scatter from the impact without revealing the hidden attacker.
-function reactToBlast(p,radius){
+function reactToBlast(p,radius,cause){
  if(practice||ambush&&!phase||ridge.flight)return;
  startleNear(p,radius+13);
  const source=hunch(p);
@@ -2078,7 +2089,7 @@ function reactToBlast(p,radius){
   const d=D(u.p,p);
   if(d>radius+9||d>radius+1.5&&!sightline(sight(u),p,.01))continue;
   if(u.absorbed||clock<u.startled||d>radius+1.5)warn(u,source,.3);
-  else{u.warned=null;react(u,source,true,p)}
+  else{u.warned=null;react(u,source,true,p,cause)}
  }
 }
 function hearNoise(p,radius,shooter){
@@ -2736,8 +2747,8 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
  if(u.enemy&&!practice&&!(clock<u.nextNoise)){startleNear(u.p,16);u.nextNoise=clock+.8}
  if(u.role==='bazooka'){
   if(!kids){m.geometry=pole;m.scale.set(.086,.31,.086);m.rotateX(Math.PI/2);m.material=colors[iron];muzzleFlash(u,u.muzzle);smallArmsSmoke(u,a)}
-  shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(32),ttl:18/32*reachFor(u,t),rocket:true});
-  report('grenade',a);u.ammo=0;startReload(u);return
+  shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(32),ttl:Math.max(18,unitRange(u)+1)/32*reachFor(u,t),rocket:true});
+  report('grenade',a);u.ammo=0;startReload(u);if(u.station===drills[10])u.focus=null;return
  }
  if(u.role==='engineer'){
   const start=u.p.clone();
@@ -3488,7 +3499,7 @@ function stepShots(dt){
      sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
     }
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
-    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
+    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);const bag=b?.kind==='sand'?b:p.y<heightAt(p.x,p.z)+.79&&bagsAt(p);if(bag&&!s.rocket)wearBags(bag,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
     if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
     // Wild animals also stop stray rounds. The rest are only hit on purpose.
     const prey=awebos.find(t=>(t.wild||t===s.forced)&&t.hp&&D(t.p,p)<.8&&aweboHit(t,p));if(prey){prey.awebo.kill(s.u.p);s.ttl=0;break}
@@ -3497,14 +3508,14 @@ function stepShots(dt){
     if(victim){
       if(p.y<victim.p.y+(victim.livestock?1.48:1.79+victim.model.position.y-.5*(victim.flat||0))){
        const power=Math.round((s.pelletOrigin?pelletDamage(D(s.pelletOrigin,p)):bulletDamage(s.u,false))*(s.rocket?victim.role==='bazooka'?weapons.suit[0]/weapons.suit[1]:1:hitMultiplier(victim,p,s.v)));
-       damage(victim,power,s.u.p,false,s.forced===victim,p)
+       damage(victim,power,s.u.p,false,s.forced===victim,p);s.struck=victim
       }
       else continue;
       s.ttl=0;break
     }
    }
    // Collisions zero the timer. A rocket fading at maximum range has no impact.
-   if(s.rocket&&s.ttl===0)blastCover(p,true);
+   if(s.rocket&&s.ttl===0){blastCover(p,true);rocketSplash(p,s)}
    s.ttl-=dt;
    if(s.rocket&&s.ttl<=0)detonate(p,null,true,s.u.station);
    if(from)suppressAlong(s,from,p)
@@ -4820,7 +4831,7 @@ function frame(dt){
  if(x||z)viewMove=viewBack=null;
  pan(x,z,dt);
  if(harbor){focus.x=clamp(focus.x,-92,92);focus.z=clamp(focus.z,-104,92)}
- else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-rangeWest:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?61:creek?creekArea[1]+2:fieldLimit+2);
+ else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-rangeWest:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?rangeEast:creek?creekArea[1]+2:fieldLimit+2);
  if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?rangeSouth:creek?creekArea[3]+1:fieldSouth+2);camera();
  const step=operation?.cinematic?dt:dt*rate;
  const n=Math.max(1,Math.ceil(step*30));for(let i=0;i<n&&!ended;i++)update(step/n)

@@ -747,7 +747,7 @@ function stackBags(u){
  const {b,start}=u.building;
  const elapsed=clock-start,done=elapsed>=1.72||!alive(u)||u.path.length||b.destroyed;
  for(const bag of b.mesh.children){
-  if(bag.userData.section.destroyed)continue;
+  const {section}=bag.userData;if(!section||section.destroyed||section.worn)continue;
   const {home,delay}=bag.userData;
   const k=done?1:clamp((elapsed-delay)/.33,0,1);
   bag.visible=k>0;bag.position.copy(home);
@@ -1405,7 +1405,12 @@ const drills=[
   tip:'Select one or more shooters and right-click the passive tank. Reset to compare.'},
  {name:'Splash',manual:true,x:55,z:8,walls:[],red:[[0,5,'tank']],
   blue:Array.from({length:9},(_,i)=>[(i%3-1)*.94,-4+(Math.floor(i/3)-1)*.94]),
-  tip:'Right-click a rifleman or fire one salvo at the center. Reset to restore the formation.'}
+  tip:'Right-click a rifleman or fire one salvo at the center. Reset to restore the formation.'},
+ {name:'AT splash',manual:true,x:70,z:8,walls:[],red:[[0,5,'bazooka']],
+  blue:Array.from({length:9},(_,i)=>[(i%3-1)*.94,-4+(Math.floor(i/3)-1)*.94]),
+  // One bay of sandbags beside the group takes the near miss.
+  build:d=>d.props.push(...roadside(d.x+2.05,d.z-3.6,1.48,.58,.94).row),
+  tip:'Right-click a rifleman for a direct hit. Near miss hits the sandbags beside them. Reset to restore the formation.'}
 ];
 // Both trials use the same firing positions. Only the wall changes.
 function coverTrial(covered){
@@ -1441,7 +1446,7 @@ function drillResult(d){
  if(d.manual){
   const hp=blue.reduce((n,u)=>n+Math.max(u.hp,0),0),loss=blue.reduce((n,u)=>n+u.max,0)-hp;
   if(!d.started)return d.tip;
-  if(d===drills[9])return blue.filter(u=>!alive(u)).length+' down · '+blue.filter(u=>alive(u)&&u.hp<u.max).length+' wounded · '+loss+' damage. Reset Splash to repeat.';
+  if(d===drills[9]||d===drills[10])return blue.filter(u=>!alive(u)).length+' down · '+blue.filter(u=>alive(u)&&u.hp<u.max).length+' wounded · '+loss+' damage. Reset '+d.name+' to repeat.';
   return hp+' / '+blue[0].max+' HP · '+loss+' damage · '+(hp?'Elapsed ':'Destroyed in ')+((d.finish??clock)-d.time).toFixed(2)+' s'
  }
  if(d.matched&&d.started){
@@ -1687,10 +1692,15 @@ function stationButtons(button){
   },!!mg.holdFire)
  }
  if(activeDrill.blast)for(const wide of [false,true])button(wide?'Blast spread out':'Blast bunched up',()=>blastTrial(activeDrill,wide));
- if(activeDrill===drills[9])button('Fire one salvo',()=>{
+ if(activeDrill===drills[9]||activeDrill===drills[10])button(activeDrill===drills[9]?'Fire one salvo':'Direct hit',()=>{
   const d=activeDrill,t=d.units[5];
-  if(!alive(t))return say('Reset Splash for a fresh group.');
+  if(!alive(t))return say('Reset '+d.name+' for a fresh group.');
   select([d.units[0]]);order(t.p,t,false)
+ });
+ if(activeDrill===drills[10])button('Near miss',()=>{
+  const d=activeDrill,[b]=d.props,u=d.units[0];
+  if(b.destroyed)return say('Reset '+d.name+' to put the sandbags back.');
+  select([u]);forceOrder([u],{ground:true,b,hp:1,p:groundV(b.x,b.z),aimHeight:.5});startDrill(d)
  });
  if(activeDrill===drills[8])button('Fire selected',()=>{
   const tank=activeDrill.units.at(-1);

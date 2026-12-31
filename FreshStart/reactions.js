@@ -31,7 +31,12 @@ function duck(u,source,seconds){
  u.hunker=clock+seconds;u.react={kind:'hide',source:source.clone(),until:u.hunker};
  u.investigate={p:source.clone(),at:Infinity,until:u.hunker}
 }
-function react(u,source,direct,blast){
+// What to shout about a blast, by what made it.
+const blastCalls={
+ grenade:['Grenade! Move!','Grenade! Scatter!','Balloon! Move!'],tank:['Tank! Get to cover!','Tank fire! Scatter!','Big splash! Move!'],
+ rocket:['Rocket! Get to cover!','Rockets! Scatter!','Big splash! Move!'],blast:['Explosion! Move!','Explosion! Scatter!','Big splash! Move!']
+};
+function react(u,source,direct,blast,cause='blast'){
  if(u.calling)return;
  if(!outside(u)||u.fleeing||u.toss||u.reactAt>clock)return;
  const away=D(u.p,source),aid=units.filter(v=>v!==u&&v.enemy&&alive(v)&&!v.tank&&!v.actor&&D(v.p,u.p)<14).length;
@@ -52,9 +57,9 @@ function react(u,source,direct,blast){
  if(cover){
   u.watch=u.post=u.holdBack=false;u.prone=false;u.hunker=0;u.investigate=null;
   u.slot=cover.s;u.path=cover.path;u.react={kind:'cover',source:source.clone(),until:clock+7,goal};
-  callOut(u,blast?'blast':'cover',blast?kids?'Balloon! Move!':'Grenade! Move!':away>17?kids?'Long-range squirter!':'Sniper! Find cover!':kids?'Find cover!':'Taking fire!',5);return
+  callOut(u,blast?'blast':'cover',blast?blastCalls[cause][kids?2:0]:away>17?kids?'Long-range squirter!':'Sniper! Find cover!':kids?'Find cover!':'Taking fire!',5);return
  }
- if(blast&&scatter(u,blast)){callOut(u,'blast',kids?'Splash!':'Grenade! Scatter!',5);return}
+ if(blast&&scatter(u,blast)){callOut(u,'blast',kids?'Splash!':blastCalls[cause][1],5);return}
  if(luck<.72||fixed&&u.rattled<2){
   u.path=[];duck(u,source,2.4+luck*2);u.react.goal=goal;
   callOut(u,'duck',kids?'Duck!':'Get down!',5);return
@@ -130,7 +135,9 @@ function reactTick(u,t){
 //  search    nobody knows where it came from: work toward the likely spot and look
 //  hold      not enough to go forward: stay down and watch
 //  fall back few and hurt: pull away
-// When nothing more happens they call it off and walk back to their posts.
+// They keep at it for `searchTime` after the last sign of an enemy, looking round the spot once they
+// reach it. Only then do they call it off and walk back to their posts.
+const searchTime=30;
 const onFoot=u=>outside(u)&&!u.tower&&!u.calling;
 const manned=u=>u.role==='gunner'&&(u.contact?.home.post||u.contact?.home.watch);
 // Nobody is told where a hidden enemy stands. They guess, a few metres out.
@@ -146,7 +153,7 @@ const assaulting=u=>!!u.patrol&&!u.patrol.loop;
 function engage(u,source,known){
  const c=u.contact??={home:{p:u.p.clone(),yaw:u.root.rotation.y,watch:!!u.watch,post:!!u.post},steps:0,next:0};
  if(c.returning){c.returning=false;c.steps=0;c.plan=null}
- c.source=source.clone();c.known=!!known;c.until=clock+30
+ c.source=source.clone();c.known=!!known;c.until=clock+searchTime;c.spot=null
 }
 function getMoving(u){u.watch=u.post=u.holdBack=u.prone=false;u.hunker=0;u.investigate=null}
 // The next piece of cover on the way there, or a short dash if there is none.
@@ -180,7 +187,7 @@ function makePlan(u,c){
  const wide=group.some(v=>D(v.p,u.p)>6.5);
  let kind='hold';
  if(strength<1.1&&u.hp<.6*(u.max||100))kind='back';
- else if(!c.known)kind=group.length>1||rand()<.5*bold?'search':'hold';
+ else if(!c.known)kind=c.spot||group.length>1||rand()<.5*bold?'search':'hold';
  else if(group.length>1&&strength>=facing*.8&&rand()<.7*bold)kind=wide&&group.length>2?'form':'push';
  const text={
   back:kids?'Run for it!':'Fall back!',search:kids?'Where are they?':'Spread out. Find them!',
@@ -193,7 +200,7 @@ function contactTick(u,t){
  if(!c){if(t&&onFoot(u))engage(u,t.p,true);return}
  if(!onFoot(u)){if(!u.tower)u.contact=null;return}
  if(t){
-  c.source=t.p.clone();c.known=true;c.returning=false;c.steps=0;c.until=clock+16;c.next=clock+1.4;
+  c.source=t.p.clone();c.known=true;c.returning=false;c.steps=0;c.until=clock+searchTime;c.spot=null;c.next=clock+1.4;
   // Caught in the open with somebody shooting back: get behind something first.
   if(!manned(u)&&!u.path.length&&!u.slot&&!(clock<c.dash)&&D(u.p,t.p)>(assaulting(u)?11:5)){
    c.dash=clock+(assaulting(u)?12:5);
@@ -212,7 +219,14 @@ function contactTick(u,t){
   return
  }
  if(manned(u)){if(clock>c.until-20){u.contact=null;u.rattled=0}return}
- if(clock>c.until||c.steps>4||D(u.p,c.source)<3.2){standDown(u,c);return}
+ if(clock>c.until){standDown(u,c);return}
+ // He has reached the spot, or cannot get nearer. Look somewhere close by until the time is up.
+ if(c.steps>4||D(u.p,c.source)<3.2){
+  c.spot??=c.source;c.next=clock+1.2+1.6*rand();u.alarm=clock+1;
+  const a=rand()*6.283,r=4+5*rand(),p=groundV(c.spot.x+r*Math.cos(a),c.spot.z+r*Math.sin(a));
+  if(outOfPlay(p)<=0&&!hit(p.x,p.z,.32)){c.source=p;c.known=false;c.steps=0}
+  return
+ }
  const plan=c.plan=c.plan?.until>clock&&!(c.plan.kind==='search'&&c.known)?c.plan:makePlan(u,c);
  c.steps++;
  if(plan.kind==='form'){
@@ -223,7 +237,7 @@ function contactTick(u,t){
    return
   }
  }
- if(plan.kind==='back'){c.steps=9;c.next=clock+6;retreat(u,c.source);return}
+ if(plan.kind==='back'){c.next=c.until;retreat(u,c.source);return}
  if(plan.kind==='hold'){u.alarm=clock+3.4;c.next=clock+3.2;return}
  // Half of them go while the other half watch.
  const second=u.seed%2>1&&plan.lead!==u;

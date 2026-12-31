@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.37
+# Orange Alarm / Texans campaign v0.98.38
 
 ## Campaign route checks
 
@@ -128,6 +128,8 @@ B starts a short sandbag stacking animation for the machine gunner. Idle field m
 In standard mode infantry eject brass, with shorter cases for the pistol. Fallen helmets roll separately and reveal crew cuts. Bodies, fragments, dried blood, magazines, brass, spent cigars and cigarettes and fallen snakes stay for the session. Treatment clears stains on living soldiers. Station resets, mode changes and leaving the map can clear remains. Long range sessions can use more memory as objects accumulate.
 
 ## Gunplay
+Small arms wear sandbags down slowly (`bagWear` in gun.js): about 80 rifle rounds a bay. At three quarters damage the bay looks torn but still gives full cover. Explosives break it as before. An AT rocket also hurts enemies beside the impact, up to 55 damage close in and nothing past 3.5 m (`rocket` in gun.js), and it spares its own side. AT splash on the Test Range has buttons for a direct hit and a near miss. A tank shell leaves soot on a building wall it bursts beside. Enemies who lose sight of you search for 30 seconds before walking back (`searchTime` in reactions.js). `node tools/sim.cjs ranch 43 --reactions --cover` checks these rules.
+
 Small-arms hits on infantry use the current pose. Head hits deal 1.2x damage, torso hits 1x and limb hits 0.8x. Damage rounds to whole HP before cover adjustments. Helmets stay on until death. Rockets, explosives and vehicle armor use their own damage rules.
 
 Firearm flashes and both tank muzzle jets follow the barrel sockets through recoil. Infantry shots leave short jets of smoke, with a lingering curl after each machine-gun burst. Water blasters keep their splash effects.

@@ -12,10 +12,7 @@ Entry format:
 
 ## In progress
 
-### 2026-12-30 15:28 -08:00 | Claude | Combat rules: cover damage, AT splash, longer searches
-- Files: reactions.js, effects.js, interaction.js, gun.js, tools/reaction-test.js
-- What and why: Matt's notes Twin Falls 4, Last Flight Out 1 to 3, Dead Air 3, Last Tide 3 and 4. Rockets reach their full range and splash, small arms wear sandbags down, enemies search for 30 seconds, tank shells char walls, blast marks lose their cracks.
-- Good to know: small edits in game.js, ambush.js and tools/range.js too. I merge into whatever is newest when I save, so go ahead with your own. I take the next free version number then.
+None.
 
 ## Questions
 
@@ -26,6 +23,18 @@ None.
 ## Done
 
 Newest first.
+
+### 2026-12-30 16:38 -08:00 | Claude | 0.98.38: combat rules for cover, AT splash and longer searches
+- Files: reactions.js, effects.js, interaction.js, gun.js, game.js, bounds.js, ambush.js, menu.js, tools/reaction-test.js, tools/range.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt's 12/30 notes Twin Falls 4, Last Flight Out 1 to 3, Dead Air 3, Last Tide 3 and 4.
+  - Enemies only shout about a grenade when it was one. Tank shells and rockets have calls of their own (`blastCalls`).
+  - A rocket used to vanish at 18 m with a harmless puff while an AT soldier could aim from 21 m, so sandbags survived. It now flies its full range, and bursts where it lands.
+  - Rockets splash soldiers beside the target (`splash`, `core` and `radius` in gun.js). The AT splash pen in the range tests it, with Direct hit and Near miss.
+  - Small arms wear sandbags down (`bagWear`, about 80 rifle rounds). At a quarter left they look torn and still protect fully.
+  - Enemies look for whoever shot at them for at least 30 seconds (`searchTime`).
+  - Tank shells leave soot on walls (`charWall`). Blast marks lost their cracks and keep the splayed charring.
+- Tested: `--reactions --cover` (new) on six maps, every range and combat check, every mission, menu and quality checks, full build with the route scan. Marks, soot and torn bags looked at in Chrome.
+- Good to know: across 13 seeds, the scripted Last Flight Out run lost its Commander twice where it did not before (seeds 43 and 54), and seed 43 was traced to an ordinary loss. Last Tide was even over seven seeds, two losses each before and after. `rangeEast` in game.js is now the range's east edge, moved out so that units can move inside the AT splash pen. `field 43` and `corners 43` run without a mission already failed on 0.98.37, and still do. Rockets spare the shooter's own side and do not splash tanks.
 
 ### 2026-12-30 16:35 -08:00 | Claude | 0.98.37: new pelicans and crabs, and a zoo in the Test Range
 - Files: shore.js, zoo.js (new), animals.js, falls.js, ambush.js, game.js, bounds.js, interaction.js, menu.js, tools/range.js, tools/sim.cjs, tools/mission-shell.html, README.md, CHANGES.md, mission.html, splash.html

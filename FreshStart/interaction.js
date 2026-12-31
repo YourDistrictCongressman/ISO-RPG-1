@@ -302,6 +302,7 @@ function setBroken(b,broken,silent=false){
   scene.remove(b.meshes[0]);b.meshes=b.burnt.meshes;for(const m of b.meshes)bringBack(m);b.h=b.burnt.h;b.burnt=null;
   if(burningCars.includes(b))burningCars.splice(burningCars.indexOf(b),1)
  }else if(!broken&&b.kind==='wreck')for(const m of b.meshes)if(!m.parent)bringBack(m);
+ if(b.worn){b.worn.parent?.remove(b.worn);b.worn.traverse(m=>{if(m.name==='Torn sacks')m.geometry.dispose()});b.worn=null}
  b.destroyed=broken;b.integrity=broken?0:b.durability;
  for(const m of b.meshes)m.visible=!broken;
  for(const {m,i,matrix} of b.instances){
@@ -325,6 +326,48 @@ function setBroken(b,broken,silent=false){
  if(b.vat)return burstVat(b);
  const p=groundV(b.x,b.z);p.y+=.3;
  sparks(p,10,b.kind==='tree'||b.kind==='brush'?0x719041:0xba8153)
+}
+function wearBags(b,s){
+ b.integrity-=(s.pelletOrigin?pelletDamage(D(s.pelletOrigin,s.m.position)):bulletDamage(s.u,false))*weapons.bagWear;
+ if(b.integrity<=0)setBroken(b,true);else tearBags(b)
+}
+// Three quarters gone: the bay still gives full cover, but its top sacks have burst and sagged
+// and sand lies at the foot of it on both sides. A copy takes the damage, so a reset brings the clean bay back.
+function tearBags(b){
+ if(b.worn||b.destroyed||b.integrity>b.durability*.25||!b.meshes.length)return;
+ const g=b.worn=new T.Group();b.meshes[0].parent.add(g);
+ // A placed wall is one mesh inside a group. A gunner's sacks are separate meshes.
+ for(const m of b.meshes){
+  for(const from of m.isMesh?[m]:m.children){
+   const copy=new T.Mesh(from.geometry,from.material);copy.position.copy(from.position);copy.quaternion.copy(from.quaternion);copy.scale.copy(from.scale);
+   copy.castShadow=copy.receiveShadow=true;g.add(copy)
+  }
+  m.visible=false
+ }
+ mergeSacks(g);
+ const m=g.children.find(m=>m.isMesh&&m.geometry.attributes.color),size=27*11;
+ if(!m)return;
+ m.geometry=m.geometry.clone();m.name='Torn sacks';
+ const pos=m.geometry.attributes.position,tint=m.geometry.attributes.color,box3=new T.Box3().setFromBufferAttribute(pos),top=box3.max.y;
+ const sand=[];
+ for(let i=0,k=0;i<pos.count;i+=size,k++){
+  let x=0,y=0,z=0;for(let j=i;j<i+size;j++){x+=pos.getX(j)/size;y+=pos.getY(j)/size;z+=pos.getZ(j)/size}
+  const high=y>top-.3,burst=high?k%2===0:k%4===1,side=k%2?1:-1;if(!burst)continue;
+  // The top sacks empty out and leave a gap in the wall. One lower down splits at an end.
+  for(let j=i;j<i+size;j++){
+   const u=pos.getX(j)-x,v=pos.getY(j)-y,w=pos.getZ(j)-z,open=smooth((side*u+(high?.3:.05))/.3),sag=high?.5-.28*open:1-.35*open;
+   pos.setXYZ(j,x+u*(1+.05*open),y+v*sag-(high?.05+.07*open:0),z+w*(high?1.12:1-.12*open));
+   const dark=1-.8*open*(v>.02?1:.45);tint.setXYZ(j,tint.getX(j)*dark,tint.getY(j)*dark*.96,tint.getZ(j)*dark*.9)
+  }
+  sand.push(x+side*.2)
+ }
+ m.geometry.computeVertexNormals();
+ const floor=box3.min.y,z0=(box3.min.z+box3.max.z)/2,deep=(box3.max.z-box3.min.z)/2;
+ sand.slice(0,4).forEach((x,i)=>{
+  const out=(i%2?1:-1)*deep;
+  prop(x,z0+out*1.15,floor+.03,.7,.5,.13,0xcba46b,rock,g).rotation.y=i
+ });
+ fogObject(g)
 }
 function distanceFromProp(p,b){
  if(b.sand)return Math.max(0,bagDistance(b,p));
@@ -351,7 +394,8 @@ function blastCover(p,shell){
   // A grenade that goes off against a car or a truck finishes it, driven or burnt out.
   if(!shell&&b.kind==='wreck'&&gap<1.3){shredVehicle(b);continue}
   if(b.integrity<=0)setBroken(b,true);
-  else sparks(groundV(b.x,b.z).addScaledVector(Y,.4),3,0xc19b71)
+  else if(b.kind==='sand')tearBags(b);
+  if(b.integrity>0)sparks(groundV(b.x,b.z).addScaledVector(Y,.4),3,0xc19b71)
  }
  blastFence(p);
  return radius
