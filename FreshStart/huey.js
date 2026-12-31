@@ -39,52 +39,23 @@ function hueyMaterial(tint){
  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\n float rim=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.6);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.8,.9,.95),rim*.75);gl_FragColor.a=mix(gl_FragColor.a,.82,rim);')};
  return hueyGlass[tint]=m
 }
-// A pilot in the seat at that side of the pedestal: flight suit, survival vest,
-// harness, gloves, boots and a painted helmet with a boom microphone.
+// A pilot in the seat at that side of the pedestal, boots on the pedals, one hand on
+// the cyclic and the other on the collective. The head turns on its own.
 function aircrew(root,z,side){
- const s=sculpt(41+side),suit=0x66703f,fold=0x545d34,vest=0x3b4030,web=0x8a8259,glove=0x3a3a30,boot=0x1f1d1b,skinTone=side>0?0xc08e6a:0x8a5c40;
- const V3=(f,y,w)=>new T.Vector3(-1.44-f,y,z+w),a=(f,y,w)=>V3(f,y,w).toArray();
- // Rings run around a limb or body: [forward, height, half width, half depth].
- const body=(rows,color,n=14)=>s.loft(rows.map(([f,y,w,d])=>Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n,c=Math.cos(t),q=Math.sin(t);return V3(f+d*Math.sign(q)*Math.abs(q)**.8,y,w*Math.sign(c)*Math.abs(c)**.8)})),color,true,.02);
- const limb=(points,radii,color)=>taper(s,points.map(p=>a(...p)),radii,color);
- body([[.02,.97,.17,.13],[.02,1.05,.175,.135],[-.01,1.16,.15,.115],[-.03,1.3,.185,.125],[-.05,1.42,.205,.12],[-.05,1.49,.16,.09],[-.04,1.53,.075,.065]],suit);
- // Survival vest with a collar, pouches, a radio and a strobe.
- body([[.0,1.1,.168,.135],[-.02,1.24,.178,.142],[-.04,1.4,.19,.138],[-.05,1.475,.15,.1]],vest);
- for(const [y,w,h,d] of [[1.17,-.085,.1,.055],[1.17,.03,.1,.055],[1.31,-.1,.085,.05],[1.31,.09,.12,.05]])s.box(...a(.13+(y>1.2?-.01:0),y,w),d,h,.085,w>.05&&y>1.2?0x22251f:0x4a503b);
- s.bar(a(.13,1.37,.115),a(.12,1.5,.13),.012,0x151613);
- // Five-point harness meeting at a round buckle.
- for(const w of [-1,1]){s.bar(a(-.09,1.5,w*.1),a(.095,1.39,w*.075),.03,web);s.bar(a(.095,1.39,w*.075),a(.135,1.12,w*.012),.03,web);s.bar(a(.0,1.0,w*.19),a(.14,1.09,w*.02),.032,web)}
- s.geo(sceneryRod,...a(.15,1.1,0),.07,.025,.07,0xa9aa9f,0,0,Math.PI/2);
- for(const w of [-1,1]){
-  // Arms reach for the cyclic and the collective.
-  const hand=w*side<0?[.42,1.04,w*.2]:[.44,1.12,w*.04];
-  limb([[-.05,1.44,w*.19],[.02,1.29,w*.265],[.1,1.17,w*.27]],[.07,.066,.056],suit);
-  limb([[.1,1.17,w*.27],[.27,1.12,(w*.27+hand[2])/2],[hand[0]-.05,hand[1],hand[2]]],[.057,.05,.036],suit);
-  s.geo(hueyBall,...a(...hand),.1,.075,.07,glove);for(let i=0;i<4;i++)s.bar(a(hand[0]+.03,hand[1]+.03-.02*i,hand[2]-.02),a(hand[0]+.035,hand[1]+.025-.02*i,hand[2]+.035),.021,glove);
-  s.box(...a(-.02,1.37,w*.255),.075,.06,.012,w>0?0xb8342a:0xe9e4d6);
-  // Thighs along the seat, kneeboard on one, boots on the pedals.
-  limb([[.0,1.0,w*.095],[.24,1.03,w*.12],[.47,1.0,w*.125]],[.088,.082,.066],suit);
-  limb([[.47,1.0,w*.125],[.56,.83,w*.125],[.66,.7,w*.12]],[.066,.058,.045],fold);
-  s.box(...a(.7,.675,w*.12),.13,.07,.095,boot,0,0,.5);s.box(...a(.8,.725,w*.12),.16,.06,.095,boot,0,0,-.75);
-  s.box(...a(.25,1.055,w*.185),.12,.07,.03,fold)
+ const p=person(0,0,{model:side>0?'pilot':'copilot'}),{J,head,torso,arms,legs}=p;p.root.name='Helicopter pilot';p.from=null;
+ p.body.position.set(0,0,0);p.body.rotation.set(0,0,0);torso.rotation.set(.07,0,0);
+ p.root.position.set(0,0,0);p.root.updateMatrixWorld(true);
+ const down=new T.Vector3(0,-1,0),aim=v=>new T.Quaternion().setFromUnitVectors(down,v.clone().normalize());
+ for(const [i,{arm,elbow,hand}] of arms.entries()){
+  const s=i?1:-1,{thigh,knee,ankle}=legs[i];
+  thigh.rotation.set(-1.55,0,s*.05);knee.rotation.set(.8,0,0);ankle.rotation.set(.4,0,0);
+  const goal=torso.worldToLocal(new T.Vector3(...(s*side<0?[s*.25,J.hip+.07,.2]:[s*.05,J.hip+.17,.34]))).sub(arm.position),d=Math.min(goal.length(),J.upper+J.fore-.004),dir=goal.normalize();
+  const along=(J.upper**2+d*d-J.fore**2)/(2*d),pole=new T.Vector3(s*.7,-.6,-.4).addScaledVector(dir,-dir.dot(new T.Vector3(s*.7,-.6,-.4))).normalize();
+  const bend=dir.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,J.upper**2-along*along)));
+  arm.quaternion.copy(aim(bend));elbow.quaternion.copy(arm.quaternion).invert().multiply(aim(dir.multiplyScalar(d).sub(bend)));hand.rotation.set(0,0,0)
  }
- s.box(...a(.27,1.12,-side*.12),.17,.014,.11,0x2b2d28,0,0,-.08);s.box(...a(.27,1.13,-side*.12),.14,.008,.085,0xece6d2,0,0,-.08);
- const flat=s.build();softNormals(flat,.5);const m=new T.Mesh(flat,hueyMaterial());m.castShadow=m.receiveShadow=true;root.add(m);
- // The head turns on its own.
- const head=new T.Group(),h=sculpt(52+side);head.position.set(-1.4,1.55,z);root.add(head);
- const at=(f,y,w)=>[-f,y,w],shell=side>0?0xe9e4d6:0xd8d4c4;
- h.bar(at(0,-.05,0),at(.01,.06,0),.105,skinTone);
- h.geo(hueyBall,...at(.055,.105,0),.17,.2,.16,skinTone);h.box(...at(.135,.1,0),.035,.05,.034,shadeHex(skinTone,.9));h.box(...at(.125,.055,0),.03,.014,.06,0x7c4a3a);
- if(side>0)h.box(...at(.133,.075,0),.03,.016,.085,0x3a2a20);
- h.geo(hueyBall,...at(-.015,.165,0),.29,.27,.255,shell);h.geo(hueyBall,...at(-.045,.1,0),.22,.2,.24,shell);
- h.box(...at(-.01,.292,0),.2,.012,.045,0xb8342a);
- // Raised visor housing with the dark lens down over the eyes.
- h.geo(hueyBall,...at(.055,.205,0),.2,.14,.235,0x3d4136);h.geo(hueyBall,...at(.07,.145,0),.175,.105,.2,0x11161b);h.box(...at(.152,.158,.035),.008,.02,.05,0x6f8794,0,.35);
- for(const w of [-1,1]){h.geo(hueyBall,...at(-.01,.09,w*.115),.1,.13,.055,0x2a2c26);h.bar(at(.0,.03,w*.1),at(.07,.0,w*.03),.014,0x2b2b25)}
- h.bar(at(.02,.05,side*.12),at(.13,.045,side*.07),.012,0x17181a);h.geo(hueyBall,...at(.145,.048,side*.03),.028,.026,.04,0x17181a);
- h.bar(at(-.1,.03,-side*.06),at(-.13,-.12,-side*.05),.014,0x17181a);
- const hg=h.build();softNormals(hg,.5);const hm=new T.Mesh(hg,hueyMaterial());hm.castShadow=true;head.add(hm);
- return {side,head,look(t){head.rotation.set(0,side*(.12+.42*Math.sin(t*.55+side*1.3)*Math.sin(t*.31)),.09*Math.sin(t*.8+side))}}
+ root.add(p.root);p.root.position.set(-1.5,1.03-J.hip,z);p.root.rotation.y=-Math.PI/2;
+ return {side,head,look(t){head.rotation.set(.04,side*(.12+.42*Math.sin(t*.55+side*1.3)*Math.sin(t*.31)),.05*Math.sin(t*.8+side))}}
 }
 function huey({wreck=false}={}){
  const crew=[],root=new T.Group(),boom=new T.Group(),door=new T.Group(),main=new T.Group(),tail=new T.Group(),C=hueyPaint;
@@ -161,7 +132,8 @@ function huey({wreck=false}={}){
    const z=q*.56;at(-1.58,.9,z,.5,.12,.5,C.seat);at(-1.34,1.32,z,.09,.86,.52,0x53584a,0,0,-.1);for(const e of [-1,1])at(-1.5,1.14,z+e*.28,.42,.4,.04,0x53584a);
    s.bar([-1.98,.62,z],[-2.02,1.08,z],.035,C.black);
    if(!wreck){
-    crew.push(aircrew(root,z,q));
+    s.bar([-2.02,1.08,z],[-1.84,1.22,z+q*.04],.03,C.black);s.bar([-1.3,.86,z-q*.25],[-1.72,1.11,z-q*.25],.03,C.black);
+    crew.push(aircrew(root,z,q))
    }
   }
  }

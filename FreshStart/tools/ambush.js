@@ -51,6 +51,8 @@ function check(){
   const guest=ridge.butler;
   assert(guest&&guest.hp===100&&!guest.carbine.visible&&team().includes(guest),'guest recruited');
   const v=units.find(o=>o.defender&&!o.tank);
+  // He runs upright on the squad's own stride, with his polished shoes on the ground.
+  for(let i=0;i<40;i++){guest.step=(i*.03)%1;pose(guest,null,true,1/30);guest.root.updateMatrixWorld(true);const y=n=>worldPos(guest.bones[n]).y-guest.p.y;assert(y('head')>1.35&&y('head')-y('pelvis')>.5&&Math.min(y('foot.L'),y('foot.R'))<.24,'Bell runs upright '+[y('head'),y('foot.L'),y('foot.R')])}
   h.p.copy(V(0,90));v.p.copy(V(9,12));
   const other=units.find(w=>w.defender&&!w.tank&&w!==v);
   other.p.copy(V(9,13));other.holdFire=other.watch=v.holdFire=v.watch=true;

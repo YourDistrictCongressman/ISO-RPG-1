@@ -2698,7 +2698,6 @@ function aimPose(u,t,moving,dt){
   reachLeft(u,remember,V(c.x-1,c.z+.22,1.14),k);
   return
  }
- if(u.role==='butler')return butlerPose(u,t,remember);
  if(!kids&&u.kneel<.5&&(u.gait||0)<1)standPose(u,remember,1-smooth(u.kneel*2));
  u.gait=(u.gait||0)+clamp((moving?1:0)-(u.gait||0),-6*dt,5*dt);
  u.ease=clamp((u.ease||0)+(strolling(u)?4*dt:-4*dt),0,1);
@@ -2715,6 +2714,7 @@ function aimPose(u,t,moving,dt){
   bend(bones.neck,-.119,-.088*twist,-.032*roll)
   }else carryPose(u,remember,k,dt,1-(t?.95:.45)*up)
  }else u.push=u.bank=0,u.lastPace=u.pace||0;
+ if(u.role==='butler')return butlerPose(u,t,remember);
  if(ridge.flight&&u===ridge.hero){
   const duck=smooth((ridge.flight.t-7.55)/.72);
   const axis=X.clone().applyQuaternion(u.root.quaternion);
@@ -3250,7 +3250,7 @@ function closeEyes(u){
  // The butler's face is modelled, not painted, so his get lids.
  const bell=u.bones.head.getObjectByName('Bell portrait');
  if(bell){
-  if(!bell.userData.shut)for(const s of [-1,1]){prop(s*33,92,80,38,12,16,0xd39a76,ball,bell).rotation.y=s*.35;prop(s*33,97,76,30,4,2.4,0x6b4030,ball,bell).rotation.y=s*.35}
+  if(!bell.userData.shut)for(const s of [-1,1]){prop(s*33,92,80,38,12,16,0xc08a63,ball,bell).rotation.y=s*.35;prop(s*33,102,75,30,4,2.6,0x4a2a1e,ball,bell).rotation.y=s*.35}
   bell.userData.shut=true;return
  }
  const mesh=u.model.getObjectByName('Infantry_1'),map=mesh?.material.map;

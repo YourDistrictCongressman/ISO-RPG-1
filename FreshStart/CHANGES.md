@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 14:45 -08:00 | Claude | 0.98.73: new Mr. Bell and helicopter pilots
+- Files: models/npcs.js, gun.js, huey.js, ambush.js, game.js, people.js, tools/ambush.js, menu.js, README.md, CHANGES.md
+- What and why: Matt approved all the hand-painted characters, and these were the last three. Mr. Bell wears his new model on the soldiers' bones, moved to his own joints, so every order, throw, punch and fall still works. When he ran, he lay on his back, because his pose skipped the squad's run. He now uses it. The rescue helicopter has its own pilot and copilot at the controls. A "map is undefined" warning from 0.98.72 is gone.
+- Tested: ambush 45, ambush 43 --guest (now also checks that Mr. Bell runs upright) and --kit, ranch 43 --stance, airfield 43, harbor 45, rail 43, base 43, menu-check, quality-test, full build with the route scan; Mr. Bell standing, running, boxing, holding his tangerine and down, and both pilots in the cockpit, in Chrome.
+- Good to know: `butlerKit` in gun.js shows how to put a character from models/npcs.js on a soldier's skeleton. Mr. Bell needs models/npcs.js, and has no old model to fall back on. The helicopter pilots are bareheaded, as in the approved art.
+
 ### 2026-12-31 14:15 -08:00 | Claude | 0.98.72: new civilians and sailors, with a better walk
 - Files: models/npcs.js (new), people.js, game.js, tools/mission-shell.html, tools/sim.cjs, tools/ranch-test.js, menu.js, README.md, CHANGES.md
 - What and why: Matt approved the new hand-painted characters. Sixteen replace the old civilians and sailors: four ranch hands, the bus driver, two dock workers, the train conductor, the freight hopper, the courier pilot and six of the ship's crew. Their walk was stiff, so civilians now use the squad's stride, with a proper walk at low speed, turning hips and shoulders that answer them.

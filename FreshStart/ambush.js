@@ -674,13 +674,14 @@ function butlerPose(u,t,remember){
  const swing=smooth(age/.19)*(1-smooth((age-.19)/.35));
  const guard=t||u.punch;
  const rest=!guard&&!u.moving&&!u.kneel;
- const forward=V(Math.sin(.59),Math.cos(.59)).applyQuaternion(u.root.quaternion);
+ // On the run he squares up and his arms swing against his legs.
+ const run=u.moving&&!guard,turn=run?0:.59,forward=V(Math.sin(turn),Math.cos(turn)).applyQuaternion(u.root.quaternion);
  const side=V(forward.z,-forward.x);
  swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(side,swing*.32));
  for(const s of [-1,1]){
-  const hit=s===-1?swing:0,walk=u.moving?.14*Math.sin(u.step*2*Math.PI)*s:0;
-  const goal=u.p.clone().addScaledVector(side,s*(rest?.055:guard?.19:.32)*(1-hit)).addScaledVector(forward,rest?-.24:guard?.31+.53*hit:.09+walk);
-  goal.y+=(rest?1.04+s*.035:guard?1.37-.11*hit:.97)+u.model.position.y;
+  const hit=s===-1?swing:0,walk=run?-.21*Math.cos(u.step*2*Math.PI)*s:0;
+  const goal=u.p.clone().addScaledVector(side,s*(rest?.055:guard?.19:.25)*(1-hit)).addScaledVector(forward,rest?-.24:guard?.31+.53*hit:.09+walk);
+  goal.y+=(rest?1.04+s*.035:guard?1.37-.11*hit:1.04+.35*Math.max(0,walk))+u.model.position.y;
   reachLeft(u,remember,goal,1,V(.64*s,rest?-.36:0,-1),s===-1?'R':'L')
  }
  if(target&&age>=.19&&!u.punch.hit){

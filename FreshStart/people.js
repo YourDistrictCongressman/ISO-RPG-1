@@ -72,7 +72,7 @@ function dressPerson(p){
  const {look,root,figure,joints:bones}=p,kind=look.build||'lean',own=castModel(look);
  const id=civilianPortrait(look),key=kind+id+(look.longBeard?'beard':'');
  if(!own&&!personShapes.has(key))personShapes.set(key,personShape(personBuilds[kind],id,look.longBeard));
- const mat=new T.MeshStandardMaterial({map:own?own.map:personCloth(look),roughness:.84,side:own?T.FrontSide:T.DoubleSide,skinning:true});
+ const mat=new T.MeshStandardMaterial({map:own?own.map||null:personCloth(look),roughness:.84,side:own?T.FrontSide:T.DoubleSide,skinning:true});
  if(p.collar)p.collar.material.map=mat.map;
  const mesh=new T.SkinnedMesh(own?castShape(own):personShapes.get(key),mat);
  mesh.name='Civilian';mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;figure.add(mesh);

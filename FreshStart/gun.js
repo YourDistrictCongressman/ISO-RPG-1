@@ -1370,147 +1370,59 @@ function reloadPose(u,remember){
  if(t>=1-1e-7){u.reload=null;u.ammo=capacity(u);mag.position.copy(slot)}
 }
 
-// Reuse the rifleman rig, face, boots and trousers.
-// Bell's face is built in head-bone space (millimetres), separate from the soldier atlas.
-function bellHead(head){
- const face=new T.Group();face.name='Bell portrait';face.scale.setScalar(.001);head.add(face);
- const skin=0xe5ad88;
- const oval=(x,y,z,w,h,d,color)=>prop(x,z,y,w,d,h,color,ball,face);
- oval(0,-6,0,135,126,139,skin);
- // Jaw, cheeks, eye sockets, brow and high forehead.
- const profile=[[-36,0,64,0],[-30,36,71,37],[-17,60,67,47],[1,75,43,71],[28,81,21,90],[56,86,12,98],[82,89,9,95],[103,89,8,100],[132,89,6,99],[156,83,4,94],[176,68,3,76],[194,37,1,42],[199,0,0,0]];
- const pos=[],paint=[],ids=[],n=144,rows=128;
- const fall=(d,r)=>Math.exp(-d*d/(r*r));
- for(let i=0;i<=rows;i++){
-  const y=-36+i*235/rows;
-  const j=profile.findIndex(row=>row[0]>=y),a=profile[Math.max(0,j-1)],b=profile[j];
-  const [,w,z,r]=a.map((v,k)=>v+(b[k]-v)*(y-a[0])/(b[0]-a[0]||1));
-  for(let k=0;k<n;k++){
-   const t=k*2*Math.PI/n,x=w*Math.sin(t),q=Math.abs(x),f=Math.max(0,Math.cos(t));
-   const socket=fall(q-34,24)*fall(y-80,14),cheek=fall(q-45,25)*fall(y-51,19);
-   const nose=fall(x,14)*fall(y-63,31)*22+fall(x,17)*fall(y-48,12)*12;
-   const crease=fall(q-30+(y-26)*.47,3.3)*fall(y-26,23);
-   const brow=fall(q-32,29)*fall(y-96,9);
-   const lip=fall(y-15+q*q*.005,2)*fall(q,28);
-   // Shallow folds follow the brow and wrap down around the lower lid and jaw.
-   const lid=y-65-(q-34)**2*.016;
-   const bag=fall(lid,2.5)*fall(q-34,21);
-   const forehead=y-1.5*Math.cos(x*.1)-.035*q;
-   const folds=fall(q,50)*(fall(forehead-113,1.6)+fall(forehead-123,1.7)+.8*fall(forehead-134,1.6));
-   const furrow=fall(q-6-(y-99)*.21,2.1)*fall(y-100,10);
-   const corner=y-76+.33*(q-51);
-   const crows=fall(q-59,10)*(fall(corner,1.6)+fall(corner-6,1.4)+fall(corner+5,1.4));
-   const jowl=fall(q-34+y*.38,3)*fall(y-2,13);
-   const lines=folds*.75+furrow+crows*.7+bag+jowl;
-   const depth=cheek*9-socket*9+nose-crease*4+brow*6-lines*1.55
-    +fall(lid-5,5)*fall(q-34,20)*3+fall(x,31)*fall(y-14,10)*5-lip*2;
-   pos.push(x,y,z+r*Math.cos(t)+f*depth);
-   const c=new T.Color(skin).convertSRGBToLinear();
-   c.multiplyScalar(.98+f*(.06*brow-.38*socket-.32*crease-.32*lines-.09*bag-.54*lip-.17*fall(y-37,5)*fall(q,20)));
-   paint.push(c.r,c.g*(1-.1*cheek*f),c.b);
-   const h=i*n+k,l=i*n+(k+1)%n;
-   if(i)ids.push(h-n,l-n,h,h,l-n,l)
-  }
- }
- const g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(paint,3));g.setIndex(ids);g.computeVertexNormals();
- const skull=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.94}));skull.castShadow=true;face.add(skull);
- function stroke(color,r,points){
-  const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-  prop(0,0,0,1,1,1,color,new T.TubeGeometry(curve,10,r,5,false),face)
- }
- for(const s of [-1,1]){
-  oval(s*88,62,2,27,58,30,skin).rotation.z=-s*.19;
-  oval(s*95,65,11,13,34,12,0xbf805f);
-  oval(s*33,79,89,34,10,11,0xe7d3bb).rotation.y=s*.35;
-  oval(s*32,79,94,10,9,5,0x42392e);
-  oval(s*31,80,96,5,6,3,0x262125);
-  stroke(0x754837,1.7,[[s*17,79,96],[s*30,84,96],[s*43,82,90],[s*51,78,83]]);
-  stroke(0xd2c3af,3.6,[[s*13,93,108],[s*32,96,105],[s*49,95,94],[s*62,89,78]]);
-  oval(s*12,46,115,18,14,20,0xdba17b);
-  oval(s*11,42,124,9,4,5,0x88533c)
- }
- stroke(0x824939,1.5,[[-30,10,108],[-15,14,115],[0,14,118],[15,14,115],[30,10,108]]);
- weld(face)
-}
+// Mr. Bell is a painted character (models/npcs.js) on the soldiers' bones. The bones
+// move to his own joints, so every soldier pose, reach and fall still works.
 function butlerKit(u){
- u.bones.chest.remove(u.bones.chest.getObjectByName('Field harness'));
- const roll=u.bones.chest.getObjectByName('Canvas roll');if(roll)u.bones.chest.remove(roll);
- removeHelmet(u);u.carbine.visible=false;bellHead(u.bones.head);
- const hair=crewCut();hair.geometry=hair.geometry.clone();
- const {position:locks,color:tint,uv:strands}=hair.geometry.attributes;
- for(let i=0;i<locks.count;i++){
-  const x=locks.getX(i),y=locks.getY(i),z=locks.getZ(i);
-  const front=smooth((z-.018)/.084),crown=smooth((y-.13)/.065);
-  const temple=smooth(Math.abs(x)/.08)*front;
-  strands.setX(i,.5+(x+.4*y*smooth(Math.abs(x)/.09)*Math.sign(x))/.34);
-  locks.setXYZ(i,x*(1.05-.055*crown),y+(.024*front+.022*temple)*(1-crown)+.006*crown+.003*Math.sin(x*36)*crown,z-.012*crown-.011*front-.012*temple);
-  const silver=.86+.18*crown+.07*Math.cos(Math.atan2(x,z)*25+y*60);
-  tint.setXYZ(i,silver,silver*.97,silver*.89)
+ const own=castModel({model:'bell'}),J=own.joints,b=u.bones,V3=(x,y,z=0)=>new T.Vector3(x,y,z);
+ for(const name of ['Field harness','Rifle harness','Canvas roll']){const o=b.chest.getObjectByName(name);if(o)b.chest.remove(o)}
+ removeHelmet(u);u.carbine.visible=false;
+ const worn=[];u.model.traverse(m=>{if(m.isSkinnedMesh)worn.push(m)});
+ // The clip would put the soldier's limb lengths back. Only the hips may slide.
+ const clip=u.clip.clone();clip.tracks=clip.tracks.filter(t=>!/\.position$/.test(t.name)||/pelvis/.test(t.name));
+ u.mixer.stopAllAction();u.clip=clip;
+ const {skeleton,parent}=worn[0];skeleton.pose();u.root.updateMatrixWorld(true);
+ const at=(o,v)=>o.position.copy(o.parent.worldToLocal(parent.localToWorld(v))),turned=o=>parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(o.getWorldQuaternion(new T.Quaternion()));
+ const move=(o,v)=>{at(o,v);o.updateMatrixWorld(true)},still=new T.Quaternion(),down=V3(0,-1,0);
+ const joints=[[b.pelvis,V3(0,0,0),still]];
+ move(b.spine,V3(0,J.torso));move(b.chest,V3(0,J.torso+.195));move(b.neck,V3(0,J.head-.08));move(b.head,V3(0,J.head));
+ joints.push([b.chest,V3(0,0,0),still],[b.head,V3(0,0,0),still]);
+ for(const [k,s] of [['R',-1],['L',1]]){
+  const limb=(x,y,parts)=>{
+   const [a,c,e]=parts.map(([n])=>b[n+'.'+k]),[,l,r]=parts.map(p=>p[1]);
+   move(a,V3(x,y));c.position.setLength(l);e.position.setLength(r);a.updateMatrixWorld(true);
+   const [p,q,w]=[a,c,e].map(o=>parent.worldToLocal(worldPos(o)));
+   const aim=v=>new T.Quaternion().setFromUnitVectors(down,v.normalize());
+   joints.push([a,V3(x,y),aim(q.clone().sub(p))],[c,V3(x,y-l),aim(w.clone().sub(q))]);return [e,V3(x,y-l-r)]
+  };
+  const [hand,palm]=limb(s*J.shoulder[0],J.shoulder[1],[['upper_arm'],['forearm',J.upper],['hand',J.fore]]);
+  joints.push([hand,palm,new T.Quaternion().setFromUnitVectors(down,V3(0,1,0).applyQuaternion(turned(hand)))]);
+  const [foot,sole]=limb(s*J.thigh[0]*.93,J.hip,[['thigh'],['shin',J.thigh[1]],['foot',J.shin]]);joints.push([foot,sole,still])
  }
- locks.needsUpdate=tint.needsUpdate=true;hair.geometry.computeVertexNormals();u.bones.head.add(hair);
- // Replace the rifle grip with rounded hands, extending the wrists into the cuffs.
- const originals=[];
- u.model.traverse(m=>{if(m.isSkinnedMesh)originals.push(m)});
- const rig=originals[0];
- for(const side of ['L','R']){
-  const hand=new T.Group();u.bones['hand.'+side].add(hand);
-  hand.scale.set(side==='R'?1:-1,1,1);
-  const skin=0xe5ad88;
-  const pad=(x,y,z,w,h,d)=>prop(x,z,y,w,d,h,skin,ball,hand);
-  pad(0,-.006,0,.074,.103,.077);
-  pad(-.01,.051,0,.071,.107,.094);
-  for(let i=0;i<4;i++){
-   const z=(i-1.5)*.021;
-   pad(-.009,.094-Math.abs(z)*.28,z,.047,.066,.025).rotation.z=-.26;
-   pad(.012,.108-Math.abs(z)*.28,z,.054,.031,.024).rotation.z=-.19
-  }
-  pad(.024,.055,.035,.043,.078,.036).rotation.z=-.68;
-  weld(hand)
- }
- const points=[],colors=[],bones=[],weights=[];
- const bone=name=>rig.skeleton.bones.indexOf(u.bones[name]);
- const chest=bone('chest'),hip=bone('pelvis');
- function panel(hex,...v){
-  const c=new T.Color(hex).convertSRGBToLinear();
-  for(let i=2;i<v.length;i++)for(const [x,y,z,a=hip,b=chest,k=smooth((y-1)/.27)] of [v[0],v[i-1],v[i]]){
-   points.push(x,y,z);colors.push(c.r,c.g,c.b);bones.push(a,b,0,0);weights.push(1-k,k,0,0)
+ // Carry each part of the shape from his own stance to the bone it rides on.
+ const one=V3(1,1,1),home=(o,from,q)=>{
+  const to=from.lengthSq()?parent.worldToLocal(worldPos(o)):from;
+  return new T.Matrix4().copy(o.matrixWorld).invert().multiply(parent.matrixWorld).multiply(new T.Matrix4().compose(to,q,one)).multiply(new T.Matrix4().makeTranslation(-from.x,-from.y,-from.z))
+ };
+ // His waist bends at the spine as well as the chest.
+ joints.push([b.spine,V3(0,0,0),still]);
+ const g=castShape(own),spots=g.attributes.position,ids=g.attributes.skinIndex,share=g.attributes.skinWeight;
+ if(!own.waist){
+  own.waist=true;
+  for(let i=0;i<spots.count;i++){
+   const k=smooth((spots.getY(i)-J.torso-.06)/.2),on=[0,1,2,3].find(n=>ids.array[4*i+n]===1&&share.array[4*i+n]>0),free=[0,1,2,3].find(n=>!share.array[4*i+n]);
+   if(k===1||on===undefined||free===undefined)continue;
+   const w=share.array[4*i+on];ids.array[4*i+free]=15;share.array[4*i+free]=w*(1-k);share.array[4*i+on]=w*k
   }
  }
- function suit(rows){
-  let last;
-  for(const [y,x,z,w,d,col,a,b,k] of rows){
-   const row=Array.from({length:16},(_,i)=>[x+w*Math.sin(i*Math.PI/8),y,z+d*Math.cos(i*Math.PI/8),a,b,k]);
-   if(last)row.forEach((p,i)=>{const j=(i+1)%16;panel(col,last[i],last[j],row[j],p)});
-   last=row
-  }
- }
- const black=0x202026,lapel=0x343438,linen=0xfff9ec;
- suit([[.825,0,0,.231,.164],[.93,0,0,.233,.165,black],[1.07,0,0,.207,.153,black],[1.37,0,0,.289,.181,black],[1.452,0,0,.277,.148,black],[1.514,0,0,.103,.102,black],[1.55,0,0,.094,.098,linen]]);
- panel(linen,[-.105,1.5,.143],[.105,1.5,.143],[.074,1.391,.191],[-.074,1.391,.191]);
- panel(linen,[-.074,1.391,.191],[.074,1.391,.191],[0,1.20,.199]);
- panel(0x151519,[-.029,1.45,.182],[.029,1.45,.182],[.015,1.402,.206],[-.015,1.402,.206]);
- panel(0x25252a,[-.015,1.406,.206],[.015,1.406,.206],[.026,1.273,.213],[0,1.228,.212],[-.026,1.273,.213]);
- for(const s of [-1,1]){
-  const side=s>0?'.L':'.R',arm=bone('upper_arm'+side),fore=bone('forearm'+side),leg=bone('thigh'+side),shin=bone('shin'+side),foot=bone('foot'+side);
-  suit([[1.465,s*.244,0,0,0,black,arm,chest,.65],[1.416,s*.256,0,.087,.102,black,arm,chest,.23],[1.346,s*.303,0,.084,.087,black,arm,chest,0],[1.19,s*.39,0,.07,.076,black,arm,fore,.5],[1.139,s*.418,0,.068,.073,black,arm,fore,1],[1.026,s*.476,.005,.055,.057,black,arm,fore,1],[.977,s*.494,.01,.047,.05,linen,arm,fore,1],[.966,s*.495,.01,0,0,linen,arm,fore,1]]);
-  suit([[1,s*.105,0,.111,.125,black,leg,hip,.76],[.84,s*.13,0,.112,.133,black,leg,hip,.07],[.67,s*.16,.016,.093,.107,black,leg,shin,0],[.62,s*.17,.02,.092,.105,black,leg,shin,.5],[.55,s*.174,.014,.09,.101,black,leg,shin,1],[.235,s*.18,0,.081,.09,black,shin,foot,0],[.16,s*.18,.008,.087,.099,black,shin,foot,.25],[.143,s*.18,.025,.072,.108,black,shin,foot,.72]]);
-  suit([[.21,s*.18,0,0,0,black,foot,foot,0],[.15,s*.18,.021,.078,.108,0x131318,foot,foot,0],[.097,s*.18,.063,.086,.166,0x242125,foot,foot,0],[.051,s*.18,.063,.087,.168,0x131215,foot,foot,0],[.04,s*.18,.063,0,0,0x131215,foot,foot,0]]);
-  panel(lapel,[s*.103,1.5,.114],[s*.156,1.403,.158],[s*.117,1.393,.177],[s*.159,1.376,.157],[0,1.138,.177]);
-  panel(linen,[0,1.451,.188],[s*.094,1.521,.11],[s*.083,1.402,.194]);
-  panel(lapel,[s*.068,1.047,.154],[s*.193,1.055,.078],[s*.193,1.024,.078],[s*.068,1.016,.154])
- }
- for(const y of [.968,1.107])panel(0x575352,[-.012,y,.172],[0,y+.012,.172],[.012,y,.172],[0,y-.012,.172]);
- const g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(points,3));
- g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- g.setAttribute('skinIndex',new T.Uint16BufferAttribute(bones,4));
- g.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
- g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(points.length/3*2),2));
- g.computeVertexNormals();
- const vest=new T.SkinnedMesh(g,new T.MeshStandardMaterial({skinning:true,vertexColors:true,side:T.DoubleSide,roughness:.93}));
- vest.frustumCulled=false;vest.castShadow=true;rig.parent.add(vest);vest.bind(rig.skeleton,rig.bindMatrix);
- for(const m of originals)m.parent.remove(m)
+ const body=new T.SkinnedMesh(g,new T.MeshStandardMaterial({map:own.map||null,roughness:.84,skinning:true}));
+ body.name='Mr. Bell';body.castShadow=body.receiveShadow=true;body.frustumCulled=false;parent.add(body);
+ // The points already sit in the model's own space, so the mesh needs no bind offset.
+ body.bind(new T.Skeleton(joints.map(j=>j[0]),joints.map(j=>home(...j))),new T.Matrix4());
+ for(const m of worn)m.parent.remove(m);
+ const face=new T.Group();face.name='Bell portrait';face.scale.setScalar(.001);face.position.set(0,.038,.023);b.head.add(face);
+ u.mixer.clipAction(clip).play();u.mixer.setTime(255.2/30);
+ u.neutral=u.neutral.map(([o])=>[o,o.quaternion.clone()]);u.hipY=b.pelvis.position.y;u.ankleHeight=undefined;u.square=null;
+ u.mixer.setTime(.2)
 }
 function instructorKit(u){
  u.bones.chest.remove(u.bones.chest.getObjectByName('Field harness'));
