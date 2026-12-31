@@ -45,7 +45,7 @@ function emit(buffer,level,p,rate=1){
 // action names the weapon family for the steps of a reload.
 function report(kind,p,action='',gain=1){
  if(!ac||!volume||p&&ac.state!=='running')return;
- if(kids&&!['bus','bushorn','train','boat'].includes(kind))return waterReport(kind,p);
+ if(kids&&!['bus','bushorn','train','boat','signal'].includes(kind))return waterReport(kind,p);
  const key=recordings[action+kind]?action+kind:kind,[level,...takes]=recordings[key]||recordings.impact;
  // Two of the same sound in one frame only add up to a louder click.
  if(ac.currentTime-(lastPlayed[key]??-1)<.022)return;

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 23:35 -08:00 | Claude | 0.98.48: real Morse in Kid's Mode
+- Files: game.js, sounds.js, menu.js, README.md, CHANGES.md, mission.html
+- What and why: Matt heard three plain beeps at the end of Dry Creekbed with Kid's Mode on. `relaySignal` now plays the Morse recording in both modes, and `report` keeps `signal` real in Kid's Mode, which covers Last Bus, Last Flight Out and Dead Air too. Other Kid's Mode sounds are unchanged.
+- Tested: Dry Creekbed's ending, then Next Mission into Ambush, in Chrome with Kid's Mode on and off, listing the clips that played. dry 43, menu checks, full build with route scans.
+- Good to know: Matt also had a crash loading Ambush from Dry Creekbed in Kid's Mode. It did not reproduce on 0.98.41, 0.98.42 or 0.98.43 (software graphics, ending triggered by script), so nothing was changed for it.
+
 ### 2026-12-30 23:30 -08:00 | Claude | 0.98.47: secret Bigfoot on Ambush, egg status colors
 - Files: ambush.js, game.js, tools/ambush.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt asked for a Super Secret Easter Egg. The far east corner of Ambush is thick with trees around one old giant (`thicket`), and a Bigfoot leans out from behind it to watch whoever comes near, then runs over the rim once it is spotted (`secretBigfoot`). Nothing points to it. After a mission the Easter Eggs Found line is white until all are found, then green, and the secret one gets a green line of its own only if it was found.

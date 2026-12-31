@@ -3475,7 +3475,7 @@ function relaySignal(){
  });
  flag.visible=false;
  // The first thing the repaired set sends is Morse. The clip carries its own fade.
- if(kids)for(const [i,f] of [690,775,860].entries())setTimeout(()=>sound(f,.045,.31),i*480);else report('signal',null);
+ report('signal',null);
  cutaway(4.6,t=>{
   focus.set(9,3.6,-62);angle=goalAngle=.72-t*.11;zoom=10+t*.8;cameraRise=24;
   waves.forEach((m,i)=>{
