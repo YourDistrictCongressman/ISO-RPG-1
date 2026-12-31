@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 15:34 -08:00 | Claude | 0.98.81: Campaign 1 and Campaign 2 on the main menu
+- Files: menu.js, index.html, tools/menu-check.cjs, README.md, CHANGES.md
+- What and why: Matt wants two campaigns. Campaign 1 is the existing one. Campaign 2 (base building, bigger battles) is listed as coming soon and cannot be opened yet. The main menu's title and rows are a little tighter, because it already ran off the bottom of the screen and gained a row.
+- Tested: menu-check; the menu in Chromium at 1280x720, 1536x730 and 1920x1080, where it now fits without scrolling, and at phone size, where it still scrolls.
+- Good to know: the campaign page is still `#campaign` and saves are untouched. A main menu entry with no address is drawn disabled, which is how Campaign 2 and a locked Night Training work. `bonusLocked` is unchanged.
+
 ### 2026-12-31 15:32 -08:00 | Claude | 0.98.80: Night Training, a truck out and Boone's story
 - Files: hunt.js, game.js, effects.js, harbor.js, tools/bigfoot-test.js, menu.js, README.md, CHANGES.md
 - What and why: Matt wants a real extraction. The squad lights the pyre and sends up a flare. When the last one is dead a troop truck comes in by the back road, swings round the pyre and stops, everybody climbs in ("Let's get out of here!") and it drives off. Everybody alive makes it, wherever they were: whoever was far away runs in out of the trees. Sergeant Boone tells his story once nothing is fighting them, and no attack, place or later scene starts until he is done. "Bring everybody home" now needs Boone too; leaving without him still wins the mission.

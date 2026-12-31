@@ -21,7 +21,7 @@ function backdrop(){
  const art=document.getElementById('art');
  // A phone shows a still picture here and keeps its memory for the mission.
  document.body.classList.toggle('phone',onPhone);if(onPhone)return;
- const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09880'+(motion?.matches?'&freeze=1':'');
+ const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09881'+(motion?.matches?'&freeze=1':'');
  if(portrait?.getAttribute('src')===src)return;
  portrait?.remove();portrait=null;
  if(!src)return;
@@ -39,12 +39,12 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.98.80'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.98.81'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
 function badge(t){return '<span class="mark" style="--team:'+teams[t]+'"></span>'}
 // Night Training is always on the main menu, and open to everyone for now. Set this to true to lock it
-// until the campaign is won. Its cheat opens it too, for testing.
+// until Campaign 1 is won. Its cheat opens it too, for testing.
 const bonusLocked=false;
 function bonus(){if(!bonusLocked)return true;try{return prefs.bonusOpen||localStorage.getItem('oa.bonus')==='1'}catch{return prefs.bonusOpen}}
 function menu(){
@@ -56,9 +56,9 @@ function menu(){
  let html='';
  const listing=view==='select'||view==='campaign';
  document.body.classList.toggle('listing',listing);
- const start='mission.html?build=09880&'+new URLSearchParams(prefs);
+ const start='mission.html?build=09881&'+new URLSearchParams(prefs);
  if(listing){
-  html='<h2>'+(view==='campaign'?'Campaign':'Mission Select')+'</h2>';
+  html='<h2>'+(view==='campaign'?'Campaign 1':'Mission Select')+'</h2>';
   html+='<div class="tabs">'+names.map(t=>'<a aria-current="'+(team===t?'page':'false')+'" style="--team:'+teams[t]+'" href="#'+view+'/'+t+'">'+badge(t)+t+'</a>').join('')+'</div>';
   const missions=[['dry','Dry Creekbed'],['ambush','Ambush'],['ranch','Last Bus at Copper Ranch'],['rail','Dead Freight'],['base','Fort Switchback'],['locks','Twin Falls'],['porch','Porch Lights'],['airfield','Last Flight Out'],['radar','Dead Air'],['harbor','Last Tide']];
   if(view==='campaign'){
@@ -98,7 +98,7 @@ function menu(){
    <label>New Behemoth model<input id="newTank" type="checkbox"></label>
    <label>Original Behemoth size<input id="oldTankSize" type="checkbox"></label>
    <label>Unlock Bonus Content<input id="bonusOpen" type="checkbox"></label>
-   <p>Opens Night Training without winning the campaign, once it is locked. It’s open to everyone for now.</p>
+   <p>Opens Night Training without winning Campaign 1, once it is locked. It’s open to everyone for now.</p>
    <button id="hideCheats">Turn off and hide</button>`:''}
    ${qualityPanel()}
    <label>Game speed<select id="speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option></select></label>`+back()
@@ -108,10 +108,10 @@ function menu(){
   html='<h2>Quit game?</h2><p id="exitText">Close Orange Alarm and end this session?</p><button id="exit">Quit</button>'+back()
  }else{
   // Placing scenery needs a mouse, and a phone closes its own tabs.
-  html=[['Tutorial','#tutorial'],['Campaign','#campaign'],['Mission Select','#select'],['Night Training',start+'&mission=bigfoot','<small>BONUS MISSION</small>',bonusLocked?'Finish the campaign to unlock it.':'Open for now. Later, finish the campaign to unlock it.'],['Test Range',start+'&mission=range'],
+  html=[['Tutorial','#tutorial'],['Campaign 1','#campaign'],['Campaign 2',null,'<small>COMING SOON</small>','Build a base and fight bigger battles.'],['Mission Select','#select'],['Night Training',bonus()?start+'&mission=bigfoot':null,'<small>BONUS MISSION</small>',bonusLocked?'Finish Campaign 1 to unlock it.':'Open for now. Later, finish Campaign 1 to unlock it.'],['Test Range',start+'&mission=range'],
    !onPhone&&['Level Editor',start+'&editor=dry'],['Settings','#settings'],!onPhone&&['Quit','#quit']].filter(Boolean).map(([t,to,tag,note],i)=>{
     const text='<b>0'+(i+1)+'</b>'+(tag?'<span>'+t+tag+'<em>'+note+'</em></span>':t);
-    return tag&&!bonus()?'<button class="bonus" disabled>'+text+'</button>':'<a '+(tag?'class="bonus" ':'')+'href="'+to+'">'+text+'</a>'
+    return !to?'<button class="bonus" disabled>'+text+'</button>':'<a '+(tag?'class="bonus" ':'')+'href="'+to+'">'+text+'</a>'
    }).join('')
  }
  page.innerHTML=html;
