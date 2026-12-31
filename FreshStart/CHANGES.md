@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 15:05 -08:00 | Claude | 0.98.77: Night Training, fairer Bigfoot and a slower start
+- Files: hunt.js, menu.js, README.md, CHANGES.md
+- What and why: Matt's playtest notes. Bigfoot can tear a soldier in half only if that soldier is already hurt. After a pounce his blows do less (32, then 34 each), and before each one the damage he took since the last may put him off: a tenth of his health nearly always does. A snapped pine on the way to marker one and the two small stones now come before the first run-by, which waits for them. The eyes with nothing behind them hid only 9 m away, so behind a car or a tree the squad could walk right up to them. They now close at 13 m, farther than anybody but the Scout can see, and open again elsewhere at the edge. A real one waiting near the camp runs off instead of vanishing.
+- Tested: bigfoot 43 (plain, --kids, --roam, three orders), 1, 2, 9 --hard; where every pair of eyes went out in five runs with a long wait before the camp.
+- Good to know: `omen` is the pine and `teased` the time of the first stone. `watchers` are the eyes with nothing behind them.
+
 ### 2026-12-31 14:45 -08:00 | Claude | 0.98.76: Night Training lines
 - Files: hunt.js, menu.js, README.md, CHANGES.md
 - What and why: Matt went through the dialogue. The snapped pine and the standing trees have his new wording, and "Why did it stop?" is gone. He wants every other line kept.
