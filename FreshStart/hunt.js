@@ -395,9 +395,9 @@ function huntMission(){
  const trail=[[19.5,25],[15.2,20],[15.4,14.5],[8.6,7.6],[1.5,0],[-9.6,.6],[-16.5,-3],[-22,-7],[-31,-9]];
  const clues=[
   {p:[15.4,15],text:'Look at this. Barefoot, and longer than my forearm.'},
-  {p:[8.2,6.6],text:'That pine is as thick as my leg. Something snapped it at head height.'},
+  {p:[8.2,6.6],text:'Something snapped this pine, it’s thicker than my leg...'},
   {p:[1.2,-.6]},
-  {p:[-9.4,.2],text:'Whole trees, roots and all, stood up against each other. You would need a crane.'},
+  {p:[-9.4,.2],text:'Whole trees, roots and all, stood up against each other. You’d need heavy equipment to do that.'},
   {p:[-22.6,-7],text:'Our missing marker. And that’s Sergeant Boone’s cap on top of it.'}
  ];
  const opens=[[...start,8],[...one,4.6],[...two,5],[...camp,7.8],[...lodge,8.4],[...hill,10],[...lost,3.8],[-52,14,2.6],[-9.6,-6.4,3.6],[one[0]+.5,one[1]+5,4.6],[two[0],two[1]+4.5,4.6],[-22.6,-2.6,4.2],[-46,-25,4.4],[12,-38,4.4]];
@@ -815,7 +815,7 @@ function huntMission(){
    }
   }else if(stage===6){
    // One comes at them head on, stops, screams and is gone again.
-   if(!bluffed&&friends.some(u=>u.p.z<-36&&u.p.x<36)){bluffed=true;hush=true;send(stalker,-1.6,1.2,21,true);after(2,()=>speak(voice('scout'),'Contact! It’s coming straight at us!',2.6));after(9,()=>{if(down(stalker))return;speak(voice('medic'),'Why did it stop? Why did it stop?',3.4)});after(13,()=>knock(-30,-50,2))}
+   if(!bluffed&&friends.some(u=>u.p.z<-36&&u.p.x<36)){bluffed=true;hush=true;send(stalker,-1.6,1.2,21,true);after(2,()=>speak(voice('scout'),'Contact! It’s coming straight at us!',2.6));after(13,()=>knock(-30,-50,2))}
    if(bluffed&&(down(stalker)||stalker.parked)&&reached(hill,2.7)){
     signal+=dt;if(signal>=3){
      next(7);lit=1;scene.remove(zone);ended0=0;for(const [a,b,h] of [[0,0,1.2],[.4,.3,.7],[-.4,.2,.7]])burnOut(fire,V(hill[0]+a,hill[1]+b,h),600);lamp.position.set(hill[0],2.4,hill[1]);lamp.distance=22;

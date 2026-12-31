@@ -24,6 +24,11 @@ None.
 
 Newest first.
 
+### 2026-12-31 14:45 -08:00 | Claude | 0.98.76: Night Training lines
+- Files: hunt.js, menu.js, README.md, CHANGES.md
+- What and why: Matt went through the dialogue. The snapped pine and the standing trees have his new wording, and "Why did it stop?" is gone. He wants every other line kept.
+- Tested: bigfoot 43 (plain and --kids), menu-check.
+
 ### 2026-12-31 14:44 -08:00 | Claude | 0.98.75: the first run-by in Night Training
 - Files: hunt.js, menu.js, README.md, CHANGES.md
 - What and why: Matt saw Bigfoot appear inside the picture at the start of the run-by. He now starts past the edge of the picture, worked out from the shape of the screen, once the camera has settled. The squad's looking around after a run-by was too fast and too much: lights now swing round slowly, most soldiers keep watching where he went, and nobody turns more than once every two seconds or so. The line "They're deeper here. It was carrying something." is gone, because Matt wants only the dialogue the mission needs.
