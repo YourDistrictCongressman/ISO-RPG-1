@@ -167,6 +167,25 @@ function makeArmor(team,toy){
  const gun=bake('Recoil assembly');
  const result={hull,turret,gun,bogies,link};armorCache.set(key,result);return result
 }
+// Every sight check goes through the armor's thousands of triangles, so look first at boxes
+// around each run of 24 and test only the runs the ray can reach. The answer is the same.
+const armorRuns=new WeakMap(),armorRay={ray:new THREE.Ray(),back:new THREE.Matrix4()};
+function hitArmor(ray,mesh,found){
+ if(mesh.isInstancedMesh)return mesh.raycast(ray,found);
+ const g=mesh.geometry,p=g.attributes.position,all=(g.index||p).count,run=72,range=g.drawRange,{start,count}=range;
+ let boxes=armorRuns.get(g);
+ if(!boxes){
+  const v=new T.Vector3();armorRuns.set(g,boxes=[]);
+  for(let i=0;i<all;i+=run){const b=new T.Box3();for(let j=i;j<Math.min(all,i+run);j++)b.expandByPoint(v.fromBufferAttribute(p,g.index?g.index.getX(j):j));boxes.push(b.expandByScalar(1e-4))}
+ }
+ armorRay.ray.copy(ray.ray).applyMatrix4(armorRay.back.copy(mesh.matrixWorld).invert());
+ for(let i=0;i<boxes.length;i++){
+  if(!armorRay.ray.intersectsBox(boxes[i]))continue;
+  const from=i;while(i+1<boxes.length&&armorRay.ray.intersectsBox(boxes[i+1]))i++;
+  range.start=from*run;range.count=(i+1-from)*run;mesh.raycast(ray,found)
+ }
+ range.start=start;range.count=count
+}
 // Test a finite segment against the rendered armor. Ignore children such
 // as muzzle flashes. Track links are only relevant for low shots.
 function armorHit(a,b,owner,target){
@@ -186,7 +205,8 @@ function armorHit(a,b,owner,target){
   // and only the turret is in his way.
   const meshes=tankSize>1&&a.y>tank.p.y+1.15&&owner.slot?.escort&&owner.slot.b.tank===tank?[tank.turret.children[0]]:[tank.body.children[0],tank.turret.children[0],tank.model.children[0]];
   if(meshes.length>1&&Math.min(a.y,b.y)<tank.p.y+tk(.94))meshes.push(...tank.tracks);
-  const hit=ray.intersectObjects(meshes,false)[0];
+  const found=[];for(const m of meshes)hitArmor(ray,m,found);
+  const hit=found.reduce((a,b)=>b.distance<(a?.distance??Infinity)?b:a,null);
   if(hit&&(!closest||hit.distance<closest.distance))closest={tank,distance:hit.distance,point:hit.point}
  }
  return closest

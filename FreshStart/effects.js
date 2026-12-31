@@ -344,7 +344,7 @@ function breakApart(u,helmetOnly=false,grounded=false){
    cuts.forEach((p,i)=>stains[i].set(p.x,p.y,p.z,1));
    const mat=stainedMaterial(m.material,stains,true);mat.skinning=false;mat.side=T.DoubleSide;mat.emissive.setHex(0);
    if(key==='head'&&separate&&!grounded&&!u.body)mat.map=uncoveredHead(mat.map);
-   const chunk=new THREE.Mesh(geo,mat);chunk.castShadow=true;
+   const chunk=new THREE.Mesh(geo,mat);geo.computeBoundingSphere();chunk.castShadow=geo.boundingSphere.radius>.1;
    if(!groups.has(key))groups.set(key,new T.Group());
    groups.get(key).add(chunk);
    chunk.userData.stains=stains;
@@ -539,7 +539,26 @@ function stepSpray(e,dt){
   droplet.updateMatrix();e.m.setMatrixAt(i,droplet.matrix)
  });
  if(e.blood)e.dry=e.particles.every(p=>p.mark);
- e.m.instanceMatrix.needsUpdate=true
+ e.m.instanceMatrix.needsUpdate=true;
+ if(e.dry&&!practice)soakIn(e)
+}
+// Dried drops stay for the whole mission. They all share one batch, because a batch for
+// every hit added a hundred draws by the end of a fight. The oldest make room when it is full.
+let dried=null;
+const washAway=()=>{if(dried)dried.count=dried.next=0};
+function soakIn(e){
+ if(!dried){
+  dried=new THREE.InstancedMesh(dropShape,sprayMaterial,6000);dried.setColorAt(0,new T.Color());
+  dried.count=dried.next=0;dried.frustumCulled=false;dried.renderOrder=1;scene.add(dried)
+ }
+ const {x,y,z}=e.m.position,from=e.m.instanceMatrix.array,size=dried.instanceMatrix.count;
+ for(let i=0;i<e.m.count;i++){
+  const k=dried.next++%size,to=dried.instanceMatrix.array;
+  for(let j=0;j<16;j++)to[k*16+j]=from[i*16+j];
+  to[k*16+12]+=x;to[k*16+13]+=y;to[k*16+14]+=z;
+  for(let j=0;j<3;j++)dried.instanceColor.array[k*3+j]=e.m.instanceColor.array[i*3+j]
+ }
+ dried.count=Math.min(dried.next,size);dried.instanceMatrix.needsUpdate=dried.instanceColor.needsUpdate=true;e.ttl=0
 }
 function balloonBurst(p,station){
  spray(p,true,1.85,null,station);

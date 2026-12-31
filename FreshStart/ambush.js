@@ -3084,7 +3084,7 @@ function beginPickup(){
  viewMove=drag=pointer=null;select([]);
  for(const s of shots)scene.remove(s.m);shots.length=0;
  document.body.classList.add('pickup');
- for(const e of effects)retireEffect(e);effects.length=0;
+ for(const e of effects)retireEffect(e);washAway();effects.length=0;
  const dust=new T.Group();scene.add(dust);dust.position.copy(pad);x.dust=dust;
  for(let j=0;j<24;j++){
   const m=new T.Sprite(new T.SpriteMaterial({map:wispMap(1),color:0xdfb584,transparent:true,opacity:0,depthWrite:false}));

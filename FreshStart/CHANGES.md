@@ -27,6 +27,12 @@ None.
 
 Newest first.
 
+### 2026-12-30 16:02 -08:00 | Claude | 0.98.35: faster fights near tanks and late in a battle
+- Files: README.md, CHANGES.md, behemoth.js, effects.js, settings.js, ambush.js, menu.js, mission.html
+- What and why: second part of Matt's 30 FPS on the Ambush plateau. Every sight and shot check near a tank tested all 7,600 triangles of its armor; `hitArmor` first looks at boxes around small runs of them. Each hit left its blood drops behind as a separate object that was drawn for the rest of the mission; dried drops now share one batch (`soakIn`). Body parts under 10 cm cast no shadow.
+- Tested: `hitArmor` gives the same answer as before for 20,000 random lines, about 20 times faster. Dried blood compared in before and after pictures. Ambush, `--exit`, creek, base, harbor, combat, range lessons, quality and menu checks.
+- Good to know: call `washAway` where a map clears its effects. The practice range keeps its blood per drill. `outputs/perf-hill/assault.cjs` plays all of Ambush by itself and times it.
+
 ### 2026-12-30 16:00 -08:00 | Claude | 0.98.34: Twin Falls opening fight and walking patrols
 - Files: locks.js, campaign.js, motion.js, creek.js, bounds.js, vision.js, radar.js, scenery.js, game.js, menu.js, tools/paths.js, tools/locks-test.js, tools/squad-test.js, README.md, CHANGES.md, mission.html
 - What and why: Twin Falls notes 3, 5 and 6 from Matt's 12/30 playthrough.
