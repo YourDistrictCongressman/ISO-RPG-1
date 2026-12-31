@@ -152,6 +152,110 @@ function humvee(root,style='slant',paint=0x566443){
  // Drawn at true size, then scaled up to stand right beside the stocky figures.
  root.scale.setScalar(1.48);return root
 }
+// A tracked excavator, parked with its bucket on the ground. It faces +x, and the house
+// above the turntable is swung round by yaw. The cab is on the driver's left.
+function excavator(root,yaw=0,paint=0xd39a35){
+ const s=sculpt(12),u=sculpt(31),clear=sculpt(6),V3=(x,y,z)=>new T.Vector3(x,y,z),lite=shadeHex(paint,1.1),low=shadeHex(paint,.8),dark=shadeHex(paint,.6),black=0x1e1d1a,iron=0x47443d,worn=0x7c776b,chrome=0xc4c3ba,rust=0x7f4c2a,glass=0x2c444c,shine=0x6f929b;
+ // A wheel or drum lying across the machine. Rows are [offset along z, radius].
+ const drum=(k,x,y,z,rows,color,n=14)=>k.loft(rows.map(([d,r])=>Array.from({length:n},(_,j)=>V3(x+r*Math.sin(j*2*Math.PI/n),y+r*Math.cos(j*2*Math.PI/n),z+d))),color);
+ // A plate cut to a side profile, from z0 to z1.
+ const slab=(k,points,z0,z1,color,edge=color)=>{const n=points.length,mid=points.reduce((a,[x,y])=>[a[0]+x/n,a[1]+y/n],[0,0]);points.forEach(([x,y],i)=>{const [a,b]=points[(i+1)%n];k.quad(V3(x,y,z0),V3(a,b,z0),V3(a,b,z1),V3(x,y,z1),edge);for(const z of [z0,z1])k.tri(V3(mid[0],mid[1],z),V3(x,y,z),V3(a,b,z),color)})};
+ // Hydraulic ram: barrel, gland, polished rod and an eye at each end.
+ const ram=(a,b,z,w,out)=>{const at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,z];u.bar(at(0),at(out),w,low);u.bar(at(out-.05),at(out+.02),w*1.22,iron);u.bar(at(out),at(1),w*.55,chrome);for(const p of [a,b])drum(u,p[0],p[1],z,[[-w*.7,w*.75],[w*.7,w*.75]],iron,10)};
+
+ // Undercarriage: frames, turntable, then a full run of track plates round each side.
+ s.box(0,.62,0,1.7,.24,1.3,iron);for(const x of [-.7,.7])s.box(x,.58,0,.34,.3,1.5,shadeHex(iron,.85));s.turned(0,0,[[.7,.62],[.86,.62],[.86,.7],[.95,.7],[.95,.5]],0x35332d,24);
+ for(let i=0;i<20;i++){const a=i*Math.PI/10;s.geo(sceneryRod,.66*Math.sin(a),.87,.66*Math.cos(a),.05,.05,.05,worn)}
+ const R=.36,X=1.62,run=2*X,turn=Math.PI*R,plates=46;
+ for(const q of [-1,1]){
+  const z=q*.93;
+  s.box(0,.42,z,2.5,.26,.26,low);s.box(0,.57,z,2.3,.05,.32,iron);s.box(1.18,.42,z,.34,.18,.36,iron);
+  for(let i=0;i<plates;i++){
+   // Along the bottom, up round the idler, back over the top with a little sag, and down.
+   let d=i*(2*run+2*turn)/plates,x,y,a;
+   if(d<run){x=-X+d;y=R;a=Math.PI}else if((d-=run)<turn){const t=d/R;x=X+R*Math.sin(t);y=R*Math.cos(t);a=Math.PI-t}
+   else if((d-=turn)<run){x=X-d;y=-R+.045*Math.sin(Math.PI*2*d/run)**2;a=0}else{const t=(d-run)/R;x=-X-R*Math.sin(t);y=-R*Math.cos(t);a=-t}
+   y=.42-y;const nx=Math.sin(a),ny=Math.cos(a),tone=[0x3a3731,0x423e36,0x35322d][i%3];
+   s.box(x,y,z,.18,.035,.5,tone,0,0,-a);s.box(x+nx*.03+ny*.05,y+ny*.03-nx*.05,z,.025,.05,.5,worn,0,0,-a);s.box(x-nx*.05,y-ny*.05,z,.16,.07,.13,black,0,0,-a)
+  }
+  drum(s,-X,.42,z,[[-.15,.1],[-.13,.16],[-.05,.18],[-.05,.26],[.05,.26],[.05,.18],[.13,.16],[.15,.1]],iron,16);for(let i=0;i<11;i++){const a=i*2*Math.PI/11;s.box(-X+.27*Math.sin(a),.42+.27*Math.cos(a),z,.06,.09,.08,worn,0,0,-a)}
+  drum(s,X,.42,z,[[-.16,.08],[-.15,.2],[-.13,.28],[.13,.28],[.15,.2],[.16,.08]],iron,16);
+  for(const x of [-X,X]){drum(s,x,.42,z+q*.17,[[-.02,.12],[.02,.12]],low,12);for(let i=0;i<6;i++){const a=i*Math.PI/3;s.box(x+.08*Math.sin(a),.42+.08*Math.cos(a),z+q*.2,.03,.03,.02,worn)}}
+  for(let i=0;i<6;i++)drum(s,-1.15+i*.46,.23,z,[[-.17,.1],[-.07,.1],[.07,.1],[.17,.1]],i%2?iron:0x514d44,10);
+  for(const x of [-.6,.6])drum(s,x,.66,z,[[-.12,.07],[.12,.07]],iron,10);
+  // Dried mud on the frame and a step up to the deck.
+  for(let i=0;i<7;i++)s.box(-1+i*.33,.31+.05*s.roll(),z+q*.135,.12+.12*s.roll(),.07,.02,0x8a7050);s.box(.25,.72,q*1.17,.42,.04,.1,iron);for(const x of [.06,.44])s.box(x,.64,q*1.15,.03,.16,.06,iron)
+ }
+ s.mesh(root).name='Vehicle excavator tracks';
+
+ const top=new T.Group();top.rotation.y=yaw;root.add(top);
+ // Deck and the rounded counterweight with its hazard stripes.
+ u.box(-.2,1.03,0,3,.15,2.14,low);u.box(-.2,.965,0,2.8,.05,1.9,iron);
+ const tail=[[-1.4,-1.08],[-1.72,-1.02],[-1.95,-.72],[-2.03,-.3],[-2.03,.3],[-1.95,.72],[-1.72,1.02],[-1.4,1.08]],ring=(y,k)=>tail.map(([x,z])=>V3(-1.4+(x+1.4)*k,y,z*(.94+.06*k)));
+ u.loft([[.9,.86],[.97,1],[1.7,1],[1.8,.93],[1.84,.8]].map(([y,k])=>ring(y,k)),(i,j)=>i===0||i===1?dark:i>2?lite:paint);
+ for(let i=0;i<9;i++)u.box(-2.036,1.12,-.27+i*.0675,.012,.15,.034,i%2?0xe8dcc0:black,.5);for(const q of [-1,1]){u.box(-1.99,1.48,q*.5,.05,.1,.17,0x9f2419,0,-q*.2);u.geo(sceneryRod,-1.72,1.87,q*.55,.09,.07,.09,iron);u.box(-1.99,1.13,q*.52,.03,.06,.16,black,0,-q*.2)}
+ // Engine house: panelled doors, louvres, latches, hinges, hood, stack and pre-cleaner.
+ u.box(-.88,1.47,0,1.06,.72,2.1,paint);u.box(-.88,1.86,0,1.1,.07,2.14,lite);u.box(-.9,1.92,.05,.82,.07,1.5,paint);u.box(-.9,1.965,.05,.7,.02,1.34,low);
+ for(const z of [-.4,.1,.6])for(let i=0;i<5;i++)u.box(-1.14+i*.12,1.98,z,.05,.015,.3,black);
+ for(const q of [-1,1]){
+  for(const x of [-1.14,-.62]){u.box(x,1.47,q*1.055,.48,.62,.02,q>0?lite:paint);u.box(x+.17,1.47,q*1.075,.05,.12,.02,black);for(const y of [1.28,1.66])u.box(x-.22,y,q*1.07,.04,.08,.03,iron)}
+  for(let i=0;i<8;i++)u.box(-1.17,1.27+i*.055,q*1.072,.28,.022,.02,black,q*.5);
+  u.box(-.6,1.24,q*1.068,.3,.07,.008,rust);u.box(-.94,1.7,q*1.068,.05,.13,.008,rust)
+ }
+ u.turned(-1.12,.72,[[1.9,.1],[1.96,.1],[1.96,.07],[2.38,.07],[2.4,.05],[2.3,.045]],0x5a4436,12);u.box(-1.15,2.4,.72,.17,.02,.15,0x6a4b36,0,0,.45);
+ u.turned(-.66,.74,[[1.9,.06],[2.06,.06],[2.06,.13],[2.12,.14],[2.24,.14],[2.29,.09],[2.3,.001]],0x34332e,14);
+ // Fuel and oil tanks on the right, stepped, with caps, tread plate and a tool box.
+ u.box(.02,1.45,.75,.68,.7,.62,paint);u.box(.02,1.82,.75,.7,.04,.64,lite);u.box(.72,1.3,.75,.7,.4,.62,paint);u.box(.72,1.52,.75,.7,.04,.62,iron);u.box(1.14,1.2,.75,.14,.22,.6,low);
+ for(let i=0;i<6;i++)for(let j=0;j<4;j++)u.box(.46+i*.1,1.545,.52+j*.15,.05,.012,.018,worn,0,(i+j)%2?.8:-.8);
+ u.turned(-.1,.62,[[1.84,.07],[1.92,.07],[1.93,.001]],black,12);u.turned(.18,.88,[[1.84,.055],[1.9,.055],[1.91,.001]],0xa8432c,12);
+ u.box(.02,1.47,1.065,.56,.5,.015,low);u.box(.18,1.52,1.078,.04,.2,.012,shine);u.box(.72,1.3,1.065,.56,.26,.015,low);u.box(.72,1.38,1.08,.12,.04,.02,black);u.box(-.14,1.27,1.075,.2,.08,.008,rust);
+ for(const [a,b] of [[[1.02,1.52,1.02],[1.02,2.12,1.02]],[[1.02,2.12,1.02],[.3,2.36,1.02]],[[.3,2.36,1.02],[-.28,2.36,1.02]],[[-.28,2.36,1.02],[-.28,1.84,1.02]],[[.33,1.82,1.02],[.33,2.35,1.02]]])u.bar(a,b,.035,black);
+ // Cab: posts, sills and roof round real glass, with the seat and levers inside.
+ const x0=-.24,x1=1.2,z0=-1.07,z1=-.2,sill=1.62,eave=2.62,nose=1.06,post=(a,b,w=.07)=>u.bar(a,b,w,paint);
+ u.box((x0+x1)/2,1.14,(z0+z1)/2,x1-x0,.08,z1-z0,black);u.box(x0+.03,1.4,(z0+z1)/2,.06,.5,z1-z0,paint);u.box(x1-.03,1.27,(z0+z1)/2,.06,.24,z1-z0,paint);
+ for(const z of [z0,z1]){u.box(.28,1.38,z,1,.48,.05,paint);u.box(.95,1.27,z,.46,.24,.05,paint);u.box(.28,sill,z,1,.05,.07,low);for(const [x,y,e] of [[x0+.03,1.6,x0+.03],[.34,1.6,.34],[x1-.03,1.36,nose]])post([x,y,z],[e,eave,z]);post([x0,eave,z],[nose,eave,z])}
+ for(const [x,y] of [[x0+.03,eave],[nose,eave],[x1-.03,1.4]])post([x,y,z0],[x,y,z1]);post([1.13,2.0,z0],[1.13,2.0,z1],.04);
+ u.loft([[eave+.01,.03],[eave+.08,.05],[eave+.13,-.02],[eave+.14,-.12]].map(([y,k])=>[[x0-k,z0-k],[x0-k,z1+k],[nose+k*1.6,z1+k],[nose+k*1.6,z0-k]].map(([x,z])=>V3(x,y,z))),i=>i>1?lite:paint);
+ u.box(.4,eave+.15,-.63,.56,.03,.5,low);for(const z of [-.95,-.32]){u.box(nose+.02,eave+.2,z,.1,.12,.15,black);u.box(nose+.075,eave+.2,z,.012,.09,.12,0xfff2c8)}u.turned(.02,-.82,[[eave+.14,.07],[eave+.18,.07],[eave+.18,.05],[eave+.29,.045],[eave+.31,.001]],0xe0862a,12);
+ const pane=(a,b,c,d,t=glass)=>clear.quad(V3(...a),V3(...b),V3(...c),V3(...d),t);
+ pane([1.17,1.42,z0+.04],[1.17,1.42,z1-.04],[nose,eave-.04,z1-.04],[nose,eave-.04,z0+.04]);pane([1.165,1.5,-.62],[1.165,1.5,-.5],[1.075,2.5,-.36],[1.075,2.5,-.48],shine);
+ pane([x0+.02,1.68,z0+.05],[x0+.02,1.68,z1-.05],[x0+.02,eave-.05,z1-.05],[x0+.02,eave-.05,z0+.05]);
+ for(const z of [z0,z1]){const o=z===z0?-.006:.006;pane([-.17,1.66,z],[.3,1.66,z],[.3,eave-.04,z],[-.17,eave-.04,z]);pane([.38,1.42,z],[1.13,1.42,z],[nose-.03,eave-.04,z],[.38,eave-.04,z]);pane([.55,1.6,z+o],[.66,1.6,z+o],[.92,2.5,z+o],[.81,2.5,z+o],shine)}
+ u.box(.2,1.42,-.63,.44,.14,.44,0x3b3a34);u.box(.2,1.54,-.63,.46,.1,.46,0x57503f);u.box(-.03,1.86,-.63,.11,.6,.44,0x5f5745,0,0,.12);u.box(-.08,2.24,-.63,.09,.16,.26,0x57503f,0,0,.12);
+ for(const z of [-.93,-.33]){u.box(.24,1.64,z,.46,.12,.11,black);u.bar([.42,1.7,z],[.45,1.9,z],.022,iron);u.geo(sceneryBall,.45,1.92,z,.035,.045,.035,black)}for(const z of [-.72,-.55]){u.bar([.82,1.2,z],[.9,1.72,z],.025,iron);u.box(.8,1.22,z,.2,.03,.1,iron)}
+ u.box(1.02,1.62,-.3,.1,.26,.12,iron);u.box(.965,1.66,-.3,.012,.13,.09,shine);u.bar([1.19,1.44,-.85],[1.1,2.35,-.55],.018,black);u.box(1.18,1.4,-.85,.05,.05,.07,black);
+ u.box(.42,1.72,z0-.035,.13,.04,.03,black);u.bar([.3,1.72,z0-.05],[.3,2.4,z0-.05],.028,black);u.box(.62,1.36,z0-.03,.42,.03,.02,low);u.bar([1.13,2.05,z0],[1.3,2.16,z0-.2],.025,black);u.box(1.31,2.2,z0-.22,.04,.27,.17,black);u.box(1.285,2.2,z0-.22,.01,.22,.13,0x8fa9ad);
+
+ // Boom: a bent box section between the cab and the tanks, plated along both edges.
+ const bz=.13,spine=[[.92,1.38,.3],[1.3,2.08,.4],[1.72,2.66,.48],[2.24,3.0,.5],[2.9,3.05,.42],[3.72,2.86,.26]],edge=side=>spine.map(([x,y,h],i)=>{const [a,b]=[spine[Math.max(0,i-1)],spine[Math.min(5,i+1)]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return [x-side*h/2*(b[1]-a[1])/l,y+side*h/2*(b[0]-a[0])/l]}),over=edge(1),under=edge(-1);
+ u.loft(spine.map((_,i)=>[[...over[i],bz+.13],[...over[i],bz-.13],[...under[i],bz-.13],[...under[i],bz+.13]].map(p=>V3(...p))),(i,j)=>j===0?lite:j===2?dark:paint);
+ for(const line of [over,under])for(let i=1;i<6;i++){const a=line[i-1],b=line[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);u.box((a[0]+b[0])/2,(a[1]+b[1])/2,bz,l+.03,.03,.33,line===over?lite:low,0,0,Math.atan2(b[1]-a[1],b[0]-a[0]))}
+ for(const z of [bz-.2,bz+.2]){slab(u,[[.62,1.1],[1.22,1.1],[1.06,1.5],[.84,1.52]],z-.025,z+.025,low);u.box(2.48,3.02,z+(z>bz?-.066:.066),.56,.12,.008,black)}
+ for(const [x,y,r] of [[.92,1.38,.1],[2.08,2.88,.09],[3.72,2.86,.11]])drum(u,x,y,bz,[[-.25,r*.7],[-.25,r],[.25,r],[.25,r*.7]],iron,12);
+ for(const z of [bz-.23,bz+.23])ram([1.2,1.2],[2.08,2.88],z,.13,.56);
+ // Dipper arm with its ram on the boom's back, then the bucket ram and linkage.
+ slab(u,[[3.46,3.3],[3.66,3.4],[3.95,3.0],[4.36,1.12],[4.3,.98],[4.16,1.0],[3.6,2.74]],bz-.1,bz+.1,paint,lite);
+ for(const z of [bz-.115,bz+.115])slab(u,[[3.5,3.26],[3.66,3.34],[3.9,2.94],[3.72,2.66],[3.62,2.8]],z-.015,z+.015,low);
+ for(const z of [bz-.09,bz+.09])slab(u,[[2.0,3.18],[2.36,3.24],[2.24,3.46],[2.12,3.46]],z-.02,z+.02,low);ram([2.18,3.39],[3.58,3.31],bz,.14,.6);drum(u,3.58,3.31,bz,[[-.16,.06],[.16,.06]],iron,10);
+ for(const z of [bz-.07,bz+.07])slab(u,[[3.88,3.02],[4.0,2.72],[4.16,2.86],[4.1,2.96]],z-.02,z+.02,low);ram([4.09,2.87],[4.55,1.42],bz,.11,.6);
+ for(const z of [bz-.14,bz+.14]){u.bar([4.55,1.42,z],[4.27,1.36,z],.07,iron);u.bar([4.55,1.42,z],[4.52,1.0,z],.07,iron)}
+ for(const [x,y] of [[4.27,1.36],[4.55,1.42],[4.25,1.04],[4.52,1.0]])drum(u,x,y,bz,[[-.19,.05],[.19,.05]],worn,10);
+ // Bucket: rolled back plate, cheeks, wear strips, side cutters and five worn teeth.
+ const shell=[[4.12,.98],[4.4,1.0],[4.66,.9],[4.82,.68],[4.84,.44],[4.72,.22],[4.5,.09],[4.2,.06],[3.92,.08]],w=.42,steel=0x67625a;
+ for(let i=1;i<shell.length;i++){const [a,b]=shell[i-1],[c,d]=shell[i],t=i<3?low:i<5?steel:worn,l=Math.hypot(c-a,d-b);u.box((a+c)/2,(b+d)/2,bz,l+.02,.04,w*2,t,0,0,Math.atan2(d-b,c-a));if(i>3)for(const z of [-.24,0,.24])u.box((a+c)/2,(b+d)/2,bz+z,l+.02,.075,.06,iron,0,0,Math.atan2(d-b,c-a))}
+ for(const q of [-1,1]){const z=bz+q*w;slab(u,shell,z-.02,z+.02,steel,worn);slab(u,[[3.9,.06],[4.14,.94],[4.22,.9],[4.02,.1]],z-.035,z+.035,worn);for(const [x,y] of [[4.0,.32],[4.08,.6]])u.box(x+.04,y,z+q*.04,.04,.04,.02,black)}
+ for(const z of [bz-.13,bz+.13])slab(u,[[4.12,.96],[4.18,1.14],[4.6,1.1],[4.66,.9]],z-.025,z+.025,low);
+ for(let i=0;i<5;i++){const z=bz-.36+i*.18;u.box(3.88,.085,z,.16,.07,.1,iron,0,0,-.05);slab(u,[[3.82,.12],[3.82,.045],[3.66,.04]],z-.035,z+.035,0xa19c90)}
+ u.box(4.29,.18,bz,.5,.14,w*1.9,0x7a6446);for(let i=0;i<9;i++)u.geo(sceneryBall,4.1+.42*u.roll(),.26+.05*u.roll(),bz-.33+.66*u.roll(),.09,.06,.09,i%2?0x8d8070:0x7a6446,u.roll()*3);
+ // Hoses clipped along the boom and looped over the joint, plus a boom lamp.
+ const hose=(points,w=.03)=>{for(let i=1;i<points.length;i++)u.bar(points[i-1],points[i],w,black)};
+ for(const [k,z] of [[.03,bz-.05],[.03,bz+.05],[.03,bz+.1]])hose([[.5,1.3,z],[.66,1.62,z],...over.slice(1,5).map(([x,y])=>[x-.01,y+k,z]),[3.3,3.13,z]]);
+ for(const z of [bz-.05,bz+.05])hose([[3.3,3.13,z],[3.5,3.5,z],[3.74,3.56,z],[3.98,3.34,z],[4.05,3.02,z]]);
+ for(const i of [1,2,3,4])u.box(over[i][0]-.01,over[i][1]+.035,bz+.03,.06,.05,.24,iron,0,0,[1,.8,.35,-.05][i-1]);
+ for(const q of [-1,1])hose([[.6,1.16,bz+q*.1],[.92,1.12,bz+q*.24],[1.3,1.36,bz+q*.31]]);
+ u.box(1.98,2.62,bz+.2,.12,.1,.1,black,0,0,.7);u.box(2.03,2.58,bz+.2,.02,.08,.08,0xfff2c8,0,0,.7);
+ u.mesh(top).name='Vehicle excavator';paintedGlass(clear.build(),top);return top
+}
 // A timber observation post. Three soldiers fit behind its rail.
 function lookout(x,z,name='Road overlook'){
  const g=site(x,z,2.5,2.5,3.6),s=sculpt(9),wood=0x7a5a3c,lid=sculpt(10),floor=3.42;
@@ -175,7 +279,7 @@ function lookout(x,z,name='Road overlook'){
 }
 // The switchyard is the only defensible patch of level ground between three passes.
 function baseMission(){
- const hub=V(0,4.7),radius=3.3,caches=[],drops=[],wheels=[];
+ const hub=V(0,4.7),radius=2.2,caches=[],drops=[],wheels=[];
  let deadline=112,shown=false,late=0;
  const waves=[
   [16,'North road',{N:'rrrrr'}],
@@ -285,11 +389,8 @@ function baseMission(){
   fieldProp('fuel',5.6,-20.5);
   fieldProp('van',-14,8.8,1);
   // Quarry plant left behind when the fort was built.
-  const works=site(24.5,-9.5,4.6,2.4,2.2),s=sculpt(12);
-  s.box(0,.7,0,4.4,.4,1.5,0xb5813a);for(const q of [-1,1])for(const u of [-1.4,0,1.4])s.rod(u,.4,q*.8,.8,.3,0x27251f,Math.PI/2);
-  s.box(1.2,1.5,0,1.5,1.3,1.5,0xc08e40);s.box(1.3,1.8,.77,1,.6,.04,0x2f4650);s.box(-.9,1.2,0,2.2,.7,1.3,0xa87730);
-  s.bar([1.9,1.6,.3],[3.1,2.5,.3],.24,0xb5813a);s.bar([3.1,2.5,.3],[3.6,.7,.3],.2,0xb5813a);s.box(3.6,.5,.3,.7,.5,.9,0x6b675c,0,0,.4);
-  for(let i=0;i<5;i++)s.box(-1.9,1+i*.12,0,.03,.05,1,0x2b2a26);s.mesh(works);
+  const swing=-.35;excavator(site(24.5,-9.5,4,2.4,2.8),swing);
+  blocks.push({x:24.5+4.3*Math.cos(swing),z:-9.5-4.3*Math.sin(swing),w:1,d:1,h:1});
   zone=fieldZone(hub.x,hub.z,radius);
   // The uplink itself: a field set, a lamp and a map on a folding table in the middle of the ring.
   const desk=site(hub.x,hub.z,1.3,.7,.95),t=sculpt(29);
@@ -344,7 +445,7 @@ function baseMission(){
     const offset=(i-(roster.length-1)*.5)*1.25;
     const [ex,ez]=gates[lane];
     const u=fieldUnit(type==='t'?'tank':type==='g'?'gunner':'rifle',side?ex:ex+(type==='t'?0:offset),side?ez+offset:ez+(type==='t'?2:0),true,-side*Math.PI/2);
-    const target=[side*1.8+offset*.4,hub.z+offset*.35-(side?0:1.4)];
+    const tx=side*1.8+offset*.4,tz=offset*.35-(side?0:1.4),near=Math.min(1,(radius-.3)/Math.hypot(tx,tz)),target=[tx*near,hub.z+tz*near];
     const approach=side?[side*9,5+offset]:[offset+.8,-6];
     const flank=side?[side*6,offset<0?1.7:9.25]:[offset<0?-3.65:3.65,.5];
     patrolUnit(u,type==='t'?[[2,-17],[.8,-4]]:type==='g'?[approach]:[approach,flank,target],false)
@@ -407,7 +508,7 @@ function baseMission(){
    }
   }
   // On Hard, a small group probes from the southwest before the third attack.
-  if(onHard()&&wave===2&&!probed&&clock>51+late){probed=true;say('Movement on the southwest road!');raidFrom(-32.6,25,[[-5,13],[-2,7],[-6,9]])}
+  if(onHard()&&wave===2&&!probed&&clock>51+late){probed=true;say('Movement on the southwest road!');raidFrom(-32.6,25,[[-5,13],[-1.2,6.1],[-6,9]])}
   for(const u of lurkers)if(!u.patrol&&!u.path.length&&!u.watch&&!u.fleeing)u.watch=u.prone=true;
   if(wave<waves.length&&clock>=waves[wave][0]){
    attack(waves[wave++]);credits+=3;

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 15:20 -08:00 | Claude | 0.98.79: a proper excavator and a smaller uplink ring on Fort Switchback
+- Files: base.js, menu.js, README.md, CHANGES.md
+- What and why: Matt said the excavator in the quarry was far below the pickup's level of detail. It is rebuilt with track plates, rollers, a glazed cab with a seat and levers, hydraulic rams, hoses and a toothed bucket. He also wanted the uplink ring smaller, so its radius went from 3.3 to 2.2 m. Attackers' last stops are pulled in to match.
+- Tested: base 43 (plain, --idle, --withdraw, --armor, --bazooka, --cache, --scenes), 2 and 9, base --paths, menu-check; the excavator from three sides and the ring in Chrome.
+- Good to know: `excavator(root,yaw,paint)` in base.js builds it, with yaw turning the house on its tracks. The bucket has its own collision block. `radius` in baseMission sets the drawn ring and the capture area together. The scripted base run loses on --hard, and did before this change too.
+
 ### 2026-12-31 15:16 -08:00 | Claude | 0.98.78: the tank intro on Fort Switchback
 - Files: scenes.js, tools/scenes-test.js, menu.js, README.md, CHANGES.md
 - What and why: Matt's notes. The tank rolls in from the north and the AT soldier, already in the yard, yells "Tank! Get down!" as it comes. When it fires, the other four drop flat and stay down until it is burning. He then says "Enemy armor down!" in place of the line about one rocket. His lines show during the scene, and the Commander's opening line waits until it is over.
