@@ -711,7 +711,7 @@ if(creek){
  house(-12.2,-30.2,9,5.4,'FEED & SEED',0x536438);house(17.5,-62.75,9,6.5,'RADIO KCTX',0x424d67);
  // Stagger the barricades so the road has short crossings and the wash
  // has exits onto the side of each position. Tall screens stop sight.
- roadside(-9.6,-11.6,.9,3.45,1.86,'ice');
+ roadside(-9.89,-11.6,.9,3.45,1.86,'ice');
  for(const [x,z,w,d,type] of [
   [-1,-3,3.6,.55,'sedan'],[5.65,-10.4,.55,4.7,'suv'],[-4,-17.25,5,.55,'wreck'],
   [-3,-37.25,5.4,.55,'wreck'],[4.85,-45,.55,4.8,'suv'],[1,-53,4,.55,'wreck'],

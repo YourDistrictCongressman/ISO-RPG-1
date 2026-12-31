@@ -24,6 +24,11 @@ None.
 
 Newest first.
 
+### 2026-12-30 16:45 -08:00 | Claude | 0.98.39: icebox against the gas station wall
+- Files: game.js, tools/field.js, menu.js, README.md, CHANGES.md, mission.html
+- What and why: `field 43` and `corners 43` had failed since 0.98.36, from the building interiors. The gas station is deeper now, so an enemy could step into view through the 30 cm gap between its wall and the icebox. The icebox stands against the wall. The overlap check skips walls and furniture that belong to one building.
+- Tested: field 43, corners 43, dry 43, dry 43 --houses, menu checks, full build with route scans.
+
 ### 2026-12-30 16:38 -08:00 | Claude | 0.98.38: combat rules for cover, AT splash and longer searches
 - Files: reactions.js, effects.js, interaction.js, gun.js, game.js, bounds.js, ambush.js, menu.js, tools/reaction-test.js, tools/range.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt's 12/30 notes Twin Falls 4, Last Flight Out 1 to 3, Dead Air 3, Last Tide 3 and 4.

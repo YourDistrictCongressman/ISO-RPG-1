@@ -3,7 +3,8 @@ function check(){
  const tick=n=>{while(n--)update(1/30)};
  // The boulders beyond the playable edge intentionally form continuous ridges.
  for(const [i,a] of blocks.entries())for(const b of blocks.slice(i+1)){
-  if(a===b||a.natural&&b.natural)continue;
+  // Walls and furniture of one building meet. tools/houses-test.js checks those.
+  if(a===b||a.natural&&b.natural||a.house&&a.house===b.house)continue;
   // Sandbags may be pressed against a wreck.
   const gap=a.kind==='sand'&&b.kind==='wreck'||a.kind==='wreck'&&b.kind==='sand'?.1:.001;
   assert(Math.abs(a.x-b.x)>=(a.w+b.w)/2-gap||Math.abs(a.z-b.z)>=(a.d+b.d)/2-gap,'overlap at '+a.x+','+a.z)
