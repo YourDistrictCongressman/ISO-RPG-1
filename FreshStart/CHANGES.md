@@ -24,6 +24,17 @@ None.
 
 Newest first.
 
+### 2026-12-31 00:39 -08:00 | Claude | 0.98.57: Bigfoot Hunt is longer, Bigfoot moves and dies better, eyes close on every death
+- Files: hunt.js, bigfoot.js, effects.js, game.js, animals.js, zoo.js, menu.js, tools/bigfoot-test.js, README.md, CHANGES.md, mission.html, splash.html
+- What and why: Matt's notes from the first playthrough.
+  - The first run-by is farther off and passes behind rows of trees. The squad stops; most follow it with their lights and the rest look round in fright (`scare`). A new order gets a soldier moving again.
+  - The map grew from 100 to 148 metres across. New: a bed of boughs, thrown stones (`pelt`), something keeping level with the squad, a boarded-up cabin with two instructors to rescue and a siege, and a charge that stops short and turns away.
+  - The old Bigfoot no longer sits in view before its entrance. It is `parked` until wanted.
+  - Bigfoot has shoulder blades that move with the arms, forearms and hands that trail, a wide flat nose, five ways to die (`deaths`) and eyelids. Fort Switchback, Ambush and the zoo share the model.
+  - Eyes close on every death, for every soldier. Ripped soldiers, and the Commander, Scout, Bazooka, instructors and butler when blown apart, kept theirs open. The butler has lids now. Hats, goggles, hair and the butler's head stay on when a body comes apart; they used to vanish.
+- Tested: `bigfoot` on several seeds with `--kids` and `--hard`, `base 43`, `ambush 45`, `harbor 45`, `radar 43`, `tanks 43`, `range 43` with and without `--zoo`, `dry 43`, `combat 43`, menu checks, full build with route scans. Every role's face after a blast, a rip and a shot was looked at in Chrome.
+- Good to know: Bigfoots flee less before they land a blow, and later ones have more health. The scripted squad lost none to three of ten and never the mission in the runs on this version. Not timed on a phone.
+
 ### 2026-12-31 00:40 -08:00 | Claude | 0.98.56: the last ladders and stairs
 - Files: harbor.js, locks.js, towers.js, menu.js, README.md, CHANGES.md, mission.html, splash.html
 - What and why: Matt wants every doorway, staircase and ladder usable. On Last Tide the lighthouse door opens and soldiers climb to the gallery, both quay cranes have a ladder and a railed walkway in place of the loose steps, and the gas spheres have a stair all the way to a deck on top (`sphereStair`). On Twin Falls the lift bridge's four ladders lead to walkways between its towers, and one goes into the winch cabin, which now has room for people.

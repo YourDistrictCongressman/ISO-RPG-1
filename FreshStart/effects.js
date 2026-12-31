@@ -300,13 +300,20 @@ function flopStraps(e,dt){
   strap.quaternion.setFromUnitVectors(strap.userData.dir,dir.applyQuaternion(inverse))
  }
 }
+// One mesh where it stands in the world, with every copy in a batch written out.
+function unpacked(m){
+ if(!m.isInstancedMesh)return m.geometry.clone().applyMatrix4(m.matrixWorld);
+ const at=new T.Matrix4(),lists={position:[],normal:[],uv:[]},out=new T.BufferGeometry();
+ for(let k=0;k<m.count;k++){m.getMatrixAt(k,at);const g=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(at.premultiply(m.matrixWorld));for(const n in lists)if(g.attributes[n])for(const v of g.attributes[n].array)lists[n].push(v)}
+ for(const n in lists)if(lists[n].length)out.setAttribute(n,new T.Float32BufferAttribute(lists[n],n==='uv'?2:3));
+ return out
+}
 // `torn` leaves two pieces, parted at the waist, instead of coming apart at every joint.
 function breakApart(u,helmetOnly=false,grounded=false,torn=false){
  const separate=!torn&&detachHelmets&&!fixedHelmet(u);
- if(separate&&!grounded){
-  if(!helmetOnly)closeEyes(u);
-  indexHelmet(u)
- }
+ // However somebody dies, their eyes are shut.
+ if(!helmetOnly)closeEyes(u);
+ if(separate&&!grounded)indexHelmet(u);
  u.root.updateMatrixWorld(true);
  const groups=new Map();
  u.model.traverse(m=>{
@@ -353,6 +360,15 @@ function breakApart(u,helmetOnly=false,grounded=false,torn=false){
    chunk.userData.contact=[...new Set(tris.map(v=>v.p))].map(p=>p.clone())
   }
  });
+ // Hats, hair, goggles and the butler's whole head hang on the head bone. They stay on it.
+ if(!helmetOnly){
+  const key=torn?'top':'head',worn=[];u.bones.head.traverseVisible(m=>{if(m.isMesh&&!m.isSkinnedMesh&&!m.material.transparent)worn.push(m)});
+  if(worn.length&&!groups.has(key))groups.set(key,new T.Group());
+  for(const m of worn){
+   const geometry=unpacked(m),pos=geometry.attributes.position,chunk=new T.Mesh(geometry,m.material);chunk.castShadow=true;
+   chunk.userData.stains=[];chunk.userData.contact=Array.from({length:pos.count},(_,i)=>new T.Vector3().fromBufferAttribute(pos,i));groups.get(key).add(chunk)
+  }
+ }
  if(separate){
   const own=u.slim,hair=crewCut(own);
   if(helmetOnly){

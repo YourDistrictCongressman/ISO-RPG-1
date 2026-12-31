@@ -314,7 +314,7 @@ function bigPrint(g,s){
 // The trail is what it left on the way in. The way home runs from where it
 // stands, up the hills and out of sight.
 function sasquatch(x,z,trail,home){
- const {root,body,chest,head,jaw,arms,legs,stand,HEEL,close}=sasquatchModel(x,z);
+ const {root,body,chest,head,jaw,arms,legs,stand,HEEL,close,shoulders}=sasquatchModel(x,z);
  // The stolen crate, hugged to the chest until company arrives.
  const crate=fieldCase(0,0,false,true);crate.name='Stolen supplies';scene.remove(crate);chest.add(crate);crate.position.set(0,.2,.5);
  root.traverse(m=>m.isMesh&&fogObject(m));
@@ -408,6 +408,7 @@ function sasquatch(x,z,trail,home){
    arms.forEach(({arm,fore,hand},i)=>{const q=i?1:-1,up=i?wave:0,sway=i?reach:-reach;
     arm.rotation.set(hold?-.86:sway-.02-2.5*up,0,q*(hold?.2:.1+.35*up));fore.rotation.set(hold?-1.02:-.3-.35*Math.max(0,-sway)-.3*up,0,-q*(hold?.72:0)+up*.45*Math.sin(clock*7));hand.rotation.set(hold?-.5:.12,0,-q*.12+up*.2*Math.sin(clock*7-.6))})
    if(!hold&&scratch*(1-wave)>.01){const {arm,fore,hand}=arms[0],k=scratch*(1-wave),r=.09*Math.sin(clock*15);arm.rotation.x+=k*(-.42-arm.rotation.x);arm.rotation.z+=k*(-.3-arm.rotation.z);fore.rotation.x+=k*(-1.55+r-fore.rotation.x);fore.rotation.z+=k*(.95-fore.rotation.z);hand.rotation.x+=k*(-.4+2*r)}
+   shoulders();
    if(hold)for(const {fore,hand} of arms){fore.rotation.x+=.05*Math.sin(clock*1.9);hand.rotation.x+=.12*scratch*Math.sin(clock*11)}
   }};
  return s

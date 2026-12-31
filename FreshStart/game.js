@@ -34,7 +34,7 @@ function toughen(u){
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:34,rail:43,harbor:90,tanks:56,bigfoot:50})[fieldId]||22;
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:34,rail:43,harbor:90,tanks:56,bigfoot:74})[fieldId]||22;
 // Twin Falls runs a little farther to the south than to the other sides.
 const fieldSouth=({locks:50})[fieldId]||fieldLimit,fieldScale=150/(fieldSouth+2);
 const harbor=fieldId==='harbor';
@@ -3199,6 +3199,12 @@ function sample(u,moving,remember){
 // any active wound shader local to the casualty.
 const closedAtlases=new WeakMap();
 function closeEyes(u){
+ // The butler's face is modelled, not painted, so his get lids.
+ const bell=u.bones.head.getObjectByName('Bell portrait');
+ if(bell){
+  if(!bell.userData.shut)for(const s of [-1,1]){prop(s*33,92,80,38,12,16,0xd39a76,ball,bell).rotation.y=s*.35;prop(s*33,97,76,30,4,2.4,0x6b4030,ball,bell).rotation.y=s*.35}
+  bell.userData.shut=true;return
+ }
  const mesh=u.model.getObjectByName('Infantry_1'),map=mesh?.material.map;
  if(!map?.image||map.closedEyes)return;
  let closedAtlas=closedAtlases.get(map);

@@ -73,13 +73,13 @@ function zooDog(x,z){
 }
 // Out of the woods and on show: it paces, looks at whoever comes close and waves. A bullet makes it roar.
 function zooBigfoot(x,z){
- const m=sasquatchModel(x,z),{root,body}=m;root.name='Bigfoot';let t=0,phase=0,pace=0,wave=0,way=1,hurt=9,end,torn;root.rotation.y=.2;
+ const m=sasquatchModel(x,z),{root,body}=m;root.name='Bigfoot';let t=0,phase=0,pace=0,wave=0,way=1,hurt=9,end,torn,ending;root.rotation.y=.2;
  quarry(root,handle(body,.45),'bigfoot',.8,1.35,(p,blast)=>{
-  end=0;if(blast&&!kids){torn=true;m.tear(p)}else{sound(70,.4,.7);if(!kids)spray(body.localToWorld(new T.Vector3(0,.5,.2)),false,1,p)}
+  ending=m.deaths[Math.floor(Math.random()*m.deaths.length)];end=0;if(blast&&!kids){torn=true;m.tear(p)}else{sound(70,.4,.7);if(!kids)spray(body.localToWorld(new T.Vector3(0,.5,.2)),false,1,p)}
  },6,()=>{hurt=0;sound(92,.2,.5)});
  return dt=>{
   if(torn)return;t+=dt;
-  if(end!=null){end+=dt;return m.die(end)}
+  if(end!=null){end+=dt;return m.die(end,ending)}
   hurt+=dt;
   const guest=shoreVisitor(root.position,8),walking=!guest&&t%14>6&&hurt>1.6;
   pace=near1(pace,walking?1:0,dt*1.6);wave=near1(wave,guest&&guest.d<6.5&&t%5<2.4&&hurt>1.6?1:0,dt*3);

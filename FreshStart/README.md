@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.56
+# Orange Alarm / Texans campaign v0.98.57
 
 ## Campaign route checks
 
@@ -104,7 +104,7 @@ Run `node tools/sim.cjs locks 43` for a scripted bridge crossing. The number pic
 
 Winning Last Tide in the campaign shows a notice and sets `oa.bonus` in the browser's storage. The main menu then has a Bonus Content page. **Unlock Bonus Content** in the cheats section of Settings opens it too, for testing. Its missions are listed in `bonusIds` in `campaign.js`.
 
-**Bigfoot Hunt** is in `hunt.js`. `beastUnit` makes one hostile Bigfoot: it stalks, charges, smashes, swipes and lifts a soldier overhead to pull apart. Enough hits during the lift make it let go. It never lifts the Commander. In Kid's Mode it hugs, and the soldier takes a nap. `huntMission` holds the map and the story. Knocks and whoops have a caption and a pin for players without sound. Check it with `node tools/sim.cjs bigfoot 43`, and add `--trace` to follow each beast.
+**Bigfoot Hunt** is in `hunt.js`. `beastUnit` makes one hostile Bigfoot: it stalks, charges, smashes, swipes and lifts a soldier overhead to pull apart. Enough hits during the lift make it let go. It never lifts the Commander. In Kid's Mode it hugs, and the soldier takes a nap. `huntMission` holds the map and the story. It uses `scare` to make the squad stop and stare or look round, `pelt` for thrown stones, and `hunt(wait, true)` for a charge that turns away. A Bigfoot that is `parked` is not in the world yet. Knocks and whoops have a caption and a pin for players without sound. Check it with `node tools/sim.cjs bigfoot 43`, and add `--trace` to follow each beast.
 
 ## Movement and awareness
 Infantry accelerate into turns and brake to aim. Order a move across a low fence or chest-high wall with a clear landing to climb it. Full-height walls require a detour. Boulders and cactuses block travel until destroyed. A group move reserves space for the tank and soldiers. Infantry can settle nearby if another unit occupies the destination.
@@ -300,7 +300,7 @@ On Twin Falls the Behemoth starts at 80% HP and the Engineer takes the wrench of
 
 ## Bigfoot
 
-`sasquatchModel` in `bigfoot.js` builds Bigfoot for Fort Switchback, the zoo and any later map: one furred skin over a jointed body, with `silver` for an old grey-backed one. The motions are poses, applied with `apply` and blended with `mix`: `idle`, `run` (add speed × time ÷ `stride(speed)` to its phase), `lean`, `roar`, `smash`, `swipe`, `hold` and `die`. `ember` lights the eyes red. The first one takes about half a second to build, so make it while the map loads.
+`sasquatchModel` in `bigfoot.js` builds Bigfoot for Fort Switchback, the zoo and any later map: one furred skin over a jointed body, with `silver` for an old grey-backed one. The motions are poses, applied with `apply` and blended with `mix`: `idle`, `run` (add speed × time ÷ `stride(speed)` to its phase), `lean`, `roar`, `smash`, `swipe`, `hold` and `die`, which takes one of the names in `deaths`. `apply` moves the shoulder blades with the arms; code that turns the arms itself calls `shoulders()` afterward. `ember` lights the eyes red. The first one takes about half a second to build, so make it while the map loads.
 
 ## Shore life
 
