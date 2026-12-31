@@ -24,6 +24,11 @@ None.
 
 Newest first.
 
+### 2026-12-31 03:26 -08:00 | Claude | 0.98.66: shorter hitch when a blast hits a crowd
+- Files: game.js, scenery.js, menu.js, README.md, CHANGES.md
+- What and why: a shell that hit several soldiers did all its work in one frame. `blastWork` now tears one body apart or marks one wound at once and leaves the rest for the next frames, one each. The squad panel redraws once per blast. `rehearseDeaths` also prepares helmets for bodies torn apart. `sculpt().geo` builds the same shapes with less memory.
+- Checks: ambush 45, creek 43, harbor 45, base 43, rail 45, combat 43, tanks 43, range 43 --lessons, quality-test, menu-check. A six-soldier blast finished within six frames.
+
 ### 2026-12-31 03:11 -08:00 | Claude | 0.98.65: the Medic's arms clear the pouches
 - Files: gun.js, menu.js, README.md, CHANGES.md, mission.html
 - What and why: in the pistol stance the Medic's left forearm sank into the front pouches, which shows on the splash screen. `pistolGrip` now holds the pistol 9 cm higher and a little further forward, with both elbows out to the side.

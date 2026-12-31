@@ -2137,6 +2137,7 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
  const grenadeTrial=practice&&(!tutorial||kids)&&!visual&&!shell&&station===drills[1]&&station.units.some(v=>v.enemy&&alive(v));
  const reach=volley?.reach||(shell?.tank?weapons.tankSplash.radius:shell?weapons.shellRadius:outer);
  if(!visual)blastBodies(p,shell,station);
+ const first=!blasting;blasting??={};
  if(!visual)for(const u of operation?.civilians?units.concat(operation.civilians):units){
   if(!alive(u)||practice&&u.station!==station||shell&&u.enemy===shell.enemy)continue;
   const distance=u.tower?p.distanceTo(u.p):Math.max(0,D(p,u.p)-(u.tank?tkSide(0):0));
@@ -2158,6 +2159,7 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
   if(shell?.floor)power=Math.max(power,shell.floor);
   damage(u,Math.ceil(power),p,!!shell||distance<=inner)
  }
+ if(first){const {redraw}=blasting;blasting=null;if(redraw)refresh()}
  if(grenadeTrial&&!station.units.some(v=>v.enemy&&alive(v))&&station.units.some(v=>!v.enemy&&alive(v))){
   instructorLine(station,kids?'There you go! Great splash!':'There you go! Right over the wall.',4)
  }
@@ -2359,6 +2361,11 @@ function fightingPosition(s,t){
 }
 // Only a blast has no point of impact. It leaves pieces, and so does a second one.
 function tearLivestock(u,p){if(u.torn)return;u.torn=true;u.tear(p||u.p)}
+// A blast tears one body apart or marks one wound at once. The rest wait their turn, one a frame.
+let blasting=null;const afterBlast=[];
+function blastWork(job){
+ if(blasting?.busy)afterBlast.push(job);else{if(blasting)blasting.busy=true;job()}
+}
 function damage(u,power,source,heavy=false,forced=false,impact=null){
  // Nobody on the player's side gets hurt while a scene has the controls.
  if(insert&&!u.enemy)return;
@@ -2427,13 +2434,13 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
   const toward=source.clone().sub(wound);toward.y=0;
   wound.addScaledVector(toward.normalize(),.24)
  }
- if(!burst&&!kids&&source)markHit(u,wound);
+ if(!burst&&!kids&&source){if(u.hp>0)blastWork(()=>{if(alive(u))markHit(u,wound)});else markHit(u,wound)}
  spray(wound,kids,burst?1.44:.92,source,u.station);
  if(u.hp<=0){if(u.role==='bazooka'&&u.mag)u.mag.visible=false;u.reload=null;u.selected=false;u.circle.visible=false;u.path=[];u.fall=0;u.slot=null;
   if((operation||ambush)&&u===ridge.hero)u.defeatAt=clock+1;
   if(u.enemy)operation?.drop?.(u.p);
   leaveTruck(u);dropFrag(u);clearHandset(u);u.impact=snapshot(u);if(u.toss)endThrow(u);
-  if(heavy&&!kids){breakApart(u,false,false,u.rent);refresh();return}
+  if(heavy&&!kids){u.settled=true;blastWork(()=>{if(u.root.parent&&!u.shattered)breakApart(u,false,false,u.rent)});refresh();return}
   if(!kids&&detachHelmets&&!fixedHelmet(u))breakApart(u,true);
   clearHandset(u);fogObject(u.root);u.death=chooseFall(u);u.walls=fallWalls(u);restore(u);cigarette(u,false);refresh()}
 }
@@ -3298,7 +3305,7 @@ function rehearseDeaths(stage,skin){
   if(bare){indexHelmet(u);if(!u.slim)uncover();removeHelmet(u);load()}
   closeEyes(u);relaxGrip(u);load();back();
   // Blown apart: the eyes shut first.
-  if(bare){closeEyes(u);relaxGrip(u);if(!u.body)uncover();load();back()}
+  if(bare){closeEyes(u);relaxGrip(u);indexHelmet(u);if(!u.body)uncover();load();back()}
  }
 }
 function settleLimbs(u,start,k){
@@ -3964,6 +3971,7 @@ function bringNear(p){
 function selectableUnits(){return practice?team().filter(u=>(u.station||null)===activeDrill):team()}
 function refresh(){
  if(acting)return; // One redraw follows once a queued step has been handed out.
+ if(blasting){blasting.redraw=true;return} // And one once a blast has hurt everyone it reaches.
  endLoneSquads();
  planPanel();
  const roster=$('roster'),actions=$('abilities'),range=$('rangeTools');
@@ -4949,6 +4957,7 @@ function hud(){
  else if(clock>notice)$('hint').innerText=plotting?'Click to mark the throw   |   Esc cancels':planMode?'Orders are being queued   |   Enter execute   |   Backspace undo   |   V back to immediate orders':grenading&&thrower===ridge.butler?'Tangerine   |   Direct hit · 1 damage   |   Esc cancels':grenading?'Click to throw   |   '+throwRange(grenadierAt(aimPoint()))+' m range   |   Inner ring = full effect   |   Esc cancels':'Right-click order   |   Right-drag line   |   Tab next unit   |   V queue orders   |   O overwatch   |   Q / E rotate 45°   |   Esc pause';
 }
 function frame(dt){
+ afterBlast.shift()?.();
  if(!ridge.flight)boundsFrame();
  ambienceTick();
  if(ridge.flight){

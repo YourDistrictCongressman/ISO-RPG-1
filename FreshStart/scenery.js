@@ -7,7 +7,7 @@ let sceneryPaint;
 function plantPaint(){return sceneryPaint??=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,side:T.DoubleSide})}
 function sculpt(seed=1){
  const pos=[],rgb=[],roll=sceneryRandom(seed),q=new T.Quaternion(),e=new T.Euler(),m=new T.Matrix4();
- const palette=new Map(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+ const palette=new Map(),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),middle=new T.Vector3(),facing=new T.Vector3(),edge=new T.Vector3();
  const linear=color=>{if(!palette.has(color))palette.set(color,new T.Color(color).convertSRGBToLinear());return palette.get(color)};
  const s={roll,
   tri(p,o,r,color,shade=1){
@@ -20,8 +20,8 @@ function sculpt(seed=1){
    m.compose(new T.Vector3(x,y,z),q.setFromEuler(e.set(rx,ry,rz)),new T.Vector3(w,h,d));
    const p=g.attributes.position,ids=g.index?.array,n=ids?ids.length:p.count;
    for(let i=0;i<n;i+=3){
-    const [A,B,C]=[a,b,c].map((v,j)=>v.fromBufferAttribute(p,ids?ids[i+j]:i+j).applyMatrix4(m).clone());
-    s.tri(A,B,C,typeof color==='function'?color(A.clone().add(B).add(C).multiplyScalar(1/3),B.clone().sub(A).cross(C.clone().sub(A)).normalize()):color,1-vary+vary*2*roll())
+    a.fromBufferAttribute(p,ids?ids[i]:i).applyMatrix4(m);b.fromBufferAttribute(p,ids?ids[i+1]:i+1).applyMatrix4(m);c.fromBufferAttribute(p,ids?ids[i+2]:i+2).applyMatrix4(m);
+    s.tri(a,b,c,typeof color==='function'?color(middle.copy(a).add(b).add(c).multiplyScalar(1/3),facing.subVectors(b,a).cross(edge.subVectors(c,a)).normalize()):color,1-vary+vary*2*roll())
    }
    return s
   },
