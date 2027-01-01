@@ -284,13 +284,13 @@ function unitSilhouettes(){
  });
  // Scenery shares some of this paint, so the mark is on only while the unit's own part draws.
  const unmark=(r,s,c,g,mat)=>{mat.stencilWrite=false};
- function include(m,u){
+ function include(m,u,riding){
   if(m.onAfterRender!==unmark){
    m.renderOrder=.5;m.onAfterRender=unmark;
    m.onBeforeRender=(r,s,c,g,mat)=>{if(alive(u)){mat.stencilWrite=true;mat.stencilRef=1;mat.stencilZPass=THREE.ReplaceStencilOp}}
   }
   // Trees hide a beast for real, and nobody shows through the hands that hold them.
-  if(u.beast||u.beheld)return;
+  if(u.beast||u.beheld||riding)return;
   // Tread links and small attachments occlude the hull, but never
   // generate a second silhouette of their own.
   if(m.isInstancedMesh||!m.castShadow||!m.material.isMeshStandardMaterial)return;
@@ -321,6 +321,8 @@ function unitSilhouettes(){
    if(x< -margin||y< -margin||x>width+margin||y>height+margin)continue;
    const solid=m=>{if(m.isMesh&&!batched.has(m)&&m.material.depthWrite&&!m.material.transparent)include(m,u)};
    u.root.traverseVisible(solid);
+   // Whoever rides in a vehicle hides its outline, and gets none of his own.
+   for(const {e} of u.crew||[])e.root.traverseVisible(m=>{if(m.isMesh&&!batched.has(m))include(m,e,true)});
    // A radio in the hand belongs to the soldier, not to the cover in front.
    if(u.callTime)u.handset.radio.traverseVisible(solid)
   }

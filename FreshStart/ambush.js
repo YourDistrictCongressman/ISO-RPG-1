@@ -719,7 +719,7 @@ function tankPose(u,t,dt,travel=0){
   if(u.seenFor<1.25)return
  }
  if(!t||!readyPitch||Math.abs(wrap(aim-u.bearing))>.045||u.cd>0)return;
- if(u.kind&&conceptTanks.shoot(u,t))return;
+ if(u.kind&&(u.kind.shoot||conceptTanks.shoot)(u,t))return;
  const volley={target:t,hits:new Map(),power:u.kind?.hit,reach:u.kind?.reach};
  const axis=u.guns[0].getWorldDirection(new T.Vector3());
  for(const tip of u.guns){
@@ -1525,6 +1525,7 @@ function drillResult(d){
  const red=d.units.filter(u=>!u.enemy),blue=d.units.filter(u=>u.enemy);
  if(d===drills[7])return !d.props[0].destroyed?d.tip:alive(blue[0])?'Breach open! Take out the exposed guard.':'Guard down. Reset to repeat.';
  if(d===zoo)return zooCount();
+ if(d.result)return d.result();
  if(d.manual){
   const hp=blue.reduce((n,u)=>n+Math.max(u.hp,0),0),loss=blue.reduce((n,u)=>n+u.max,0)-hp;
   if(!d.started)return d.tip;
@@ -1687,7 +1688,7 @@ function clearDrill(d){
   u.circle.geometry.dispose();u.circle.material.dispose();
   if(u.tank)for(const track of u.tracks)track.dispose?.();
   if(u.enemy)u.model.traverse(m=>{if(m.isSkinnedMesh)m.material.dispose()});
-  units.splice(units.indexOf(u),1)
+  if(units.includes(u))units.splice(units.indexOf(u),1)
  }
  d.units=[];d.started=d.inCover=false;d.finish=null;d.first=d.contact=d.boundHP=null;d.moveNow=d.coveredBound=d.ordered=d.duel=d.lost=d.mopUp=false
 }

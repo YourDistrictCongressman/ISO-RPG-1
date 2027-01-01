@@ -1113,6 +1113,7 @@ function advance(u,aim,dt,path=u.yielding?.path||u.path){
   look-=d;prev=p
  }
  const yaw=Math.atan2(goal.x-u.p.x,goal.z-u.p.z);
+ if(u.kind?.steer){const swung=u.kind.steer(u,path,yaw,dt);if(swung!=null)return swung;if(!path.length)return 0}
  const error=Math.abs(face(u,yaw,dt));
  let top=u.tank?u.kind?.speed||tankTopSpeed:infantrySpeed(u);
  const march=path[0].march;
@@ -3647,12 +3648,12 @@ function stepShots(dt){
    const span=Math.min(dt,s.ttl),steps=Math.ceil(span*s.v.length()/.135);
    const armor=(operation||practice||ambush||layout)&&armorHit(p,p.clone().addScaledVector(s.v,span),s.u);
    const stride=span*s.v.length()/steps;
-   const from=machineGun(s.u)&&!s.u.actor?p.clone():null;
+   const from=(machineGun(s.u)||s.u.crew)&&!s.u.actor?p.clone():null;
    for(let j=0;j<steps;j++){
     if(armor&&armor.distance<=(j+1)*stride){
      const {tank,point}=armor;p.copy(point);
      if(alive(tank)&&!s.pelletOrigin&&(tank.enemy!==s.u.enemy||tank===s.forced))
-      damage(tank,Math.round((s.power?s.power[1]:bulletDamage(s.u,true))*armorFactor(tank,point.clone().sub(s.v))),s.u.p,false,s.forced===tank,point);
+      damage(tank,Math.round((s.power?s.power[1]:bulletDamage(s.u,true))*armorFactor(tank,point.clone().sub(s.v))*(tank.kind?.thin||1)),s.u.p,false,s.forced===tank,point);
      sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
     }
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
@@ -3721,6 +3722,7 @@ function update(dt){
  for(const s of penSnakes)rangeWildlife(null,s);
  for(const u of units)if(u.wreckState)updateWreck(u);
  if(ended)return;
+ vehicleTick(dt);
  let friends=team();
  queueTick();
  if(layout)for(const tick of layout.ticks)tick(dt,friends);
@@ -3808,7 +3810,7 @@ function update(dt){
     u.path=firingRoute(u,u.p,v,.29);u.chaseAt=clock+.5
    }
   }
-  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&(!o.beast||o.root.visible)&&D(u.p,o.p)<unitRange(u)&&(u.kind?.over||sightline(sight(u),sight(o),0))&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
+  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&!(o.dummy&&o.crew)&&(!o.beast||o.root.visible)&&D(u.p,o.p)<unitRange(u)&&(u.kind?.over||sightline(sight(u),sight(o),0))&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
   if(u.role==="butler")targets=targets.filter(v=>!v.tank);
   if(u.moving&&u.path.length&&!u.tank&&u.role!=='butler'&&!u.focus&&!u.forced)
    targets=targets.filter(v=>Math.abs(bearing(u,v))<=movingArc);
@@ -3847,7 +3849,7 @@ function update(dt){
   else if(!midFrame&&(!u.away&&(u.root.visible||!u.enemy)||t||u.aware||u.unposed>.2)){pose(u,t,u.moving||u.nudged>clock,u.unposed);u.unposed=0}
   u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy
  }
- towerTick(dt);toyTick(dt);if(creek)relayShow();
+ crewPose(dt);towerTick(dt);toyTick(dt);if(creek)relayShow();
  operation?.afterMove?.();
  if(ended)return;
  stepShots(dt);
@@ -4024,7 +4026,7 @@ function refresh(){
    }
    el=rows.get(id)
   }
-  const label=u.role==='butler'?'Mr. Bell':({scout:'SC',bazooka:'AT',engineer:'ENG',tank:'TANK',gunner:'MG',commander:'CO',medic:'MED'}[u.role]||'R')+(ambush?'':String(i+1).padStart(2,'0'))+(u.squadUp?' ['+u.squadUp.n+']':'');
+  const label=u.role==='butler'?'Mr. Bell':({scout:'SC',bazooka:'AT',engineer:'ENG',tank:u.kind?.tag||'TANK',gunner:'MG',commander:'CO',medic:'MED'}[u.role]||'R')+(ambush||u.crew?'':String(i+1).padStart(2,'0'))+(u.squadUp?' ['+u.squadUp.n+']':'');
   button(label+(creek&&relay.carrier===u&&hold<6?' · Fuse':'')+'<i style="width:'+100*u.hp/(u.max||100)+'%"></i>',()=>{if(doubled(u)&&!u.squadUp)return select(sameType(u));select([u]);focus.copy(u.p);viewMove=viewBack=null},u.selected)
  });
  if(practice){el=range;practiceButtons(button)}
@@ -4033,7 +4035,7 @@ function refresh(){
  trainButtons(button,list);
  if(!list.length)return;
  if(tankTest)conceptTanks.actions(button);
- squadButtons(button,list);
+ vehicleButtons(button);squadButtons(button,list);
  if((operation||ambush||practice||layout)&&phase&&list.includes(activeHero())){button('',useCigar).id='recover';cigarButton()}
  if((operation||ambush||practice||layout)&&foot.some(v=>v.role==='gunner'))button('B  Sandbags',deployBags);
  if(foot.some(u=>u.role==='engineer')){
@@ -4057,7 +4059,7 @@ function refresh(){
   const watchers=foot.filter(u=>u.role!=='butler');
   if(watchers.length)button('Auto Overwatch',toggleAutoWatch,watchers.every(autoOn)).title='The selected soldiers go on Overwatch by themselves whenever they stop moving. Settings has the default for everyone. They react at once but hold their spot instead of running to cover.'
  }
- if(!tutorial&&list.some(u=>u.tank)){button('',popSmoke).id='smoke';smokeButton()}
+ if(!tutorial&&list.some(hasSmoke)){button('',popSmoke).id='smoke';smokeButton()}
  const scouts=foot.filter(u=>u.role==='scout');
  if(scouts.length)button('Z  Prone',toggleProne,scouts.every(u=>u.prone)).title='Lie down for 30% more range. Orders make him crawl until you press Z again.';
  const carriers=(thrower?[thrower]:foot).filter(fragLimit);
@@ -4305,7 +4307,7 @@ function hoverOrders(){
  if(mark)targetMark(mark,ack&&confirmed===mark);
  if(!aim||target)return;
  if(operation?.gateAt?.(pointer.x,pointer.y)||doorAt(pointer.x,pointer.y)||storeyHint(pointer.x,pointer.y))return;
- if(towerHint(pointer.x,pointer.y))return;
+ if(vehicleHint(pointer.x,pointer.y)||towerHint(pointer.x,pointer.y))return;
  const goal=orderPoint(pointer.x,pointer.y),slots=coverPlan(goal,list),taker=taskHint(goal,list);
  if(taker)slots[list.indexOf(taker)]=undefined;
  const plan=slots.filter(Boolean);
@@ -4538,7 +4540,7 @@ canvas.onpointerdown=e=>{
  }else drag={x,y,a:x,b:y}
 }
 function orderAt(x,y,queue){
- if(tankTest&&conceptTanks.orderAt(x,y)||trainOrder(x,y))return;
+ if(tankTest&&conceptTanks.orderAt(x,y)||boardOrder(x,y)||trainOrder(x,y))return;
  let t=orderTargetAt(x,y);
  if(!t){
   if(operation?.gateAt?.(x,y))return operation.toggleGate();
@@ -4833,7 +4835,7 @@ function drawChart(steps){
 function chip(x,y,w,h,fill,r=4){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
 // Role letters sit on the health bar. Crowded tags step up out of the way.
 function unitTag(u,x,y,col,tags){
- const role=u.healed>clock?'+':({commander:'CO',scout:'SC',bazooka:'AT',engineer:'EN',tank:'B',medic:'+',gunner:'MG'})[u.role],badge=u.role&&(operation||ambush||u.station||['bazooka','medic','engineer','scout'].includes(u.role))?role:'';
+ const role=u.healed>clock?'+':({commander:'CO',scout:'SC',bazooka:'AT',engineer:'EN',tank:u.crew?'H':'B',medic:'+',gunner:'MG'})[u.role],badge=u.role&&(operation||ambush||u.station||['bazooka','medic','engineer','scout'].includes(u.role))?role:'';
  const w=badge?46:30,h=badge?13:6;
  for(let i=0;i<4&&tags.some(t=>Math.abs(t[0]-x)<(t[2]+w)/2-5&&Math.abs(t[1]-y)<(t[3]+h)/2);i++)y-=7;
  tags.push([x,y,w,h]);

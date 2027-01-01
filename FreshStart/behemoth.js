@@ -383,9 +383,9 @@ function driveTank(u,dt,travel){
 
 // ---- Smoke launchers. Six canisters lay a half circle of smoke ahead of the turret.
 // smoked() in vision.js is what stops people seeing and aiming through it.
-const smokeWait=60,smokeTime=15;
+const smokeWait=60,smokeTime=15,hasSmoke=u=>u.tank&&!u.crew;
 function popSmoke(){
- const tanks=chosen().filter(u=>u.tank);
+ const tanks=chosen().filter(hasSmoke);
  if(!tanks.length||tutorial||!phase||paused||ended)return;
  if(planAbility(kids?'Mist':'Smoke',tanks,popSmoke,1.5))return;
  const loaded=tanks.filter(u=>!(u.smokeAt>clock));
@@ -394,7 +394,7 @@ function popSmoke(){
 }
 const smokeLeft=tanks=>Math.max(0,Math.ceil(Math.min(...tanks.map(u=>u.smokeAt||0))-clock));
 function smokeButton(){
- const b=$('smoke'),tanks=b&&chosen().filter(u=>u.tank);
+ const b=$('smoke'),tanks=b&&chosen().filter(hasSmoke);
  if(!tanks?.length)return;
  const wait=smokeLeft(tanks);
  let label=(kids?'K  Mist':'K  Smoke')+(wait?'  '+wait+'s':'');if(window.touchLabel)label=touchLabel(label);
@@ -452,7 +452,7 @@ function aimBarrels(u,t,dt){
   // Solve in turret space so terrain, suspension and vertical scale are included.
   u.turret.updateWorldMatrix(true,false);
   const local=u.turret.worldToLocal(t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0)))).sub(pivot.position);
-  pitch=clamp(-Math.atan2(local.y,Math.hypot(local.x,local.z)),-.37,.122)
+  pitch=clamp(-Math.atan2(local.y,Math.hypot(local.x,local.z)),-.37,u.kind?.dip||.122)
  }
  pivot.rotation.x+=clamp(pitch-pivot.rotation.x,-dt*.88,dt*.88);
  return Math.abs(pitch-pivot.rotation.x)<.015

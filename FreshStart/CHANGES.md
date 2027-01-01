@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 16:14 -08:00 | Claude | 0.98.85: a Humvee soldiers can drive, with a working roof gun
+- Files: vehicles.js (new), tools/vehicle-test.js (new), base.js, game.js, ambush.js, behemoth.js, vision.js, tools/mission-shell.html, tools/sim.cjs, menu.js, README.md, CHANGES.md
+- What and why: Matt found the convoy Humvee's gun basic and wants the Humvee usable. It has a detailed .50 caliber gun on a ring with a shield, and so does the convoy's. Test Range has a Humvee yard. Soldiers sent to the Humvee walk over and get in: one drives, one takes the gun, three ride. It steers like a car instead of turning on the spot, and its gun makes men near the impacts duck.
+- Tested: range 43 --vehicles (plain, --kids, seed 7), 29 scripted runs across the maps, menu-check, full build; real clicks, the convoy scene, the wreck and Kid's Mode looked at in Chromium.
+- Good to know: a Humvee is a unit with `crew`. Men inside leave `units` until they get out. Any vehicle can reuse the seats with its own model and a kind with `seats`, `speed` and `shoot`; `kind.steer` is optional. `range 43 --squad` and `ambush 43` fail the same way on untouched 0.98.84. No engine sound, the gunner can't be hit on his own, and it isn't in the level editor. Nobody timed the frame rate.
+
 ### 2026-12-31 15:48 -08:00 | Claude | 0.98.84: Night Training, a bigger map and a real cabin
 - Files: hunt.js, houses.js, game.js, tools/bigfoot-test.js, menu.js, README.md, CHANGES.md
 - What and why: Matt wants a longer trek to Sergeant Boone and a cabin that works. The map is wider (fieldLimit 74 to 84) and Boone is now about 73 m from the cabin instead of 32. The trapper's cabin is an enterable building with furniture and a real door: no planks on it, it opens, and the two men walk out. Its roof stays solid until a unit goes in. If somebody hides inside with the door shut, a Bigfoot breaks it open with three blows.

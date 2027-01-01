@@ -123,12 +123,11 @@ function humvee(root,style='slant',paint=0x566443){
   // Crates and sacks show under the open tail.
   s.box(-1.9,1.5,-.45,.5,.5,.8,0xa77b45);s.box(-1.9,1.5,-.45,.53,.08,.83,0xc79a5c);s.box(-1.88,1.42,.5,.52,.36,.7,0x66704c);s.box(-1.86,1.76,.42,.5,.3,.6,0xb48a50);for(const z of [.2,.65])s.box(-2.13,1.76,z,.02,.3,.05,0x6e4f2b)
  }else{
-  // Sloping back with its cargo hatch, plus a ring mount and machine gun.
+  // Sloping back with its cargo hatch. The gun is in vehicles.js.
   const rear=[[cab,top+.03,W-.05],[cab-.5,1.74,.93],[-2.2,1.2,.98]];
   for(let i=1;i<3;i++){const [a,b,c]=rear[i-1],[d,e,f]=rear[i];quad([a,b,-c],[a,b,c],[d,e,f],[d,e,-f],lite);for(const q of [-1,1])quad([a,b,q*c],[d,e,q*f],[d,1.03,q*1.0],[a,1.03,q*1.0],paint)}
   s.box(-1.9,1.49,0,.62,.03,1.3,low,0,0,.62);for(const q of [-.5,.5])s.box(-2.12,1.33,q,.16,.05,.08,black,0,0,.62);
-  s.turned(-.32,0,[[top+.02,.44],[top+.1,.44],[top+.1,.36],[top+.03,.35]],low,16);s.turned(-.32,0,[[top+.035,.34],[top+.04,.001]],black,16);
-  s.bar([-.02,top+.08,0],[.02,top+.32,0],.05,black);s.bar([-.28,top+.36,0],[.72,top+.38,0],.05,0x24262a);s.box(-.12,top+.36,0,.4,.1,.08,0x24262a);s.box(-.38,top+.34,0,.16,.1,.05,0x24262a);s.box(-.05,top+.26,.13,.2,.16,.14,0x4d583a)
+  if(style!=='open')parkedGun(root,paint)
  }
  // Tail lamps, bumperettes, jerrycan, raised exhaust and bowed whip aerials.
  for(const q of [-1,1]){s.box(-2.25,.98,q*.84,.04,.12,.2,0x9f2419);s.box(-2.25,.86,q*.84,.04,.07,.2,0xe0862a);s.box(-2.3,.66,q*.7,.12,.2,.4,black)}
