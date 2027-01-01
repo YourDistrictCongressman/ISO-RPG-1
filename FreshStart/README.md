@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.89
+# Orange Alarm / Texans campaign v0.98.90
 
 ## Campaign route checks
 
@@ -195,14 +195,14 @@ Right-click a range target or Blue unit, or use Fire lane to order each selected
 Run node tools/sim.cjs range to check the thirteen lanes, patient, suspension clearance and turret rotation.
 
 ### Humvee
-Choose Humvee on the Test Range for a yard with an empty Humvee, five soldiers and hostiles who don't shoot back. Right-click the Humvee with soldiers selected and they walk over and get in. The first drives, the second takes the roof gun and three ride. A man alone drives, then moves up to the gun when it stops. Right-click the ground to drive and a hostile to fire at him. Climb out empties it. If it is destroyed, the crew is thrown clear and hurt.
+Choose Humvee on the Test Range for a yard with an empty Humvee, five soldiers and hostiles who don't shoot back. It holds four people and a gunner. Select soldiers and press **Load driver**, **Load gunner** or **Load passengers**, and they walk over and take that seat. Or right-click the Humvee: the first drives, the second takes the roof gun and three ride. A man alone who was not given a seat drives, then moves up to the gun when it stops. With the Humvee selected, **Driver** and **Gunner** show who sits there, and pressing one puts the next man in that seat. Right-click the ground to drive and a hostile to fire at him. Climb out empties it. If it is destroyed, the crew is thrown clear and hurt.
 
-The code is in `vehicles.js`. `spawnHumvee(x,z,yaw)` puts one on any map. Another vehicle needs its own model and a kind with `seats`, `speed` and `shoot`. `parkedGun(root,paint)` is the same gun for a Humvee nobody drives. `node tools/sim.cjs range 43 --vehicles` checks getting in and out, driving, the gun, the wreck and the reset.
+The code is in `vehicles.js`. `spawnHumvee(x,z,yaw)` puts one on any map. `loadSeat('driver')` (or `'gunner'`, `'passenger'`) sends the selected soldiers to that kind of seat, and `giveSeat(u,'driver')` swaps people inside. Another vehicle needs its own model and a kind with `seats`, `speed` and `shoot`. `parkedGun(root,paint)` is the same gun for a Humvee nobody drives. `node tools/sim.cjs range 43 --vehicles` checks getting in and out, driving, the gun, the wreck and the reset.
 
 ## Tank Test map
 A temporary map under Mission Select, Universal Maps. It parks the 22 light tank concepts and every past Behemoth in rows, with soldiers, tanks and walls to shoot at to the north. A plain number drives itself. A number ending in B needs an Engineer: select one, then click the tank to climb in, and use Climb out to leave. Everything is in `tanktest.js`: `STATS` holds each tank's speed, range and gun. The rest of the game reads those through `u.kind`, which only this map sets. `node tools/sim.cjs tanks 43` drives and fires all of them. To remove the map, delete `tanktest.js`, `tools/tanks.js` and the `tankTest`, `conceptTanks` and `u.kind` lines.
 
-The two front rows are walking mechs (`mechs.js`): eight designs, each in a self-driven version and a crewed one with a pilot beside it. Select any soldier and right-click a crewed mech to climb in. The Brahma and Maverick have a **Charge** button.
+The two front rows are walking mechs (`mechs.js`): eight designs, each in a self-driven version and a crewed one with a pilot beside it. Select any soldier and right-click a crewed mech to climb in. The Brahma and Maverick have a **Charge** button. The Humvee stands east of them with five soldiers.
 
 ## Difficulty and enemy reactions
 The difficulty slider in Settings changes the HP of your squad: 20% more on Easy, 20% less on Hard. Enemies who are shot at always react. They kneel, go prone, run for cover, fall back, warn nearby soldiers or charge, depending on health, distance and cover. Once they are in contact, nearby enemies settle on one plan and one of them calls it out: get to cover, form up, push up, search, hold or fall back. A near miss from one bullet can take a moment to register. A second one always counts, and so does any blast nearby. Nobody stays standing in the open after a grenade. The code is in `reactions.js`. Run `node tools/sim.cjs ranch 43 --reactions` to check it on any mission, add `--blast` for grenades, and add `--easy` or `--hard` to change the difficulty of a run.

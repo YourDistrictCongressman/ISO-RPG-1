@@ -1,7 +1,7 @@
 // The Tank Test map: every tank drives and hurts something, and every manned one can be entered and left.
 function check(){
  const assert=(v,msg)=>{if(!v)throw Error(msg)},run=(s,f)=>{for(let i=0;i<s*30;i++){update(1/30);if(f?.())return true}return false};
- const all=units.filter(u=>u.kind),manned=all.filter(u=>u.kind.enter);
+ const all=units.filter(u=>u.kind&&!u.crew),manned=all.filter(u=>u.kind.enter);
  assert(all.length===61&&manned.length===23,'Tanks '+all.length+' '+manned.length);
  run(.3);
  const lane=V(0,8),foe=()=>units.find(u=>u.rangeBlue&&u.tank&&alive(u));
@@ -39,6 +39,14 @@ function check(){
   conceptTanks.charge(u);assert(!u.charge,say+'no cooldown');
   run(2);const v=foe();v.hp=v.max=350;at(v.p.x+7,v.p.z+7);u.focus=v;conceptTanks.charge(u);assert(run(6,()=>!u.charge)&&v.hp<350&&v.hp>0,say+'tank '+v.hp);assert(D(u.p,v.p)>1.5,say+'inside the tank');
   u.p.copy(from);run(1);select([])
+ }
+ // The Humvee: four people and a gunner, loaded seat by seat.
+ if(half({})){
+  const car=cars[0],men=units.filter(u=>!u.enemy&&!u.tank&&u.p.x>40);assert(car&&men.length===5,'Humvee squad '+men.length);
+  for(const [list,want] of [[men.slice(0,1),'driver'],[men.slice(1,2),'gunner'],[men.slice(2),'passenger']]){select(list);loadSeat(want);assert(run(15,()=>list.every(e=>car.crew.some(r=>r.e===e&&r.k===1&&seatKind(car.kind.seats[r.seat])===want))),'Humvee '+want)}
+  select([car]);order(V(34,2),null,false);assert(run(25,()=>!car.path.length)&&D(car.p,V(34,2))<1.5,'Humvee stopped at '+car.p.toArray());
+  const t=units.filter(u=>u.rangeBlue&&!u.tank&&alive(u)).sort((a,b)=>D(a.p,car.p)-D(b.p,car.p))[0],hp=t.hp;order(t.p,t,false);assert(run(20,()=>t.hp<hp),'Humvee gun');
+  climbDown(car);assert(run(12,()=>car.dummy)&&men.every(e=>units.includes(e)),'Humvee exit')
  }
  // Targets come back.
  const v=conceptTanks.targets[0];damage(v,999,V(0,0));assert(v.hp<=0,'Target lives');run(9);assert(conceptTanks.targets[0]!==v&&alive(conceptTanks.targets[0]),'Target stayed down');

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 18:10 -08:00 | Claude | 0.98.90: choose who drives, guns and rides, and the Humvee in Tank Test
+- Files: vehicles.js, tanktest.js, tools/vehicle-test.js, tools/tanks.js, menu.js, README.md, CHANGES.md
+- What and why: Matt wants the Humvee in Tank Test, room for four people and a gunner, and a clear way to load each role. Selected soldiers get Load driver, Load gunner and Load passengers buttons. With the Humvee selected, Driver and Gunner show who sits there and swap in the next man. It stands east of the mechs with five soldiers. A Humvee that is told to move with nobody driving says so.
+- Tested: range 43 --vehicles (seats by choice, swaps, mixed orders), tanks 43 (now also loads and drives the Humvee), the scripted runs on every map, menu-check, full build; the buttons pressed with a real mouse in Chromium.
+- Good to know: `loadSeat(want)` and `giveSeat(u,want)` in vehicles.js. A man given a seat keeps it (`given`), and one who just got in makes way for him. Humvee boarding now uses `e.mounting`, because Tank Test's own boarding uses `e.boarding`. Leave spawnHumvee's station out on maps without pens, or its gun finds no targets.
+
 ### 2026-12-31 17:47 -08:00 | Claude | 0.98.89: walking mechs in Tank Test
 - Files: mechs.js (new), tanktest.js, game.js, tools/tanks.js, tools/sim.cjs, tools/mission-shell.html, menu.js, README.md, CHANGES.md
 - What and why: Matt asked for walking mechs with twin cannon arms, in place of a tank, self-driven and crewed. Eight designs stand in the two front rows of Tank Test: the first four (Brahma, Gunslinger, Roughneck, Half-Ton) and four redesigns (Maverick, Gunslinger II, Roughneck II, Ranger). Each has a self-driven version and one a soldier climbs into, with a pilot beside it. Any soldier can pilot one. The Brahma and Maverick have a Charge button: they run at the target, throw men, break cover, and stop at a tank or anything they cannot break, with a 10 second wait. The tanks moved back to make room.

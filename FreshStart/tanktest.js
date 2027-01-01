@@ -1253,11 +1253,12 @@ const PROPS=[
  {type:'rock',x:4,z:-44,turn:0},{type:'rock',x:7,z:-42,turn:0},{type:'rock',x:-36,z:-34,turn:0},{type:'rock',x:33,z:-40,turn:0}
 ];
 const CREW=[[-6,46.8],[-2,46.8],[2,46.8],[6,46.8]],mechX=i=>(i-3.5)*6.6,PILOTS=MECHS.filter(k=>k.enter).map((k,i)=>[mechX(i)-2.5,26.6]);
+const HMV=[38,20],SQUAD=['rifle','gunner','medic','scout','rifle'].map((type,i)=>({type,x:42.5,z:16.5+i*1.8,turn:2}));
 function sign(k,x,z){
  const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
  g.fillStyle='#2a201a';g.fillRect(0,0,512,128);g.fillStyle=k.enter?'#8fe8c0':k.old?'#9fc4ff':'#ffb35f';g.fillRect(0,0,512,8);
  g.fillStyle='#fff0c4';g.textAlign='center';g.font='bold 62px Segoe UI';g.fillText(k.id+'  '+k.name,256,68,490);
- g.font='34px Segoe UI';g.fillStyle='#cbb994';g.fillText(k.mech&&k.enter?'Any soldier can pilot it':k.enter?'Needs an Engineer':k.old?'Behemoth version':'Drives itself',256,110,490);
+ g.font='34px Segoe UI';g.fillStyle='#cbb994';g.fillText(k.sub||(k.mech&&k.enter?'Any soldier can pilot it':k.enter?'Needs an Engineer':k.old?'Behemoth version':'Drives itself'),256,110,490);
  const m=new T.Mesh(new T.PlaneGeometry(4.6,1.15),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.material.map.encoding=T.sRGBEncoding;
  m.rotation.x=-PI/2;m.position.set(x,.03,z);m.renderOrder=1;scene.add(m)
 }
@@ -1276,6 +1277,7 @@ function deploy(){
  for(const enter of [false,true])MECHS.filter(k=>!!k.enter===enter).forEach((k,i)=>{
   const x=mechX(i),z=enter?27:18,u=buildMech(k,x,z);if(enter)u.dummy=true;park(u,true);sign(k,x,z+2.6)
  });
+ spawnHumvee(...HMV,PI);sign({id:'Humvee',name:'',enter:true,sub:'Driver, gunner and three passengers'},HMV[0],HMV[1]+3.8);
  TARGETS.forEach((_,i)=>putTarget(i));
  select([]);
  focus.set(0,0,20);goalAngle=angle=0
@@ -1291,7 +1293,7 @@ function tick(dt){
  }
  ride(dt);flingTick(dt);
  for(const u of units){
-  if(!u.kind)continue;
+  if(!u.kind||u.crew)continue; // vehicles.js looks after the Humvee.
   chargeTick(u,dt);if(u.mech)mechPose(u,dt);
   park(u,!u.selected&&!u.path.length&&!u.charge&&u.hp>0);
   if(!u.lids?.length||!u.kind.enter)continue;
@@ -1305,7 +1307,8 @@ function tick(dt){
 }
 function brief(){
  const u=chosen().find(u=>u.kind);
- if(!u)return'Click a tank or a mech to pick it, right-click to move or attack, Ctrl + right-click to shoot any spot. Open ones need a driver: select the pilot beside a mech and right-click the mech, or an Engineer for a tank. Targets do not shoot back and return after a few seconds.';
+ if(!u)return'Click a tank or a mech to pick it, right-click to move or attack, Ctrl + right-click to shoot any spot. Open ones need a driver: select the pilot beside a mech and right-click the mech, or an Engineer for a tank. The Humvee is east of the mechs, with five soldiers to load. Targets do not shoot back and return after a few seconds.';
+ if(u.crew)return 'Humvee. Right-click to drive or attack. Press Driver or Gunner to change who sits there. Four people and a gunner fit.';
  const k=u.kind,top=k.speed||tankTopSpeed;
  return k.id+'  '+k.name+'. '+k.note+'.\n'+(k.entry?k.entry+'. ':'')+'Speed '+top+' m/s, '+u.max+' HP, '+(k.mech?'torso ':'turret ')+(k.arc?'swings '+Math.round(k.arc/LIMB)+'° each way':'turns all the way round')+', reach '+Math.round(unitRange(u))+' m.'
 }
@@ -1314,5 +1317,5 @@ function actions(button){
  if(u)button('Climb out',()=>climbOut(u)).title='He gets out and it waits here for a driver';
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }
-return {list,OLD,mechs:MECHS,charge,build,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...PILOTS.map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,shoot,climbOut,targets,riders}
+return {list,OLD,mechs:MECHS,charge,build,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,shoot,climbOut,targets,riders}
 }

@@ -28,6 +28,17 @@ function check(){
  assert(men.every(u=>units.includes(u)&&alive(u)&&!u.seat&&u.carbine.visible&&Math.abs(u.p.y)<.01&&!hit(u.p.x,u.p.z,.25))&&chosen().length===5,'bad exit');
  assert(units.length===total,'unit list '+units.length+' '+total);
  for(const u of men)order(u.p,null,false);run(1);
+ // Seats by choice: a passenger first, then the gunner, then the driver, and each keeps his seat.
+ [car,men]=fresh();const has=(e,w)=>car.crew.some(r=>r.e===e&&r.k===1&&seatKind(car.kind.seats[r.seat])===w),load=(list,w)=>{select(list);loadSeat(w);return run(14,()=>list.every(e=>has(e,w)))};
+ assert(load([men[2]],'passenger'),'passenger');assert(load([men[1]],'gunner'),'gunner');
+ select([car]);const at0=car.p.clone();order(groundV(d.x,d.z),null,false);run(3);assert(D(car.p,at0)<.1&&!car.path.length&&has(men[1],'gunner'),'drove with nobody driving');
+ select([men[0]]);loadSeat('gunner');assert(!men[0].mounting,'took a given seat');assert(load([men[0]],'driver'),'driver');
+ assert(load(men.slice(3),'passenger')&&car.crew.length===5&&seatsFor(car,'passenger')===0,'four and a gunner');
+ drive(d.x-4,d.z-4);assert(has(men[0],'driver')&&has(men[1],'gunner'),'changed seats');
+ const was=car.crew.find(r=>r.seat===1).e;giveSeat(car,'gunner');assert(run(3,()=>gunReady(car))&&!has(was,'gunner')&&new Set(car.crew.map(r=>r.seat)).size===5,'swap');
+ // One who went up to the gun by himself gives it up to a chosen gunner. With five on their way, a choice moves only one of them.
+ [car,men]=fresh();click(car,[men[0]]);assert(run(14,()=>gunReady(car)),'alone');assert(load([men[1]],'gunner')&&run(3,()=>has(men[0],'driver')),'did not give way');
+ [car,men]=fresh();click(car,men);run(.5);loadSeat('driver');const pick=men.find(e=>e.mounting.want);assert(pick&&run(18,()=>car.crew.length===5&&has(pick,'driver')&&gunReady(car)),'mixed');
  // Shot up with two inside: they are thrown clear and hurt.
  [car,men]=fresh();click(car,men.slice(0,2));assert(run(12,()=>gunReady(car)&&inSeat(car,0)),'two');damage(car,999,V(0,0));run(.2);
  assert(car.wreckState&&!car.crew.length&&men.slice(0,2).every(u=>units.includes(u)&&u.hp<u.max),'bail out');run(3);
