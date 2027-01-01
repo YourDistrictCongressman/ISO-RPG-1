@@ -1314,7 +1314,7 @@ function tick(dt){
 // Says what a right-click on an empty mech does.
 function hint(x,y){
  const u=emptyAt(x,y);if(!u?.mech||!chosen().some(e=>!e.tank))return false;
- pin(u.p.clone().add(V(0,0,4.6)),(leftOrders?'Click':'Right-click')+' to pilot the '+u.kind.name);canvas.style.cursor='pointer';return true
+ pin(u.p.clone().add(V(0,0,4.6)),(leftOrders?'Click':'Right-click')+(u.hp<u.max&&chosen().every(e=>e.role==='engineer')?' to repair the ':' to pilot the ')+u.kind.name);canvas.style.cursor='pointer';return true
 }
 function brief(){
  const u=chosen().find(u=>u.kind);

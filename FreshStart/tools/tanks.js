@@ -31,6 +31,11 @@ function check(){
   if(e){conceptTanks.climbOut(u);assert(run(9,()=>units.includes(e)),name+': stayed in');assert(u.dummy&&!u.driver&&!e.seat&&Math.abs(e.p.y)<.01&&!hit(e.p.x,e.p.z,.28),name+': bad exit '+[u.dummy,!!u.driver,!!e.seat,...e.p.toArray().map(n=>n.toFixed(2)),!!hit(e.p.x,e.p.z,.28)])}
   select([]);run(.2)
  }
+ // An Engineer repairs what is parked: one click on an empty one mends it, and does not put him in the seat.
+ if(!process.argv.includes('--charge'))for(const u of all.filter(u=>half(u)&&(u.mech?u.kind.mech==='norther':u.kind.id==='2B'||u.kind.id==='F'))){
+  const e=units.find(v=>v.role==='engineer');u.hp=Math.round(u.max*.6);select([e]);e.p.copy(groundV(u.p.x+1,u.p.z+6));e.path=[];run(.3);
+  orderAt(...at(u.p,u.kind.tall||.95),false);assert(run(15,()=>u.hp>=u.max)&&units.includes(e),'Engineer does not repair the '+u.kind.name+' '+[u.hp,D(e.p,u.p).toFixed(2),units.includes(e)])
+ }
  // A destroyed Norther throws its pilot clear. He gets up, and neither he nor a gun's flash burns black with it.
  if(half({mech:true})&&!process.argv.includes('--charge')){
   const u=all.find(u=>u.kind.mech==='norther'&&u.kind.enter),e=units.find(v=>v.role==='pilot');assert(e,'No mech pilot');conceptTanks.seatPilot(e,u);units.splice(units.indexOf(u),1);units.push(u);run(.1);

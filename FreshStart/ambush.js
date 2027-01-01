@@ -993,6 +993,11 @@ function assignMedic(list,v,queue){
  }
  m.patients.push(v);confirmed=v;confirmUntil=clock+.8;refresh()
 }
+// A parked tank or mech is a block of its own (`park`), which must not count as something in the way of reaching it.
+function besides(v,test){
+ const own=[v.block,...v.blocks||[]].filter(Boolean);for(const b of own)b.destroyed=true;
+ try{return test()}finally{for(const b of own)b.destroyed=false}
+}
 function support(u,dt){
  // Medics look after soldiers. Engineers do the same for armor once it stands still.
  const wrench=u.role==='engineer';
@@ -1005,26 +1010,26 @@ function support(u,dt){
  if(line?.length&&u.aid?.patient!==line[0]){cancelAid(u);u.aid={patient:line[0],elapsed:0,manual:true}}
  const skip=u.declined;
  if(skip&&(skip.unit.hp!==skip.hp||D(skip.unit.p,u.p)>=5.6))u.declined=null;
- const canHelp=v=>v!==u.declined?.unit&&alive(v)&&!!v.tank===wrench&&(!wrench||!v.path.length&&clock-(u.lastCombat||0)>2&&!u.aware&&!u.repairing)&&v!==u&&v.hp<v.max&&D(u.p,v.p)<(wrench?7:5.6)&&clear(u.p,v.p,.01,true);
- const duration=wrench?1.3:.94,arm=wrench?tkEnd(2.05):.92;
+ const canHelp=v=>v!==u.declined?.unit&&alive(v)&&!!v.tank===wrench&&(!wrench||!v.path.length&&clock-(u.lastCombat||0)>2&&!u.aware&&!u.repairing)&&v!==u&&v.hp<v.max&&D(u.p,v.p)<(wrench?7:5.6)&&besides(v,()=>clear(u.p,v.p,.01,true));
+ const duration=wrench?1.3:.94;
  if(u.aid&&(u.aid.manual?!line?.length:!canHelp(u.aid.patient)))cancelAid(u);
  if(!u.aid){
   if(clock+duration<(u.nextAid||0)||clock<u.aidScan)return;
   u.aidScan=clock+.24;
-  const v=(u.station?u.station.units.filter(o=>!o.enemy):practice?[patient]:team()).filter(canHelp).sort((a,b)=>a.hp/a.max-b.hp/b.max||D(u.p,a.p)-D(u.p,b.p))[0];
+  const v=(u.station?u.station.units.filter(o=>!o.enemy):practice?[patient]:wrench?units.filter(o=>o.tank&&!o.enemy&&(!o.dummy||o.kind?.enter||o.crew)):team()).filter(canHelp).sort((a,b)=>a.hp/a.max-b.hp/b.max||D(u.p,a.p)-D(u.p,b.p))[0];
   if(!v)return;
   u.aid={patient:v,elapsed:0};u.slot=null
  }
- const a=u.aid,v=a.patient,d=D(u.p,v.p);
+ const a=u.aid,v=a.patient,d=D(u.p,v.p),near=wrench?besideHull(v):.8,arm=near+(wrench?.19:.12);
  a.yaw=Math.atan2(v.p.x-u.p.x,v.p.z-u.p.z)-.38;
- if(d>arm||!clear(u.p,v.p,.05)){
+ if(d>arm||!besides(v,()=>clear(u.p,v.p,.05))){
   a.elapsed=0;
   if(clock<a.plan)return;
   a.plan=clock+.23;
   const offset=u.p.clone().sub(v.p);offset.y=0;offset.normalize();
   for(const turn of [0,.85,-.85,1.6,-1.6,Math.PI]){
-   const q=v.p.clone().addScaledVector(offset.clone().applyAxisAngle(Y,turn),wrench?tkEnd(1.86):.8);
-   if(!clear(v.p,q,.07)||hit(q.x,q.z)||units.some(o=>o!==u&&o!==v&&alive(o)&&D(o.p,q)<(o.tank?tkSide(1.6):.72)))continue;
+   const q=v.p.clone().addScaledVector(offset.clone().applyAxisAngle(Y,turn),near);
+   if(!besides(v,()=>clear(v.p,q,.07))||hit(q.x,q.z)||units.some(o=>o!==u&&o!==v&&alive(o)&&D(o.p,q)<(o.tank?tkSide(1.6):.72)))continue;
    const path=route(u.p,q);
    if(path.length&&D(path.at(-1),q)<.15){u.path=a.route=path;return}
   }
@@ -1058,10 +1063,12 @@ function giveWrench(u){
  w.mesh(g);g.scale.setScalar(1.2);stowWrench(u)
 }
 function stowWrench(u){u.bones.chest.add(u.wrench);u.wrench.position.set(-.21,.14,-.27);u.wrench.rotation.set(0,Math.PI/2,.12)}
+// How far from its middle an engineer stands to work. A mech is narrower than a tank.
+const besideHull=v=>v.mech?1.95:tkEnd(1.86);
 // Where an engineer's hands meet the hull.
 function hullSide(u,tank){
  const way=u.p.clone().sub(tank.p).setY(0).normalize();
- return tank.p.clone().addScaledVector(way,tkEnd(1.32)).setY(tank.p.y+.92)
+ return tank.p.clone().addScaledVector(way,besideHull(tank)-(tank.mech?.66:.54)).setY(tank.p.y+(tank.mech?1.25:.92))
 }
 function fieldPose(u,remember){
  if(u.aid?.elapsed&&u.aid.patient.tank){

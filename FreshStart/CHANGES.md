@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 0.99.5: Engineers repair parked mechs and vehicles (Claude)
+- **Files:** `ambush.js`, `game.js`, `tanktest.js`, `tools/tanks.js`, `menu.js`, `README.md`.
+- Fixed: an Engineer could not repair a parked Norther, or any other mech, Tank Test tank or Humvee standing still. Each blocks its own spot while parked, and the repair code took that for something in the way (`besides` in ambush.js).
+- An Engineer also repairs an empty one, on his own when he is near it. Right-clicking a damaged empty one with only Engineers selected repairs it; once it is whole, the same click puts him in the seat. He stands closer to a mech, so the wrench reaches the hull (`besideHull`).
+- **Tested:** tanks 43 (--mechs, --tanks), Big Battle Test, radar, ambush 45, range with vehicles, the menu check and the full build.
+
 ### 0.99.4: The MCV rebuilt, with a crane and a fold-out that packs away (Claude)
 - **Files:** `battle-kit.js` (`rigCarrier` only), `bigbattle.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt found the MCV lame and asked for a crane, construction parts and a compact fold-out. It is now an armored eight-wheeler with a glazed cab and crew, a dozer blade, a derrick and a telescopic crane on its roof. The side walls become floors, two rooms roll out on rails, the roof doors turn over into solar panels, the red tank rises in three rings and a control tower goes up. It takes 10 seconds instead of 8. The crane keeps working afterwards, and two welding arms run while a building is being made (`rig.busy`). The MCV's base now turns with R like the rest, so `canTurn` is gone.

@@ -4590,6 +4590,9 @@ canvas.onpointerdown=e=>{
  }else drag={x,y,a:x,b:y}
 }
 function orderAt(x,y,queue){
+ // An Engineer sent on his own to a damaged mech or vehicle repairs it before he would climb in.
+ const wrenches=chosen(),broken=wrenches.length&&wrenches.every(u=>u.role==='engineer')&&!orderTargetAt(x,y)&&orderTargetAt(x,y,wrenches);
+ if(broken)return assignMedic(wrenches,broken,queue);
  if(conceptTanks?.orderAt(x,y)||boardOrder(x,y)||trainOrder(x,y))return;
  let t=orderTargetAt(x,y);
  if(!t){
