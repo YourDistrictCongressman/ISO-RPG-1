@@ -42,6 +42,8 @@ function paintedMetal(root,paint){
  })
 }
 function fieldUnit(role,x,z,enemy=false,yaw=enemy?0:Math.PI){
+ // Once the mission runs, a wreck or a new building can lie on the spot. Then the nearest open ground will do.
+ if(clock>0)for(let i=0,a=x,b=z;hit(x,z)&&i<600;i++){const d=.42*Math.sqrt(i);x=a+d*Math.sin(i*2.4);z=b+d*Math.cos(i*2.4)}
  const u=layoutSoldier({type:role,x,z,enemy,turn:yaw/(Math.PI/2)});
  u.selected=false;
  if(role==='commander'&&!enemy){ridge.hero=u;u.hp=u.max=180;u.selected=true}

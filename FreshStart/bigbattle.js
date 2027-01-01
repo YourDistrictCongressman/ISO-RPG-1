@@ -61,7 +61,7 @@ function finishBuilding(b){
  refresh()
 }
 // The first free spot on open ground near a point, for somebody who comes out of a door.
-function outside(b,r){for(let i=0;i<40;i++){const a=i*2.4,k=.7*Math.sqrt(i),p=V(b.x+k*Math.sin(a),b.z+b.d/2+1.6+r+k*Math.cos(a));if(!hit(p.x,p.z,r)&&!units.some(v=>alive(v)&&!v.actor&&D(v.p,p)<(v.tank||r>1?2.6:.7)))return p}return V(b.x,b.z+b.d/2+2)}
+function outside(b,r){for(let i=0;i<400;i++){const a=i*2.4,k=.7*Math.sqrt(i),p=V(b.x+k*Math.sin(a),b.z+b.d/2+1.6+r+k*Math.cos(a));if(!hit(p.x,p.z,r)&&!units.some(v=>alive(v)&&!v.actor&&D(v.p,p)<(v.tank||r>1?2.6:.7)))return p}return V(b.x,b.z+b.d/2+2)}
 
 // ---- Where a building may stand: whole tiles of clear ground, close to the base.
 const snap=(type,p)=>{const [w,d]=SIZE[type],f=(v,n)=>Math.round((v-(n/TILE%2)*TILE/2)/TILE)*TILE+(n/TILE%2)*TILE/2;return V(f(p.x,w),f(p.z,d))};
@@ -198,7 +198,11 @@ function handPose(u,remember){
 }
 
 // ---- The MCV's queue. One building at a time is made inside, then it is placed and stands at once.
-function enqueue(type){if(queue.length>4)return say('The queue is full.');if(!pay(PLANS[type].cost))return;queue.push({type,t:0});refresh()}
+// One of each kind at a time, so a second click on the same picture can never order, and pay for, another by accident.
+function enqueue(type){
+ const q=queue.find(q=>q.type===type);if(q)return q.t===1?beginPlacing(type,p=>place(type,p)):say('The '+PLANS[type].name+' is already on its way.');
+ if(queue.length>4)return say('The queue is full.');if(!pay(PLANS[type].cost))return;queue.push({type,t:0});refresh()
+}
 function construct(dt){
  const q=queue[0];if(q&&q.t<1&&ready('core').length){q.t=Math.min(1,q.t+dt/PLANS[q.type].time);if(q.t===1){say(PLANS[q.type].name+' is ready to place.');sound(740,.08,.3);refresh()}}
  for(const b of buildings)if(b.auto&&!b.built&&b.type!=='core'){b.progress=Math.min(1,b.progress+dt/1.7);b.model.show(b.progress);if(Math.random()<dt*9)billow(V(b.x+(Math.random()-.5)*b.w,b.z+(Math.random()-.5)*b.d,.3),V(0,0,.8),'dust',1.2,1,.55);if(b.progress===1)finishBuilding(b)}
@@ -382,6 +386,7 @@ function tick(dt){
 function bar(k){
  if(k==='oil')return Math.floor(oil)+' / '+store()+' oil';
  if(k==='build'){const q=queue[0];return q?q.t<1?PLANS[q.type].name+' '+Math.floor(q.t*100)+'%'+(queue.length>1?' · '+(queue.length-1)+' waiting':''):'':''}
+ if(k.startsWith('card:')){const t=k.slice(5),q=queue.find(q=>q.type===t);return !q?PLANS[t].cost:q.t===1?'Place it':q===queue[0]?Math.floor(q.t*100)+'%':'Waiting'}
  const list=makers(k),n=list.reduce((n,b)=>n+b.queue.length,0),b=list.find(b=>b.queue.length);return b?b.queue[0][1]+' '+Math.floor(b.made*100)+'%'+(n>1?' · '+(n-1)+' waiting':''):''
 }
 function actions(button){
@@ -401,8 +406,8 @@ function actions(button){
  if(pickedBase)note(PLANS[pickedBase.type].name+(PLANS[pickedBase.type].note?'. '+PLANS[pickedBase.type].note+'.':''));
  $('abilities').append(row);for(const [k,name] of open)row.append(button(name,()=>{tab=k;refresh()},tab===k));
  const card=(key,name,cost,note,fn,needs)=>{
-  const b=button('<span>'+name+'</span><em>'+cost+'</em>',fn),art=faces?.get(key),locked=needs&&!ready(needs).length;if(art)b.prepend(art);
-  b.title=locked?'Needs the '+PLANS[needs].name+' first':note;b.disabled=!!locked||oil<cost;if(b.disabled)b.style.opacity=.45;grid.append(b)
+  const held=!byHand&&queue.some(q=>q.type===key),b=button('<span>'+name+'</span><em'+(held?' data-bar="card:'+key+'">'+bar('card:'+key):'>'+cost)+'</em>',fn),art=faces?.get(key),locked=needs&&!ready(needs).length;if(art)b.prepend(art);
+  b.title=locked?'Needs the '+PLANS[needs].name+' first':note;b.disabled=!held&&(!!locked||oil<cost);if(b.disabled)b.style.opacity=.45;grid.append(b)
  };
  if(tab==='base'||tab==='defense'){
   if(!byHand&&queue[0]?.t===1)button('Place the '+PLANS[queue[0].type].name,()=>beginPlacing(queue[0].type,p=>place(queue[0].type,p)),true).style.gridColumn='1/-1';

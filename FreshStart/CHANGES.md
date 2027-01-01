@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 0.98.98: Big Battle Test crash and double orders (Claude)
+- **Files:** `bigbattle.js`, `campaign.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt's game stopped in the MCV version. A new unit that came out of a building onto a wreck or a blocked spot threw "Blocked mission spawn" and ended the game loop. `fieldUnit` now takes the nearest open ground once a mission is running (any mission), and `outside` looks further for room. Matt also got a second Oil Depot: the building's picture stayed clickable while one was in the queue, and each click paid for another. Now there is one of each kind in the queue at a time. Its picture shows the progress, then "Place it", and clicking it places it.
+- **Tested:** Big Battle Test in both versions, airfield, base, harbor, ranch, hunt and the menu check. Rockets, rifles and random orders at Northers for about 8 to 11 game minutes on 3 seeds; all three stopped with the error before the fix.
+- **Good to know:** during loading a blocked spawn still throws, so a bad map is caught.
+
 ### 2027-01-01 00:35 -08:00 | Claude | 0.98.97: building menus with portraits, defenses and Northers on Big Battle Test
 - Files: bigbattle.js, battle-kit.js, base.js, tanktest.js, game.js, tools/mission-shell.html, tools/bigbattle-test.js, menu.js, README.md, CHANGES.md
 - What and why: Matt wants a selected building to show what it can build, with Infantry, Armor and Defense tabs and model portraits on the buttons. Clicking a building selects it and opens its tab. A fourth tab, Base, holds the buildings. Defense has a Gun Nest and a Cannon Turret, which fire by themselves. The Armor Works builds the Behemoth, the Norther (a pilot is already inside and can climb out) and the oil Roughneck. Also fixed: SSF soldiers never shot at the player's buildings.

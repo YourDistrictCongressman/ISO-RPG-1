@@ -11,7 +11,7 @@ function check(){
  const w=t.wells[0],e=hands[0];select([e]);order(V(w.x,w.z+4),null,false);need(run(70,()=>w.owner===1),'Nobody captured the well');const was=t.oil();run(10);need(t.oil()>was+15||t.oil()>990,'The well pays nothing');log.push('well '+clock.toFixed(0)+' s');
  for(const type of ['barracks','factory','depot']){
   t.grant(600);
-  if(mcv){t.enqueue(type);need(run(60,()=>t.queue[0]?.t===1),type+' never came out of the queue')}
+  if(mcv){t.enqueue(type);const o=t.oil();t.enqueue(type);need(t.queue.length===1&&t.oil()===o,'A second click ordered another '+type);need(run(60,()=>t.queue[0]?.t===1),type+' never came out of the queue')}
   const q=spot(type,base.x+(type==='factory'?-18:type==='depot'?2:20),base.z+(type==='depot'?-18:-3));t.place(type,q);
   need(hit(q.x,q.z)===undefined?false:true,'You can walk through the '+type);
   need(run(mcv?5:120,()=>t.ready(type).length),'The '+type+' never went up');log.push(type+' '+clock.toFixed(0)+' s')
@@ -28,6 +28,9 @@ function check(){
  // A Norther comes with its pilot in the seat, and he can get out.
  t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='norther'));let m;need(run(40,()=>m=team().find(u=>u.kind?.mech==='norther'))&&m.driver,'No Norther with a pilot');
  run(3);select([m]);order(V(m.p.x+6,m.p.z+6),null,false);const from=m.p.clone();run(4);need(D(m.p,from)>3,'The Norther does not walk');m.path=[];const crew=m.driver;run(1);conceptTanks.climbOut(m);need(run(15,()=>units.includes(crew))&&m.dummy,'The pilot cannot climb out');select([crew]);conceptTanks.board(crew,m);need(run(25,()=>!m.dummy),'The pilot cannot climb back in');
+ // A wreck on the doorstep of the Armor Works does not stop the next one, and nor does one on a soldier's spot.
+ {const door=t.ready('factory')[0],{p}=m;p.copy(V(door.x,door.z+door.d/2+3.1));for(let i=0;i<9;i++){const q=V(p.x+(i%3-1)*2.2,p.z+Math.floor(i/3)*2.2);if(!hit(q.x,q.z))blocks.push({x:q.x,z:q.z,w:2.1,d:2.1,h:2})}
+ cells.clear();for(const [k,l] of cellGrid(blocks))cells.set(k,l);const before=units.length;t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='norther'));need(run(40,()=>units.length>before),'The next Norther never came out');const s=fieldUnit('rifle',p.x,p.z,false,0);need(!hit(s.p.x,s.p.z),'A soldier appeared inside the wreck')}
  // Defenses fire by themselves.
  for(const [type,role] of [['nest','rifle'],['turret','tank']]){
   t.grant(600);if(mcv){t.enqueue(type);need(run(40,()=>t.queue[0]?.t===1),type+' never came out of the queue')}
