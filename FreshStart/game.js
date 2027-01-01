@@ -4703,10 +4703,18 @@ function speedUI(){
  $('speedText').textContent=rate+'x'
 }
 $('speed').oninput=e=>{rate=speeds[+e.target.value];speedUI();savePrefs()};
+let creekScore;
 function pause(show){
  if(ended)return;
  if(!show&&operation?.intro){operation.intro();operation.intro=null}
  paused=show;$('dialog').hidden=!show;$('pause').textContent=show?'Resume':'Pause';
+ if(show||!volume)creekScore?.pause();
+ else if(creek&&typeof Audio!=='undefined'){
+  creekScore??=new Audio('audio/Hold-the-Frequency.mp3');
+  creekScore.loop=true;
+  creekScore.volume=.32*volume;
+  creekScore.play().catch(()=>{});
+ }
  if(show){
  $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>Double-click</b> every unit of that type on screen · <b>F</b> select all · <b>Tab</b> next unit, <b>Shift + Tab</b> previous<br><b>Right click</b> move or target · <b>Shift</b> add a waypoint · <b>Hold right and drag</b> draw a line for the group to form up on<br><b>V</b> queue orders for later: move, attack, throw and use abilities as usual and each order is numbered instead of carried out. <b>Enter</b> executes them all together, <b>Shift + Enter</b> only the selection. <b>Backspace</b> undoes the last one. A unit must be within '+planRadius+' m of where its orders start.<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends, snakes or sandbags. Tanks can bombard terrain.<br><b>U</b> tie the selected units into a squad, or split it up · <b>Y</b> change the squad’s shape. One click takes the whole squad, a double-click takes one soldier.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release. Auto Overwatch makes the selected soldiers do it whenever they stop.<br><b>H</b> toggle Return fire only. Those units stay quiet until shot at.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>K</b> Behemoth smoke. A half circle in front of the turret hides both sides from each other for '+smokeTime+' seconds. Ready again after a minute.<br><b>WASD</b> or <b>hold the middle button</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click a wall to spread out along that side of it. Anyone it has no room for waits behind on the same side. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
  if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+foeText(operation.brief)+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
@@ -4748,6 +4756,7 @@ function finish(win){
  const next=nextMission(win);
  if(next)checkpoint(campaignIds[campaignIds.indexOf(fieldId)+1]);
  ended=paused=true;$('dialog').hidden=false;
+ creekScore?.pause();
  $('dialog').innerHTML='<small>AFTER ACTION &nbsp; / &nbsp; '+(operation?operation.title:ambush?'AMBUSH':battle?'SKIRMISH':'DRY CREEKBED')+'</small><h2>'+(!win&&!kids&&!team().length?'Squad Lost':operation?operation.result:win?ambush?'Commander extracted':battle?'Texans win':'Warning sent':kids?'Nap time!':ambush&&!alive(ridge.hero)?'Commander lost':'Section lost')+'</h2>'+(win&&creek?'<p><b>Convoy radio</b> &nbsp; “Copy, Dry Creek. Four squads diverted. The Commander’s lead vehicles are already in the pass. We’ve lost contact.”</p>':'')+team().length+' standing &nbsp; · &nbsp; '+units.filter(u=>u.enemy&&!alive(u)).length+(kids?' friends napping':' enemies defeated')+' &nbsp; · &nbsp; '+Math.floor(clock)+' seconds'+eggStatus()+'<p>'+(next?'<button class="active" id="nextMission">Next Mission</button>':'')+'<button onclick="location.reload()">Play again</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
  if(!practice&&!battle)$('dialog').querySelector('h2').insertAdjacentHTML('afterend','<div class="objectives"><strong>Mission log</strong>'+objectiveLog(true)+'</div>');
  if(win&&fieldDispatch[fieldId]){

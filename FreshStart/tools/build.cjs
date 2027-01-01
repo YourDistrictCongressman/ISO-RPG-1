@@ -21,6 +21,7 @@ const html=shell.replace('art/loading-snake.webp','data:image/webp;base64,'+fs.r
   if(!src.replaceAll('function '+name+'(','').includes(name+'('))throw Error(path+' lost shared model '+name);
  }
  if(path==='ambush.js'||path==='ranch.js')src=src.replace(/'(Tangerine\.wav|audio\/Arrival\.wav|audio\/MasterWayne\.wav|audio\/Awebo [^']+\.wav)'/g,(_,file)=>"'data:audio/wav;base64,"+fs.readFileSync(file).toString('base64')+"'");
+ if(path==='game.js')src=src.replace('audio/Hold-the-Frequency.mp3','data:audio/mpeg;base64,'+fs.readFileSync('audio/Hold-the-Frequency.mp3').toString('base64'));
  if(path==='people.js')src=src.replace('art/civilian-faces.jpg','data:image/jpeg;base64,'+fs.readFileSync('art/civilian-faces.jpg').toString('base64'));
  if(path==='campaign.js')src=src.replace('models/field-atlas.png','data:image/png;base64,'+fs.readFileSync('models/field-atlas.png').toString('base64'));
  new vm.Script(src,{filename:path});

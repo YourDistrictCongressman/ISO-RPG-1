@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 21:41 -08:00 | Codex | Dry Creekbed soundtrack
+- Files: game.js, tools/build.cjs, audio/Hold-the-Frequency.mp3, mission.html, splash.html, CHANGES.md
+- What and why: play Hold the Frequency on mission one at 32% of master volume. The offline build embeds the MP3.
+- Tested: node tools/build.cjs with route checks. Chrome verified the briefing stays quiet, playback advances with looping enabled, pause/resume preserves position and adjusts volume, and results stop playback. No track started in Ambush or at zero volume.
+- Good to know: three additional tracks are for review only in the sibling AudioAssets/music folder outside Git. No release or version change.
+
 ### 2026-12-31 21:27 -08:00 | Claude | 0.98.93: the Commander's bandana
 - Files: gun.js, menu.js, README.md, CHANGES.md
 - What and why: Matt saw the Commander's red bandana split in front. It was built for his old, slimmer neck, so the neck of the Rifleman's body he now wears poked through the middle. It is now one folded band all the way round, lower in front, with a knot and two short ends.
