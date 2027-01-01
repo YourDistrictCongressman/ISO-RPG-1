@@ -1089,6 +1089,8 @@ function climbIn(e,u){
  e.carbine.visible=!!u.mech?.info.board;
  u.driver=e;riders.push({e,u,t:0,from:e.p.clone(),yaw:e.root.rotation.y,way:1})
 }
+// Puts a pilot straight in the seat, for a mech that rolls out crewed.
+function seatPilot(e,u){u.dummy=true;climbIn(e,u);Object.assign(riders.at(-1),{t:1,quiet:true});u.root.updateMatrixWorld(true);ride(1/30)}
 // Set back on his feet at p, from the seat or from a ladder.
 function stand(u,e,p,yaw){
  if(u.mech?.info.board)stowWeapon(e,0);u.driver=u.controls=null;scene.attach(e.root);const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
@@ -1179,7 +1181,7 @@ function ride(dt){
   if(r.t<1)continue;
   riders.splice(i,1);
   if(r.way>0){
-   (u.mech?u.mech.torso:u.kind.id==='20B'?u.body:u.turret).attach(e.root);u.shut=true;u.dummy=false;u.cd=.5;u.bearing=undefined;select([u]);sound(300,.04,.12)
+   (u.mech?u.mech.torso:u.kind.id==='20B'?u.body:u.turret).attach(e.root);u.shut=true;u.dummy=false;u.cd=.5;u.bearing=undefined;if(!r.quiet){select([u]);sound(300,.04,.12)}
   }else{
    stand(u,e,r.from,r.yaw);select([e])
   }
@@ -1251,7 +1253,7 @@ function live(dt){
  }
  ride(dt);flingTick(dt);
  for(const u of [...units]){
-  if(!u.kind||u.crew)continue; // vehicles.js looks after the Humvee.
+  if(!u.kind||u.crew||u.kind.own)continue; // vehicles.js looks after the Humvee, and a mission after its own.
   if(u.hp<=0&&u.driver)bail(u);
   chargeTick(u,dt);if(u.mech)mechPose(u,dt);
   park(u,!u.selected&&!u.path.length&&!u.charge&&u.hp>0);
@@ -1285,5 +1287,5 @@ function actions(button){
  if(u)button('Climb out',()=>climbOut(u)).title='He gets out and it waits here for a driver';
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }
-return {list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,shoot,climbOut,targets,riders}
+return {list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,seatPilot,shoot,climbOut,targets,riders}
 }

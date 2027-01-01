@@ -34,13 +34,16 @@ i{height:4px;display:block;background:#89b96b;margin-top:6px}.active i{backgroun
 #actions{position:fixed;right:var(--edge);bottom:var(--edge);width:var(--acts);display:grid;gap:6px;pointer-events:none}
 #actions .panel{position:static;pointer-events:auto;min-width:0;padding:6px}
 #abilities,#plan{display:grid;grid-template-columns:1fr 1fr;gap:5px}
-#abilities{border-bottom:2px solid #ff9c46;max-height:44vh;overflow:auto}
+#abilities{border-bottom:2px solid #ff9c46;max-height:44vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#e7ad54 #242821}
 #actions button{padding:9px 8px;font-size:12px;text-align:left;min-width:0}
 #abilities button:only-child,#planMode,#planRun,#planSome,#planNote{grid-column:1/-1}
 #plan{border-bottom:2px solid #7fe6d4}#planMode.active,#planRun{background:#7fe6d4;color:#10201d}
 #planMode.active{outline:1px solid #d9fff7}#planRun:disabled{background:#363932;color:#a9a18e;cursor:default}
 #planNote{font:600 12px 'Segoe UI';color:#a8efe2;padding:1px 3px}#planNote.far{color:#ffb23b}
 #planEdit{display:contents}
+.shopTabs,.shopCards,#abilities .shopNote{grid-column:1/-1;min-width:0}.shopTabs{display:flex;gap:3px}#actions .shopTabs button{flex:auto;padding:7px 3px;font-size:11px;text-align:center;border-bottom:2px solid #ff9c46}
+.shopCards{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#actions .shopCards button{padding:3px 2px 5px;font-size:11px;line-height:1.15;text-align:center;display:flex;flex-direction:column;align-items:center}
+.shopCards canvas{width:100%;max-width:52px;background:radial-gradient(#6b6650,#22251f);border-radius:3px;margin-bottom:3px}.shopCards span{flex:1}.shopCards em{font-style:normal;color:#ffcf6b}.shopCards button:hover em{color:inherit}.shopNote{font:600 12px 'Segoe UI';color:#e4d6b4;padding:2px 3px}
 #commands #rangeTools{max-height:32vh}
 #commands #rangeTools button{font-size:12px;padding:5px 5px}
 #hint{background:#1b1c17de;padding:7px 11px;border-radius:3px;text-align:center}

@@ -1856,6 +1856,8 @@ function recruit(role,x,z,enemy=false,wardrobe=false){
  if(i<0)return kit(spawn(soldierAsset.scene,soldierAsset.animations,x,z,enemy,false,wardrobe,role),role);
  const [{u}]=reserve.splice(i,1);units.push(u);scene.add(u.root);u.p.set(x,0,z);u.root.visible=true;return u
 }
+// A building that cannot shoot is everybody's last choice of target.
+const plainWalls=u=>u.kind?.structure&&!u.kind.armed?1000:0;
 const alive=u=>u.hp>0&&!u.lost,team=()=>units.filter(u=>alive(u)&&!u.enemy&&!u.dummy),chosen=()=>acting?acting.filter(alive):team().filter(u=>u.selected);
 // Frame numbers in the Blender timeline. Supply is spent at hand release.
 function fragLimit(u){
@@ -3850,13 +3852,13 @@ function update(dt){
     u.path=firingRoute(u,u.p,v,.29);u.chaseAt=clock+.5
    }
   }
-  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&!(o.dummy&&o.kind)&&(!o.beast||o.root.visible)&&D(u.p,o.p)<unitRange(u)&&(u.kind?.over||sightline(sight(u),sight(o),0))&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
+  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&!(o.dummy&&o.kind&&!o.kind.structure)&&(!o.beast||o.root.visible)&&D(u.p,o.p)<unitRange(u)&&(u.kind?.over||sightline(sight(u),sight(o),0))&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)+plainWalls(a)-D(b.p,u.p)-plainWalls(b));
   if(u.role==="butler")targets=targets.filter(v=>!v.tank);
   if(u.moving&&u.path.length&&!u.tank&&u.role!=='butler'&&!u.focus&&!u.forced)
    targets=targets.filter(v=>Math.abs(bearing(u,v))<=movingArc);
   // Finish the burst on a visible target before tracking a closer runner.
   if(!t&&u.enemy&&u.role==='gunner'&&u.ammo>0&&(capacity(u)-u.ammo)%weapons.burst!==0&&targets.includes(u.aware))t=u.aware;
-  if(!t||!targets.includes(t))t=(u.tank&&targets.find(o=>o.tank))||targets[0];
+  if(!t||!targets.includes(t))t=(u.tank&&targets.find(o=>o.tank&&!plainWalls(o)))||targets[0];
   if(practice&&(!u.station?.started||u.station.manual||u.tank))t=u.focus&&targets.includes(u.focus)?u.focus:null;
   if(u.absorbed){absorbedTick(u,friends,dt);if(u.absorbed)t=null}
   if(u.holdFire||clock<u.startled||holding(u,t))t=null;
@@ -4675,6 +4677,7 @@ window.onpointerup=e=>{
   arr=doubled(u)?u.squadUp?[u]:sameType(u):withSquad(arr)
  }else{lastPick=null;arr=withSquad(arr)}
  if(click&&!arr.length&&trainAt(x,y))return selectTrain();
+ if(click&&!arr.length&&!(leftOrders&&chosen().length)&&operation?.pick?.(x,y))return;
  // A plain left click away from the squad is an order.
  const asked=click&&leftOrders&&!onPhone&&!e.finger&&tutorial&&nextClick();
  if(asked&&asked.text==='RIGHT-CLICK'){const [i,j]=at(asked.p,Math.min(asked.rise,1));if(Math.hypot(i-x,j-y)<30)return orderAt(x,y,e.shiftKey)}

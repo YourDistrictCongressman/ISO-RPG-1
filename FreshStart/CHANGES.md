@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2027-01-01 00:35 -08:00 | Claude | 0.98.97: building menus with portraits, defenses and Northers on Big Battle Test
+- Files: bigbattle.js, battle-kit.js, base.js, tanktest.js, game.js, tools/mission-shell.html, tools/bigbattle-test.js, menu.js, README.md, CHANGES.md
+- What and why: Matt wants a selected building to show what it can build, with Infantry, Armor and Defense tabs and model portraits on the buttons. Clicking a building selects it and opens its tab. A fourth tab, Base, holds the buildings. Defense has a Gun Nest and a Cannon Turret, which fire by themselves. The Armor Works builds the Behemoth, the Norther (a pilot is already inside and can climb out) and the oil Roughneck. Also fixed: SSF soldiers never shot at the player's buildings.
+- Tested: bigbattle 43 and 7 (--war, --mcv --war), dry 43, ambush 45, ranch 43, base 43, airfield 43, radar 43, harbor 43, tanks 43 (--mechs, --tanks), range 43 --vehicles, menu-check, full build; the tabs, building clicks, defenses, the Norther's pilot and Fort Switchback's recruit pictures looked at in Chrome.
+- Good to know: `photograph` and `headshot` in base.js take the button pictures, for Fort Switchback too. `plainWalls` in game.js makes an unarmed building the last choice of target. `kind.own` keeps a unit out of the Tank Test upkeep in `live`. `seatPilot` puts a pilot straight in a mech.
+
 ### 2027-01-01 00:01 -08:00 | Claude | 0.98.96: Big Battle Test, and Campaign 2 off the main menu
 - Files: bigbattle.js (new), battle-kit.js (new), tools/bigbattle-test.js (new), campaign.js, game.js, behemoth.js, vision.js, tanktest.js, menu.js, tools/mission-shell.html, tools/sim.cjs, tools/path-scan.cjs, tools/menu-check.cjs, README.md, CHANGES.md
 - What and why: Matt wants to try two ways to set up a base on the first Campaign 2 map, then cut one. Supply trucks park on outriggers and engineers build by hand; the MCV folds out, and queued buildings stand as soon as they are placed. Both have a core, Barracks, Armor Works and Oil Depot in that order, five wells to capture, and a Roughneck that pumps oil pools and carries one light gun. The SSF has a base and sends raids. Matt also asked for Campaign 2 to leave the main menu; its maps go in Mission Select.

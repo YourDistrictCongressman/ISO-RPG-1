@@ -25,10 +25,19 @@ function check(){
  select([h]);order(V(h.p.x+8,h.p.z+2),null,false);run(6);need(h.job==='held','The harvester ignores an order');order(V(-34,36),null,false);need(run(60,()=>h.job==='pump'),'The harvester does not go back to work');
  t.grant(1000);for(const x of t.TROOPS)if(x[0]!=='medic')t.train('barracks',x);t.grant(1000);t.train('factory',t.ARMOR[0]);const n=team().length;need(run(60,()=>team().length>=n+6),'Only '+(team().length-n)+' of 6 were trained');
  for(const u of team()){const b=hit(u.p.x,u.p.z,.1);need(!b,(u.kind?.id||u.role)+' is standing in '+JSON.stringify(b)+' '+u.p.x.toFixed(1)+','+u.p.z.toFixed(1)+' path '+u.path.length+' aid '+!!u.aid)};log.push('army '+team().length);
+ // A Norther comes with its pilot in the seat, and he can get out.
+ t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='norther'));let m;need(run(40,()=>m=team().find(u=>u.kind?.mech==='norther'))&&m.driver,'No Norther with a pilot');
+ run(3);select([m]);order(V(m.p.x+6,m.p.z+6),null,false);const from=m.p.clone();run(4);need(D(m.p,from)>3,'The Norther does not walk');m.path=[];const crew=m.driver;run(1);conceptTanks.climbOut(m);need(run(15,()=>units.includes(crew))&&m.dummy,'The pilot cannot climb out');select([crew]);conceptTanks.board(crew,m);need(run(25,()=>!m.dummy),'The pilot cannot climb back in');
+ // Defenses fire by themselves.
+ for(const [type,role] of [['nest','rifle'],['turret','tank']]){
+  t.grant(600);if(mcv){t.enqueue(type);need(run(40,()=>t.queue[0]?.t===1),type+' never came out of the queue')}
+  const q=spot(type,base.x+4,base.z+(type==='nest'?22:30));t.place(type,q);need(run(80,()=>t.ready(type).length),'The '+type+' never went up');
+  const others=team().map(u=>[u,u.holdFire]);for(const [u] of others)u.holdFire=true;const d=t.ready(type)[0],foe=fieldUnit(role,q.x+4,q.z+9,true,0);foe.holdFire=true;need(run(40,()=>!alive(foe)),'The '+type+' does not stop a '+role);for(const [u,h] of others)u.holdFire=h
+ }
  // A raid reaches the base, buildings take damage and can be lost without ending the mission.
- if(process.argv.includes('--war')){const b0=t.mine().reduce((n,b)=>n+b.u.hp,0);run(240);log.push('after 4 minutes: '+team().length+' alive, '+units.filter(u=>u.enemy&&!u.actor&&alive(u)).length+' SSF, building health '+Math.round(t.mine().reduce((n,b)=>n+b.u.hp,0))+' of '+b0+', oil '+Math.round(t.oil()))}
+ if(process.argv.includes('--war')){const b0=t.mine().reduce((n,b)=>n+b.u.hp,0);run(240);need(t.mine().reduce((n,b)=>n+b.u.hp,0)<b0,'The raids leave the buildings alone');log.push('after 4 minutes: '+team().length+' alive, '+units.filter(u=>u.enemy&&!u.actor&&alive(u)).length+' SSF, building health '+Math.round(t.mine().reduce((n,b)=>n+b.u.hp,0))+' of '+b0+' in '+t.mine().length+' buildings'+', oil '+Math.round(t.oil()))}
  if(ended)throw Error('Mission ended early: '+operation.result);
- damage(t.ready('depot')[0].u,9999,V(0,0));run(2);need(!ended&&!t.ready('depot').length,'A lost depot');
+ for(const b of t.mine('depot'))damage(b.u,9999,V(0,0));run(2);need(!ended&&!t.ready('depot').length,'A lost depot');
  const core=t.enemyCore.u,tank=team().find(u=>u.tank&&!u.kind);for(const u of units)if(u.enemy&&!u.actor)u.hp=0,u.settled=true;tank.p.copy(V(66,-50));tank.path=[];select([tank]);order(core.p,core,false);const hp=core.hp;run(30);need(core.hp<hp-200,'A tank cannot hurt the command post');
  damage(core,9999,tank.p);run(2);need(ended&&operation.result==='SSF command destroyed','No win');
  console.log((mcv?'mcv: ':'trucks: ')+log.join(', '))

@@ -92,6 +92,32 @@ function baseModel(type,enemy){
  const show=k=>stages.forEach((m,i)=>{const t=clamp(k*stages.length-i,0,1);m.visible=t>0;m.scale.y=Math.max(.02,smooth(t))});
  return {g,w,d,h,show,tick:t=>{for(const f of moving)f(t)}}
 }
+// Defenses. {g} is the base on the ground, and mount() puts the gun on the unit's own turret and cradle.
+function defenseModel(type){
+ const C=KIT,g=new T.Group(),base=new T.Group(),s=sculpt(91),nest=type==='nest',top=[];baseSlab(s,6,6,C);
+ if(nest){
+  for(let j=0;j<3;j++)for(let i=0;i<15;i++){const a=(i+(j%2)*.5)*.38+.5,r=2.1-j*.06;s.geo(sceneryBall,r*Math.sin(a+Math.PI-.15),.28+j*.25,r*Math.cos(a+Math.PI-.15),.46,.17,.25,[0xb39c6c,0xa58e60,0x97815a][(i+j)%3],0,a+Math.PI-.15,0)}
+  s.turned(0,0,[[.14,.62],[.24,.62],[.3,.3],[.98,.24],[1,.4],[1.04,.4]],C.METAL,14);for(const [x,z] of [[1.15,-.5],[-1.1,-.7]]){s.box(x,.34,z,.5,.4,.36,0x5b6444);s.box(x,.56,z,.54,.05,.4,0x6d7753)}
+ }else{
+  casting(s,0,.14,0,4,1.3,4,C.TAN);for(const f of [0,1,2,3])plating(s,0,.14,0,4,1.3,4,f,C.TAN,3,C);hazard(s,0,.3,2.14,2.6,.2);s.turned(0,0,[[1.4,1.5],[1.52,1.5],[1.56,1.4]],C.METAL,24)
+ }
+ s.mesh(base);g.add(base);
+ return {g,w:6,d:6,h:nest?1.9:2.8,fixed:true,
+  mount(parts){
+   // The tank code reads a track, so it gets one that does nothing.
+   parts.tracks.push(Object.assign(hitbox(.1,.1,.1),{distance:0,roll(){}}));
+   if(nest){
+    const deck=new T.Group(),k=1.35;parts.turret.position.y=1.02;deck.scale.setScalar(k);parts.turret.add(deck);gunMount(deck,C.TAN);
+    parts.cradle.position.set(0,.35*k,.42*k);const slide=parts.guns[0].parent,gun=new T.Group();gun.scale.setScalar(k);gun.position.z=.09;slide.add(gun);heavyGun(gun);parts.guns[0].position.set(0,.03*k,1.5*k+.09);top.push(parts.turret)
+   }else{
+    // The Behemoth's own turret and guns.
+    const t=behemoth(0,0,false),deck=new T.Group();units.splice(units.indexOf(t),1);scene.remove(t.root,t.circle);
+    deck.scale.copy(t.model.scale);deck.position.y=1.56;parts.body.remove(parts.turret);parts.body.add(deck);t.turret.position.set(0,0,0);deck.add(t.turret);Object.assign(parts,{turret:t.turret,cradle:t.cradle,guns:t.guns});top.push(deck)
+   }
+  },
+  show(k){base.scale.y=Math.max(.02,smooth(Math.min(1,k*1.5)));for(const t of top)t.visible=k>=.85}
+ }
+}
 // Poles and planks round a building that is going up by hand, the drawing table, and the stock that gets used up.
 function worksite(w,d,h){
  const g=new T.Group(),s=sculpt(8),a=w/2+.25,b=d/2+.25,pole=0xb8a070,stock=new T.Group();

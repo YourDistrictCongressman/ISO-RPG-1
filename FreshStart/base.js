@@ -32,21 +32,7 @@ function musterBoard({roster,waves,deadline,buy,recruit}){
  return {
   // Photograph one recruit of each kind with the live renderer.
   shoot(){
-   const target=new T.WebGLRenderTarget(208,208,{encoding:T.sRGBEncoding}),set=new T.Scene(),lens=new T.PerspectiveCamera(17,1,.1,20),data=new Uint8Array(208*208*4);
-   set.add(new T.HemisphereLight(0xfff0d8,0x5a5142,.62));const sun=new T.DirectionalLight(0xffe7c4,.95);sun.position.set(-2,3,4);set.add(sun);
-   const map=sightMap.value;sightMap.value=daylight;
-   const tint=renderer.getClearColor(new T.Color()),veil=renderer.getClearAlpha();
-   try{
-    for(const [role] of roster){
-     const {root}=editorModel({type:role,x:0,z:0,turn:0});set.add(root);root.position.set(0,0,0);root.rotation.y=.12;root.updateMatrixWorld(true);
-     const skull=root.getObjectByName('head')||root.getObjectByName('Head'),eye=skull?skull.getWorldPosition(new T.Vector3()):new T.Vector3(0,1.6,0);
-     lens.position.set(eye.x+.35,eye.y+.1,eye.z+3.1);lens.lookAt(eye.x,eye.y-.16,eye.z);
-     renderer.setRenderTarget(target);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(set,lens);renderer.readRenderTargetPixels(target,0,0,208,208,data);
-     const c=document.createElement('canvas');c.width=c.height=104;const g=c.getContext('2d'),full=document.createElement('canvas');full.width=full.height=208;
-     const f=full.getContext('2d'),image=f.createImageData(208,208);for(let y=0;y<208;y++)image.data.set(data.subarray((207-y)*832,(208-y)*832),y*832);f.putImageData(image,0,0);
-     g.imageSmoothingQuality='high';g.drawImage(full,0,0,104,104);faces.set(role,c);set.remove(root)
-    }
-   }finally{sightMap.value=map;renderer.setRenderTarget(null);renderer.setClearColor(tint,veil);target.dispose()}
+   for(const [role,c] of photograph(roster.map(([role])=>headshot(role))))faces.set(role,c);
    for(const [role,name,cost,time] of roster)add(role,name,cost,name+' · ready in '+time+' seconds at the barracks door',face(role));
    const vest=document.createElement('div');vest.innerHTML='<svg viewBox="0 0 52 52"><path fill="#7d8a58" d="M14 7l6 3q6 5 12 0l6-3 3 13-3 3v21q-12 5-24 0V23l-3-3z"/><path fill="#5d6942" d="M15 26h22v3H15zm0 8h22v3H15zM25 13h2v31h-2z"/><path fill="#a4b077" d="M16 28h7v7h-7zm13 0h7v7h-7z"/></svg>';
    add('armor','Flak vests',5,'+30 HP for every soldier, including recruits',vest.firstChild)
@@ -69,6 +55,30 @@ function musterBoard({roster,waves,deadline,buy,recruit}){
    queue.forEach((q,i)=>{const d=row.children[i],left=q.ready-clock;d.querySelector('b').textContent=left<=0?'Exit blocked':i?'Next':Math.ceil(left)+' s';d.querySelector('i').style.width=100*clamp(1-left/q.span,0,1)+'%'})
   }
  }
+}
+// Small pictures of models for buttons, taken with the live renderer. Each shot is {key,root,from,at}: where the
+// camera stands and what it looks at. Returns a canvas for each key.
+function photograph(shots){
+ const out=new Map(),target=new T.WebGLRenderTarget(208,208,{encoding:T.sRGBEncoding}),set=new T.Scene(),lens=new T.PerspectiveCamera(17,1,.1,200),data=new Uint8Array(208*208*4);
+ set.add(new T.HemisphereLight(0xfff0d8,0x5a5142,.62));const sun=new T.DirectionalLight(0xffe7c4,.95);sun.position.set(-2,3,4);set.add(sun);
+ const map=sightMap.value;sightMap.value=daylight;
+ const tint=renderer.getClearColor(new T.Color()),veil=renderer.getClearAlpha();
+ try{
+  for(const {key,root,from,at} of shots){
+   set.add(root);root.updateMatrixWorld(true);lens.position.copy(from);lens.lookAt(at);
+   renderer.setRenderTarget(target);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(set,lens);renderer.readRenderTargetPixels(target,0,0,208,208,data);
+   const c=document.createElement('canvas');c.width=c.height=104;const g=c.getContext('2d'),full=document.createElement('canvas');full.width=full.height=208;
+   const f=full.getContext('2d'),image=f.createImageData(208,208);for(let y=0;y<208;y++)image.data.set(data.subarray((207-y)*832,(208-y)*832),y*832);f.putImageData(image,0,0);
+   g.imageSmoothingQuality='high';g.drawImage(full,0,0,104,104);out.set(key,c);set.remove(root)
+  }
+ }finally{sightMap.value=map;renderer.setRenderTarget(null);renderer.setClearColor(tint,veil);target.dispose()}
+ return out
+}
+// One soldier of a kind, head and shoulders.
+function headshot(type){
+ const {root}=editorModel({type,x:0,z:0,turn:0});root.position.set(0,0,0);root.rotation.y=.12;root.updateMatrixWorld(true);
+ const skull=root.getObjectByName('head')||root.getObjectByName('Head'),eye=skull?skull.getWorldPosition(new T.Vector3()):new T.Vector3(0,1.6,0);
+ return {key:type,root,from:new T.Vector3(eye.x+.35,eye.y+.1,eye.z+3.1),at:new T.Vector3(eye.x,eye.y-.16,eye.z)}
 }
 // The M998 as it left South Bend in 1985: a wide, flat-sided body, a slotted nose
 // with round lamps, X-ribbed doors and an upright split windshield. Faces +x.
