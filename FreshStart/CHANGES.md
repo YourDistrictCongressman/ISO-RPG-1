@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 16:15 -08:00 | Claude | 0.98.86: no more crude decorative guns
+- Files: base.js, harbor.js, menu.js, README.md, CHANGES.md
+- What and why: Matt wants no machine guns that are just low-quality decorations. The Last Tide warship's deck gun and its close-in machine gun are rebuilt in detail, and the Port Security rack holds four modelled carbines. The spotting scope in the Fort Switchback watchtowers looked like a bad gun, so it is now a pale telescope on a wooden tripod.
+- Tested: harbor 45 and 43, harbor 45 --paths, base 43 (plain, --scenes, --paths), ranch 43, menu-check; the guns, the rack and the telescope up close in Chrome.
+- Good to know: all of it is still scenery. Nothing fires or blocks differently. `harbor 43 --scenes` stops with "scene did not start", and did before this change too. Nobody timed the frame rate.
+
 ### 2026-12-31 16:14 -08:00 | Claude | 0.98.85: a Humvee soldiers can drive, with a working roof gun
 - Files: vehicles.js (new), tools/vehicle-test.js (new), base.js, game.js, ambush.js, behemoth.js, vision.js, tools/mission-shell.html, tools/sim.cjs, menu.js, README.md, CHANGES.md
 - What and why: Matt found the convoy Humvee's gun basic and wants the Humvee usable. It has a detailed .50 caliber gun on a ring with a shield, and so does the convoy's. Test Range has a Humvee yard. Soldiers sent to the Humvee walk over and get in: one drives, one takes the gun, three ride. It steers like a car instead of turning on the spot, and its gun makes men near the impacts duck.

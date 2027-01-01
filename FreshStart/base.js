@@ -267,8 +267,14 @@ function lookout(x,z,name='Road overlook'){
  for(const a of [-1,1])for(const b of [-1,1])lid.bar([a*1.38,3.4,b*1.38],[a*1.38,5.62,b*1.38],.1,wood);
  for(const q of [-1,1])lid.box(0,5.8,q*.86,3.5,.09,1.9,0x5b6357,q*.24);for(let i=0;i<8;i++)for(const q of [-1,1])lid.box(-1.6+i*.457,5.86,q*.86,.05,.05,1.88,0x6d766a,q*.24);
  for(let i=0;i<11;i++)s.box(0,.3+i*.29,1.66-i*.012,.58,.05,.07,wood);for(const q of [-.3,.3])s.bar([q,0,1.7],[q,4.35,1.52],.07,wood);
- // A spotting scope on its post and an ammunition crate.
- s.bar([1.05,3.4,-1.05],[1.05,4.55,-1.05],.06,0x2f3430);s.bar([.98,4.6,-.86],[1.15,4.64,-1.32],.12,0x3b423b);s.box(-1.1,3.56,1.08,.5,.3,.32,0x5b6444);s.mesh(g);
+ // A big spotting telescope on a wooden tripod, pale with a glass front so nobody takes it for a gun.
+ {const px=1.02,pz=-1.02,at=(t,h=0)=>[px+.2*t,4.62+.09*t+h,pz-.6*t],pale=0xd9d0b4,black=0x25282a,brass=0xb98d3c;
+  for(let i=0;i<3;i++){const a=.35+i*2.094,e=[px+.27*Math.sin(a),3.42,pz+.27*Math.cos(a)];s.bar([px,4.4,pz],e,.05,0x9a6f41);s.box(e[0],3.44,e[2],.08,.05,.08,black)}
+  s.rod(px,4.42,pz,.14,.09,black);s.box(px,4.5,pz,.09,.12,.12,brass);
+  s.bar(at(-.5),at(.42),.17,pale);s.bar(at(.4),at(.78),.24,pale);s.bar(at(.76),at(.82),.27,black);s.bar(at(.815),at(.83),.21,0x7fb4c4);
+  for(const t of [-.12,.2])s.bar(at(t),at(t+.05),.2,black);s.bar(at(-.5),at(-.62),.11,black);s.bar(at(-.6),at(-.72,.05),.09,brass);s.bar(at(-.3,.13),at(.05,.13),.05,black);s.bar([px-.13,4.6,pz+.12],[px+.13,4.6,pz+.12],.045,brass)}
+ // An ammunition crate.
+ s.box(-1.1,3.56,1.08,.5,.3,.32,0x5b6444);s.mesh(g);
  const cap=new T.Group();lid.mesh(cap);g.add(cap);cap.traverse(m=>{if(m.isMesh)m.material=m.material.clone()});
  const tower=addTower({name,base:0,gap:.58,guard:.6,yaw:Math.PI,away:V(0,1),block:blocks.at(-1),
   way:[{p:V(x,z+2.2)},{p:V(x,z+2,floor),ladder:true},{p:V(x,z+.9,floor)}],

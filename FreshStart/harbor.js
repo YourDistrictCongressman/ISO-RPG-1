@@ -71,7 +71,13 @@ function harborMission(){
   s.box(3.45,1.2,-.6,.7,.36,.4,0x47533e);for(let i=0;i<3;i++)s.rod(3.24+i*.2,1.18,-.39,.09,.04,0xd9cfb4,Math.PI/2);s.bar([3.72,1.34,-.7],[3.86,2.25,-.75],.02,0x22282a);s.box(2.5,1.05,-.45,.46,.03,.34,0xeee3c9);
   s.rod(1.75,1.07,-.68,.2,.06,0x2f3a3c);s.bar([1.75,1.07,-.68],[1.83,1.42,-.58],.03,0x2f3a3c);s.geo(sceneryBall,1.88,1.44,-.52,.22,.14,.22,0x3f6b52);
   s.box(2.7,.5,-1.6,.52,.07,.52,0x5b6260);s.box(2.7,.84,-1.84,.5,.6,.06,0x5b6260);s.rod(2.7,.25,-1.6,.09,.5,0x33393b);
-  s.box(-4.2,1.1,-3.32,1.5,.1,.16,0x5e4630);s.box(-4.2,.4,-3.3,1.5,.12,.24,0x5e4630);for(let i=0;i<4;i++){const a=-4.75+i*.37;s.bar([a,.46,-3.24],[a,1.62,-3.3],.05,0x2b2e2f);s.box(a,.66,-3.24,.07,.42,.1,0x6d4b30)}
+  s.box(-4.2,1.1,-3.32,1.5,.1,.16,0x5e4630);s.box(-4.2,.4,-3.3,1.5,.12,.24,0x5e4630);for(let i=0;i<4;i++){const a=-4.75+i*.37;
+   // A carbine standing on its butt: stock, receiver, magazine, handguard, barrel and sights.
+   const y0=.46,z=-3.2,steel=0x2b2e2f,walnut=i%2?0x7d4a28:0x8a5530;
+   s.box(a,y0+.02,z,.06,.03,.17,steel);s.box(a,y0+.15,z,.055,.25,.15,walnut,-.04);s.box(a,y0+.33,z-.015,.05,.16,.09,walnut,-.16);
+   s.box(a,y0+.5,z-.03,.06,.22,.085,steel);s.box(a,y0+.51,z+.07,.04,.075,.16,steel,.12);s.bar([a,y0+.41,z+.03],[a,y0+.44,z+.08],.018,steel);s.bar([a+.03,y0+.55,z-.03],[a+.075,y0+.55,z-.03],.02,0x8b8d88);
+   s.box(a,y0+.75,z-.03,.055,.3,.075,walnut);s.box(a,y0+.87,z-.03,.062,.025,.082,steel);s.bar([a,y0+.88,z-.035],[a,y0+1.24,z-.035],.032,steel);s.bar([a,y0+1.2,z-.035],[a,y0+1.27,z-.035],.045,steel);
+   s.box(a,y0+1.14,z+.005,.014,.05,.05,steel);s.box(a,y0+.6,z+.03,.04,.03,.03,steel)}
   for(let i=0;i<4;i++){s.box(-2.5+i*.62,1,-3.12,.58,1.9,.5,i%2?0x5d6f68:0x66776f);for(let k=0;k<3;k++)s.box(-2.5+i*.62,1.62-k*.07,-2.86,.34,.025,.02,0x36423f);s.box(-2.3+i*.62,1.05,-2.85,.04,.14,.03,0xc7bf9f)}solid(-1.57,-3.12,2.5,.5,2);
   s.box(2.9,1.68,-3.38,2.1,1.2,.05,0x6d4b30);s.box(2.9,1.68,-3.35,1.96,1.06,.03,0x7fa8a4);s.box(2.7,1.42,-3.33,1.5,.42,.02,0xd9c792);s.box(3.1,1.7,-3.325,.12,.7,.02,0x5f8a90);for(const [a,b] of [[2.4,1.5],[3.4,1.52],[3.1,2]])s.box(a,b,-3.31,.07,.07,.02,0xd62f22);
   s.box(-4.75,.44,.9,.5,.08,2.2,0x8a633f);for(const b of [.1,1.7])s.box(-4.75,.2,b,.44,.4,.08,0x5e4630);solid(-4.75,.9,.5,2.2,.5);
@@ -515,11 +521,30 @@ function harborMission(){
   for(const [h,w] of [[2,4.4],[3.5,3.2],[4.8,1.9]]){const k=h/6.4*(mt-my)/6.4*6.4;s.box(mx+.1+h*.18,my+k,0,.16,.14,w,dark);for(const f of [-1,1])s.turned(mx+.1+h*.18,f*w*.46,[[my+k,.12],[my+k+.32,.2],[my+k+.5,.13],[my+k+.56,.001]],0xe5e2d4,8)}
   s.turned(mx+1.2,0,[[mt,.1],[mt+.2,.42],[mt+.6,.42],[mt+.8,.001]],0xe5e2d4,10);s.bar([mx+1.2,mt,0],[mx+1.2,mt+1.8,0],.05,dark);
   // Forward gun, launch cells, close-in gun, boats, davits and stowed torpedoes.
-  const gx=-L*.345,gy=at(gx)[1];s.turned(gx,0,[[gy,1.05],[gy+.2,1.05],[gy+.2,.9]],dark,14);
-  s.loft([[V3(gx-1,gy+.2,-.7),V3(gx+1.1,gy+.2,-.85),V3(gx+1.1,gy+.2,.85),V3(gx-1,gy+.2,.7)],[V3(gx-.6,gy+1.4,-.4),V3(gx+.9,gy+1.55,-.6),V3(gx+.9,gy+1.55,.6),V3(gx-.6,gy+1.4,.4)]],lite);s.bar([gx-.7,gy+.9,0],[gx-4,gy+1.45,0],.2,grey);s.bar([gx-.7,gy+.9,0],[gx-1.7,gy+1.07,0],.34,dark);
+  const gx=-L*.345,gy=at(gx)[1];s.turned(gx,0,[[gy,1.2],[gy+.1,1.2],[gy+.1,1.08],[gy+.24,1.08],[gy+.24,.9]],dark,20);
+  for(let i=0;i<16;i++){const a=i*Math.PI/8;s.rod(gx+1.14*Math.sin(a),gy+.12,1.14*Math.cos(a),.07,.05,grey)}
+  {
+   // The gunhouse: a shell with cut corners, then its slot, barrel, sight, hatch, door and vents.
+   const shell=(y,f,b,w,c)=>[[f+c,-w],[b-c*.6,-w],[b,-w+c*.6],[b,w-c*.6],[b-c*.6,w],[f+c,w],[f,w-c],[f,-w+c]].map(([x,z])=>V3(gx+x,gy+y,z)),along=(t,h=0)=>[gx-.7-3.5*t,gy+.86+.58*t+h,0];
+   s.loft([shell(.22,-1.12,1.2,.86,.3),shell(.34,-1.16,1.24,.9,.32),shell(.86,-1.02,1.2,.86,.36),shell(1.42,-.6,1.02,.62,.26),shell(1.52,-.44,.9,.5,.2)],(i,j)=>i===1?dark:i===4?grey:j===7?grey:lite);
+   s.box(gx-.86,gy+.98,0,.5,.66,.36,ink,0,0,-.5);s.bar(along(0),along(.2),.46,dark);s.bar(along(.18),along(.24),.52,grey);
+   s.bar(along(.2),along(.52),.27,grey);s.bar(along(.5),along(.97),.2,grey);for(const t of [.34,.5])s.bar(along(t),along(t+.02),.32,dark);s.bar(along(.94),along(1.02),.27,dark);s.bar(along(1.015),along(1.025),.14,0x0c0e0f);
+   s.box(gx+.45,gy+1.56,.2,.44,.07,.44,dark);s.bar([gx+.25,gy+1.62,.2],[gx+.65,gy+1.62,.2],.035,ink);s.box(gx-.1,gy+1.6,-.26,.26,.2,.2,dark);s.box(gx-.24,gy+1.62,-.26,.03,.11,.13,glass);
+   s.box(gx+1.225,gy+.72,0,.05,.74,.46,dark);s.box(gx+1.26,gy+.74,.14,.03,.05,.12,ink);
+   for(const f of [-1,1]){for(let i=0;i<4;i++)s.box(gx+.55,gy+.5+i*.1,f*.9,.46,.035,.04,ink);for(let i=0;i<4;i++)s.bar([gx-.3,gy+.42+i*.24,f*(.93-.035*i)],[gx,gy+.42+i*.24,f*(.93-.035*i)],.03,ink)}
+  }
   const cells=(x,n,m)=>{const y=at(x)[1];s.box(x,y+.12,0,n*.62+.3,.24,m*.62+.3,dark);for(let i=0;i<n;i++)for(let j=0;j<m;j++)s.box(x+(i-(n-1)/2)*.62,y+.26,(j-(m-1)/2)*.62,.52,.05,.52,(i+j)%2?lite:grey)};
   cells(-L*.27,big?4:3,big?5:4);if(big)cells(15.8,5,5);
-  for(const [x,y] of big?[[-12.6,2.6],[13,2.5]]:[[7.6,2.6]]){s.turned(x,0,[[y0+y-.2,.44],[y0+y+.3,.4],[y0+y+.3,.3],[y0+y+1.2,.36],[y0+y+1.6,.24],[y0+y+1.7,.001]],0xe5e2d4,12);s.bar([x,y0+y+.6,0],[x+(x<0?-1.3:1.3),y0+y+.75,0],.16,ink)}
+  for(const [x,y] of big?[[-12.6,2.6],[13,2.5]]:[[7.6,2.6]]){
+   // Close-in gun: yoke on a turntable, ammunition drum, six clamped barrels and the radar dome on top.
+   const e=x<0?-1:1,h=y0+y,ivory2=0xe5e2d4,along=(t,a=0,k=0)=>[x+e*(.3+t),h+.8+.12*t+k*Math.cos(a),k*Math.sin(a)];
+   s.turned(x,0,[[h-.2,.62],[h-.02,.62],[h+.02,.54],[h+.16,.54],[h+.18,.3]],grey,18);for(let i=0;i<10;i++){const a=i*Math.PI/5;s.rod(x+.57*Math.sin(a),h+.005,.57*Math.cos(a),.05,.05,dark)}
+   for(const f of [-1,1]){s.box(x,h+.6,f*.38,.5,.96,.09,ivory2);s.box(x-e*.1,h+.3,f*.4,.62,.34,.1,ivory2);s.bar([x,h+.82,f*.4],[x,h+.82,f*.47],.26,grey);s.box(x-e*.18,h+.52,f*.435,.14,.2,.03,dark)}
+   s.bar([x-e*.04,h+.44,-.33],[x-e*.04,h+.44,.33],.5,grey);for(const f of [-.33,0,.33])s.bar([x-e*.04,h+.44,f-.015],[x-e*.04,h+.44,f+.015],.54,dark);s.bar([x+e*.18,h+.5,.16],[x+e*.3,h+.74,.12],.13,dark);
+   s.box(x,h+.82,0,.72,.32,.4,ivory2);s.bar(along(0),along(.24),.34,dark);
+   for(let i=0;i<6;i++){const a=i*Math.PI/3;s.bar(along(.2,a,.085),along(1.42,a,.085),.052,ink)}for(const t of [.5,.92,1.3])s.bar(along(t),along(t+.05),.26,dark);s.bar(along(.24),along(1.3),.07,grey);
+   s.turned(x,0,[[h+1,.24],[h+1.06,.37],[h+1.16,.4],[h+1.72,.4],[h+1.95,.34],[h+2.1,.2],[h+2.16,.001]],ivory2,18);s.turned(x,0,[[h+1.16,.405],[h+1.2,.412],[h+1.24,.405]],dark,18)
+  }
   for(const f of [-1,1]){
    const x=big?4.8:-.2,z=f*B*.72;s.loft([[-1.7,.3,.5],[1,.42,.5],[2,.05,.62]].map(([u,w,h])=>[V3(x-u,y0+.7,z-w*.6),V3(x-u,y0+.8+h,z-w),V3(x-u,y0+.8+h,z+w),V3(x-u,y0+.7,z+w*.6)]),(i,j)=>j===1?0x3a4144:0xd9682a);for(const u of [-1.2,1])s.bar([x+u,y0,z+f*.5],[x+u,y0+2.2,z],.12,dark);
    for(let i=0;i<4;i++){const u=(big?-6:-7)+i*1.1;s.bar([u,y0+(big?2.7:2.5),f*(z0/2+.12)],[u+.8,y0+(big?2.7:2.5),f*(z0/2+.12)],.5,0xeae6d8)}
