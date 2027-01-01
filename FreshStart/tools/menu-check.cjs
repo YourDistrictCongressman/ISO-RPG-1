@@ -48,15 +48,15 @@ for(const view of ['campaign','select'])for(const team of ['Texans','Blue','Gree
  assert.equal(html.includes('>Dry Creekbed</a>')||html.includes('</b>Dry Creekbed</a>'),team==='Texans')
 }
 localStorage.getItem=()=>'rail';location.hash='#campaign';render();assert(elements.page.innerHTML.includes('Continue · Dead Freight'));
-location.hash='';render();assert(/<a href="#campaign"><b>02<\/b>Campaign 1<\/a><button class="bonus" disabled><b>03<\/b><span>Campaign 2/.test(elements.page.innerHTML));
+location.hash='';render();assert(/<a href="#campaign"><b>02<\/b>Campaign 1<\/a><a href="#select"><b>03<\/b>Mission Select/.test(elements.page.innerHTML));
 location.hash='#tutorial';render();assert(elements.page.innerHTML.includes('mission=range&tutorial=1'));
-location.hash='';render();assert(elements.page.innerHTML.includes('&mission=range"><b>06</b>Test Range</a>'));
+location.hash='';render();assert(elements.page.innerHTML.includes('&mission=range"><b>05</b>Test Range</a>'));
 // Night Training is always on the main menu. Once it is locked, it opens when the campaign has been won.
 const plain=(won,locked)=>{localStorage.getItem=k=>k==='oa.bonus'&&won?'1':null;const text=fs.readFileSync('menu.js','utf8').replace(/bonusLocked=\w+/,'bonusLocked='+locked);new Function('document','location','localStorage','let onhashchange,onkeydown;'+fs.readFileSync('quality.js','utf8')+text+';return menu')(document,location,localStorage)();return elements.page.innerHTML};
 location.hash='';
 for(const [won,locked,open] of [[false,false,true],[false,true,false],[true,true,true]]){
  const page=plain(won,locked);
- assert(page.includes('Night Training')&&page.includes('<b>06</b>Test Range'));assert.equal(page.includes('&mission=bigfoot"'),open)
+ assert(page.includes('Night Training')&&page.includes('<b>05</b>Test Range'));assert.equal(page.includes('&mission=bigfoot"'),open)
 }
 // Browsers keep an old copy of the game unless every build number moves with the version.
 {const text=fs.readFileSync('menu.js','utf8'),version=text.match(/OA  \/  ([\d.]+)/)[1],builds=[...text.matchAll(/build=(\d+)/g)].map(m=>m[1]);

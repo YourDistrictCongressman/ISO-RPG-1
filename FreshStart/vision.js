@@ -37,7 +37,7 @@ function screenTick(){
  }
 }
 function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&sightline(sight(u),p,.01)&&(!v||clearArmor(u,v))}
-function inTeamSight(friends,p,v){return clearFog||friends.some(u=>canSee(u,p,v))||toyTrain.out&&canSee(toyTrain,p,v)}
+function inTeamSight(friends,p,v){return clearFog||friends.some(u=>canSee(u,p,v))||!!operation?.lookouts?.some(u=>canSee(u,p,v))||toyTrain.out&&canSee(toyTrain,p,v)}
 // Every lit material dims with the sight map by default, so nothing spawned later
 // (rubble, torn sacks, cloned wreckage) can glow in the dark. A surface that lights
 // itself opts out with userData.selfLitInSight.
@@ -122,7 +122,7 @@ function installVision(){
   if(!job){
    if(clock<next)return;
    next=clock+.12;
-   const observers=toyTrain.out?[...team(),toyTrain]:team();
+   const observers=toyTrain.out?[...team(),toyTrain]:team().concat(operation?.lookouts||[]);
    const key=sceneryVersion+':'+observers.map(u=>[Math.round(sight(u).x*5),Math.round(sight(u).z*5),visionRange(u)].join(',')).join('|');
    if(key===signature)return;
    job={observers,at:0,whole:!signature||signature==='clear'};signature=key

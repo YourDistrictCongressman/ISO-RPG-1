@@ -21,7 +21,7 @@ function backdrop(){
  const art=document.getElementById('art');
  // A phone shows a still picture here and keeps its memory for the mission.
  document.body.classList.toggle('phone',onPhone);if(onPhone)return;
- const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09895'+(motion?.matches?'&freeze=1':'');
+ const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09896'+(motion?.matches?'&freeze=1':'');
  if(portrait?.getAttribute('src')===src)return;
  portrait?.remove();portrait=null;
  if(!src)return;
@@ -39,7 +39,7 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.98.95'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.98.96'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
 function badge(t){return '<span class="mark" style="--team:'+teams[t]+'"></span>'}
@@ -56,7 +56,7 @@ function menu(){
  let html='';
  const listing=view==='select'||view==='campaign';
  document.body.classList.toggle('listing',listing);
- const start='mission.html?build=09895&'+new URLSearchParams(prefs);
+ const start='mission.html?build=09896&'+new URLSearchParams(prefs);
  if(listing){
   html='<h2>'+(view==='campaign'?'Campaign 1':'Mission Select')+'</h2>';
   html+='<div class="tabs">'+names.map(t=>'<a aria-current="'+(team===t?'page':'false')+'" style="--team:'+teams[t]+'" href="#'+view+'/'+t+'">'+badge(t)+t+'</a>').join('')+'</div>';
@@ -73,7 +73,7 @@ function menu(){
    const id='<b>'+String(i+1).padStart(2,'0')+'</b>';
    html+=team==='Texans'?'<a '+(i?'':'class="go" ')+'href="'+start+'&mission='+mission+'">'+id+title+'</a>':'<button disabled>'+id+' Coming soon</button>'
   }
-  if(view==='select')html+='<small>UNIVERSAL MAPS</small><a href="'+start+'&mission=range">Test Range</a><a href="'+start+'&mission=tanks">Tank Test (temporary)</a>';
+  if(view==='select')html+='<small>UNIVERSAL MAPS</small><a href="'+start+'&mission=range">Test Range</a><a href="'+start+'&mission=tanks">Tank Test (temporary)</a><a href="'+start+'&mission=bigbattle&base=trucks">Big Battle Test: Supply Trucks</a><a href="'+start+'&mission=bigbattle&base=mcv">Big Battle Test: MCV</a>';
   html+=back()
  }else if(view==='settings'){
   html=`<h2>Settings</h2><label>Kid's Mode<input id="kids" type="checkbox"></label>
@@ -108,7 +108,7 @@ function menu(){
   html='<h2>Quit game?</h2><p id="exitText">Close Orange Alarm and end this session?</p><button id="exit">Quit</button>'+back()
  }else{
   // Placing scenery needs a mouse, and a phone closes its own tabs.
-  html=[['Tutorial','#tutorial'],['Campaign 1','#campaign'],['Campaign 2',null,'<small>COMING SOON</small>','Build a base and fight bigger battles.'],['Mission Select','#select'],['Night Training',bonus()?start+'&mission=bigfoot':null,'<small>BONUS MISSION</small>',bonusLocked?'Finish Campaign 1 to unlock it.':'Open for now. Later, finish Campaign 1 to unlock it.'],['Test Range',start+'&mission=range'],
+  html=[['Tutorial','#tutorial'],['Campaign 1','#campaign'],['Mission Select','#select'],['Night Training',bonus()?start+'&mission=bigfoot':null,'<small>BONUS MISSION</small>',bonusLocked?'Finish Campaign 1 to unlock it.':'Open for now. Later, finish Campaign 1 to unlock it.'],['Test Range',start+'&mission=range'],
    !onPhone&&['Level Editor',start+'&editor=dry'],['Settings','#settings'],!onPhone&&['Quit','#quit']].filter(Boolean).map(([t,to,tag,note],i)=>{
     const text='<b>0'+(i+1)+'</b>'+(tag?'<span>'+t+tag+'<em>'+note+'</em></span>':t);
     return !to?'<button class="bonus" disabled>'+text+'</button>':'<a '+(tag?'class="bonus" ':'')+'href="'+to+'">'+text+'</a>'

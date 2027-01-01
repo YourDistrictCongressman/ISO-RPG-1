@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2027-01-01 00:01 -08:00 | Claude | 0.98.96: Big Battle Test, and Campaign 2 off the main menu
+- Files: bigbattle.js (new), battle-kit.js (new), tools/bigbattle-test.js (new), campaign.js, game.js, behemoth.js, vision.js, tanktest.js, menu.js, tools/mission-shell.html, tools/sim.cjs, tools/path-scan.cjs, tools/menu-check.cjs, README.md, CHANGES.md
+- What and why: Matt wants to try two ways to set up a base on the first Campaign 2 map, then cut one. Supply trucks park on outriggers and engineers build by hand; the MCV folds out, and queued buildings stand as soon as they are placed. Both have a core, Barracks, Armor Works and Oil Depot in that order, five wells to capture, and a Roughneck that pumps oil pools and carries one light gun. The SSF has a base and sends raids. Matt also asked for Campaign 2 to leave the main menu; its maps go in Mission Select.
+- Tested: bigbattle 43 (plain, --mcv, --war), bigbattle 7 --mcv --war, path-scan, dry 43, ambush 45, ranch 43, base 43, airfield 43, radar 43, harbor 43, tanks 43 (--mechs, --tanks), range 43 --vehicles, menu-check, full build; deploying, queueing and placing with mouse clicks in Chrome.
+- Good to know: a building is a tank unit with `kind.structure`, so damage and aiming are the tank code. `operation.press` lets a mission take a click first, and `operation.lookouts` gives buildings sight.
+
 ### 2026-12-31 23:58 -08:00 | Claude | 0.98.95: the Norther on Dead Air
 - Files: radar.js, airfield.js, tanktest.js, mechs.js (header comment only), game.js, tools/sim.cjs, tools/radar-test.js, menu.js, README.md, CHANGES.md
 - What and why: Matt wanted the Norther introduced in a Dead Air hangar, and a fortified position to assault with it. Hangar 1 is taller, with a 5.2 m door, and stays locked until both radars are back. A walled SSF strongpoint with a jammer now fills the empty northwest corner. Any soldier pilots the Norther, somebody on foot shuts the jammer down, then the Engineer transmits. The map is the same size. Matt's backstory is in the brief, the signs and the Commander's line: the Norther is a top secret prototype, pulled out because the SSF attacked. Enemies ignore an empty mech, a destroyed one throws its pilot clear, and a group sent to one keeps the Engineer and Commander for last.

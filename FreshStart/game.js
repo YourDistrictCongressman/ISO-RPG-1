@@ -34,12 +34,12 @@ function toughen(u){
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:48,rail:43,harbor:90,tanks:62,bigfoot:84})[fieldId]||22;
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:48,rail:43,harbor:90,tanks:62,bigfoot:84,bigbattle:100})[fieldId]||22;
 // Twin Falls runs a little farther to the south than to the other sides.
 const fieldSouth=({locks:50})[fieldId]||fieldLimit,fieldScale=150/(fieldSouth+2);
 const harbor=fieldId==='harbor';
 const operation=typeof campaignIds!=='undefined'&&(campaignIds.indexOf(fieldId)>=2||bonusIds.includes(fieldId))?
- ({ranch:()=>ranchMission(),rail:()=>railMission(),base:()=>baseMission(),locks:()=>locksMission(),porch:()=>porchMission(),airfield:()=>airfieldMission(),radar:()=>radarMission(),harbor:()=>harborMission(),bigfoot:()=>huntMission()})[fieldId]():null;
+ ({ranch:()=>ranchMission(),rail:()=>railMission(),base:()=>baseMission(),locks:()=>locksMission(),porch:()=>porchMission(),airfield:()=>airfieldMission(),radar:()=>radarMission(),harbor:()=>harborMission(),bigfoot:()=>huntMission(),bigbattle:()=>bigBattle()})[fieldId]():null;
 const creek=!ambush&&!practice&&!battle&&!operation;
 const layout=readLayout(options);
 if(layout?.editing||tankTest)clearFog=true;
@@ -4555,6 +4555,7 @@ canvas.onpointerdown=e=>{
  if(insert||operation?.cinematic||paused||!ready||ridge.flight||ambush&&!phase)return;
 
  let x=e.clientX,y=e.clientY;
+ if(operation?.press?.(e.button,x,y))return;
  if(e.button===1){grab={x,y};return}
  if(plotting){drag=null;return plotThrow(x,y)}
  if(e.ctrlKey&&!grenading&&(e.button===0||e.button===2)){
@@ -4600,7 +4601,7 @@ function near(u,x,y){
   if(Math.abs(fx-x)<53&&y>=fy-29&&y<fy+7)return true
  }
  if(u.beast){const [i,j]=at(u.p,1.15);return Math.hypot(x-i,(y-j)*.6)<Math.max(24,.85*height/zoom)}
- let [i,j]=at(u.p,u.kind?.tall||.95+u.model.position.y*.55);return Math.hypot(x-i,(y-j)*.65)<Math.max(17,(u.kind?.tall?1.7:u.tank?tk(1.36):.56)*height/zoom)}
+ let [i,j]=at(u.p,u.kind?.tall||.95+u.model.position.y*.55);return Math.hypot(x-i,(y-j)*.65)<Math.max(17,(u.kind?.wide||(u.kind?.tall?1.7:u.tank?tk(1.36):.56))*height/zoom)}
 // Zoom affects only the orthographic scale. Explicit range presets own pitch and framing.
 let wheelGoal=null,viewMove=null,viewBack=null;
 function rangeView(point,size,yaw=0,tilt=46,span=.58){
@@ -4956,6 +4957,7 @@ function hud(){
   continue
  }
  if(practice&&zoom<5&&u.selected)continue;
+ if(u.kind?.structure){operation.plate(u);continue}
  if(u.dummy||u.rangeBlue){
   if(u.rangeBlue&&u.hp>0){mini.fillStyle='#52b6ff';mini.fillRect(mx(u.p.x)-4,mz(u.p.z)-4,8,8)}
   dummyLabel(u);

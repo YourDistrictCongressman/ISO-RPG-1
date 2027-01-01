@@ -195,7 +195,7 @@ function armorHit(a,b,owner,target){
   if(!tank.tank||tank===owner||tank===target||tank.station!==owner.station||tank.lost)continue;
   const x=tank.p.x-a.x,z=tank.p.z-a.z;
   const k=clamp((x*dx+z*dz)/(len2||1),0,1);
-  if((x-k*dx)**2+(z-k*dz)**2>tk(2.4)**2)continue;
+  if((x-k*dx)**2+(z-k*dz)**2>(tank.kind?.structure?10:tk(2.4))**2)continue;
   if(!ray)ray=new T.Raycaster(a,b.clone().sub(a).normalize(),0,a.distanceTo(b));
   if(tank.armorTime!==clock||tank.armorModel!==tank.model){
    tank.model.updateWorldMatrix(true,true);
