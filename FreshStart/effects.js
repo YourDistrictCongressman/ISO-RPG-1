@@ -336,6 +336,20 @@ function innards(end,wide,deep){
  else for(const [cx,cz,r,y,w,c,t,k] of [[-.3,.12,.46,.012,.05,0,0,9],[.34,-.05,.4,.02,.046,1,1.4,8],[.05,.38,.34,.045,.044,2,2.6,8],[-.08,-.1,.27,.06,.042,0,4,6]]){const p=[];for(let i=0;i<k;i++){const a=t+i*.74,q=r*(1+.24*Math.sin(i*2.3+t));p.push([wide*(cx+q*Math.sin(a)),y+.014*Math.sin(i*2.1+t),deep*(cz+q*Math.cos(a))])}loop(p,w,gut[c])}
  const m=s.mesh(new T.Group());m.name='Innards';return m
 }
+// A helmet and its straps are stiff, so every copy of one can share a shape and be drawn together.
+// The piece sits in a holder, turned the way the bone was.
+const stiffShapes=new WeakMap();
+function stiffPiece(u,m,key,geo){
+ const bone=m.skeleton.bones.find(b=>b.name===(key==='helmet'?'head':key)),source=sameShape(m.geometry);
+ if(!bone||bone.matrixWorld.determinant()<=0)return null;
+ let kinds=stiffShapes.get(source);if(!kinds)stiffShapes.set(source,kinds={});
+ if(!kinds[key]){const g=kinds[key]=geo.clone().applyMatrix4(bone.matrixWorld.clone().invert());g.computeVertexNormals();g.computeBoundingSphere()}
+ const mat=(u.fabrics?.get(m)||m.material).clone();
+ const piece=new THREE.Mesh(kinds[key],mat),holder=new T.Group();
+ bone.matrixWorld.decompose(piece.position,piece.quaternion,piece.scale);
+ holder.add(piece);return holder
+}
+function shiftPiece(o,by){if(o.geometry)o.geometry.translate(-by.x,-by.y,-by.z);else o.children[0].position.sub(by)}
 function breakApart(u,helmetOnly=false,grounded=false,torn=false){
  const separate=!torn&&detachHelmets&&!fixedHelmet(u);
  // However somebody dies, their eyes are shut and their hands are empty.
@@ -376,11 +390,12 @@ function breakApart(u,helmetOnly=false,grounded=false,torn=false){
    geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
    geo.setAttribute('uv',new T.Float32BufferAttribute(coords,2));
    geo.computeVertexNormals();
+   const stiff=key==='helmet'||key.startsWith('strap')?stiffPiece(u,m,key,geo):null;
    const stains=freshMarks();
    cuts.forEach((p,i)=>stains[i].set(p.x,p.y,p.z,1));
-   const mat=stainedMaterial(m.material,stains,true);mat.skinning=false;mat.side=T.DoubleSide;mat.emissive.setHex(0);
+   const mat=stiff?stiff.children[0].material:stainedMaterial(m.material,stains,true);mat.skinning=false;mat.side=T.DoubleSide;mat.emissive.setHex(0);
    if(key==='head'&&separate&&!grounded&&!u.body)mat.map=uncoveredHead(mat.map);
-   const chunk=new THREE.Mesh(geo,mat);geo.computeBoundingSphere();chunk.castShadow=geo.boundingSphere.radius>.1;
+   const chunk=stiff||new THREE.Mesh(geo,mat);geo.computeBoundingSphere();(stiff?.children[0]||chunk).castShadow=geo.boundingSphere.radius>.1;
    if(!groups.has(key))groups.set(key,new T.Group());
    groups.get(key).add(chunk);
    chunk.userData.stains=stains;
@@ -431,17 +446,18 @@ function breakApart(u,helmetOnly=false,grounded=false,torn=false){
   for(const strap of [...group.children]){
    const pts=strap.userData.contact,top=pts.reduce((a,b)=>a.y>b.y?a:b),bottom=pts.reduce((a,b)=>a.y<b.y?a:b);
    const dir=bottom.clone().sub(top);
-   strap.geometry.translate(-top.x,-top.y,-top.z);
+   shiftPiece(strap,top);
    strap.position.copy(top);strap.userData.length=Math.max(.01,dir.length());
    strap.userData.dir=dir.normalize();strap.userData.side=key.endsWith('L')?1:-1;
    delete strap.userData.contact;straps.push(strap)
   }
  }
  for(const [key,m] of groups){
-  const bounds=new THREE.Box3().setFromObject(m),center=bounds.getCenter(V(0,0));
-  const contact=[];
+  const bounds=new THREE.Box3(),contact=[];
+  for(const child of m.children)for(const v of child.userData.contact)bounds.expandByPoint(v);
+  const center=bounds.getCenter(V(0,0));
   for(const child of m.children){
-   child.geometry.translate(-center.x,-center.y,-center.z);
+   shiftPiece(child,center);
    for(const mark of child.userData.stains)if(mark.w){mark.x-=center.x;mark.y-=center.y;mark.z-=center.z}
    for(const v of child.userData.contact)contact.push(v.sub(center));
    delete child.userData.contact
@@ -477,7 +493,7 @@ function breakSnake(s,fallen){
  }
 }
 function disposePiece(m){
- for(const child of m.children){child.geometry.dispose();child.material.dispose()}
+ for(const child of m.children){child.geometry?.dispose();(child.material||child.children[0].material).dispose()}
 }
 // Find support on the actual rotated skin. A rotated local bounding box
 // includes empty corners that can hold a limb visibly above the dirt.

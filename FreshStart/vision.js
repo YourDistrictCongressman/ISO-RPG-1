@@ -327,8 +327,10 @@ function unitSilhouettes(){
    // A radio in the hand belongs to the soldier, not to the cover in front.
    if(u.callTime)u.handset.radio.traverseVisible(solid)
   }
+  // Gear under three pixels across adds nothing to the outline of the soldier who wears it.
+  const least=1.5*zoom/height;
   for(const b of batches.values()){
-   if(!b.live||b.set||!b.casts||!b.mesh.count)continue;
+   if(!b.live||b.set||!b.casts||!b.mesh.count||b.widest<least)continue;
    if(!b.outline)b.outline=batchMesh(b,styles[b.skinned?1:2][+b.enemy],0);
    b.outline.geometry=b.mesh.geometry;b.outline.instanceMatrix=b.mesh.instanceMatrix;b.outline.count=b.mesh.count;layer.add(b.outline)
   }

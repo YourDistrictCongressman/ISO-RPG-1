@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 0.99.9: Big battles: smoke, dropped gear and the fallen cost less to draw (Claude)
+- **Files:** `quality.js`, `effects.js`, `vision.js`, `menu.js`, `README.md`.
+- **What and why:** 0.99.8 was faster on average but hitched when zoomed out. On Matt's PC the processor is the limit, so this cuts separate draws again. Puffs of smoke, dust and flame that share a picture are one draw (`fillPuffs`). Dropped weapons join the batches. Knocked-off helmets and straps now share one shape each (`stiffPiece`), so they do too.
+- **Hitches:** the simpler shapes for LOD are worked out in slices of 1 ms a frame. A large one used to take up to 15 ms at once.
+- **The fallen:** a body that lies still and is drawn wholly in batches is skipped when places are worked out and when three.js looks for things to draw. It is looked at again once a second, or when it moves.
+- **Outlines:** gear under three pixels across gets no outline of its own. The soldier's body still does.
+
 ### 0.99.8: Big battles draw faster: shared drawing, LOD, lighter distant animation, cheaper shadows (Claude)
 - **Files:** `quality.js`, `vision.js`, `effects.js`, `game.js`, `menu.js`, `README.md`.
 - **What and why:** Matt's frame rate was very low in Big Battle with many units. Drawing was about 60% of the time. Each soldier was drawn alone, piece by piece, because each owns copies of the same shapes and paints. `listBatches` now tells shapes and paints apart by what is in them, so soldiers with the same body are drawn together, wounded ones included, with their gear and the small sets of pouches and rivets on it. Their bones and wounds share one picture, and an instance says where its own begin. Each thing keeps its own colour.

@@ -166,6 +166,13 @@ function sameShape(g){
 }
 const paintParts=['map','normalMap','roughnessMap','metalnessMap','bumpMap','aoMap','emissiveMap','alphaMap','envMap'],paintNumbers=['roughness','metalness','emissiveIntensity','bumpScale','opacity','side','shadowSide','vertexColors','flatShading','alphaTest','depthWrite','depthTest','skinning','polygonOffset','polygonOffsetFactor','visible','dithering','envMapIntensity'];
 const paintLook=m=>[!!m.userData.marks,m.emissive.r,m.emissive.g,m.emissive.b,...paintParts.map(k=>m[k]?.uuid),...paintNumbers.map(k=>m[k]),m.normalScale.x,m.normalScale.y,!!m.userData.selfLitInSight].join();
+// Spelling out a look takes a while, so it is kept until something that changes in play does.
+const looks=new WeakMap();
+function lookOf(m){
+ const now=[m.map,m.emissive.getHex(),m.emissiveIntensity,m.opacity,m.roughness,m.metalness,m.side,m.visible,m.depthWrite,m.version],old=looks.get(m);
+ if(old&&now.every((v,i)=>v===old.now[i]))return old.look;
+ const look=paintLook(m);looks.set(m,{now,look});return look
+}
 // Whether a paint still looks as it did when the batch was made up.
 const samePaint=(m,w)=>m===w||m.map===w.map&&m.emissive.equals(w.emissive)&&m.emissiveIntensity===w.emissiveIntensity&&m.opacity===w.opacity&&!m.transparent&&!!m.userData.marks===!!w.userData.marks&&(!m.ownShader||!!m.userData.marks);
 // The wounds and bones of every soldier in a batch share one picture: two matrices' worth for the
@@ -203,40 +210,44 @@ function seatShape(b,g){
  if(!own){own=new THREE.BufferGeometry();own.attributes={...g.attributes,boneStart:b.starts};own.index=g.index;own.boundingSphere=g.boundingSphere;own.drawRange=g.drawRange;b.seated.set(g,own)}
  return own
 }
+// The dead who lie still and are drawn wholly in batches. Nobody has to look through their parts.
+let lying=new Set();
 function listBatches(all=false){
+ lying=new Set(units.filter(u=>u.settled&&!u.tank&&!alive(u)));for(const u of lying){u.root.updateMatrixWorld();(u.restAt??=new THREE.Vector3()).copy(u.root.position)}
  for(const b of batches.values())b.list.length=b.room=0;
- const flying=new Set(shots.map(s=>s.m)),owner=new Map(units.map(u=>[u.root,u])),looks=new Map(),floats=renderer.capabilities.isWebGL2&&renderer.capabilities.floatVertexTextures;
- const look=m=>{let k=looks.get(m);if(k===undefined)looks.set(m,k=paintLook(m));return k};
+ const flying=new Set(shots.map(s=>s.m)),owner=new Map(units.map(u=>[u.root,u])),floats=renderer.capabilities.isWebGL2&&renderer.capabilities.floatVertexTextures;
  if(!bonePicture&&floats){
   bonePicture=new THREE.DataTexture(new Float32Array(boneWide*boneTall*4),boneWide,boneTall,THREE.RGBAFormat,THREE.FloatType);
   boneLent={bones:[],boneTexture:bonePicture,boneTextureSize:boneWide,update(){},frame:-1}
  }
  const walk=(o,u)=>{
   if(!o.visible||flying.has(o)||o.userData.batch)return;
-  const m=o.material;u=owner.get(o)||u;
+  const m=o.material;u=owner.get(o)||u;let alone=!!m;
   // Rivets, pouches and other small sets on a soldier or a weapon join in, piece by piece.
   const set=!!o.isInstancedMesh;
   if(o.isMesh&&(!set||o.count<65&&(u||o.parent!==scene))&&m.isMeshStandardMaterial&&!m.transparent&&(!m.ownShader||o.isSkinnedMesh&&m.userData.marks)&&!o.customDepthMaterial
-   &&(!o.renderOrder||o.renderOrder===.5&&u)&&(!o.isSkinnedMesh||floats&&u&&o.skeleton.bones.length<64&&!o.morphTargetInfluences)&&o.matrixWorld.determinant()>0){
+   &&(!o.renderOrder||o.renderOrder===.5)&&(!o.isSkinnedMesh||floats&&u&&o.skeleton.bones.length<64&&!o.morphTargetInfluences)&&o.matrixWorld.determinant()>0){
    // unitSilhouettes marks a living soldier's gear the first time it is drawn on its own. Batched any
    // sooner, it would let the red or blue outline of the body behind show through.
    const living=!!u&&alive(u)&&!u.dummy,live=living&&o.renderOrder===.5;
    if(living&&!live&&!all)return;
-   const g=sameShape(o.geometry),skinned=!!o.isSkinnedMesh,casts=o.castShadow||unshaded.includes(o),key=[g.id,look(m),o.renderOrder,live&&(u.enemy?2:1),o.receiveShadow,skinned,casts,set].join();
-   if(!batches.has(key))batches.set(key,{list:[],live,enemy:live&&!!u.enemy,order:o.renderOrder,geometry:g,ball:sizeUp(g),material:m,mesh:null,skinned,casts,set,room:0,seated:new Map()});
-   const b=batches.get(key);b.list.push([o,u,o.geometry,m]);b.room+=set?o.count:1
+   const g=sameShape(o.geometry),skinned=!!o.isSkinnedMesh,casts=o.castShadow||unshaded.includes(o),key=[g.id,lookOf(m),o.renderOrder,live&&(u.enemy?2:1),o.receiveShadow,skinned,casts,set].join();
+   if(!batches.has(key))batches.set(key,{list:[],live,enemy:live&&!!u.enemy,order:o.renderOrder,geometry:g,ball:null,material:m,mesh:null,skinned,casts,set,room:0,seated:new Map()});
+   const b=batches.get(key);b.list.push([o,u,o.geometry,m]);b.room+=set?o.count:1;alone=false
   }
+  if(alone)lying.delete(u);
   for(const c of o.children)walk(c,u)
  };
  for(const o of scene.children)walk(o,null);
  for(const [key,b] of batches){
   // Batches of soldiers are few and stay: their seats can't be freed without the shape they share.
-  if(!all&&b.list.length<2&&!(b.skinned&&b.mesh)){if(b.mesh){scene.remove(b.mesh);b.mesh.dispose()}batches.delete(key);continue}
+  if(!all&&b.list.length<2&&!(b.skinned&&b.mesh)){if(b.mesh){scene.remove(b.mesh);b.mesh.dispose()}batches.delete(key);for(const [,u] of b.list)lying.delete(u);continue}
   if(b.mesh?.instanceMatrix.count>=b.room)continue;
   if(b.mesh){scene.remove(b.mesh);b.mesh.dispose();b.outline=null}
   // Its own copy of the paint: switching one between batches and single things is slow. The
   // living also mark their pixels, as unitSilhouettes does for the rest of them.
   if(!b.paint){b.paint=b.material.userData.marks?stainedMaterial(b.material,freshMarks()):b.material.clone();b.paint.color.setRGB(1,1,1);if(b.live)Object.assign(b.paint,{stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp})}
+  b.ball??=sizeUp(b.geometry);
   const room=b.skinned?Math.max(40,b.room*2):b.room+8;
   if(b.skinned){b.starts=new THREE.InstancedBufferAttribute(new Float32Array(room),1).setUsage(THREE.DynamicDrawUsage);b.seated.clear()}
   const m=b.mesh=batchMesh(b,b.paint,room);m.visible=false;
@@ -253,9 +264,9 @@ function spread(m,r){
  if(s===undefined){s=0;for(let i=0;i<m.count;i++){m.getMatrixAt(i,pieceAt);s=Math.max(s,Math.hypot(...pieceAt.elements.slice(12,15))+r*pieceAt.getMaxScaleOnAxis())}spreads.set(m,s+=.5)}
  return s*m.matrixWorld.getMaxScaleOnAxis()
 }
-// The wounded and the outlined, drawn together once while loading, so neither has to be made ready in a fight.
+// The wounded, the outlined and smoke, drawn together once while loading, so none has to be made ready in a fight.
 function woundedBatches(){
- const out=[],seen=new Set();
+ const out=[puffMesh(wispMap(2),2,1)],seen=new Set();
  for(const b of batches.values())if(b.skinned&&!b.material.userData.marks){
   const kind=[!!b.material.map,b.material.vertexColors,b.mesh.receiveShadow,b.material.side].join();if(seen.has(kind))continue;seen.add(kind);
   for(const paint of [!kids&&stainedMaterial(b.material,freshMarks()),!practice&&seen.size<2&&showSilhouettes.styles[1][0]])if(paint){
@@ -269,10 +280,11 @@ const onStage=o=>{while(o&&o!==scene){if(!o.visible)return false;o=o.parent}retu
 const dotsPerMetre=()=>height/zoom*renderer.getPixelRatio(),soldiersSmall=()=>dotsPerMetre()<22;
 // Simpler shapes for soldiers and gear that are small on screen. Corners within the same few
 // centimetres become one, which moves nothing by more than about a pixel at that distance.
-const coarse=[0,.025,.055],simpler=new WeakMap();let simplified=0;
-function simplify(g,cell){
+const coarse=[0,.025,.055],simpler=new WeakMap();let simplified=0,simplifying=null;
+function* simplify(g,cell){
  const at=g.attributes,p=at.position,n=p.count,cells=new Map(),seats=new Map(),seat=new Int32Array(n),home=new Int32Array(n),from=[],sums=[];
  for(let i=0;i<n;i++){
+  if(i%256===255)yield;
   const where=Math.round(p.getX(i)/cell)+','+Math.round(p.getY(i)/cell)+','+Math.round(p.getZ(i)/cell);
   let c=cells.get(where);if(c===undefined){cells.set(where,c=sums.length);sums.push([0,0,0,0])}
   const s=sums[c];s[0]+=p.getX(i);s[1]+=p.getY(i);s[2]+=p.getZ(i);s[3]++;home[i]=c;
@@ -282,6 +294,7 @@ function simplify(g,cell){
  }
  const index=[],seen=new Set(),ids=g.index?.array,total=ids?ids.length:n;
  for(let i=0;i<total;i+=3){
+  if(i%1536===1533)yield;
   const [a,b,c]=ids?[ids[i],ids[i+1],ids[i+2]]:[i,i+1,i+2],x=home[a],y=home[b],z=home[c];
   if(x===y||y===z||x===z)continue;
   const low=Math.min(x,y,z),key=x===low?x+','+y+','+z:y===low?y+','+z+','+x:z+','+x+','+y;
@@ -297,32 +310,37 @@ function simplify(g,cell){
  from.forEach((i,j)=>{const s=sums[home[i]];out.attributes.position.setXYZ(j,s[0]/s[3],s[1]/s[3],s[2]/s[3])});
  out.setIndex(index);out.boundingSphere=g.boundingSphere;return out
 }
-// The shape to draw at this distance. A new one is worked out between frames, a little at a time.
+// The shape to draw at this distance. New ones are worked out one by one, 1 ms of each frame.
 function shapeAt(g,level){
  if(!level||g.groups.length>1||(g.index||g.attributes.position).count<120)return g;
  let made=simpler.get(g);if(!made)simpler.set(g,made=[]);
- if(!made[level]){if(performance.now()-simplified>2)return made[level-1]||g;made[level]=simplify(g,coarse[level])}
- return made[level]
+ if(made[level])return made[level];
+ simplifying??={made,level,work:simplify(g,coarse[level])};
+ while(simplifying&&performance.now()-simplified<1){
+  const {done,value}=simplifying.work.next();if(done){simplifying.made[simplifying.level]=value;simplifying=null}
+ }
+ return made[level]||made[level-1]||g
 }
 function fillBatches(){
  pieceAt??=new THREE.Matrix4();
  batched.clear();boneSeats.clear();boneAt=0;
  const now=performance.now();if(now>=batchNext){listBatches();batchNext=now+1000}
  const dots=dotsPerMetre(),level=insert||operation?.cinematic||ridge.flight?0:dots*coarse[2]<1.1?2:dots*coarse[1]<1.1?1:0;
- simplified=now;
+ simplified=performance.now();const near=new Map();
  for(const b of batches.values()){
   const {mesh,geometry:g,ball:{center,radius},set}=b;let n=0,widest=b.skinned?9:0;
   for(const [m,u,was,paint] of b.list){
-   if(m.geometry!==was||m.material!==paint&&!samePaint(m.material,b.material)||!samePaint(paint,b.material)||m.renderOrder!==b.order||!m.layers.mask||b.live&&(!alive(u)||u.beast||u.beheld)||!onStage(m))continue;
-   let seat=0;
-   if(b.skinned){
-    casterAt.setFromMatrixPosition((u.bones?.pelvis||u.root).matrixWorld);
-    if(reaches(2.6)&&(seat=boneSeat(m.skeleton))<0)continue
+   if(m.geometry!==was||m.material!==paint&&!samePaint(m.material,b.material)||!samePaint(paint,b.material)||m.renderOrder!==b.order||!m.layers.mask||b.live&&(!alive(u)||u.beast||u.beheld)||!onStage(m)){lying.delete(u);continue}
+   let seat=0,seen;
+   // A soldier's gear is in view when he is.
+   if(u&&!u.tank){
+    seen=near.get(u);if(seen===undefined){casterAt.setFromMatrixPosition((u.bones?.pelvis||u.root).matrixWorld);near.set(u,seen=reaches(2.6))}
+    if(b.skinned&&seen&&(seat=boneSeat(m.skeleton))<0){lying.delete(u);continue}
    }else if(set)casterAt.setFromMatrixPosition(m.matrixWorld);
    else casterAt.copy(center).applyMatrix4(m.matrixWorld);
-   if(set&&n+m.count>mesh.instanceMatrix.count)continue;
+   if(set&&n+m.count>mesh.instanceMatrix.count){lying.delete(u);continue}
    hidden.push(m,m.layers.mask);batched.add(m);m.layers.mask=0;
-   const r=b.skinned?2.6:radius*m.matrixWorld.getMaxScaleOnAxis();if(!reaches(set?spread(m,radius):r))continue;
+   const r=b.skinned?2.6:radius*m.matrixWorld.getMaxScaleOnAxis();if(!(seen??reaches(set?spread(m,radius):r)))continue;
    if(set){
     const tint=m.instanceColor?.array,{r:red,g:green,b:blue}=m.material.color;
     for(let i=0;i<m.count;i++,n++){
@@ -338,11 +356,56 @@ function fillBatches(){
     m.material.userData.marks?.forEach((w,i)=>w.toArray(bonePicture.image.data,(seat+i)*4))
    }else{widest=Math.max(widest,r);mesh.setMatrixAt(n++,m.matrixWorld)}
   }
-  mesh.count=n;mesh.visible=n>0;mesh.castShadow=b.casts&&widest>=faintest;mesh.geometry=seatShape(b,shapeAt(g,level));
+  mesh.count=n;mesh.visible=n>0;b.widest=widest;mesh.castShadow=b.casts&&widest>=faintest;mesh.geometry=seatShape(b,shapeAt(g,level));
   mesh.instanceColor.needsUpdate=true;
   if(b.skinned)b.starts.needsUpdate=true;else{mesh.instanceMatrix.updateRange.count=n*16;mesh.instanceMatrix.needsUpdate=true}
  }
  if(boneAt)bonePicture.needsUpdate=true
+}
+// Smoke, dust and flame that share a picture are drawn together too, farthest first.
+const puffs=new Map();let puffPlane,puffTurn,puffAt;
+function puffMesh(map,order,room){
+ puffPlane??=new THREE.PlaneGeometry(1,1);
+ const g=new THREE.BufferGeometry();g.index=puffPlane.index;Object.assign(g.attributes,puffPlane.attributes);
+ g.setAttribute('faintness',new THREE.InstancedBufferAttribute(new Float32Array(room),1).setUsage(THREE.DynamicDrawUsage));
+ const paint=new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false});
+ paint.onBeforeCompile=s=>{
+  s.vertexShader='attribute float faintness;varying float faint;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n faint=faintness;');
+  s.fragmentShader='varying float faint;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=faint;')
+ };
+ paint.customProgramCacheKey=()=>'puffs';
+ const m=new THREE.InstancedMesh(g,paint,room);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(room*3),3).setUsage(THREE.DynamicDrawUsage);
+ m.userData.batch=true;m.frustumCulled=m.matrixAutoUpdate=false;m.renderOrder=order;return m
+}
+function fillPuffs(){
+ puffTurn??=new THREE.Matrix4();puffAt??=new THREE.Matrix4();
+ for(const b of puffs.values())b.list.length=0;
+ const view=cam.matrixWorldInverse.elements;
+ for(const s of scene.children){
+  if(!s.isSprite||!s.visible||!s.layers.mask)continue;
+  const m=s.material,{x,y,z}=s.position;if(!m.map||m.blending!==THREE.NormalBlending||m.depthWrite||!m.depthTest||s.center.x!==.5||s.center.y!==.5)continue;
+  const key=s.renderOrder+m.map.uuid;let b=puffs.get(key);if(!b)puffs.set(key,b={list:[],map:m.map,order:s.renderOrder,mesh:null});
+  hidden.push(s,s.layers.mask);s.layers.mask=0;
+  const r=.71*Math.max(s.scale.x,s.scale.y);casterAt.set(x,y,z);
+  if(m.opacity>0&&viewEdges.planes.every(p=>p.distanceToPoint(casterAt)>-r))b.list.push([s,view[2]*x+view[6]*y+view[10]*z])
+ }
+ for(const b of puffs.values()){
+  const list=b.list,n=list.length;if(b.mesh)b.mesh.visible=n>0;if(!n)continue;
+  if(!b.mesh||b.mesh.instanceMatrix.count<n){
+   if(b.mesh){scene.remove(b.mesh);b.mesh.geometry.attributes={faintness:b.mesh.geometry.attributes.faintness};b.mesh.geometry.index=null;b.mesh.geometry.dispose();b.mesh.material.dispose();b.mesh.dispose()}
+   scene.add(b.mesh=puffMesh(b.map,b.order,n*2+30))
+  }
+  list.sort((p,q)=>p[1]-q[1]);
+  // Its middle decides what it is drawn before and after, as for anything see-through.
+  const mesh=b.mesh,mid=list[n>>1][0].position,fade=mesh.geometry.attributes.faintness;mesh.matrixWorld.setPosition(mid);
+  list.forEach(([s],i)=>{
+   const m=s.material;puffAt.extractRotation(cam.matrixWorld).multiply(puffTurn.makeRotationZ(m.rotation)).scale(s.scale);
+   puffAt.setPosition(s.position.x-mid.x,s.position.y-mid.y,s.position.z-mid.z);
+   mesh.setMatrixAt(i,puffAt);m.color.toArray(mesh.instanceColor.array,i*3);fade.array[i]=m.opacity
+  });
+  mesh.count=n;mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=fade.needsUpdate=true
+ }
 }
 function drawView(){
  const s=sun.shadow;
@@ -352,15 +415,22 @@ function drawView(){
  }
  cam.updateMatrixWorld();viewEdges.setFromProjectionMatrix(viewMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  sunFall.copy(sun.target.position).sub(sun.position);sunFall.divideScalar(-sunFall.y);
- scene.updateMatrixWorld();fillBatches();
+ // Whoever lies still is left as he is, until the list is made again.
+ const rest=[...lying].filter(u=>u.root.parent===scene&&u.settled&&u.root.position.equals(u.restAt));
+ for(const u of rest)u.root.updateMatrixWorld=()=>{};
+ scene.updateMatrixWorld();for(const u of rest)delete u.root.updateMatrixWorld;
+ fillBatches();fillPuffs();
  // A soldier who is out of view, and whose shadow is too, is left out whole.
  const away=units.filter(u=>u.root.visible&&!u.tank&&!reaches((casterAt.setFromMatrixPosition((u.bones?.pelvis||u.root).matrixWorld),2.6)));
  for(const u of units)u.away=false;
+ const still=[...lying].filter(u=>u.root.visible);for(const u of still)u.root.visible=false;
  for(const u of away){u.away=true;u.root.visible=false}
  s.getFrustum=()=>shadowTest;scene.autoUpdate=false;renderer.render(scene,cam);scene.autoUpdate=true;delete s.getFrustum;
  for(const u of away)u.root.visible=true;
+ for(const u of still)u.root.visible=true;
  for(let i=0;i<hidden.length;i+=2)hidden[i].layers.mask=hidden[i+1];
  for(const b of batches.values())b.mesh.visible=false;
+ for(const b of puffs.values())if(b.mesh)b.mesh.visible=false;
  hidden.length=0
 }
 // One frame of the mission view. Parts too small to see are left out for this draw
