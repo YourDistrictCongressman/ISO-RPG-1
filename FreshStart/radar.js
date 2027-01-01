@@ -489,7 +489,15 @@ function radarMission(){
    for(const [x,z,h] of [[-41,-22.6,7],[20.6,-26.6,6],[-13.4,-46,8]]){for(const [a,b] of [[-.4,-.35],[.4,-.35],[0,.45]])s.bar([x+a,0,z+b],[x+a*.3,h,z+b*.3],.07,0xc75a38);for(let y=.6;y<h;y+=.7){const k=1-.7*y/h;for(const [a,b,c,d] of [[-.4,-.35,.4,-.35],[.4,-.35,0,.45],[0,.45,-.4,-.35]])s.bar([x+a*k,y,z+b*k],[x+c*k,y+.4,z+d*k],.035,y%1.4<.7?0xf0e6c8:0xc75a38)}s.bar([x,h,z],[x,h+1.4,z],.04,0x3a4347);s.box(x+.3,h-.6,z,.5,.5,.06,0xcfcab6,0,.6)}
    for(const [x,z] of [[-30,-20.6],[25.4,-23]]){s.box(x,.85,z,2.4,1.1,1.2,0x5e6a4a);s.box(x,1.44,z,2.5,.1,1.3,0x4a553c);for(let i=0;i<8;i++)s.box(x-.8+i*.2,.9,z+.61,.1,.7,.03,0x3c4530);for(const a of [-.7,.7])s.rod(x+a,.32,z+.62,.6,.2,0x24282a,Math.PI/2);s.bar([x+.8,1.4,z],[x+.8,2,z],.12,0x3a3a36);blocks.push({x,z,w:2.5,d:1.3,h:1.5});s.bar([x-1.2,.1,z],[x-4,.1,z+2],.09,0x24282a)}
    s.mesh(yard);
-   for(const [x,z] of [[-5.4,-28],[5,20],[-5,30],[32,-26],[39.4,14]]){const g=site(x,z,.3,.3,3),l=sculpt(3);l.bar([0,0,0],[0,4.4,0],.12,0x3c4247);l.box(0,4.4,0,1.5,.12,.12,0x3c4247);for(const q of [-.5,.5]){l.box(q,4.5,.1,.5,.36,.3,0x33393b);l.box(q,4.48,.27,.4,.26,.03,0xffdf9f)}l.mesh(g)}
+   for(const [x,z] of [[-5.4,-28],[5,20],[-5,30],[32,-26],[39.4,14]]){const g=site(x,z,.3,.3,3),l=sculpt(3),steel=0x4b5356,dark=0x2f3638;
+    // A bolted, tapered pole with a fuse box and conduit, step pegs, and two hooded lamps with ribbed backs.
+    l.turned(0,0,[[0,.27],[.12,.27],[.13,.001]],0x8f8a7c,12);l.box(0,.145,0,.34,.03,.34,dark);for(const a of [-.13,.13])for(const b of [-.13,.13])l.rod(a,.18,b,.035,.06,0xa39d8d);
+    l.turned(0,0,[[.15,.095],[.5,.085],[.52,.075],[4.5,.045],[4.52,.001]],steel,10);for(const y of [.9,2.6])l.turned(0,0,[[y,.085],[y+.06,.085]],dark,10);
+    l.box(0,1.2,.12,.24,.36,.14,0x6a7468);l.box(0,1.2,.195,.19,.3,.012,0x7b8577);l.box(.06,1.2,.206,.025,.06,.012,dark);l.box(-.03,1.28,.204,.08,.06,.006,0xe0b13a);l.bar([.05,1.38,.1],[.04,4.2,.055],.025,dark);
+    for(let i=0;i<7;i++)l.bar([0,1.75+i*.34,0],[i%2?.2:-.2,1.77+i*.34,0],.022,dark);
+    l.box(0,4.36,0,1.7,.07,.09,steel);for(const q of [-1,1])l.bar([q*.05,3.95,0],[q*.5,4.34,0],.035,steel);
+    for(const q of [-.56,.56]){for(const e of [-.27,.27])l.bar([q+e,4.38,0],[q+e,4.66,.05],.03,dark);l.box(q,4.38,0,.56,.025,.05,dark);l.box(q,4.66,.06,.5,.36,.16,0x39413f,.08);for(let i=0;i<5;i++)l.box(q-.18+i*.09,4.69,-.05,.02,.3,.07,dark,.08);l.box(q,4.66,.146,.43,.29,.02,0xffdf9f,.08);for(const k of [-.07,.07])l.box(q+k,4.66,.158,.012,.29,.012,dark,.08);l.box(q,4.855,.1,.54,.02,.26,0x39413f,.1);l.bar([q,4.52,-.02],[q*.3,4.3,-.05],.018,dark)}
+    l.mesh(g)}
    for(const [type,x,z,q] of [
     ['sand',5.4,5,1],['sand',14,5.6],['sand',9,17],['sand',-9,7.4],['sand',-14,18.6],['sand',-13,-8,1],['sand',-10,-21],['sand',5.6,-18,1],['sand',4,-32],['sand',-12.4,-33],['sand',26,-1.6],['sand',-39.6,13.6],['sand',38.4,-15,1],
     ['crate',27,-4.6],['crate',-23,6],['crate',-21.4,5],['crate',30.6,-30.6],['crate',29,-41],['crate',-59.6,-20.4],['crate',-48.6,-15.4],

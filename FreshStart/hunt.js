@@ -547,8 +547,27 @@ function huntMission(){
  const tent=(x,z,yaw,down)=>{
   const g=site(x,z),s=sculpt(5+Math.round(x)),c=0x59613f,h=down?.36:1.5;g.rotation.y=yaw;
   const P=(a,b,d)=>new T.Vector3(a,b,d);
-  for(const q of [-1,1])for(let i=0;i<4;i++){const z0=-1.5+i*.75,z1=z0+.75,y=k=>h*(down?.55+.45*Math.sin(k*3.1+q):1),a=[P(q*1.15,.02,z0),P(q*1.15,.02,z1),P(down?.25*q:0,y(z1),z1),P(down?.25*q:0,y(z0),z0)];if(q<0)a.reverse();s.quad(...a,i%2?c:0x515a3a);s.quad(...a.reverse(),0x3b422b)}
-  if(!down)s.bar([0,0,1.5],[0,1.55,1.5],.05,0x8b7b5a);
+  // Canvas: every point of a slope, with the ridge sagging between its poles and the sides drawn in.
+  const rope=0xb7a67c,wood=0x8b7b5a,n=8,cloth=(q,i,j)=>{
+   const z=-1.5+i*3/n,k=j/4,sag=Math.sin(i/n*Math.PI),fold=Math.sin(i*2.3+q+j*1.7);
+   return down?P(q*(1.2-.95*k)+.05*fold,.03+(.34*Math.sin(k*1.5)*(.5+.5*Math.sin(z*3.1+q))+.05*fold)*(j?1:.3),z+.06*Math.sin(j*2+q)):
+    P(q*(1.15*(1-k)-.1*Math.sin(k*Math.PI)*(.5+sag)),.02+h*k-.07*sag*k,z)
+  },both=(a,t)=>{s.quad(...a,t);s.quad(...a.reverse(),0x3b422b)};
+  for(const q of [-1,1])for(let i=0;i<n;i++)for(let j=0;j<4;j++){const a=[cloth(q,i,j),cloth(q,i+1,j),cloth(q,i+1,j+1),cloth(q,i,j+1)];if(q<0)a.reverse();both(a,j===0?0x464e32:i%4===0?0x525b3a:(i+j)%2?c:0x586140)}
+  if(down){
+   // Snapped poles and slack ropes under what is left.
+   s.bar([-.5,.1,1.2],[.5,.42,.5],.06,wood);s.bar([.3,.05,-1.3],[-.5,.3,-.5],.06,wood);for(const q of [-1,1])s.bar([q*1.2,.03,q],[q*1.7,.02,q*1.5],.02,rope)
+  }else{
+   s.box(0,.015,0,2.1,.03,2.9,0x4a4636);s.bar([0,h,-1.62],[0,h,1.62],.05,wood);for(const e of [-1,1]){s.bar([0,0,e*1.5],[0,h+.12,e*1.5],.065,wood);s.bar([0,h+.05,e*1.5],[0,.03,e*2.3],.02,rope);s.bar([0,0,e*2.26],[.02,.2,e*2.36],.045,wood)}
+   for(const q of [-1,1]){
+    for(const z of [-1.4,0,1.4]){s.bar([q*.62,h*.46,z],[q*1.5,.03,z],.018,rope);s.bar([q*1.46,0,z],[q*1.56,.18,z],.045,wood)}
+    // The back is laced shut. The front flaps are rolled aside and tied.
+    both(q>0?[P(0,.02,-1.49),P(0,h-.05,-1.49),P(1.13,.02,-1.49),P(1.13,.02,-1.49)]:[P(-1.13,.02,-1.49),P(-1.13,.02,-1.49),P(0,h-.05,-1.49),P(0,.02,-1.49)],0x4e5738);
+    s.bar([q*.08,h-.14,1.52],[q*1.02,.1,1.52],.11,0x535c3b);for(const k of [.35,.7])s.bar([q*(.08+.94*k)-.05,h-.14-(h-.24)*k-.05,1.52],[q*(.08+.94*k)+.05,h-.14-(h-.24)*k+.05,1.52],.14,rope)
+   }
+   // A bedroll and a pack inside.
+   s.box(-.42,.09,-.1,.6,.1,1.9,0x5b6a5d);s.bar([-.68,.19,-.95],[-.16,.19,-.95],.2,0x87927a);s.box(.45,.2,-.7,.42,.36,.3,0x6b6240);s.box(.45,.4,-.7,.44,.06,.32,0x565036)
+  }
   s.mesh(g);if(!down)blocks.push({x,z,w:2,d:2.8,h:1.4})
  };
  function pines(){
@@ -604,9 +623,17 @@ function huntMission(){
   lamp=new T.PointLight(0xffa050,1.5,13,1.6);lamp.position.set(start[0]-3.4,1.2,start[1]+.5);scene.add(lamp)
  }
  const campfire=(x,z,big)=>{
-  const g=site(x,z),s=sculpt(21),n=big?9:5;
-  for(let i=0;i<n;i++){const a=i*6.283/n,r=big?1.15:.42;s.bar([r*Math.sin(a),.08,r*Math.cos(a)],[.12*Math.sin(a+.4),big?1.7:.4,.12*Math.cos(a+.4)],big?.2:.1,i%2?0x5b4633:0x493728)}
-  if(!big)for(let i=0;i<9;i++)s.box(.62*Math.sin(i*.7),.08,.62*Math.cos(i*.7),.2,.16,.18,0x77736b,0,i);
+  const g=site(x,z),s=sculpt(21),n=big?9:6,ash=0x8b867c,coal=0x1d1916;
+  // Split logs leaned together, charred toward the middle, with pale cut ends.
+  const log=(a,b,w,bark)=>{const at=t=>a.map((v,i)=>v+(b[i]-v)*t),l=Math.hypot(...a.map((v,i)=>b[i]-v));s.bar(a,at(.62),w,bark);s.bar(at(.6),b,w*.92,coal);s.bar(at(-.02/l),at(.02/l),w*.84,0xc39a63);s.bar(at(.2),at(.23),w*1.07,shadeHex(bark,.7))};
+  for(let i=0;i<n;i++){const a=i*6.283/n+.2*s.roll(),r=(big?1.15:.44)*(.92+.16*s.roll());log([r*Math.sin(a),.08,r*Math.cos(a)],[.12*Math.sin(a+.4),(big?1.7:.42)*(.9+.15*s.roll()),.12*Math.cos(a+.4)],(big?.2:.1)*(.85+.3*s.roll()),[0x5b4633,0x493728,0x66503a][i%3])}
+  s.turned(0,0,[[.005,big?1.3:.56],[.03,big?.9:.42],[.06,.18],[.062,.001]],(big?0x3a322a:0x4a443c),14);
+  for(let i=0;i<(big?34:16);i++){const a=i*2.4,r=(big?.95:.4)*Math.sqrt(s.roll());s.box(r*Math.sin(a),.06,r*Math.cos(a),.05+.07*s.roll(),.04,.05,i%3?coal:ash,s.roll(),a)}
+  if(big){
+   // Kindling stuffed between the legs and a lower ring of cross logs.
+   for(let i=0;i<9;i++){const a=i*6.283/9+.35,b=a+.7;s.bar([.86*Math.sin(a),.34+.1*(i%2),.86*Math.cos(a)],[.86*Math.sin(b),.4-.1*(i%2),.86*Math.cos(b)],.12,i%2?0x66503a:0x54402e)}
+   for(let i=0;i<26;i++){const a=i*2.4,r=.25+.4*s.roll();s.bar([r*Math.sin(a),.05,r*Math.cos(a)],[.15*Math.sin(a+1),.5+.5*s.roll(),.15*Math.cos(a+1)],.03,i%2?0x8a6a45:0x75583a)}
+  }else for(let i=0;i<10;i++){const a=i*.628+.1*s.roll(),r=.64+.05*s.roll();stone(s,r*Math.sin(a),.07,r*Math.cos(a),.27+.08*s.roll(),.19+.06*s.roll(),.24,i%3?0x77736b:0x66635d)}
   s.mesh(g);if(big)blocks.push({x,z,w:1.6,d:1.6,h:1.2});return g
  };
  function build(){

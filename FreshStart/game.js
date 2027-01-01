@@ -323,13 +323,19 @@ function fuelLabel(){
  const map=new T.CanvasTexture(c);map.encoding=T.sRGBEncoding;
  return hazardLabel=new T.MeshStandardMaterial({map,alphaTest:.5,roughness:.96})
 }
+const drumShapes={};
 function oilDrum(x,z,fuel,turn=0){
  const root=new T.Group();scene.add(root);root.position.copy(groundV(x,z));root.rotation.y=turn*Math.PI/2;
  const color=fuel?0xec2314:teal;
- prop(0,0,.5,.69,.69,1,color,pole,root);
- for(const h of [.03,.22,.78,.99])prop(0,0,h,.72,.72,.041,0x4b4640,pole,root);
- prop(.165,.135,1.025,.095,.095,.04,iron,pole,root);
- batchParts(root);
+ if(!drumShapes[color]){
+  // A steel drum: rolled hoops, a chime round each end, a sunken lid with two bungs, and wear along the edges.
+  const s=sculpt(color%97),hoop=0x4b4640,lid=shadeHex(color,.6),worn=shadeHex(color,.84),band=h=>[[h-.03,.345],[h-.018,.362,hoop],[h+.018,.362,hoop],[h+.03,.345,hoop]];
+  s.turned(0,0,[[0,.335],[.008,.36,hoop],[.045,.36,hoop],[.055,.345,hoop],[.1,.345,worn],...band(.22),...band(.78),[.93,.345],[.955,.345,worn],[.962,.36,hoop],[1,.36,hoop],[1.004,.345,hoop],[1,.33,hoop],[.965,.328,hoop],[.965,.001,lid]],color,20);
+  for(const [x,z,r] of [[.19,.1,.055],[-.2,-.08,.036]]){s.turned(x,z,[[.965,r+.018],[.985,r+.016],[.99,r],[1.006,r],[1.007,.001]],0x8d8778,10);s.box(x,1.008,z,r*1.5,.012,.018,iron,0,.7)}
+  for(const [a,y,w,h] of [[.95,.14,.1,.05],[2.5,.86,.13,.06],[4.2,.13,.16,.05],[5.4,.5,.06,.12],[2.2,.62,.05,.08]])s.box(.343*Math.sin(a),y,.343*Math.cos(a),w,h,.012,0x7a4a30,0,a);
+  drumShapes[color]=s.build()
+ }
+ const body=new T.Mesh(drumShapes[color],plantPaint());body.castShadow=body.receiveShadow=true;root.add(body);
  if(fuel)for(const side of [-1,0,1]){
   const sign=new T.Mesh(side?new T.CylinderGeometry(.349,.349,.49,16,1,true,-.7,1.4):new T.PlaneGeometry(.49,.49),fuelLabel());root.add(sign);sign.receiveShadow=true;
   sign.position.set(0,side?.5:1.016,0);

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 17:30 -08:00 | Claude | 0.98.87: the crudest scenery models rebuilt
+- Files: game.js, hunt.js, ambush.js, locks.js, radar.js, menu.js, README.md, CHANGES.md
+- What and why: Matt asked for a scan for low-quality models and picked these from the list. Oil and fuel drums have rolled hoops, a sunken lid and bungs. Night Training's tents have sagging canvas, ropes and a bedroll, and its campfires and signal pyre have real stones, split logs and ash. The Ambush camp shelters sag and are roped down. Dead Air's floodlights stand on bolted poles with a fuse box. The Twin Falls bridge weights are concrete slabs in a steel cradle.
+- Tested: locks 43, ambush 45, radar 43 (each plain and --paths), bigfoot 43 and three orders of Night Training, dry 43, harbor 45, range 43 --vehicles, menu-check; every model up close in Chrome before and after. Drawing the whole map on a software renderer: Dry Creekbed 444 to 448 ms, rail 446 to 455 ms, Night Training 665 to 658 ms, with slightly fewer draw calls.
+- Good to know: all drums of one color share one geometry (`drumShapes` in game.js), so don't dispose it. Collision is unchanged. Only 3 of night-orders' 254 walks were run. The cargo truck, bus, cooler and diesel tank come next.
+
 ### 2026-12-31 16:15 -08:00 | Claude | 0.98.86: no more crude decorative guns
 - Files: base.js, harbor.js, menu.js, README.md, CHANGES.md
 - What and why: Matt wants no machine guns that are just low-quality decorations. The Last Tide warship's deck gun and its close-in machine gun are rebuilt in detail, and the Port Security rack holds four modelled carbines. The spotting scope in the Fort Switchback watchtowers looked like a bad gun, so it is now a pale telescope on a wooden tripod.

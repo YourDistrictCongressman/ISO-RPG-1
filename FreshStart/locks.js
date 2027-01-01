@@ -102,7 +102,14 @@ function locksMission(){
     const px=q*6.35,pz=f*7;blocks.push({x:px,z:pz,w:2.5,d:2.5,h:.95});
     for(const [a,b,w,d] of [[0,1.15,2.5,.24],[0,-1.15,2.5,.24],[1.13,0,.24,2.1],[-1.13,0,.24,2.1]]){s.box(px+a,.47,pz+b,w,.94,d,pale);s.box(px+a,.97,pz+b,w+.06,.07,d+.06,0xb9b19b)}
     const pool=prop(px,pz,.8,2.05,2.05,.03,0x35838b,box);pool.material=new T.MeshStandardMaterial({color:0x35838b,roughness:.35});pool.castShadow=false;pits.push(pool);
-    const mass=site(px,pz),m=sculpt(5);m.box(0,.9,0,1.5,1.8,1.5,0x8a8475);for(const y of [.25,.9,1.55])m.box(0,y,0,1.58,.1,1.58,dark);for(const z of [-.4,.4])m.box(0,1.9,z,.12,.3,.12,dark);m.mesh(mass);weights.push(mass);
+    const mass=site(px,pz),m=sculpt(5);
+    // Cast slabs stacked in a bolted steel cradle, with guide shoes, rope sockets and water stains.
+    for(let i=0;i<6;i++){m.box(0,.16+i*.3,0,1.48,.28,1.48,[0x8a8475,0x938c7c,0x827c6e][i%3]);m.box(0,.305+i*.3,0,1.42,.03,1.42,0x5d584e)}
+    for(const y of [.05,1.82])for(const f of [-1,1]){m.box(0,y,f*.76,1.6,.12,.06,dark);m.box(f*.76,y,0,.06,.12,1.6,dark)}
+    for(const a of [-1,1])for(const b of [-1,1]){m.box(a*.755,.93,b*.755,.1,1.84,.1,dark);for(let i=0;i<5;i++){m.box(a*.81,.2+i*.37,b*.755,.02,.05,.05,0xa39d8d);m.box(a*.755,.2+i*.37,b*.81,.05,.05,.02,0xa39d8d)}}
+    for(const f of [-1,1])for(const u of [-.38,.38]){m.bar([f*.765,.1,u],[f*.765,1.8,u],.045,0x6b6a62);m.bar([u,.1,f*.765],[u,1.8,f*.765],.045,0x6b6a62);for(let i=0;i<3;i++)m.box(u+.14*i-.1,1.45-.09*i,f*.745,.05,.5-.1*i,.015,0x6a6355)}
+    for(const f of [-1,1]){m.box(0,1.06,f*.752,.5,.26,.03,0xe3d7b4);m.box(0,1.06,f*.77,.34,.06,.01,0x2a2c2a);m.box(0,.98,f*.77,.22,.04,.01,0x2a2c2a)}
+    for(const z of [-.4,.4]){m.box(0,1.87,z,.5,.06,.3,dark);for(const x of [-.07,.07])m.box(x,1.98,z,.04,.2,.16,dark);m.bar([-.12,2,z],[.12,2,z],.07,0xa39d8d)}m.box(0,1.86,0,.2,.05,1.5,dark);m.mesh(mass);weights.push(mass);
     for(const x of [4.35,6.35]){const rope=prop(q*(x+(x>5?.33:-.33)*0),f*7,1,.05,.05,1,0x24282a,box);cables.push({rope,weight:x>5})}
    }
    for(const y of [top-.3,top+.25])for(const z of [5.95,8.05])s.box(0,y,f*z,9.3,.22,.26,steel);
