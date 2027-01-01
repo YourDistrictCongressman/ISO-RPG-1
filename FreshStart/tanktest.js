@@ -326,11 +326,12 @@ const mechs=makeMechs(),MECHS=[
  ['Roughneck II','roughneck','The Roughneck redesigned. Long-recoil siege cannon','The near gun lifts, he takes the side door',{speed:3,turn:1.8,swing:1.2,range:18,wait:2,hit:.9,reach:2.6,hp:520,turns:true,loud:.9,flash:.9,open:true}],
  ['Ranger','ranger','In place of the Half-Ton. Two rotary cannon','The back door drops into a ramp',{speed:5.2,turn:2.6,swing:2,range:13,gun:'rotary',wait:.04,hp:380,turns:true,flash:.4}],
  ['Mustang','mustang','Light scout, the fastest mech. Two autocannon','The side plate drops as a step, he climbs in under the roll bars',{speed:7.5,turn:3.4,swing:2.6,range:14,gun:'mg',wait:.08,hp:200,turns:true,open:true,flash:.35}],
- ['Lawman','lawman','Breacher. A shield on each arm and short guns, for soldiers to follow','The back door drops into a ramp',{speed:3.4,turn:2,swing:1.6,range:10,wait:.9,hit:.55,reach:1.8,hp:860,turns:true,loud:.7,flash:.7}],
+ 0, // The Lawman, cut by Matt. The 0 keeps the others' numbers.
  // Its back is fixed to its four hips, so it turns its whole body to aim.
  ['Diamondback','diamondback','Four-legged siege gun. The longest reach and the hardest hit','It kneels, the long hatch lifts, he climbs over the side',{speed:2.8,turn:1.3,swing:.8,arc:.14,range:21,wait:4.5,hit:1.3,reach:2.8,hp:560,loud:1,flash:1,tall:1.5}],
- ['Norther','norther','Anti-air. Four barrels an arm, good against infantry until there are aircraft','The glass bubble tips back, he climbs in over the nose',{speed:4.4,turn:2.4,swing:2.2,range:15,gun:'rotary',wait:.03,hp:340,turns:true,open:true,flash:.45}]
-].flatMap(([name,mech,note,entry,stats],i)=>[false,true].map(enter=>({id:'M'+(i+1)+(enter?'B':''),name,note,mech,tag:'MECH',tall:2.2,dip:.5,...stats,...(enter?{enter,entry}:{})})));
+ ['Norther','norther','Anti-air, with the Ranger\'s two rotary cannon. Good against infantry until there are aircraft','The glass bubble lifts, he climbs in over the nose',{crewOnly:true,speed:4.4,turn:2.4,swing:2.2,range:15,gun:'rotary',wait:.04,hp:340,turns:true,open:true,flash:.45}]
+// crewOnly leaves out the self-driven version.
+].flatMap((m,i)=>{if(!m)return [];const [name,mech,note,entry,stats]=m;return (stats.crewOnly?[true]:[false,true]).map(enter=>({id:'M'+(i+1)+(enter?'B':''),name,note,mech,tag:'MECH',tall:2.2,dip:.5,...stats,...(enter?{enter,entry}:{})}))});
 function buildMech(k,x,z){
  const M=mechs[k.mech](!!k.enter),root=new T.Group(),model=new T.Group(),body=new T.Group(),turret=new T.Group(),cradle=new T.Group(),{hip,waist,stance}=M.o;
  // Rounds are tested against plain boxes: one leg each side, the hips and the hull.
@@ -1085,7 +1086,7 @@ function sit(e,k,dt,upright){
 const place=u=>{const s=u.kind.seat;u.body.updateMatrixWorld(true);return u.body.localToWorld(new T.Vector3(s[0],s[1]+.17,s[2]))};
 function climbIn(e,u){
  e.boarding=null;e.path=[];units.splice(units.indexOf(e),1);e.selected=false;e.circle.visible=false;
- e.carbine.visible=false;
+ e.carbine.visible=!!u.mech?.info.board;
  u.driver=e;riders.push({e,u,t:0,from:e.p.clone(),yaw:e.root.rotation.y,way:1})
 }
 function climbOut(u){
@@ -1097,6 +1098,7 @@ function climbOut(u){
 }
 // A mech is climbed point by point. Heights that start with T are measured from its hull, which squats for him.
 function climbMech(r,dt){
+ if(r.u.mech.info.board)return climbByHand(r,dt);
  const {e,u}=r,M=u.mech,{info}=M,hull=(x,y,z)=>M.root.localToWorld(new T.Vector3(x,y,z)),up=M.torso.position.y;
  M.root.updateWorldMatrix(true,false);
  const way=[r.from,...info.climb.map(([x,y,z])=>hull(x,typeof y==='string'?up+parseFloat(y.slice(1)):y,z)),hull(info.seatX||0,up+info.seatY+.34,M.torso.position.z+info.seatZ)];
@@ -1104,6 +1106,56 @@ function climbMech(r,dt){
  const was=e.root.position.clone();e.root.position.lerpVectors(way[i],way[i+1],smooth(f));
  const yaw=u.root.rotation.y+info.yaw*(1-sits);e.root.rotation.y=r.yaw+wrap(yaw-r.yaw)*smooth(k);
  if(sits)sit(e,sits,dt,true);else{e.step=(e.step+was.distanceTo(e.root.position)/1.3)%1;if(e.seat)e.seat.k=0;e.moving=true;pose(e,null,true,dt)}
+}
+// The full climb, for a mech whose info.board lists every hold (mechs.js). Hands and feet stay on their holds while
+// the body moves past them. Climbing out is the same thing backwards.
+const SIDES=['L','R'],worldTurn=o=>o.getWorldQuaternion(new T.Quaternion());
+// reachLeft solves any two-part limb. Legs bend forward at the knee, arms out and back at the elbow.
+function limb(e,side,leg,to,w=1,stick,hold=1){
+ const b=e.bones,q=side==='L'?1:-1,root={quaternion:worldTurn(e.root)},names=leg?['thigh.','shin.','foot.']:['upper_arm.','forearm.','hand.'];
+ const man={root,bones:Object.fromEntries(['upper_arm.','forearm.','hand.'].map((n,i)=>[n+side,b[names[i]+side]]))},keep=b=>{if(!e.rest.has(b))e.rest.set(b,b.quaternion.clone());return b},pole=leg?V(.12*q,1):V(.8*q,-.55,-.45);
+ // On a stick the fist closes round the grip, thumb on top.
+ if(stick)poseArm(man,keep,side,to,1,pole,worldTurn(b['hand.'+side]).slerp(worldTurn(stick.grip),hold));else reachLeft(man,keep,to,w,pole,side)
+}
+function climbByHand(r,dt){
+ const {e,u}=r,M=u.mech,B=M.info.board,yaw=u.root.rotation.y,share=([a,b],s)=>smooth(clamp((s-a)/(b-a),0,1));
+ r.t=Math.min(1,r.t+dt/B.time);const s=r.way>0?r.t:1-r.t,ground=M.torso.worldToLocal(u.p.clone()).y,at=(x,y,z)=>M.torso.localToWorld(new T.Vector3(x,y??ground,z));
+ let i=B.body.findIndex(k=>k[0]>=s);i=Math.max(1,i);const [a,b]=[B.body[i-1],B.body[i]],f=(s-a[0])/(b[0]-a[0]),by=j=>(a[j]??ground)+((b[j]??ground)-(a[j]??ground))*f;
+ const near=share([0,B.body[1][0]],s),turn=share(B.turn,s),k=share(B.sit,s),held=share([B.body[1][0],B.body[1][0]+.06],s);
+ const was=e.root.position.clone();e.root.position.copy(r.from).lerp(at(0,by(1),by(2)),near);
+ e.root.rotation.y=r.yaw+wrap(yaw+PI-r.yaw)*near-PI*turn;
+ if(!held){e.step=(e.step+was.distanceTo(e.root.position)/1.3)%1;stowWeapon(e,0);e.seat=null;e.carbine.visible=true;e.moving=true;pose(e,null,true,dt);return}
+ e.moving=false;e.seat={k,drop:.51};pose(e,null,false,dt);
+ const keep=b=>{if(!e.rest.has(b))e.rest.set(b,b.quaternion.clone());return b},loose=held*(1-k);
+ for(const [b,q] of e.neutral)keep(b).quaternion.slerp(q,loose);
+ e.bones.pelvis.position.y+=(e.hipY-e.bones.pelvis.position.y)*loose;
+ swivel(keep(e.spine),new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(e.root.quaternion),by(3)*loose));
+ e.root.updateMatrixWorld(true);
+ // The rifle rides on his back, and stays behind the seat while he drives.
+ stowWeapon(e,held);e.carbine.visible=k<.5;
+ for(const side of SIDES)for(const leg of [true,false]){
+  const moves=B[(leg?'leg':'arm')+side],spot=m=>m[2]==='stick'?worldPos(M.sticks[side==='L'?0:1].grip):at(m[2],m[3],m[4]);
+  const n=moves.findLastIndex(m=>s>=m[0]),m=moves[n],rest=leg?at(side==='L'?-.11:.11,ground+.1,B.body[1][2]):null,from=n>0?spot(moves[n-1]):rest;
+  if(!m){if(leg)limb(e,side,true,rest,held);continue}
+  const g=share(m,s),to=spot(m);
+  // An arm comes off the rifle to its first hold.
+  if(!from){limb(e,side,false,to,g);continue}
+  to.lerpVectors(from,to,g);const swing=Math.sin(PI*g);to.add(V((m[6]??.1)*swing*Math.sin(yaw),(m[6]??.1)*swing*Math.cos(yaw),(m[5]||0)*swing));
+  limb(e,side,leg,to,1,m[2]==='stick'&&M.sticks[side==='L'?0:1],g)
+ }
+}
+// At the controls: both sticks forward to walk, one against the other to turn, and a pull on the trigger hand as it fires.
+const LIMBS=['upper_arm.','forearm.','hand.','thigh.','shin.','foot.'];
+function work(u,dt){
+ const e=u.driver,M=u.mech;if(!M?.sticks||!e||u.dummy||u.hp<=0||!e.root.visible)return;
+ const c=u.controls??={walk:0,turn:0,hold:SIDES.flatMap(s=>LIMBS.map(n=>e.bones[n+s])).concat(e.bones.head).map(b=>[b,b.quaternion.clone()]),yaw:u.root.rotation.y,aim:u.turret.rotation.y};
+ const hull=wrap(u.root.rotation.y-c.yaw)/dt,ring=wrap(u.turret.rotation.y-c.aim)/dt;c.yaw=u.root.rotation.y;c.aim=u.turret.rotation.y;
+ const ease=(n,to)=>c[n]+=clamp(to-c[n],-dt*5,dt*5);ease('walk',u.go);ease('turn',clamp((hull+ring)*.6,-1,1));
+ for(const [b,q] of c.hold)b.quaternion.copy(q);
+ M.sticks.forEach((s,i)=>{const kick=M.arms[i].kick;s.g.rotation.set(.3*c.walk-.26*s.q*c.turn-.1*kick,0,-.24*c.turn);s.boot.rotation.set(s.g.rotation.x*.55,0,s.g.rotation.z*.55)});
+ e.bones.head.rotateY(.45*c.turn);M.torso.updateWorldMatrix(true,true);
+ SIDES.forEach((side,i)=>{const q=i?-1:1;limb(e,side,false,worldPos(M.sticks[i].grip),1,M.sticks[i]);
+  const p=.07*clamp(c.walk*Math.sin(u.phase*2*PI)*q-c.turn*q,-1,1);limb(e,side,true,M.torso.localToWorld(new T.Vector3(q*.16,.35-p*.5,.33+p)))})
 }
 function ride(dt){
  for(let i=riders.length-1;i>=0;i--){
@@ -1119,7 +1171,7 @@ function ride(dt){
   if(r.way>0){
    (u.mech?u.mech.torso:u.kind.id==='20B'?u.body:u.turret).attach(e.root);u.shut=true;u.dummy=false;u.cd=.5;u.bearing=undefined;select([u]);sound(300,.04,.12)
   }else{
-   u.driver=null;const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
+   if(u.mech?.info.board)stowWeapon(e,0);u.driver=null;u.controls=null;const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
    e.seat=null;e.carbine.visible=true;e.model.position.y=0;e.p.copy(r.from);e.root.rotation.set(0,r.yaw,0);e.path=[];e.pace=0;units.push(e);select([e])
   }
  }
@@ -1196,7 +1248,7 @@ function tick(dt){
   if(!u.lids?.length||!u.kind.enter)continue;
   // Open while empty, shut once he is down.
   const goal=u.dummy?1:0;if(u.ajar!==goal)setLids(u,clamp(u.ajar+Math.sign(goal-u.ajar)*dt*1.7,0,1));
-  if(u.driver&&!u.dummy)u.driver.root.visible=u.kind.open||u.ajar>.12
+  if(u.driver&&!u.dummy){u.driver.root.visible=u.kind.open||u.ajar>.12;work(u,dt)}
  }
  targets.forEach((v,i)=>{if(v.hp>0)return;v.resetAt??=clock+(v.tank?14:7);if(clock>=v.resetAt){clearTarget(v);putTarget(i)}});
  // Shot-up scenery comes back once nobody is near it. Flattened fences stay down until a restart.

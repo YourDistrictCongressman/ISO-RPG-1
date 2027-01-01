@@ -2,7 +2,7 @@
 function check(){
  const assert=(v,msg)=>{if(!v)throw Error(msg)},run=(s,f)=>{for(let i=0;i<s*30;i++){update(1/30);if(f?.())return true}return false};
  const all=units.filter(u=>u.kind&&!u.crew),manned=all.filter(u=>u.kind.enter);
- assert(all.length===51&&manned.length===19,'Tanks '+all.length+' '+manned.length);
+ assert(all.length===48&&manned.length===18,'Tanks '+all.length+' '+manned.length);
  run(.3);
  const lane=V(0,8),foe=()=>units.find(u=>u.rangeBlue&&u.tank&&alive(u));
  // --mechs or --tanks checks half of them, so the two can run side by side.
@@ -28,7 +28,7 @@ function check(){
   }
   assert(u.hp===u.max,name+': hurt itself');
   u.p.copy(from);u.path=[];
-  if(e){conceptTanks.climbOut(u);assert(run(6,()=>units.includes(e)),name+': stayed in');assert(u.dummy&&!u.driver&&!e.seat&&Math.abs(e.p.y)<.01&&!hit(e.p.x,e.p.z,.28),name+': bad exit '+[u.dummy,!!u.driver,!!e.seat,...e.p.toArray().map(n=>n.toFixed(2)),!!hit(e.p.x,e.p.z,.28)])}
+  if(e){conceptTanks.climbOut(u);assert(run(9,()=>units.includes(e)),name+': stayed in');assert(u.dummy&&!u.driver&&!e.seat&&Math.abs(e.p.y)<.01&&!hit(e.p.x,e.p.z,.28),name+': bad exit '+[u.dummy,!!u.driver,!!e.seat,...e.p.toArray().map(n=>n.toFixed(2)),!!hit(e.p.x,e.p.z,.28)])}
   select([]);run(.2)
  }
  // The charge kills a man, hurts a tank, breaks a wall, stops, and then has to wait.

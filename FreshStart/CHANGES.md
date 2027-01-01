@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 23:44 -08:00 | Claude | 0.98.94: the Norther reworked, the Lawman cut
+- Files: mechs.js, tanktest.js, tools/tanks.js, menu.js, README.md, CHANGES.md
+- What and why: Matt likes the Norther most. It carries the Ranger's rotary cannons (`rotaryArm`), has a full cockpit, and has armor round the glass. Its pilot climbs a ladder on the bow hand over hand, turns round inside and sits. He works two leather-booted joysticks and the pedals while it walks, turns and fires. The canopy now stands up on its top edge and the radar parks facing aft first, so nothing clips as he gets in. The Norther is piloted only. The Lawman is gone. The Mustang and Diamondback stay as they were.
+- Tested: tanks 43 (--mechs, --tanks, --charge, --mechs --kids), range 43 --vehicles, menu-check, full build; getting in and out, walking, firing and being destroyed looked at in Chrome.
+- Good to know: `info.board` in mechs.js lists every hand and foot hold, and `climbByHand` in tanktest.js plays it, backwards to climb out. `work` moves the sticks and his hands. `crewOnly:true` leaves out the self-driven version; delete it to bring that back. A 0 in MECHS holds the Lawman's number. The Norther stands 4.42 m tall and 2.72 m wide.
+
 ### 2026-12-31 21:41 -08:00 | Codex | Dry Creekbed soundtrack
 - Files: game.js, tools/build.cjs, audio/Hold-the-Frequency.mp3, mission.html, splash.html, CHANGES.md
 - What and why: play Hold the Frequency on mission one at 32% of master volume. The offline build embeds the MP3.

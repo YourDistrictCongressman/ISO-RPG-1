@@ -1,5 +1,5 @@
 'use strict';
-// ---- TEMPORARY with the Tank Test map: twelve concept walking mechs, each in a self-driven and a crewed version.
+// ---- TEMPORARY with the Tank Test map: eleven concept walking mechs, each in a self-driven and a crewed version.
 // Models and poses only. tanktest.js makes them into units. To remove them, delete this file, its script tag in
 // tools/mission-shell.html, its name in tools/sim.cjs, and the lines in tanktest.js that say mech.
 // Metres, +y up, front is +z, the machine's left is +x. The colours and helpers below are its own on purpose:
@@ -123,6 +123,13 @@ function cradle(s,q,c,l=.5){s.drum('x',0,0,0,.17,.44,DARK,18);s.cast([[-.19,.14,
  s.box(0,0,-.5,.26,.2,.05,METAL);for(let i=0;i<3;i++)s.box(0,-.06+i*.06,-.53,.2,.025,.02,BLACK)}
 const buffer=(s,x,y,z,l,r=.05)=>s.lathe('z',x,y,z,[[0,0],[0,r],[l*.5,r],[l*.52,r*1.25],[l*.6,r*1.25],[l*.6,r*.55],[l,r*.55],[l,0]],SHADE,12);
 
+// The Ranger's five-barrel rotary cannon, belt fed from the hull behind it. The Norther carries the same pair.
+const rotaryArm=at=>({at,elbow:[.38,-.3,.06],muzzles:[[0,0,1.5]],
+  upper(s,q){s.drum('x',q*.06,0,0,.19,.26,DARK,18);s.box(q*.2,-.06,0,.14,.4,.32,TAN);s.side([[-.3,.12],[-.24,.26],[.24,.26],[.34,.1],[.34,.04],[-.3,.04]],q*.08,q*.5,LITE,TAN);s.box(q*.5,.13,0,.04,.2,.56,RED);s.bolts('x',[[q*.525,.17,-.2],[q*.525,.17,.2]],.02);s.box(q*.16,-.3,.06,.1,.22,.24,SHADE);
+   belt(s,[[-q*.06,.02,-.62],[q*.16,.12,-.6],[q*.3,-.02,-.44],[q*.34,-.26,-.22],[q*.34,-.3,-.02]],.15,15)},
+  mount(s,q){cradle(s,q,TAN,.42);buffer(s,-q*.13,.15,.2,.5);buffer(s,q*.13,.15,.2,.5);s.lathe('z',0,0,.4,[[0,.18],[.05,.19],[.16,.19],[.18,.15]],DARK,18);s.tube([[q*.1,-.14,.3],[q*.12,-.24,.45],[q*.06,-.2,.62]],.022,BLACK,7)},
+  gun(s){s.lathe('z',0,0,.56,[[0,.12],[.1,.12],[.12,.06]],METAL,14)},
+  spin:{at:[0,0,.6],build(s){for(let i=0;i<5;i++){const a=i*2*PI/5,x=.088*Math.sin(a),y=.088*Math.cos(a);s.lathe('z',x,y,0,[[0,.034],[.86,.03],[.86,.018,BLACK],[.7,.016,BLACK]],0x45484b,8)}for(const z of [.02,.34,.66])s.lathe('z',0,0,z,[[0,0],[0,.135],[.05,.135],[.05,0]],DARK,16);s.lathe('z',0,0,-.02,[[0,.03],[.8,.03]],METAL,8)}}});
 (()=>{
 // ---- 1. RANGER: the standard walker. Twin rotary cannons, and a door in the back.
 function ranger(crew){
@@ -145,12 +152,7 @@ function ranger(crew){
  if(crew){M.hatches.push({g:door,ax:'x',by:-2.15});const lid=G(torso,0,1.62,.2);part(lid,7,s=>{s.cast([[-.02,.49,-.86,.04,.1,SHADE],[.05,.47,-.84,.02,.1,LITE]]);s.cast([[.05,.28,-.66,-.16,.1,DARK],[.1,.26,-.64,-.18,.1,TAN]]);s.bar([-.1,.14,-.42],[.1,.14,-.42],.03,METAL);for(const a of [-1,1])s.drum('x',a*.3,.03,.03,.045,.18,METAL,10);s.box(-.36,.12,-.24,.13,.13,.13,DARK);s.box(-.36,.13,-.17,.09,.06,.012,0x7fc0d0)});M.hatches.push({g:lid,ax:'x',by:.95})}
  else sensor(M,0,1.66,-.2);
  part(torso,9,s=>{aerial(s,-.6,1.26,-.5,1.15);for(const q of [-1,1]){guardLamp(s,M,q*.44,1.22,.69)}});
- M.arm({at:[.74,1.06,-.02],elbow:[.38,-.3,.06],muzzles:[[0,0,1.5]],
-  upper(s,q){s.drum('x',q*.06,0,0,.19,.26,DARK,18);s.box(q*.2,-.06,0,.14,.4,.32,TAN);s.side([[-.3,.12],[-.24,.26],[.24,.26],[.34,.1],[.34,.04],[-.3,.04]],q*.08,q*.5,LITE,TAN);s.box(q*.5,.13,0,.04,.2,.56,RED);s.bolts('x',[[q*.525,.17,-.2],[q*.525,.17,.2]],.02);s.box(q*.16,-.3,.06,.1,.22,.24,SHADE);
-   belt(s,[[-q*.06,.02,-.62],[q*.16,.12,-.6],[q*.3,-.02,-.44],[q*.34,-.26,-.22],[q*.34,-.3,-.02]],.15,15)},
-  mount(s,q){cradle(s,q,TAN,.42);buffer(s,-q*.13,.15,.2,.5);buffer(s,q*.13,.15,.2,.5);s.lathe('z',0,0,.4,[[0,.18],[.05,.19],[.16,.19],[.18,.15]],DARK,18);s.tube([[q*.1,-.14,.3],[q*.12,-.24,.45],[q*.06,-.2,.62]],.022,BLACK,7)},
-  gun(s){s.lathe('z',0,0,.56,[[0,.12],[.1,.12],[.12,.06]],METAL,14)},
-  spin:{at:[0,0,.6],build(s){for(let i=0;i<5;i++){const a=i*2*PI/5,x=.088*Math.sin(a),y=.088*Math.cos(a);s.lathe('z',x,y,0,[[0,.034],[.86,.03],[.86,.018,BLACK],[.7,.016,BLACK]],0x45484b,8)}for(const z of [.02,.34,.66])s.lathe('z',0,0,z,[[0,0],[0,.135],[.05,.135],[.05,0]],DARK,16);s.lathe('z',0,0,-.02,[[0,.03],[.8,.03]],METAL,8)}}});
+ M.arm(rotaryArm([.74,1.06,-.02]));
  M.extra=(p,g,t)=>{if(M.scan)M.scan.rotation.y=.6*Math.sin(t*.8)};
  M.info={seatY:.1-.34,seatZ:-.1,path:[[0,-3.1],[0,-1.95]],yaw:0,climb:[[0,0,-1.95],[0,'T-.3',-1.5],[0,'T.08',-1.05],[0,'T.12',-.62]]};return M}
 
@@ -306,39 +308,6 @@ function mustang(crew){
  M.extra=(p,g,t)=>{if(M.scan)M.scan.rotation.y=.8*Math.sin(t*1.1)};
  M.info={seatY:.08-.34,seatZ:-.1,path:[[2.7,.5],[1.45,.1]],yaw:-Q,climb:[[1.4,0,.1],[1.05,'T-.35',.1],[.6,'T.1',.05]]};return M}
 
-// ---- LAWMAN: the breacher. A curved shield on each forearm, short guns behind them, and a star on the chest.
-function lawman(crew){
- const M=frame({stance:.64,hip:1.56,low:.94,waist:.14,bones:[.76,.74,.48],tilt:.42,dir:1,hipz:-.08,footz:.0,ankle:.13,stride:1.15,lift:.28,bob:.04,raise:0,recoil:.3,cadence:.66,droop:.06,gun:{n:4,wait:.5}}),{torso}=M,lo=slope(.2,.58,.66,.78),mid=slope(.66,.78,1.16,.7),hi=slope(1.16,.7,1.5,.4);
- M.leg(heavyLeg(TAN,LITE,{w:1.1}));legRams(M,1.1);
- const rows=[[.04,.46,-.5,.44,.12,SHADE],[.2,.68,-.7,.58,.15,TAN],[.66,.78,-.8,.78,.17,TAN],[1.16,.76,-.8,.7,.17,TAN],[1.5,.56,-.66,.4,.13,LITE]];
- part(torso,2,s=>{hullPelvis(s,.56);
-  s.loft(rows.map(([y,w,r,f,k])=>[[-w,r+k],[-w,f-k],[-w+k,f],[w-k,f],[w,f-k],[w,r+k],[w-k,r],[-w+k,r]].map(([x,z])=>V3(x,y,z))),(i,j,cap)=>cap?(i===1?SHADE:LITE):crew&&j===6&&i<4?null:rows[i][5]);if(crew)seat(s,.1,-.12);
-  // Dozer lip, chest plate with the star, and a hooded slit across the brow.
-  tile(s,lo,.5,0,.96,.34,.06,SHADE);tile(s,mid,.46,0,1.06,.42,.07,LITE);const [sy,sz]=mid.at(.46,.085);s.star(0,sy,sz,.19,0xd7b04a,'z',.02);s.lathe('z',0,sy,sz-.015,[[0,.25],[.02,.25],[.02,.21],[0,.21]],0xd7b04a,24);
-  tile(s,hi,.36,0,1.06,.17,.06,DARK,false);if(crew)vision(s,hi,.38,[-.36,-.12,.12,.36],.15);s.side([[.36,1.48],[.36,1.52],[.84,1.36],[.84,1.32]],-.6,.6,TAN,LITE);for(const q of [-1,1])s.side([[.36,1.48],[.84,1.32],[.66,1.2],[.5,1.3]],q*.56,q*.6,TAN,SHADE);
-  for(const q of [-1,1]){sidePlate(s,q,.76,.68,.24,.52,.56,LITE,.06);sidePlate(s,q,.76,.68,-.4,.52,.5,LITE,.06);stencil(s,'36',q*.83,.7,-.4,.2,q);smoke(s,q,.6,1.42,-.1);s.box(q*.5,.52,-.83,.3,.34,.1,DARK);louvre(s,q*.5,.9,-.81,.28,.3,5,'z');stack(s,q*.5,1.3,-.6,.5);
-   s.tube([[q*.34,.22,.6],[q*.34,.18,.68],[q*.34,.28,.7],[q*.34,.32,.64]],.024,METAL,7)}
-  // Loudhailer and lamp bar on the roof.
-  s.box(0,1.54,-.2,1.0,.06,.2,DARK);for(const q of [-1,1])s.lathe('z',q*.16,1.63,-.3,[[0,.04],[.14,.05],[.34,.12],[.34,.1],[.16,.03]],METAL,14)});
- for(const q of [-1,1])for(let i=0;i<2;i++)lamp(torso,q*(.3+i*.15),1.54,-.09,.045,i?0xff3b22:0xffc04a);
- const door=G(torso,0,.14,-.74);part(door,6,s=>{s.box(0,.48,-.03,.68,.96,.08,LITE);s.box(0,.48,-.08,.54,.8,.03,TAN);for(const y of [.12,.84])for(const a of [-1,1])s.bolts('z',[[a*.28,y,-.09]],.022);s.box(0,.72,-.1,.34,.08,.02,DARK);if(crew){for(let i=0;i<4;i++)s.box(0,.14+i*.22,.02,.52,.035,.05,METAL);s.bar([-.15,.4,-.13],[.15,.4,-.13],.03,METAL)}else{s.box(0,.3,-.15,.46,.32,.14,DARK);s.box(0,.3,-.225,.38,.04,.02,BRASS)}for(const a of [-1,1])s.drum('x',a*.26,0,-.03,.045,.14,METAL,10)});
- if(crew){M.hatches.push({g:door,ax:'x',by:-2.1});const lid=G(torso,0,1.5,.1);part(lid,7,s=>{s.cast([[.0,.4,-.72,-.02,.09,SHADE],[.07,.37,-.68,-.05,.09,LITE]]);s.bar([-.1,.13,-.36],[.1,.13,-.36],.03,METAL)});M.hatches.push({g:lid,ax:'x',by:.9})}
- else{sensor(M,0,1.54,.06)}
- part(torso,9,s=>{aerial(s,-.62,1.36,-.5,1.15);for(const q of [-1,1])guardLamp(s,M,q*.56,1.08,.8)});
- M.arm({at:[.84,1.06,.0],elbow:[.4,-.3,.1],muzzles:[[0,0,1.3]],
-  upper(s,q){s.drum('x',q*.06,0,0,.21,.3,DARK,18);s.box(q*.2,-.08,0,.15,.44,.36,TAN);s.side([[-.34,.1],[-.28,.27],[.28,.27],[.4,.1],[.4,.04],[-.34,.04]],q*.07,q*.54,LITE,TAN);s.box(q*.55,.14,0,.04,.2,.6,RED);s.bolts('x',[[q*.575,.18,-.22],[q*.575,.18,.22]],.02)},
-  mount(s,q){cradle(s,q,TAN,.4);for(const a of [-1,1])buffer(s,a*.12,.2,.05,.5,.055);
-   // The shield: three plates wrapped round the gun, a sight slot, and push rams behind it.
-   const c=[[-.56,.5],[-.34,.66],[.34,.66],[.56,.5]];for(let i=0;i<3;i++){const [x0,z0]=c[i],[x1,z1]=c[i+1],P=(x,y,z)=>V3(q*.05+x,y,z+.1),mid=i===1,col=mid?LITE:TAN;
-    for(const [a,b] of mid?[[-.72,-.2],[.2,.56]]:[[-.64,.48]]){const A=[P(x0,a,z0),P(x1,a,z1),P(x1,b,z1),P(x0,b,z0)],B=A.map(v=>v.clone().add(V3(0,0,-.07)));s.quad(A[0],A[1],A[2],A[3],col);s.quad(B[1],B[0],B[3],B[2],SHADE);for(let k=0;k<4;k++){const n=(k+1)%4;s.quad(A[k],B[k],B[n],A[n],METAL)}}
-    if(mid)for(const a of [-1,1])for(const [y0,y1] of [[-.2,.2]]){const A=[P(a*.34,y0,.66),P(a*.18,y0,.66),P(a*.18,y1,.66),P(a*.34,y1,.66)];s.quad(...A,col);s.quad(...A.map(v=>v.clone().add(V3(0,0,-.06))).reverse(),SHADE)}}
-   for(const a of [-1,1]){for(const y of [-.62,-.3,.3,.48])s.bolts('z',[[q*.05+a*.28,y,.77]],.024);s.bar([a*.16,-.16,.1],[q*.05+a*.26,-.4,.68],.06,METAL);s.bar([a*.14,.2,.1],[q*.05+a*.26,.36,.68],.05,METAL);s.box(q*.05+a*.27,.0,.762,.1,.05,.012,0x7fc0d0)}
-   // Chevrons along the foot of the shield.
-   for(let i=-2;i<=2;i++)s.front([[q*.05+i*.13-.05,-.7],[q*.05+i*.13+.01,-.7],[q*.05+i*.13+.07,-.56],[q*.05+i*.13+.01,-.56]],.762,.772,RED)},
-  gun(s){s.lathe('z',0,0,.5,[[0,.13],[.3,.125],[.32,.16],[.38,.16],[.4,.14],[.5,.14],[.52,.175],[.78,.175],[.8,.16],[.8,.1,BLACK],[.45,.095,BLACK],[.45,0,BLACK]],METAL,18);for(const a of [-1,1])for(let i=0;i<2;i++)s.box(a*.166,0,1.08+i*.09,.05,.13,.045,BLACK)}});
- M.extra=(p,g,t)=>{if(M.scan)M.scan.rotation.y=.6*Math.sin(t*.8)};
- M.info={seatY:.1-.34,seatZ:-.12,path:[[0,-3.1],[0,-1.95]],yaw:0,climb:[[0,0,-1.95],[0,'T-.3',-1.5],[0,'T.08',-1.05],[0,'T.12',-.62]]};return M}
-
 // ---- DIAMONDBACK: the siege gun. Four legs, a low armoured back, and the longest barrels of any of them.
 function diamondback(crew){
  const M=frame({stance:.94,pair:1.5,hip:1.2,low:.74,waist:.1,bones:[.68,.72,.14],tilt:0,dir:1,hipz:0,footz:.2,ankle:.13,stride:.86,lift:.22,bob:.02,raise:0,recoil:.5,cadence:.62,droop:.02,gun:{n:2,wait:.9}}),{torso}=M,nose=slope(.14,1.12,.46,1.4),brow=slope(.46,1.4,.86,.86);
@@ -365,35 +334,125 @@ function diamondback(crew){
  M.extra=(p,g,t)=>{if(M.scan)M.scan.rotation.y=.5*Math.sin(t*.6)};
  M.info={seatY:-.34-.34,seatZ:.12,path:[[2.9,-.5],[1.62,-.02]],yaw:-Q,climb:[[1.5,0,-.02],[1.14,'T.0',-.02],[.84,'T.5',-.02],[.5,'T.94',.05]]};return M}
 
-// ---- NORTHER: the anti-air walker. Four long barrels an arm, a search radar behind, and a glazed bubble to see the sky.
+// The Norther's cockpit, fitted round a seated man. Floor at y .1, seat at .53, sill at .82.
+const CAB=0x56624f,CABL=0x7b8a6f,PAD=0x7b4526,STITCH=0x3b2010,cabLight=new T.MeshBasicMaterial({vertexColors:true});
+// A flight stick after Matt's picture: a curved black grip with a red trigger and buttons, in a stitched leather boot.
+// It tips about its foot, and the boot goes with it. grip is where the wrist goes, turned as a hand
+// round the stick: its Y runs along the fingers and its X across the palm.
+function stick(parent,q){
+ const foot=G(parent,q*.46,.57,.32),boot=G(foot),g=G(foot),HIDE=0x1c1a19,SEAM=0x4a4440;
+ const ring=(y,x,z,a,b,f=1)=>Array.from({length:16},(_,i)=>{const t=(i+.5)*PI/8,k=1/(Math.abs(Math.cos(t))**f+Math.abs(Math.sin(t))**f)**(1/f),w=1;return V3(x+a*k*w*Math.cos(t),y,z+b*k*w*Math.sin(t))});
+ part(boot,51,s=>{s.loft([ring(0,0,0,.08,.095,6),ring(.018,0,0,.082,.097,6),ring(.03,0,0,.064,.074,4),ring(.05,0,0,.068,.078,3.4),ring(.066,0,0,.048,.055,3),ring(.09,0,0,.05,.055,2.6),ring(.105,0,0,.036,.038,2),ring(.15,0,0,.029,.031,2)],(i)=>i%2?HIDE:0x2b2826);
+  for(const a of [-1,1])for(const b of [-1,1])s.bar([a*.066,.03,b*.074],[a*.026,.135,b*.028],.006,SEAM);s.lathe('y',0,.145,0,[[0,.033],[.014,.033],[.014,0]],BLACK,14)});
+ part(g,52,s=>{
+  s.loft([ring(.15,0,0,.024,.03,2.4),ring(.175,0,.002,.028,.036,2.4),ring(.2,0,.0,.022,.03,2.4),ring(.235,0,-.008,.025,.034,2.4),ring(.27,0,-.01,.026,.034,2.4),ring(.3,0,-.004,.024,.031,2.4),ring(.325,0,.006,.029,.038,2.6),ring(.35,0,.016,.032,.046,2.8),ring(.366,0,.02,.026,.04,2.8)],BLACK);
+  s.box(0,.165,.034,.05,.012,.03,0x2e3032);
+  // Trigger, pickle button, a hat switch and a knob.
+  s.tube([[0,.315,.04],[0,.295,.056],[0,.27,.054],[0,.255,.064]],[.011,.011,.01,.006],RED,8);s.lathe('z',0,.215,.022,[[0,.011],[.02,.011],[.02,0]],RED,10);
+  s.lathe('y',.012,.362,.042,[[0,.014],[.014,.014],[.018,.01],[.018,0]],RED,12);s.box(-.004,.37,.014,.022,.012,.018,0x8a8f94);s.lathe('y',0,.362,-.014,[[0,.01],[.012,.01],[.012,.017],[.024,.017],[.024,0]],0x8c98a6,12)});
+ const grip=new T.Object3D(),f=V3(-q*.22,-.3,1).normalize(),x=V3(1,0,0).addScaledVector(f,q*.22*f.z).normalize();x.addScaledVector(f,-x.dot(f)).normalize();
+ grip.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,f,x.clone().cross(f)));grip.position.set(q*.035,.27,-.01).addScaledVector(f,-.085);g.add(grip);return {q,foot,boot,g,grip}}
+function northerCab(M){
+ const {torso}=M,lit=sculpt(41),GREEN=0x7dff9a,AMBER=0xffb640,HOT=0xff4a32,ICE=0x8fe3ff;
+ part(torso,14,s=>{
+  // Floor: tread plate, seat rails and two pedals.
+  s.box(0,.11,.14,1.0,.04,1.04,DARK);for(let i=0;i<7;i++)s.box(0,.137,-.3+i*.14,.86,.014,.03,METAL);
+  for(const q of [-1,1]){s.box(q*.16,.17,.02,.05,.07,.7,METAL);s.box(q*.17,.25,.58,.15,.19,.03,METAL,-.5);for(let i=0;i<3;i++)s.box(q*.17,.2+i*.05,.55+i*.026,.13,.014,.02,BLACK,-.5)}
+  // Seat: stitched leather, side wings, headrest and a red harness.
+  s.box(0,.32,.04,.42,.16,.44,METAL);s.cast([[.4,.27,-.24,.3,.06,0x4a2a17],[.46,.29,-.26,.33,.08,PAD],[.53,.27,-.24,.31,.08,PAD]]);
+  s.box(0,.9,-.31,.54,.86,.07,METAL,-.08);s.box(0,.86,-.265,.44,.7,.08,PAD,-.08);for(let i=0;i<5;i++)s.box(0,.6+i*.13,-.205-i*.0105,.42,.014,.014,STITCH,-.08);
+  s.box(0,1.33,-.34,.3,.17,.1,PAD,-.08);for(const q of [-1,1]){s.box(q*.25,.82,-.23,.08,.58,.15,PAD,-.08,q*.35);s.bar([q*.09,1.2,-.35],[q*.09,1.34,-.37],.025,CHROME);
+   s.box(q*.12,.95,-.208,.055,.56,.014,RED,-.08);s.box(q*.12,.84,-.195,.075,.05,.018,CHROME,-.08);s.box(q*.15,.545,.0,.2,.014,.055,RED,0,q*.5)}s.box(0,.555,.05,.09,.03,.09,CHROME);
+  // Ribbed liner and a grab rail down each wall.
+  for(const q of [-1,1]){s.box(q*.59,.48,.08,.03,.62,1.02,CAB);for(let i=0;i<5;i++)s.box(q*.57,.48,-.36+i*.22,.03,.6,.04,CABL);s.tube([[q*.6,.8,-.24],[q*.57,.88,-.18],[q*.57,.88,.2],[q*.6,.8,.26]],.017,OCHL,7)}
+  // Dashboard, tipped up at him: a hooded radar scope between two gauge panels.
+  s.side([[.5,.6],[.5,.7],[.72,.86],[.74,.6]],-.5,.5,CAB,CABL);s.side([[.68,.84],[.66,.9],[.76,.88],[.76,.82]],-.5,.5,PAD,STITCH);
+  const D=(x,u,o=0)=>[x,.7+.16*u+.81*o,.5+.22*u-.59*o],face=(x,u,r,c,o)=>{const [a,y,z]=D(x,u,o);s.box(a,y,z,r,.02,r,c,-.63)};
+  for(const q of [-1,1]){face(q*.33,.5,.27,DARK,.005);for(const [x,u] of [[.265,.72],[.395,.72],[.265,.28],[.395,.28]]){const [a,y,z]=D(q*x,u,.02);s.geo(sceneryRod,a,y,z,.115,.02,.115,CHROME,-.63);const [b,v,w]=D(q*x,u,.032);s.geo(sceneryRod,b,v,w,.092,.008,.092,0xf4ead0,-.63);const [d,e,f]=D(q*x+.012,u+.04,.04);s.box(d,e,f,.01,.006,.055,RED,-.63,.7*q)}}
+  const [sx,sy,sz]=D(0,.5,.02);s.geo(sceneryRod,sx,sy,sz,.3,.05,.3,BLACK,-.63);for(let i=0;i<8;i++){const a=i*PI/4,[x,y,z]=D(.155*Math.sin(a),.5+.155*Math.cos(a)/.272,.045);s.box(x,y,z,.022,.022,.022,BOLT,-.63)}
+  // Compass.
+  s.ball(.3,.925,.7,.045,BLACK);s.lathe('y',.3,.87,.7,[[0,.05],[.03,.04]],BRASS,10);
+  // Bulkhead behind him: breaker panel, conduit, extinguisher, and a horseshoe for luck.
+  s.box(0,1.12,-.415,1.0,.58,.03,CAB);for(const q of [-1,1]){s.box(q*.38,1.18,-.39,.2,.32,.04,DARK);for(let i=0;i<3;i++)for(let j=0;j<2;j++)s.box(q*.38-.045+j*.09,1.09+i*.09,-.365,.025,.045,.02,i===1?RED:BONE);
+   s.tube([[q*.27,1.38,-.37],[q*.22,1.2,-.37],[q*.3,.95,-.37],[q*.46,.86,-.3]],.022,q>0?0x8c2f22:BLACK,7)}
+  s.lathe('y',.5,.66,-.28,[[0,0],[0,.055],[.24,.055],[.28,.03],[.32,.03],[.32,0]],RED,12);s.box(.5,.99,-.26,.05,.03,.1,BLACK);
+  s.tube(Array.from({length:11},(_,i)=>{const a=-2.5+i*.5;return [.085*Math.sin(a),1.45+.095*Math.cos(a),-.4]}),.016,CHROME,6);
+ });
+ // Side consoles, each with a control stick at the front. Behind his left: switches and the throttle. His right: the radio.
+ for(const q of [-1,1])part(G(torso,q*.46,0,.02),15+q,s=>{
+  s.cast([[.14,.085,-.32,.44,.02,DARK],[.52,.085,-.32,.44,.02,CAB],[.56,.1,-.34,.46,.02,CABL]]);
+  // Bright frame round the boot.
+  for(const a of [-1,1]){s.box(a*.085,.567,.3,.014,.018,.2,CHROME);s.box(0,.567,.3+a*.1,.184,.018,.014,CHROME);for(const b of [-1,1])s.bolts('y',[[a*.085,.58,.3+b*.1]],.009,CHROME)}
+  if(q>0){s.box(0,.572,.06,.15,.02,.2,DARK);s.box(0,.583,.06,.018,.006,.17,BLACK);s.bar([0,.58,.08],[0,.69,.11],.02,METAL);s.ball(0,.705,.115,.032,RED);
+   for(let i=0;i<5;i++){s.box(-.04,.585,-.08-i*.05,.03,.03,.03,CHROME);s.bar([-.04,.59,-.08-i*.05],[-.04,.635,-.07-i*.05],.01,BONE);s.box(.04,.59,-.08-i*.05,.04,.035,.03,i%2?RED:OCHL,-.3)}}
+  else{s.box(0,.64,-.19,.17,.16,.26,DARK);s.box(0,.725,-.19,.14,.012,.22,METAL);for(const z of [-.26,-.13])s.lathe('y',-.03,.73,z,[[0,.035],[.035,.03],[.035,0]],BONE,10);for(let i=0;i<4;i++)s.box(.045,.735,-.27+i*.05,.035,.012,.028,BLACK);
+   // Handset on its cradle, and the coiled cord.
+   s.box(0,.6,.06,.05,.035,.17,BLACK);for(const z of [-.015,.135])s.box(0,.585,z,.08,.055,.05,BLACK);s.tube(Array.from({length:25},(_,i)=>[.06+.016*Math.cos(i*1.6),.6+.016*Math.sin(i*1.6),.13-i*.009]),.007,BLACK,5)}
+ });
+ M.sticks=[1,-1].map(q=>stick(torso,q));
+ // Everything that glows is one mesh: scope, warning lamps, rounds left and the dial of the radio.
+ const P=(x,u,w,d,c,o=.03)=>lit.box(x,.7+.16*u+.81*o,.5+.22*u-.59*o,w,.008,d,c,-.63);
+ lit.geo(sceneryRod,0,.78+.81*.046,.61-.59*.046,.25,.006,.25,0x0f5a35,-.63);for(const r of [.06,.1])for(let i=0;i<20;i++){const a=i*PI/10;P(r*Math.sin(a),.5+r*Math.cos(a)/.272,.012,.008,GREEN,.05)}P(.05,.66,.018,.018,BONE,.052);P(-.06,.3,.018,.018,BONE,.052);
+ for(const q of [-1,1])for(let i=0;i<4;i++)P(q*(.24+i*.06),.98,.03,.022,[GREEN,GREEN,AMBER,HOT][i],.02);
+ for(const q of [-1,1])for(let i=0;i<3;i++)lit.box(q*.38-.06+i*.06,1.33,-.368,.022,.022,.012,[GREEN,AMBER,GREEN][i]);
+ lit.box(-.46,.66,-.037,.11,.03,.008,AMBER);
+ lit.mesh(torso).material=cabLight;
+ // The sweep on the scope.
+ const tilt=G(torso,0,.78+.81*.056,.61-.59*.056);tilt.rotation.x=-.63;const arm=M.sweep=G(tilt),w=sculpt(42);w.tri(V3(0,0,0),V3(-.05,0,.11),V3(.0,0,.12),0x46d67c);w.box(0,.002,.06,.008,.004,.12,0xd8ffe0);w.mesh(arm).material=cabLight}
+
+// The ladder frame on the bow. Its lower half hangs on a hinge, stows upward in front, and drops when he wants in.
+function bowLadder(s){
+ for(const q of [-1,1]){s.bar([q*.21,.06,.94],[q*.21,.68,.94],.036,OCHL);for(const [y,z] of [[.1,.48],[.64,.76]])s.bar([q*.21,y,.94],[q*.21,y,z],.034,OCHL);
+  s.tube([[q*.34,.8,.74],[q*.34,.96,.8],[q*.34,1.0,.86],[q*.34,.96,.88],[q*.34,.7,.84]],.018,OCHL,8)}
+ for(const y of [.17,.4,.62])s.bar([-.21,y,.94],[.21,y,.94],.034,LITE)}
+// How he gets in, in shares of the whole climb, measured from the torso. body: [when, height of his feet, z, lean].
+// A limb moves from one hold to the next: [start, end, x, y, z, how far it swings up, how far it swings out].
+// y null is the ground. He faces the hull, so his left is on the minus side until he turns round inside.
+const BOARD={time:5,turn:[.77,.88],sit:[.88,1],
+ body:[[0,null,1.5,0],[.08,null,1.42,0],[.17,null,1.38,.06],[.24,-.82,1.36,.1],[.33,-.5,1.35,.1],[.43,-.22,1.34,.1],[.52,.1,1.32,.12],[.6,.36,1.22,.3],[.66,.66,.96,.5],[.72,.6,.6,.3],[.78,.2,.36,.1],[.88,.1,.34,0],[1,.1,.06,0]],
+ legL:[[.13,.18,-.1,-.48,1.08],[.27,.32,-.1,.02,1.06],[.43,.48,-.1,.5,1.04],[.56,.62,-.12,.95,.72,.1,.04],[.71,.77,-.12,.24,.42,.12,0],[.79,.84,.13,.24,.44,.06,0],[.9,.96,.16,.35,.33,.03,0]],
+ legR:[[.19,.24,.1,-.23,1.06],[.35,.4,.1,.27,1.04],[.5,.55,.1,.72,1.02],[.63,.7,.12,.63,.2,.3,0],[.77,.82,.1,.24,.36,.08,0],[.83,.88,-.13,.24,.44,.06,0],[.92,.98,-.16,.35,.33,.03,0]],
+ armL:[[.07,.12,-.12,.42,1.02],[.24,.28,-.12,.64,1.02],[.38,.43,-.34,.98,.9],[.7,.75,-.57,.92,.2,.1,0],[.79,.85,.57,.92,.16,.1,0],[.92,.98,'stick']],
+ armR:[[.1,.15,.12,.64,1.02],[.32,.37,.34,.98,.9],[.66,.71,.57,.92,.2,.1,0],[.81,.87,-.57,.92,.16,.1,0],[.94,1,'stick']]};
+// Armor round the glass. It covers him to the shoulder from the sides and behind, and leaves his face and hands in view.
+// On the hull: a collar outside the sill, a splinter plate on the bow, and wings either side of his head.
+function cabArmor(s){
+ s.box(0,.875,.8,.62,.13,.05,TAN,-.15);for(const a of [-1,1])s.bolts('z',[[a*.26,.9,.826],[a*.26,.85,.832]],.018);
+ for(const q of [-1,1]){s.side([[-.46,.78],[.66,.78],[.58,.96],[-.1,1.0],[-.46,1.0]],q*.625,q*.675,TAN,LITE);s.bolts('x',[-.38,0,.25,.5].map(z=>[q*.68,.88,z]),.02);
+  s.side([[-.46,1.0],[-.12,1.0],[-.24,1.38],[-.34,1.46],[-.46,1.46]],q*.625,q*.675,LITE,TAN);s.bolts('x',[[q*.68,1.1,-.24],[q*.68,1.34,-.36]],.02)}}
+// On the bubble: cheek plates, a lip along the front, a cap behind his head, and bolts down the thick frame.
+function lidArmor(s){
+ const f=slope(0,1.12,.34,.9);tile(s,f,.2,0,.98,.13,.05,LITE);s.box(0,.6,.2,.62,.035,.17,LITE,-.05);for(const a of [-1,1])for(const z of [.15,.25])s.bolts('y',[[a*.27,.62,z]],.016);
+ for(const q of [-1,1]){s.side([[.04,-.01],[1.1,-.01],[1.0,.17],[.82,.2],[.08,.2]],q*.555,q*.595,LITE,TAN);s.bolts('x',[.16,.42,.68,.94].map(z=>[q*.6,.09,z]),.018)}}
+
+// ---- NORTHER: the anti-air walker. The Ranger's rotary cannons, a search radar behind, and a glazed bubble to see the sky.
 function norther(crew){
- const M=frame({stance:.54,hip:1.62,low:.94,waist:.14,bones:[.8,.78,.46],tilt:.42,dir:1,hipz:-.1,footz:.0,ankle:.13,stride:1.2,lift:.28,bob:.045,raise:0,recoil:.2,cadence:.68,droop:-.5,gun:{n:14,wait:.09}}),{torso}=M,lo=slope(.2,.56,.6,.82);
+ const M=frame({stance:.54,hip:1.62,low:.94,waist:.14,bones:[.8,.78,.46],tilt:.42,dir:1,hipz:-.1,footz:.0,ankle:.13,stride:1.2,lift:.28,bob:.045,raise:0,recoil:.05,cadence:.68,droop:-.5,gun:{n:26,wait:.055}}),{torso}=M,lo=slope(.2,.56,.6,.82);
  M.leg(heavyLeg(TAN,LITE,{w:.95}));legRams(M,.95);
  part(torso,2,s=>{hullPelvis(s,.48);
   // Splinter-proof tub, open at the top for the bubble, and a taller electronics block behind.
-  s.cast([[.04,.4,-.46,.42,.11,SHADE],[.2,.58,-.66,.56,.14,TAN],[.6,.68,-.74,.82,.17,TAN],[.82,.62,-.72,.74,.16,LITE]],true);if(crew)seat(s,.1,.06);else s.box(0,.8,.1,1.1,.05,1.1,SHADE);
-  tile(s,lo,.5,0,.8,.3,.06,LITE);s.star(-.26,.42,.77,.1,BONE);stencil(s,'50',.26,.42,.775,.14);
+  s.cast([[.04,.4,-.46,.42,.11,SHADE],[.2,.58,-.66,.56,.14,TAN],[.6,.68,-.74,.82,.17,TAN],[.82,.62,-.72,.74,.16,LITE]],true);if(!crew) s.box(0,.8,.1,1.1,.05,1.1,SHADE);
+  tile(s,lo,.5,0,.8,.3,.06,LITE);s.star(-.31,.42,.77,.075,BONE);stencil(s,'50',.31,.42,.775,.1);if(crew){bowLadder(s);cabArmor(s)}
   for(const q of [-1,1]){sidePlate(s,q,.66,.52,.22,.38,.6,LITE,.05);s.box(q*.72,.52,.22,.02,.1,.44,RED);louvre(s,q*.67,.52,-.4,.36,.3,5,q);s.tube([[q*.28,.22,.6],[q*.28,.18,.68],[q*.28,.28,.7],[q*.28,.32,.64]],.022,METAL,7);smoke(s,q,.6,.86,-.1)}
   s.cast([[.3,.5,-1.06,-.5,.1,SHADE],[.42,.56,-1.12,-.46,.12,TAN],[1.3,.54,-1.08,-.42,.12,TAN],[1.46,.42,-.98,-.48,.1,LITE]]);louvre(s,0,.72,-1.12,.7,.44,7,'z');s.box(0,1.14,-1.11,.5,.22,.04,DARK);for(let i=0;i<4;i++)s.box(-.18+i*.12,1.14,-1.135,.07,.12,.01,i===1?RED:BRASS);for(const q of [-1,1])stack(s,q*.34,1.4,-.86,.34);aerial(s,-.46,1.36,-.6,1.3);aerial(s,.46,1.36,-.6,1.0);
   s.lathe('y',0,1.44,-.72,[[0,.16],[.08,.16],[.08,.1],[.3,.09],[.3,0]],METAL,16)});
  // Search radar: a mesh paddle that turns all the time.
  const dish=G(torso,0,1.74,-.72);M.dish=dish;part(dish,11,s=>{s.drum('y',0,.03,0,.13,.1,DARK,16);s.bar([0,.04,0],[0,.26,-.06],.07,METAL);for(let i=0;i<7;i++){const x=-.72+i*.24,z=.22-.34*(1-(x/.72)**2)*.5;s.bar([x,.1,z],[x,.58,z],.026,LITE)}for(let j=0;j<5;j++)for(let i=0;i<6;i++){const f=x=>.22-.34*(1-(x/.72)**2)*.5,x0=-.72+i*.24,x1=x0+.24,y=.1+j*.12;s.bar([x0,y,f(x0)],[x1,y,f(x1)],j%4?.016:.03,j%4?TAN:LITE)}s.bar([0,.1,.05],[0,.22,.42],.03,METAL);s.box(0,.25,.45,.14,.1,.1,RED)});
- if(crew){// The bubble hinges at the back.
-  const c=G(torso,0,.84,-.44),P=[[0,1.12,.56],[.34,.9,.5],[.56,.52,.4],[.58,.14,.3]];part(c,7,s=>{for(const q of [-1,1]){s.tube(P.map(([y,z,x])=>[q*x,y,z]),.03,DARK,8);s.bar([q*.56,0,.04],[q*.56,0,1.1],.045,DARK);s.bar([q*.5,.34,.9],[q*.32,.58,.14],.026,DARK)}for(const [y,z,x] of P)s.bar([-x,y,z],[x,y,z],.034,DARK);for(const a of [-1,1])s.drum('x',a*.3,.58,.06,.045,.2,METAL,10);s.lathe('z',0,.6,.66,[[0,.09],[.02,.09],[.02,.075],[0,.075]],METAL,16)});
-  for(let i=1;i<P.length;i++){const [a,b,w]=P[i-1],[d,e,x]=P[i];pane(c,[-w,a,b],[w,a,b],[x,d,e],[-x,d,e])}for(const q of [-1,1])pane(c,[q*.56,0,1.12],[q*.5,.34,.9],[q*.4,.56,.52],[q*.3,.58,.14],[q*.56,0,.1]);M.hatches.push({g:c,ax:'x',by:-1.1})}
+ if(crew){northerCab(M);
+  // The bubble hinges on its top back edge and stands straight up, clear of the radar and of his head.
+  const lid=G(torso,0,1.42,-.3),c=G(lid,0,-.58,-.14),P=[[0,1.12,.56],[.34,.9,.5],[.56,.52,.4],[.58,.14,.3]];part(c,7,s=>{for(const q of [-1,1]){s.tube(P.map(([y,z,x])=>[q*x,y,z]),.046,TAN,6);s.bar([q*.56,0,.04],[q*.56,0,1.1],.045,DARK);s.bar([q*.5,.34,.9],[q*.32,.58,.14],.026,DARK)}for(const [y,z,x] of P)s.tube([[-x,y,z],[x,y,z]],.03,TAN,6);lidArmor(s);for(const a of [-1,1])s.drum('x',a*.3,.58,.06,.045,.2,METAL,10);// The reflector sight comes up with the bubble.
+   for(const a of [-1,1])s.tube([[a*.05,0,1.12],[a*.05,.1,1.02],[a*.05,.24,.94]],.012,DARK,6);s.box(0,.11,1.02,.12,.04,.08,DARK);s.bar([-.05,.24,.94],[.05,.24,.94],.014,DARK)});pane(c,[-.05,.13,1.0],[.05,.13,1.0],[.05,.24,.94],[-.05,.24,.94]);
+  for(let i=1;i<P.length;i++){const [a,b,w]=P[i-1],[d,e,x]=P[i];pane(c,[-w,a,b],[w,a,b],[x,d,e],[-x,d,e])}for(const q of [-1,1])pane(c,[q*.56,0,1.12],[q*.5,.34,.9],[q*.4,.56,.52],[q*.3,.58,.14],[q*.56,0,.1]);const step=G(torso,0,.1,1.0);part(step,12,s=>{for(const q of [-1,1])s.bar([q*.17,0,0],[q*.17,.72,0],.036,OCHL);for(const y of [.18,.43,.68])s.bar([-.17,y,0],[.17,y,0],.034,LITE);for(const q of [-1,1])s.drum('x',q*.17,0,0,.035,.06,METAL,10)});M.hatches.push({g:step,ax:'x',by:PI});M.hatches.push({g:lid,ax:'x',by:-1.8,from:.25})}
  else{part(torso,7,s=>{s.cast([[.82,.5,-.44,.62,.14,DARK],[1.02,.44,-.44,.5,.13,TAN],[1.1,.36,-.4,.38,.1,LITE]])});sensor(M,0,1.14,.1)}
  part(torso,9,s=>{for(const q of [-1,1])guardLamp(s,M,q*.5,.72,.84)});
- M.arm({at:[.74,.98,-.3],elbow:[.36,.02,.16],muzzles:[[.1,.1,1.86],[-.1,-.1,1.86],[-.1,.1,1.86],[.1,-.1,1.86]],
-  upper(s,q){s.drum('x',q*.04,0,0,.22,.3,DARK,18);s.box(q*.17,0,0,.14,.36,.34,TAN);s.bolts('x',[[q*.245,.12,.1],[q*.245,-.12,.1],[q*.245,.12,-.1],[q*.245,-.12,-.1]],.024);s.drum('x',q*.1,0,0,.26,.05,LITE,20)},
-  mount(s,q){s.drum('x',0,0,0,.2,.5,DARK,18);s.cast([[-.26,.18,-.46,.42,.05,SHADE],[-.19,.24,-.52,.46,.06,TAN],[.19,.24,-.52,.46,.06,TAN],[.27,.18,-.46,.42,.05,LITE]]);s.box(q*.255,.02,-.04,.035,.22,.56,RED);s.bolts('x',[[q*.278,.09,-.26],[q*.278,-.05,-.26],[q*.278,.09,.18],[q*.278,-.05,.18]],.02);
-   // Ready drums: one each side of the breeches.
-   for(const a of [-1,1]){s.lathe('x',a*.12,-.06,-.56,a>0?[[0,0],[0,.19],[.14,.19],[.16,.15],[.16,0]]:[[0,0],[0,.19],[-.14,.19],[-.16,.15],[-.16,0]],SHADE,18)}
-   s.box(0,.34,.0,.14,.12,.3,DARK);s.lathe('z',0,.35,.15,[[0,.06],[.06,.06],[.06,.045],[.04,.045]],METAL,14);s.box(0,0,.48,.42,.42,.06,DARK)},
-  gun(s){for(const a of [-1,1])for(const b of [-1,1])s.lathe('z',a*.1,b*.1,.46,[[0,.06],[.5,.055],[.52,.036],[1.18,.032],[1.2,.05],[1.28,.066],[1.4,.07],[1.4,.04,BLACK],[1.2,.03,BLACK],[1.2,0,BLACK]],0x45484b,10);for(const z of [.82,1.22])s.cast([[-.16,.16,z,z+.05,.01,DARK],[.16,.16,z,z+.05,.01,DARK]])}});
- M.extra=(p,g,t)=>{dish.rotation.y=t*1.4;if(M.scan)M.scan.rotation.y=.7*Math.sin(t*.9)};
- M.info={seatY:.1-.34,seatZ:.06,path:[[0,3],[0,1.6]],yaw:PI,climb:[[0,0,1.6],[0,'T-.1',1.35],[0,'T.5',1.12],[0,'T.62',.7]]};return M}
+ M.arm(rotaryArm([.74,1,-.14]));
+ // Ready ammunition, where each belt starts.
+ for(const q of [-1,1])part(G(torso,q*.62,0,-.78),10+q,s=>{s.cast([[.84,.11,-.16,.16,.03,SHADE],[.9,.13,-.2,.2,.04,TAN],[1.16,.13,-.2,.2,.04,TAN],[1.22,.1,-.16,.16,.03,LITE]]);s.box(q*.135,1.03,0,.02,.1,.26,RED);s.bar([-.05,1.24,0],[.05,1.24,0],.03,DARK)});
+ // The radar turns while he is in. It parks facing aft before the bubble opens, which needs the room.
+ let last=0;M.extra=(p,g,t)=>{const dt=clamp(t-last,0,.1),y=dish.rotation.y,park=Math.ceil((y-PI)/(2*PI)-.001)*2*PI+PI;last=t;dish.rotation.y=crew&&(M.crouch||M.open)?Math.min(park,y+dt*9):y+dt*1.4;if(M.sweep)M.sweep.rotation.y-=dt*(M.open?0:2.4);if(M.scan)M.scan.rotation.y=.7*Math.sin(t*.9)};
+ M.info={seatY:.1-.34,seatZ:.06,path:[[0,3],[0,1.6]],yaw:PI,climb:[],board:BOARD};return M}
 
-Object.assign(made,{mustang,lawman,diamondback,norther})
+Object.assign(made,{mustang,diamondback,norther})
 })();
 // The first four designs.
 (()=>{
