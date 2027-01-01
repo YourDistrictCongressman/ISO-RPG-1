@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2027-01-01 01:58 -08:00 | Claude | 0.99.2: Night Training, a longer way in
+- Files: hunt.js, tools/bigfoot-test.js, tools/night-orders.cjs, menu.js, README.md, CHANGES.md
+- What and why: Matt wants more lead-up before the first run-by. The squad now starts in the south-west corner and there are three markers. The walk to the run-by is about 185 m instead of 70, all of it inside the same map edge, and the third marker is the one pulled out of the ground. Each hint has its own stretch and a silence after it: one knock, the snapped pine, marker one with three knocks and the wood chopping lines, a whoop, marker two and the smell, the crickets stopping, the two small stones, then the run-by.
+- Tested: tools/night-orders.cjs with the new marker in every order; bigfoot 43 and 2 (plain), 43 --kids, 1 --roam; the walk and the run-by looked at in Chrome.
+- Good to know: `due()` is the marker the squad is after. `lull` is when the next hint may come, `told` is how many of the unplaced ones have been used. `stage` 1 covers both the second and the third marker, so the other stage numbers are unchanged.
+
 ### 0.99.1: Dollars, supplies, a cleared start and a manned Gun Nest in Big Battle Test (Claude)
 - **Files:** `bigbattle.js`, `vehicles.js`, `tools/bigbattle-test.js`, `tools/mission-shell.html`, `menu.js`, `README.md`.
 - **What and why:** Matt's requests. The Barracks, Armor Works and Oil Depot need only the base. Everything costs dollars, and oil is sold as it comes in. The storage limit stays, and applies to oil money only: money that is found always counts in full. Soldiers find it in 13 places (`FINDS`): $500 of paper intel in the Field Office, a payroll in Pump Co. and cases by trucks, pickups, wrecks and containers. Each has to be walked to. The oil pools near both bases moved farther out, and the boxes, cactus, sandbags, trees and rocks around the player's start moved to other parts of the map. The Gun Nest fires only with a soldier in it. It uses the Humvee's seats (`kind.fixed`, one gunner), so a right-click sends a man, and he can climb out.

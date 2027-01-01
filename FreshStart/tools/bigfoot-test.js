@@ -4,7 +4,7 @@ function roamCheck(){
  const P=operation.probe,ways=[[50,50],[56,-6],[10,-6],[-50,20],[-52,-50],[30,-52],[-10,40]];let w=0,stood=0,worst=0,watched=0,bolts=0,laid=0,was=null;
  for(const u of team())u.hp=u.max=900;
  for(let i=0;i<60*420;i++){
-  const s=P(),go=s.stage<2?[s.spots.one,s.spots.two][s.stage]:ways[w%ways.length];
+  const s=P(),go=s.stage<2?s.spots[['one','two','three'][s.marks.indexOf(false)]]:ways[w%ways.length];
   if(i%30===0){if(s.stage>1&&D(ridge.hero.p,V(...go))<4)w++;for(const [k,u] of team().entries())if(!u.actor&&!u.path.length)u.path=route(u.p,V(go[0]+k%3-1,go[1]+Math.floor(k/3)-1),.29)}
   update(1/60);
   const b=s.roam().prowler;if(b!==was){if(b)watched++;was=b}
@@ -22,7 +22,7 @@ function roamCheck(){
 // With --rush it only looks in and runs on, whatever is going on by then. The squad can't die here. tools/night-orders.cjs runs all the orders.
 function orderCheck(tour){
  const P=operation.probe,{spots}=P(),left=[...tour],log=[],rush=process.argv.includes('--rush');let last=-1,stay=0,told=false;
- const did=p=>{const s=P();return {one:s.marks[0],two:s.marks[1],camp:s.campSeen&&s.first.hp<=0,cabin:s.cabinDone,hill:s.pyreSeen||s.stage===7,lost:s.rescued}[p]};
+ const did=p=>{const s=P();return {one:s.marks[0],two:s.marks[1],three:s.marks[2],camp:s.campSeen&&s.first.hp<=0,cabin:s.cabinDone,hill:s.pyreSeen||s.stage===7,lost:s.rescued}[p]};
  for(let i=0;i<30*1200&&!ended;i++){
   for(const u of team())u.hp=u.max;
   const main=operation.markers().find(m=>m.length===3),to=left.length?spots[left[0]]:main;
@@ -47,7 +47,7 @@ function check(){
  const tour=process.argv.find(a=>a.startsWith('--order='));if(tour)return orderCheck(tour.slice(8).split(',').filter(Boolean));
  let glimpsed=0,lingers=0;const P=operation.probe,log=[],order=(p,who=team())=>{for(const [i,u] of who.entries()){if(u.path.length||D(u.p,V(...p))<2.6||units.some(b=>b.beast&&b.hp>0&&b.root.visible))continue;u.path=route(u.p,V(p[0]+(i%3-1)*1.1,p[1]+(Math.floor(i/3)-1)*1.1),.29)}};
  let last=-1,ripped=0,most=0;const tearing=breakApart;
- const spots=()=>{const {stage,spots:s,clues}=P();return [s.one,s.two,(clues.find(c=>!c.found)?.p||s.camp),s.camp,s.camp,s.cabin,s.hill,s.hill][stage]};
+ const spots=()=>{const {stage,spots:s,clues}=P();return [s.one,P().marks[1]?s.three:s.two,(clues.find(c=>!c.found)?.p||s.camp),s.camp,s.camp,s.cabin,s.hill,s.hill][stage]};
  for(let i=0;i<60*900&&!ended;i++){
   // Running past or away it may only be glimpsed.
   for(const b of new Set([...units,P().first]))if(b.beast&&(b.state==='cross'||b.state==='slip')&&!insert){b.shown=b.root.visible&&!behindTree(b.p)?(b.shown||0)+1/60:0;b.ran=(b.ran||0)+1/60;if(b.shown)b.showed=(b.showed||0)+1/60;glimpsed=Math.max(glimpsed,b.shown)}
