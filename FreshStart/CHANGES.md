@@ -30,6 +30,7 @@ Newest first.
 - **LOD:** `shapeAt` swaps in simpler shapes once 2.5 cm, then 5.5 cm, is about a pixel. They are made once, 2 ms a frame at most.
 - **Animation:** soldiers under 22 pixels a metre are posed every second frame, half of them each time, unless the frame rate is already low.
 - **Shadows:** anything too small to fill a dot of the shadow map casts none, at every shadow setting. Before, only the cheapest one did this.
+- `node tools/sim.cjs tanks 43` passes in one run again. It lent two of the Humvee's riflemen to the mechs and never put them back; the game was fine.
 
 ### 0.99.7: A squad sent behind a tree no longer lines up in one file (Claude)
 - **Files:** `game.js`, `tools/squad-test.js`, `menu.js`, `README.md`.

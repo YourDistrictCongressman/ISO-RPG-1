@@ -7,6 +7,8 @@ function check(){
  const lane=V(0,8),foe=()=>units.find(u=>u.rangeBlue&&u.tank&&alive(u));
  // --mechs or --tanks checks half of them, so the two can run side by side.
  const half=process.argv.includes('--mechs')?u=>u.mech:process.argv.includes('--tanks')?u=>!u.mech:()=>true;
+ // The mechs below borrow riflemen from the Humvee's squad. They go back to their places before its turn.
+ const squad=units.filter(u=>!u.enemy&&!u.tank&&u.p.x>40).map(e=>[e,e.p.clone()]);
  for(const u of process.argv.includes('--charge')?[]:all.filter(half)){
   const name=u.kind.id+' '+u.kind.name;let e;
   if(u.dummy){
@@ -70,6 +72,7 @@ function check(){
  }
  // The Humvee: four people and a gunner, loaded seat by seat.
  if(half({})){
+  for(const [e,p] of squad){e.p.copy(p);e.path=[]}
   const car=cars[0],men=units.filter(u=>!u.enemy&&!u.tank&&u.p.x>40);assert(car&&men.length===5,'Humvee squad '+men.length);
   for(const [list,want] of [[men.slice(0,1),'driver'],[men.slice(1,2),'gunner'],[men.slice(2),'passenger']]){select(list);loadSeat(want);assert(run(15,()=>list.every(e=>car.crew.some(r=>r.e===e&&r.k===1&&seatKind(car.kind.seats[r.seat])===want))),'Humvee '+want)}
   select([car]);order(V(34,2),null,false);assert(run(25,()=>!car.path.length)&&D(car.p,V(34,2))<1.5,'Humvee stopped at '+car.p.toArray());
