@@ -328,13 +328,13 @@ function unitSilhouettes(){
    if(u.callTime)u.handset.radio.traverseVisible(solid)
   }
   for(const b of batches.values()){
-   if(!b.live||!b.mesh.count||!b.list[0][0].castShadow)continue;
-   if(!b.outline)b.outline=new THREE.InstancedMesh(b.geometry,styles[2][+b.enemy],0);
-   b.outline.frustumCulled=false;b.outline.instanceMatrix=b.mesh.instanceMatrix;b.outline.count=b.mesh.count;layer.add(b.outline)
+   if(!b.live||b.set||!b.casts||!b.mesh.count)continue;
+   if(!b.outline)b.outline=batchMesh(b,styles[b.skinned?1:2][+b.enemy],0);
+   b.outline.geometry=b.mesh.geometry;b.outline.instanceMatrix=b.mesh.instanceMatrix;b.outline.count=b.mesh.count;layer.add(b.outline)
   }
   if(!layer.children.length)return;
   renderer.autoClear=false;
   renderer.render(layer,cam);
   renderer.autoClear=true;layer.clear()
- },{samples})
+ },{samples,styles})
 }

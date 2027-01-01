@@ -4,13 +4,19 @@
 const wounded=new Set();
 function stainedMaterial(source,marks,fragment=false){
  const mat=source.clone();
+ if(!fragment)mat.userData.marks=marks;
  mat.customProgramCacheKey=()=>fragment?'torn-field':'hit-field';
  mat.onBeforeCompile=shader=>{
   shader.uniforms.hitMarks={value:marks};
-  shader.vertexShader='varying vec3 fabric;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n fabric=position;');
+  // Soldiers drawn together keep their wounds in front of their bones, in the same picture.
+  shader.vertexShader='varying vec3 fabric;\n#ifdef USE_INSTANCING\nvarying float markStart;\n#endif\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n fabric=position;\n#if defined(USE_INSTANCING)&&defined(USE_SKINNING)\nmarkStart=boneStart;\n#endif');
   shader.fragmentShader=`
    varying vec3 fabric;
+   #ifdef USE_INSTANCING
+   varying float markStart;uniform highp sampler2D boneTexture;
+   #else
    uniform vec4 hitMarks[6];
+   #endif
    float grain(vec3 p){
     p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
    }
@@ -24,7 +30,11 @@ function stainedMaterial(source,marks,fragment=false){
    float fleck=mottled(fabric*76.);
    float edge=.64+.55*mottled(fabric*29.)+.28*fleck;
    for(int j=0;j<6;j++){
+    #ifdef USE_INSTANCING
+    float at=floor(markStart+.5)+float(j);vec4 mark=texture2D(boneTexture,vec2((mod(at,${boneWide}.)+.5)/${boneWide}.,(floor(at/${boneWide}.)+.5)/${boneTall}.));
+    #else
     vec4 mark=hitMarks[j];
+    #endif
     if(mark.w==0.)continue;
     float d=length(fabric-mark.xyz)/${fragment?'0.19':'0.118'};
     float wet=clamp(mark.w*2.-1.,0.,1.);

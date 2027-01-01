@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 0.99.8: Big battles draw faster: shared drawing, LOD, lighter distant animation, cheaper shadows (Claude)
+- **Files:** `quality.js`, `vision.js`, `effects.js`, `game.js`, `menu.js`, `README.md`.
+- **What and why:** Matt's frame rate was very low in Big Battle with many units. Drawing was about 60% of the time. Each soldier was drawn alone, piece by piece, because each owns copies of the same shapes and paints. `listBatches` now tells shapes and paints apart by what is in them, so soldiers with the same body are drawn together, wounded ones included, with their gear and the small sets of pouches and rivets on it. Their bones and wounds share one picture, and an instance says where its own begin. Each thing keeps its own colour.
+- **LOD:** `shapeAt` swaps in simpler shapes once 2.5 cm, then 5.5 cm, is about a pixel. They are made once, 2 ms a frame at most.
+- **Animation:** soldiers under 22 pixels a metre are posed every second frame, half of them each time, unless the frame rate is already low.
+- **Shadows:** anything too small to fill a dot of the shadow map casts none, at every shadow setting. Before, only the cheapest one did this.
+
 ### 0.99.7: A squad sent behind a tree no longer lines up in one file (Claude)
 - **Files:** `game.js`, `tools/squad-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt saw it in Night Training. The soldiers a wall has no room for stood in rows behind it, no wider than the wall, and behind a tree that made one long line. Behind anything too narrow for a row, they now take other cover within 7 m that faces the same way, and the rest form a loose wedge behind it. Nobody goes to the exposed side. It is in `coverSpares`, so it applies to every map. Longer walls work as before.

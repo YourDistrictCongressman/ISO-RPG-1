@@ -1560,7 +1560,10 @@ function primeEffects(steps){
  };
  if(steps)return drawInSteps([preview],camera,null,'effects').then(done);
  listBatches(true);for(const b of batches.values()){b.mesh.count=1;b.mesh.visible=true}
- renderer.render(scene,camera);for(const b of batches.values())b.mesh.visible=false;batchNext=0;done()
+ const hurt=woundedBatches();if(hurt.length)scene.add(...hurt);
+ renderer.render(scene,camera);for(const b of batches.values())b.mesh.visible=false;batchNext=0;
+ for(const m of hurt){scene.remove(m);m.dispose()}
+ done()
 }
 // A batch owns both airborne and settled shells. Only airborne indices tick.
 const brassBatches=new Map();
@@ -3895,10 +3898,11 @@ function update(dt){
   const aim=u.turnTo!=null?u.turnTo:u.aid?u.aid.yaw:seen?Math.atan2(seen.p.x-u.p.x,seen.p.z-u.p.z)-.59:u.investigate?Math.atan2(u.investigate.p.x-u.p.x,u.investigate.p.z-u.p.z):rest;
   if(u.tower){face(u,aim,dt);u.moving=false}
   const travel=u.tower?0:moveUnit(u,aim,dt);
-  // Someone nobody can see, with nobody in their sights, is posed five times a second.
+  // Someone nobody can see, with nobody in their sights, is posed five times a second. Soldiers who
+  // are small on screen take turns, half of them on each frame.
   u.unposed=(u.unposed||0)+dt;
   if(u.tank)tankPose(u,t,dt,travel);
-  else if(!midFrame&&(!u.away&&(u.root.visible||!u.enemy)||t||u.aware||u.unposed>.2)){pose(u,t,u.moving||u.nudged>clock,u.unposed);u.unposed=0}
+  else if(!midFrame&&(!soldiersSmall()||(u.turn=!(u.turn??units.indexOf(u)%2))||u.unposed>.045)&&(!u.away&&(u.root.visible||!u.enemy)||t||u.aware||u.unposed>.2)){pose(u,t,u.moving||u.nudged>clock,u.unposed);u.unposed=0}
   u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy
  }
  crewPose(dt);towerTick(dt);toyTick(dt);if(creek)relayShow();

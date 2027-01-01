@@ -147,56 +147,202 @@ function reaches(r){
  else casterEnd.copy(casterAt);
  return viewEdges.planes.every(p=>p.distanceToPoint(casterAt)>-r||p.distanceToPoint(casterEnd)>-r)
 }
-// Gear, dropped weapons, sandbags and other solid things that share a shape and paint are drawn
-// together, one batch for each kind. The things themselves stay as they were for everything else.
-const batches=new Map(),batched=new Set(),hidden=[];let batchNext=0;
+// Soldiers, gear, dropped weapons, sandbags and other solid things that share a shape and paint are
+// drawn together, one batch for each kind, each thing in its own colour. The things themselves stay
+// as they were for everything else. Each soldier owns copies of the same shapes and paints, so both
+// are told apart by what is in them. Seen from far away a batch also takes a simpler shape.
+const batches=new Map(),batched=new Set(),hidden=[];let batchNext=0,faintest=0;const unshaded=[];
+const shapes=new Map(),shapeOf=new WeakMap();
+function sameShape(g){
+ const p=g.attributes.position,old=shapeOf.get(g);if(old&&old.version===p.version)return old.g;
+ let h=5381,key=g.index?g.index.count+'i':'';
+ const mix=a=>{const v=new Uint32Array(a.buffer,a.byteOffset,a.byteLength>>2);for(let i=0;i<v.length;i++)h=(h*33^v[i])|0};
+ for(const k of Object.keys(g.attributes).sort()){const a=g.attributes[k];if(a.isInterleavedBufferAttribute||a.array.byteOffset&3)return g;key+=k+a.count+a.array.constructor.name;mix(a.array)}
+ if(g.index)mix(g.index.array);
+ key+=h+JSON.stringify(g.drawRange)+g.groups.length+Object.keys(g.morphAttributes).length;
+ // The first of its kind stands for the rest, unless it has been changed since.
+ let first=shapes.get(key)?.deref();if(!first||shapeOf.get(first)?.version!==first.attributes.position.version){first=g;shapes.set(key,new WeakRef(g))}
+ shapeOf.set(g,{g:first,version:p.version});return first
+}
+const paintParts=['map','normalMap','roughnessMap','metalnessMap','bumpMap','aoMap','emissiveMap','alphaMap','envMap'],paintNumbers=['roughness','metalness','emissiveIntensity','bumpScale','opacity','side','shadowSide','vertexColors','flatShading','alphaTest','depthWrite','depthTest','skinning','polygonOffset','polygonOffsetFactor','visible','dithering','envMapIntensity'];
+const paintLook=m=>[!!m.userData.marks,m.emissive.r,m.emissive.g,m.emissive.b,...paintParts.map(k=>m[k]?.uuid),...paintNumbers.map(k=>m[k]),m.normalScale.x,m.normalScale.y,!!m.userData.selfLitInSight].join();
+// Whether a paint still looks as it did when the batch was made up.
+const samePaint=(m,w)=>m===w||m.map===w.map&&m.emissive.equals(w.emissive)&&m.emissiveIntensity===w.emissiveIntensity&&m.opacity===w.opacity&&!m.transparent&&!!m.userData.marks===!!w.userData.marks&&(!m.ownShader||!!m.userData.marks);
+// The wounds and bones of every soldier in a batch share one picture: two matrices' worth for the
+// wounds, then the bones. An instance says where its own begin.
+const boneWide=256,boneTall=128;let bonePicture,boneAt=0,boneSeats=new Map(),boneLent;
+if(globalThis.THREE?.ShaderChunk)THREE.ShaderChunk.skinning_pars_vertex=THREE.ShaderChunk.skinning_pars_vertex.replace('mat4 getBoneMatrix( const in float i ) {\n\t\t\tfloat j = i * 4.0;',`#ifdef USE_INSTANCING
+  attribute float boneStart;
+  #endif
+  mat4 getBoneMatrix( const in float i ) {
+   #ifdef USE_INSTANCING
+   float k = boneStart + 8.0 + i * 4.0, u = mod( k, ${boneWide}.0 ), v = ( floor( k / ${boneWide}.0 ) + .5 ) / ${boneTall}.0;
+   return mat4( texture2D( boneTexture, vec2( ( u + .5 ) / ${boneWide}.0, v ) ), texture2D( boneTexture, vec2( ( u + 1.5 ) / ${boneWide}.0, v ) ), texture2D( boneTexture, vec2( ( u + 2.5 ) / ${boneWide}.0, v ) ), texture2D( boneTexture, vec2( ( u + 3.5 ) / ${boneWide}.0, v ) ) );
+   #endif
+   float j = i * 4.0;`);
+function boneSeat(s){
+ let at=boneSeats.get(s);if(at!==undefined)return at;
+ const n=s.bones.length*4+8;if(boneAt+n>boneWide*boneTall)return -1;
+ s.update();bonePicture.image.data.set(s.boneMatrices.subarray(0,n*4-32),boneAt*4+32);
+ boneSeats.set(s,at=boneAt);boneAt+=n;return at
+}
+// One mesh for a whole batch. Skinned ones take their place from the bones alone.
+function batchMesh(b,paint,room){
+ const m=new THREE.InstancedMesh(b.geometry,paint,room);
+ m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+ if(room)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(room*3),3).setUsage(THREE.DynamicDrawUsage);
+ m.userData.batch=true;m.matrixAutoUpdate=m.frustumCulled=false;
+ if(!b.skinned)return m;
+ const one=new THREE.Matrix4();for(let i=0;i<room;i++)m.setMatrixAt(i,one);
+ m.isSkinnedMesh=true;m.bindMatrix=m.bindMatrixInverse=one;m.skeleton=boneLent;return m
+}
+// The same attributes, plus where each soldier's bones begin.
+function seatShape(b,g){
+ if(!b.skinned)return g;
+ let own=b.seated.get(g);
+ if(!own){own=new THREE.BufferGeometry();own.attributes={...g.attributes,boneStart:b.starts};own.index=g.index;own.boundingSphere=g.boundingSphere;own.drawRange=g.drawRange;b.seated.set(g,own)}
+ return own
+}
 function listBatches(all=false){
- for(const b of batches.values())b.list.length=0;
- const flying=new Set(shots.map(s=>s.m)),owner=new Map(units.map(u=>[u.root,u]));
+ for(const b of batches.values())b.list.length=b.room=0;
+ const flying=new Set(shots.map(s=>s.m)),owner=new Map(units.map(u=>[u.root,u])),looks=new Map(),floats=renderer.capabilities.isWebGL2&&renderer.capabilities.floatVertexTextures;
+ const look=m=>{let k=looks.get(m);if(k===undefined)looks.set(m,k=paintLook(m));return k};
+ if(!bonePicture&&floats){
+  bonePicture=new THREE.DataTexture(new Float32Array(boneWide*boneTall*4),boneWide,boneTall,THREE.RGBAFormat,THREE.FloatType);
+  boneLent={bones:[],boneTexture:bonePicture,boneTextureSize:boneWide,update(){},frame:-1}
+ }
  const walk=(o,u)=>{
   if(!o.visible||flying.has(o)||o.userData.batch)return;
   const m=o.material;u=owner.get(o)||u;
-  if(o.isMesh&&!o.isSkinnedMesh&&!o.isInstancedMesh&&m.isMeshStandardMaterial&&!m.transparent&&!m.ownShader&&!o.customDepthMaterial
-   &&(!o.renderOrder||o.renderOrder===.5&&u)&&o.matrixWorld.determinant()>0){
+  // Rivets, pouches and other small sets on a soldier or a weapon join in, piece by piece.
+  const set=!!o.isInstancedMesh;
+  if(o.isMesh&&(!set||o.count<65&&(u||o.parent!==scene))&&m.isMeshStandardMaterial&&!m.transparent&&(!m.ownShader||o.isSkinnedMesh&&m.userData.marks)&&!o.customDepthMaterial
+   &&(!o.renderOrder||o.renderOrder===.5&&u)&&(!o.isSkinnedMesh||floats&&u&&o.skeleton.bones.length<64&&!o.morphTargetInfluences)&&o.matrixWorld.determinant()>0){
    // unitSilhouettes marks a living soldier's gear the first time it is drawn on its own. Batched any
    // sooner, it would let the red or blue outline of the body behind show through.
    const living=!!u&&alive(u)&&!u.dummy,live=living&&o.renderOrder===.5;
    if(living&&!live&&!all)return;
-   const key=[o.geometry.id,m.id,o.renderOrder,live&&(u.enemy?2:1),o.receiveShadow].join();
-   if(!batches.has(key))batches.set(key,{list:[],live,enemy:live&&!!u.enemy,order:o.renderOrder,geometry:o.geometry,material:m,mesh:null});
-   batches.get(key).list.push([o,u])
+   const g=sameShape(o.geometry),skinned=!!o.isSkinnedMesh,casts=o.castShadow||unshaded.includes(o),key=[g.id,look(m),o.renderOrder,live&&(u.enemy?2:1),o.receiveShadow,skinned,casts,set].join();
+   if(!batches.has(key))batches.set(key,{list:[],live,enemy:live&&!!u.enemy,order:o.renderOrder,geometry:g,ball:sizeUp(g),material:m,mesh:null,skinned,casts,set,room:0,seated:new Map()});
+   const b=batches.get(key);b.list.push([o,u,o.geometry,m]);b.room+=set?o.count:1
   }
   for(const c of o.children)walk(c,u)
  };
  for(const o of scene.children)walk(o,null);
  for(const [key,b] of batches){
-  if(!all&&b.list.length<3){if(b.mesh){scene.remove(b.mesh);b.mesh.dispose()}batches.delete(key);continue}
-  if(b.mesh?.instanceMatrix.count>=b.list.length)continue;
-  if(b.mesh){scene.remove(b.mesh);b.mesh.dispose()}
+  // Batches of soldiers are few and stay: their seats can't be freed without the shape they share.
+  if(!all&&b.list.length<2&&!(b.skinned&&b.mesh)){if(b.mesh){scene.remove(b.mesh);b.mesh.dispose()}batches.delete(key);continue}
+  if(b.mesh?.instanceMatrix.count>=b.room)continue;
+  if(b.mesh){scene.remove(b.mesh);b.mesh.dispose();b.outline=null}
   // Its own copy of the paint: switching one between batches and single things is slow. The
   // living also mark their pixels, as unitSilhouettes does for the rest of them.
-  if(!b.paint){b.paint=b.material.clone();if(b.live)Object.assign(b.paint,{stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp})}
-  const m=b.mesh=new THREE.InstancedMesh(b.geometry,b.paint,b.list.length+8);
-  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.userData.batch=true;m.matrixAutoUpdate=m.frustumCulled=m.visible=false;
+  if(!b.paint){b.paint=b.material.userData.marks?stainedMaterial(b.material,freshMarks()):b.material.clone();b.paint.color.setRGB(1,1,1);if(b.live)Object.assign(b.paint,{stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp})}
+  const room=b.skinned?Math.max(40,b.room*2):b.room+8;
+  if(b.skinned){b.starts=new THREE.InstancedBufferAttribute(new Float32Array(room),1).setUsage(THREE.DynamicDrawUsage);b.seated.clear()}
+  const m=b.mesh=batchMesh(b,b.paint,room);m.visible=false;
   m.receiveShadow=b.list[0][0].receiveShadow;m.renderOrder=b.order;
   scene.add(m)
  }
 }
-const onStage=o=>{while(o&&o!==scene){if(!o.visible)return false;o=o.parent}return !!o};
-function fillBatches(){
- batched.clear();
- const now=performance.now();if(now>=batchNext){listBatches();batchNext=now+1000}
- for(const b of batches.values()){
-  const mesh=b.mesh,g=b.geometry;let n=0;if(!g.boundingSphere)g.computeBoundingSphere();
-  for(const [m,u] of b.list){
-   if(m.geometry!==g||m.material!==b.material||m.renderOrder!==b.order||!m.layers.mask||n&&m.castShadow!==mesh.castShadow||b.live&&(!alive(u)||u.beast||u.beheld)||!onStage(m))continue;
-   hidden.push(m,m.layers.mask);batched.add(m);m.layers.mask=0;
-   casterAt.copy(g.boundingSphere.center).applyMatrix4(m.matrixWorld);
-   if(!reaches(g.boundingSphere.radius*m.matrixWorld.getMaxScaleOnAxis()))continue;
-   mesh.castShadow=m.castShadow;mesh.setMatrixAt(n++,m.matrixWorld)
+const sizeUp=g=>{const only=new THREE.BufferGeometry();only.attributes.position=g.attributes.position;only.computeBoundingSphere();return only.boundingSphere};
+let pieceAt;
+// How far the pieces of a set reach from its middle.
+const spreads=new WeakMap();
+function spread(m,r){
+ let s=spreads.get(m);
+ if(s===undefined){s=0;for(let i=0;i<m.count;i++){m.getMatrixAt(i,pieceAt);s=Math.max(s,Math.hypot(...pieceAt.elements.slice(12,15))+r*pieceAt.getMaxScaleOnAxis())}spreads.set(m,s+=.5)}
+ return s*m.matrixWorld.getMaxScaleOnAxis()
+}
+// The wounded and the outlined, drawn together once while loading, so neither has to be made ready in a fight.
+function woundedBatches(){
+ const out=[],seen=new Set();
+ for(const b of batches.values())if(b.skinned&&!b.material.userData.marks){
+  const kind=[!!b.material.map,b.material.vertexColors,b.mesh.receiveShadow,b.material.side].join();if(seen.has(kind))continue;seen.add(kind);
+  for(const paint of [!kids&&stainedMaterial(b.material,freshMarks()),!practice&&seen.size<2&&showSilhouettes.styles[1][0]])if(paint){
+   const m=batchMesh(b,paint,1);m.geometry=seatShape(b,b.geometry);m.receiveShadow=b.mesh.receiveShadow;m.castShadow=true;out.push(m)
   }
-  mesh.count=n;mesh.visible=n>0;mesh.instanceMatrix.updateRange.count=n*16;mesh.instanceMatrix.needsUpdate=true
  }
+ return out
+}
+const onStage=o=>{while(o&&o!==scene){if(!o.visible)return false;o=o.parent}return !!o};
+// Pixels a metre takes up.
+const dotsPerMetre=()=>height/zoom*renderer.getPixelRatio(),soldiersSmall=()=>dotsPerMetre()<22;
+// Simpler shapes for soldiers and gear that are small on screen. Corners within the same few
+// centimetres become one, which moves nothing by more than about a pixel at that distance.
+const coarse=[0,.025,.055],simpler=new WeakMap();let simplified=0;
+function simplify(g,cell){
+ const at=g.attributes,p=at.position,n=p.count,cells=new Map(),seats=new Map(),seat=new Int32Array(n),home=new Int32Array(n),from=[],sums=[];
+ for(let i=0;i<n;i++){
+  const where=Math.round(p.getX(i)/cell)+','+Math.round(p.getY(i)/cell)+','+Math.round(p.getZ(i)/cell);
+  let c=cells.get(where);if(c===undefined){cells.set(where,c=sums.length);sums.push([0,0,0,0])}
+  const s=sums[c];s[0]+=p.getX(i);s[1]+=p.getY(i);s[2]+=p.getZ(i);s[3]++;home[i]=c;
+  // Corners keep their own paint and facing where those differ.
+  const mark=c+(at.uv?','+Math.round(at.uv.getX(i)*24)+','+Math.round(at.uv.getY(i)*24):'')+(at.normal?','+Math.round(at.normal.getX(i))+Math.round(at.normal.getY(i))+Math.round(at.normal.getZ(i)):'')+(at.color?','+Math.round(at.color.getX(i)*12)+','+Math.round(at.color.getY(i)*12)+','+Math.round(at.color.getZ(i)*12):'');
+  let v=seats.get(mark);if(v===undefined){seats.set(mark,v=from.length);from.push(i)}seat[i]=v
+ }
+ const index=[],seen=new Set(),ids=g.index?.array,total=ids?ids.length:n;
+ for(let i=0;i<total;i+=3){
+  const [a,b,c]=ids?[ids[i],ids[i+1],ids[i+2]]:[i,i+1,i+2],x=home[a],y=home[b],z=home[c];
+  if(x===y||y===z||x===z)continue;
+  const low=Math.min(x,y,z),key=x===low?x+','+y+','+z:y===low?y+','+z+','+x:z+','+x+','+y;
+  if(seen.has(key))continue;seen.add(key);index.push(seat[a],seat[b],seat[c])
+ }
+ if(index.length>total*.75)return g;
+ const out=new THREE.BufferGeometry();
+ for(const k in at){
+  const a=at[k],size=a.itemSize,array=new a.array.constructor(from.length*size);
+  from.forEach((i,j)=>{for(let q=0;q<size;q++)array[j*size+q]=a.array[i*size+q]});
+  out.setAttribute(k,new THREE.BufferAttribute(array,size,a.normalized))
+ }
+ from.forEach((i,j)=>{const s=sums[home[i]];out.attributes.position.setXYZ(j,s[0]/s[3],s[1]/s[3],s[2]/s[3])});
+ out.setIndex(index);out.boundingSphere=g.boundingSphere;return out
+}
+// The shape to draw at this distance. A new one is worked out between frames, a little at a time.
+function shapeAt(g,level){
+ if(!level||g.groups.length>1||(g.index||g.attributes.position).count<120)return g;
+ let made=simpler.get(g);if(!made)simpler.set(g,made=[]);
+ if(!made[level]){if(performance.now()-simplified>2)return made[level-1]||g;made[level]=simplify(g,coarse[level])}
+ return made[level]
+}
+function fillBatches(){
+ pieceAt??=new THREE.Matrix4();
+ batched.clear();boneSeats.clear();boneAt=0;
+ const now=performance.now();if(now>=batchNext){listBatches();batchNext=now+1000}
+ const dots=dotsPerMetre(),level=insert||operation?.cinematic||ridge.flight?0:dots*coarse[2]<1.1?2:dots*coarse[1]<1.1?1:0;
+ simplified=now;
+ for(const b of batches.values()){
+  const {mesh,geometry:g,ball:{center,radius},set}=b;let n=0,widest=b.skinned?9:0;
+  for(const [m,u,was,paint] of b.list){
+   if(m.geometry!==was||m.material!==paint&&!samePaint(m.material,b.material)||!samePaint(paint,b.material)||m.renderOrder!==b.order||!m.layers.mask||b.live&&(!alive(u)||u.beast||u.beheld)||!onStage(m))continue;
+   let seat=0;
+   if(b.skinned){
+    casterAt.setFromMatrixPosition((u.bones?.pelvis||u.root).matrixWorld);
+    if(reaches(2.6)&&(seat=boneSeat(m.skeleton))<0)continue
+   }else if(set)casterAt.setFromMatrixPosition(m.matrixWorld);
+   else casterAt.copy(center).applyMatrix4(m.matrixWorld);
+   if(set&&n+m.count>mesh.instanceMatrix.count)continue;
+   hidden.push(m,m.layers.mask);batched.add(m);m.layers.mask=0;
+   const r=b.skinned?2.6:radius*m.matrixWorld.getMaxScaleOnAxis();if(!reaches(set?spread(m,radius):r))continue;
+   if(set){
+    const tint=m.instanceColor?.array,{r:red,g:green,b:blue}=m.material.color;
+    for(let i=0;i<m.count;i++,n++){
+     m.getMatrixAt(i,pieceAt);if(widest<faintest)widest=Math.max(widest,r*pieceAt.getMaxScaleOnAxis());
+     mesh.setMatrixAt(n,pieceAt.premultiply(m.matrixWorld));
+     mesh.instanceColor.setXYZ(n,red*(tint?tint[i*3]:1),green*(tint?tint[i*3+1]:1),blue*(tint?tint[i*3+2]:1))
+    }
+    continue
+   }
+   m.material.color.toArray(mesh.instanceColor.array,n*3);
+   if(b.skinned){
+    b.starts.array[n++]=seat;
+    m.material.userData.marks?.forEach((w,i)=>w.toArray(bonePicture.image.data,(seat+i)*4))
+   }else{widest=Math.max(widest,r);mesh.setMatrixAt(n++,m.matrixWorld)}
+  }
+  mesh.count=n;mesh.visible=n>0;mesh.castShadow=b.casts&&widest>=faintest;mesh.geometry=seatShape(b,shapeAt(g,level));
+  mesh.instanceColor.needsUpdate=true;
+  if(b.skinned)b.starts.needsUpdate=true;else{mesh.instanceMatrix.updateRange.count=n*16;mesh.instanceMatrix.needsUpdate=true}
+ }
+ if(boneAt)bonePicture.needsUpdate=true
 }
 function drawView(){
  const s=sun.shadow;
@@ -219,14 +365,14 @@ function drawView(){
 }
 // One frame of the mission view. Parts too small to see are left out for this draw
 // alone, so copies made from them elsewhere are never affected.
-const leftOut=[],unshaded=[];
+const leftOut=[];
 function renderView(){
  if(graphics.shadowDetail===1&&++shadowTurn%2)renderer.shadowMap.needsUpdate=true;
- const pixels=[3,1.5,0][graphics.smallProps],basic=graphics.shadowDetail===1;
- if((pixels||basic||!graphics.grass)&&!insert&&!operation?.cinematic&&!ridge.flight){
+ const pixels=[3,1.5,0][graphics.smallProps];faintest=0;
+ if(!insert&&!operation?.cinematic&&!ridge.flight){
   const now=performance.now();
   if(now>=trimNext){trimList=listSmallParts();trimNext=now+2000}
-  const tiny=Math.max(pixels*zoom/height/2,graphics.grass?0:.0051),faint=basic?1.6*shadowReach/1024:0,end=Math.max(tiny,faint);
+  const tiny=Math.max(pixels*zoom/height/2,graphics.grass?0:.0051),faint=faintest=1.6*shadowReach/sun.shadow.mapSize.x,end=Math.max(tiny,faint);
   for(const {m,r} of trimList){
    if(r>=end)break;
    if(r<tiny){if(m.layers.mask){leftOut.push(m,m.layers.mask);m.layers.mask=0}}
