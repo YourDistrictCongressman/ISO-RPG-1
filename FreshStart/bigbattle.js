@@ -9,30 +9,32 @@ const byHand=options.get('base')!=='mcv',TILE=3,start=V(-62,66),enemyBase=V(64,-
 const PLANS={
  core:{name:byHand?'Field HQ':'Mobile base',hp:2400,store:1000},
  barracks:{name:'Barracks',cost:300,time:14,hp:1100,needs:'core',note:'Trains infantry'},
- factory:{name:'Armor Works',cost:500,time:22,hp:1500,needs:'barracks',note:'Builds Behemoths, Northers and Roughneck harvesters'},
- depot:{name:'Oil Depot',cost:250,time:12,hp:900,needs:'factory',store:1000,note:'Holds 1000 more oil, and harvesters unload here. The first one comes with a Roughneck.'},
+ factory:{name:'Armor Works',cost:500,time:22,hp:1500,needs:'core',note:'Builds Behemoths, Northers and Roughneck harvesters'},
+ depot:{name:'Oil Depot',cost:250,time:12,hp:900,needs:'core',store:1000,note:'Lets you hold $1,000 more, and harvesters sell their oil here. The first one comes with a Roughneck.'},
  sentry:{name:'Sentry Gun',cost:100,time:6,hp:260,needs:'core',note:'A prototype from the eighties: a machine gun, a camera and a steel box. It fires by itself. Lighter than the Gun Nest'},
- nest:{name:'Gun Nest',cost:150,time:8,hp:420,needs:'barracks',note:'A heavy machine gun behind sandbags. It fires by itself. Good against infantry'},
+ nest:{name:'Gun Nest',cost:150,time:8,hp:420,needs:'barracks',note:'A heavy machine gun behind sandbags. A soldier has to man it. Good against infantry'},
  turret:{name:'Cannon Turret',cost:350,time:14,hp:900,needs:'factory',note:'The Behemoth\'s twin guns on an armored base. It fires by itself. Good against armor'}
 };
 const SIZE={core:[12,12],barracks:[12,9],factory:[15,12],depot:[12,9],nest:[6,6],turret:[6,6],sentry:[3,3]};
 // Laid in 3 m pieces along the grid. SSF men who are shut out pull them down.
 const LINES={sand:{name:'Sandbags',cost:10,time:1.2,h:.94,note:'Low cover. Soldiers shoot over it and climb it'},fence:{name:'Fence',cost:10,time:1.2,h:2.15,note:'Stops men on foot. Everyone can see and shoot through it. Enemy tanks flatten it'},wall:{name:'Wall',cost:25,time:2.4,h:1.86,note:'Stops men, tanks and bullets. Explosives break it'}};
 // What the guns of a defense do. They aim and fire by themselves.
-const GUNS={nest:{armed:true,gun:'mg',wait:.11,range:15,swing:3,dip:.5},sentry:{armed:true,gun:'mg',wait:.16,range:13,swing:2.2,dip:.5},turret:{armed:true,wait:3.2,hit:.9,reach:2.6,range:19,swing:1.3,dip:.3}};
+const GUNS={nest:{armed:true,gun:'mg',wait:.11,range:15,swing:3,dip:.5,fixed:true,seats:[{at:[0,-.8,-.14],on:'turret',gun:true}],doors:[[0,-3.4],[3.4,0],[-3.4,0],[0,3.4]],grip:[.12,.04,-.34]},sentry:{armed:true,gun:'mg',wait:.16,range:13,swing:2.2,dip:.5},turret:{armed:true,wait:3.2,hit:.9,reach:2.6,range:19,swing:1.3,dip:.3}};
 const TABS=[['base','Base'],['infantry','Infantry'],['armor','Armor'],['defense','Defense']],HOME={core:'base',barracks:'infantry',factory:'armor',nest:'defense',sentry:'defense',turret:'defense'};
 const TROOPS=[['rifle','Rifleman',40,4],['gunner','Machine gunner',80,6],['medic','Medic',70,6],['engineer','Engineer',60,5],['bazooka','Demolitions',110,7],['scout','Scout',60,5]];
 const ARMOR=[['tank','Behemoth',450,16,'Main battle tank'],['norther','Norther',400,15,'Two rotary cannons. Comes with a pilot inside, who can climb out'],['harvester','Roughneck',250,12,'Pumps raw oil from the black pools and carries it to a depot. One light machine gun']];
-const WELLS=[[-36,72],[-76,16],[0,2],[74,-16],[28,-76]],SEEPS=[[-84,48],[-34,36],[14,36],[36,-34],[-42,-38]];
+const WELLS=[[-36,72],[-76,16],[0,2],[74,-16],[28,-76]],SEEPS=[[-72,0],[-36,4],[14,36],[38,-10],[-42,-38]];
 const armyCap=45,derrickRate=2,tankful=100;
 const routes=[routeLine([[-125,40],[-78,40],[-46,26],[-16,14],[10,-12],[40,-22],[60,-44],[62,-60]],6,'gravel'),routeLine([[-62,66],[-56,46],[-46,26]],5,'gravel'),routeLine([[-16,14],[-26,44],[-14,76],[-10,125]],4.4,'gravel'),routeLine([[40,-22],[80,8],[125,18]],4.4,'gravel')];
-let oil=700,income=0,placing=null,nextWave=170,wave=0,told='',lastUI='',carrier=null,trucks=[],seepList=[],uiAt=0,lastStep=0,watch=[],smokeAt=0,enemyCore;
+let cash=700,income=0,placing=null,nextWave=170,wave=0,told='',lastUI='',carrier=null,trucks=[],seepList=[],uiAt=0,lastStep=0,watch=[],smokeAt=0,enemyCore;
 const buildings=[],wells=[],harvesters=[],queue=[],raiders=[],shop=conceptTanks=makeConceptTanks();
 let tab='base',pickedBase=null,faces=null;
 const mine=type=>buildings.filter(b=>!b.enemy&&b.u.hp>0&&(!type||b.type===type)),ready=type=>mine(type).filter(b=>b.built);
 const store=()=>Math.max(700,ready().reduce((n,b)=>n+(PLANS[b.type].store||0),0));
-const earn=n=>{const was=oil;oil=Math.min(store(),oil+n);income+=oil-was};
-const pay=n=>{if(oil<n){say('Not enough oil. You need '+n+'.');return false}oil-=n;return true};
+const money=n=>'$'+Math.floor(n).toLocaleString('en-US');
+// The stores limit what the oil brings in. Money that was found always counts in full.
+const earn=n=>{const was=cash;cash=Math.max(cash,Math.min(store(),cash+n));income+=cash-was};
+const pay=n=>{if(cash<n){say('Not enough money. You need '+money(n)+'.');return false}cash-=n;return true};
 
 // ---- Buildings
 const area=(x,z,w,d,pad=0)=>b=>Math.abs(b.x-x)<(b.w+w)/2+pad&&Math.abs(b.z-z)<(b.d+d)/2+pad;
@@ -58,8 +60,9 @@ function raise(type,x,z,enemy=false,model=GUNS[type]?defenseModel(type):baseMode
 function finishBuilding(b){
  b.built=true;b.progress=1;b.model.show?.(1);
  if(b.site){scene.remove(b.site.g);b.site=null}
+ if(b.u.kind.seats){b.u.crew=[];cars.push(b.u)}
  if(b.enemy)return;
- report('gate',b.u.p,'',1.1);say(PLANS[b.type].name+' ready.');
+ report('gate',b.u.p,'',1.1);say(PLANS[b.type].name+' ready.'+(b.u.kind.seats?' Select a soldier and right-click it to man the gun.':''));
  if(b.type==='depot'&&!harvesters.length)roughneckHarvester(b.x+3.6,b.z+b.d/2+2.4);
  refresh()
 }
@@ -100,9 +103,9 @@ function pieceFits(p){
  return inReach('line',p)&&Math.max(Math.abs(p.x),Math.abs(p.z))<fieldLimit-2&&!blocks.some(b=>!b.destroyed&&b.kind!=='brush'&&near(b))&&!jobs.some(near)&&!SEEPS.some(([a,b])=>Math.hypot(a-p.x,b-p.z)<6)&&!WELLS.some(([a,b])=>Math.hypot(a-p.x,b-p.z)<5)&&!units.some(u=>alive(u)&&u.enemy&&D(u.p,p)<2.2)
 }
 function lay(type,list){
- const good=list.filter(pieceFits),{cost,time,h}=LINES[type],n=Math.min(good.length,Math.floor(oil/cost));
- if(!good.length)return say(list.some(p=>inReach('line',p))?'Something is in the way there.':'Too far from the base or a well you hold.');if(!n)return say('Not enough oil.');
- oil-=n*cost;if(n<good.length)say('The oil ran out after '+n+' pieces.');
+ const good=list.filter(pieceFits),{cost,time,h}=LINES[type],n=Math.min(good.length,Math.floor(cash/cost));
+ if(!good.length)return say(list.some(p=>inReach('line',p))?'Something is in the way there.':'Too far from the base or a well you hold.');if(!n)return say('Not enough money.');
+ cash-=n*cost;if(n<good.length)say('The money ran out after '+n+' pieces.');
  for(const p of good.slice(0,n)){
   if(!byHand){putBarrier(type,p);continue}
   // The plan lies on the ground in blue until an engineer has built the piece.
@@ -210,10 +213,15 @@ const handy=u=>u.role==='engineer'&&!u.enemy&&alive(u)&&!u.stationJob&&!u.errand
 function sendTo(b,list){
  const taken=new Set(units.flatMap(u=>u.stationJob?.hand===b?[u.stationJob.spot]:u.errand?.b===b?[u.errand.spot]:[])),free=docks(b).filter(j=>!taken.has(j.p.x+','+j.p.z));
  for(const u of list){
-  const plan=free.findIndex(j=>j.plan),i=u.architect&&plan>=0?plan:free.map((j,i)=>[D(j.p,u.p)+(j.plan?30:0),i]).sort((a,b)=>a[0]-b[0])[0]?.[1];
-  if(i===undefined)return;
-  const [j]=free.splice(i,1),path=route(u.p,j.p.clone());if(path.length&&D(path.at(-1),j.p)>.8||!path.length&&D(u.p,j.p)>.8)continue;
-  u.slot=null;u.watch=false;u.path=path;u.errand={b,path,j,spot:j.p.x+','+j.p.z}
+  // A wall may shut him out. Try the nearest spot first, then the others, and give up on this piece for a while.
+  if(clock<u.shutOut?.get(b))continue;
+  const spots=free.map(j=>[D(j.p,u.p)+(j.plan?u.architect?-99:30:0),j]).sort((a,b)=>a[0]-b[0]);if(!spots.length)return;
+  let sent=false;
+  for(const [,j] of spots){
+   const path=route(u.p,j.p.clone());if(D(path.at(-1)||u.p,j.p)>.8)continue;
+   free.splice(free.indexOf(j),1);u.slot=null;u.watch=false;u.path=path;u.errand={b,path,j,spot:j.p.x+','+j.p.z};sent=true;break
+  }
+  if(!sent)(u.shutOut??=new Map()).set(b,clock+8)
  }
 }
 function torch(){const s=sculpt(5),g=new T.Group();s.bar([0,0,0],[0,.02,.26],.045,KIT.RED);s.bar([0,.02,.24],[0,-.04,.38],.025,KIT.BOLT);s.mesh(g);fogObject(g);g.visible=false;scene.add(g);return g}
@@ -256,7 +264,7 @@ function enqueue(type){
  if(queue.length>4)return say('The queue is full.');if(!pay(PLANS[type].cost))return;queue.push({type,t:0});refresh()
 }
 function construct(dt){
- const q=queue[0];if(q&&q.t<1&&ready('core').length){q.t=Math.min(1,q.t+dt/PLANS[q.type].time);if(q.t===1){say(PLANS[q.type].name+' is ready to place.');sound(740,.08,.3);refresh()}}
+ const q=queue[0];if(q&&q.t<1&&ready('core').length){q.t=Math.min(1,q.t+dt/PLANS[q.type].time);if(q.t===1){say(PLANS[q.type].name+' is ready. Click its picture to place it.');sound(740,.08,.3);refresh()}}
  for(const b of buildings)if(b.auto&&!b.built&&b.type!=='core'){b.progress=Math.min(1,b.progress+dt/1.7);b.model.show(b.progress);if(Math.random()<dt*9)billow(V(b.x+(Math.random()-.5)*b.w,b.z+(Math.random()-.5)*b.d,.3),V(0,0,.8),'dust',1.2,1,.55);if(b.progress===1)finishBuilding(b)}
 }
 function place(type,p){
@@ -294,6 +302,7 @@ function defend(dt){
  for(const b of buildings){
   if(!GUNS[b.type]||!b.built||b.u.hp<=0)continue;const u=b.u;u.cd-=dt;
   if(!(clock<b.look)){b.look=clock+.3;const list=units.filter(o=>alive(o)&&o.enemy!==u.enemy&&!plainWalls(o)&&D(u.p,o.p)<unitRange(u)&&sightline(sight(u),sight(o),0)&&clearArmor(u,o)).sort((a,c)=>D(a.p,u.p)-D(c.p,u.p));b.foe=b.type==='turret'&&list.find(o=>o.tank)||list[0]}
+  if(u.kind.seats&&!gunReady(u))b.foe=null;
   tankPose(u,b.foe&&alive(b.foe)?b.foe:null,dt)
  }
 }
@@ -345,7 +354,7 @@ function makeWells(){
 const OWN=[0xbbb29a,0xe5502f,0x3577dc];
 function take(w,owner){
  w.owner=owner;w.lost=0;w.model.own(OWN[owner]);w.site.done=owner===1;w.site.elapsed=0;w.site.circle.visible=owner!==1;
- if(owner===1)say('Oil well captured. +'+derrickRate+' a second.');else if(owner===2&&clock>1)say('The SSF has taken an oil well.')
+ if(owner===1)say('Oil well captured. It pays '+money(derrickRate)+' a second.');else if(owner===2&&clock>1)say('The SSF has taken an oil well.')
 }
 function pumpWells(dt){
  for(const w of wells){
@@ -403,6 +412,33 @@ function drive(){
  }
 }
 
+// ---- Things worth money, lying about the map: cases by the trucks and wrecks, and paper intel in the Field Office.
+// A soldier has to go there and take them. [x, z, dollars, what it is]
+const FINDS=[[-64,-10,500,'Intel'],[40,62,300,'Payroll'],[6,14,300,'Supplies'],[-60,-44,300,'Supplies'],[-30,8,150,'Supplies'],[66,10,150,'Supplies'],[-38,16,100,'Supplies'],[12,24,100,'Supplies'],[50,-14,100,'Supplies'],[-68,-8,100,'Supplies'],[-10,46,100,'Supplies'],[-14,-2,200,'Supplies'],[52,-28,200,'Supplies']],finds=[];
+function makeFinds(){
+ const open=(x,z,r)=>blocks.every(b=>b.kind==='brush'||Math.abs(x-b.x)>b.w/2+r||Math.abs(z-b.z)>b.d/2+r);
+ for(const [x,z,cash,label] of FINDS){
+  const papers=label==='Intel',inside=papers||label==='Payroll';let p;
+  for(let i=0;!p&&i<500;i++){const r=(inside?.16:.3)*Math.sqrt(i),q=V(x+r*Math.sin(i*2.4),z+r*Math.cos(i*2.4));if(open(q.x,q.z,inside?.5:.8)&&(!inside||Math.abs(q.x-x)<2.6&&Math.abs(q.z-z)<1.7)&&finds.every(f=>D(f.site,q)>3))p=q}
+  if(!p)continue;
+  const g=papers?intelTable(p.x,p.z):fieldCase(p.x,p.z,false),item=holdSite(p.x,p.z,inside?1.5:1.8,label,false,papers?'take the intel':'take the '+label.toLowerCase());
+  Object.assign(item,{who:footman});finds.push({site:item,g,cash,papers,opened:0})
+ }
+}
+// A crate for a table, with folders, loose sheets and a red stamp.
+function intelTable(x,z){
+ const g=site(x,z),s=sculpt(12),top=new T.Group(),k=sculpt(13);s.box(0,.26,0,.74,.52,.5,0x7b6242);for(const y of [.1,.42])s.box(0,y,0,.78,.06,.54,0x5f4a30);s.mesh(g);
+ for(const [a,b,y,r,c] of [[-.14,0,.535,.1,0xd8b878],[-.12,.02,.565,-.14,0xcfa964],[.19,-.02,.53,.3,0xf3ecd8],[.2,.05,.54,-.2,0xfaf5e6]])k.geo(box,a,y,b,.27,.022,.36,c,0,r,0);
+ k.geo(box,-.12,.58,.02,.18,.008,.07,0xc22b20,0,-.3,0);k.mesh(top);g.add(top);g.userData.contents=top;return g
+}
+function gather(dt){
+ for(const f of finds){
+  if(f.site.done){if(f.opened<1){f.opened=Math.min(1,f.opened+dt*2);if(f.papers)f.g.userData.contents.visible=false;else openSupply(f.g,f.opened)}continue}
+  if(!f.site.update(dt,f.papers?2:1.5,footman))continue;
+  cash+=f.cash;say(f.papers?'Intel recovered. Headquarters pays '+money(f.cash)+' for it.':f.site.label+' found. +'+money(f.cash)+'.');refresh()
+ }
+}
+
 // ---- The map: open desert around an old oil road, with rock walls that split it into three ways across.
 function build(){
  onGround(()=>{for(const [x,z] of SEEPS)for(let i=0;i<26;i++){const a=i*2.4,r=.9*Math.sqrt(i);dc.fillStyle=i<14?'#17130fd0':'#2a211a66';dc.beginPath();dc.ellipse(x+r*Math.sin(a),z+r*Math.cos(a),1.5-i*.03,1.1-i*.02,a,0,7);dc.fill()}
@@ -413,13 +449,13 @@ function build(){
  // The dead pipeline that the road follows.
  {const s=sculpt(77),g=site(0,0);for(const [x0,z0,x1,z1] of [[-52,34,-36,27],[-30,24,-20,20],[14,-18,26,-22],[30,-24,42,-28]]){const n=Math.round(Math.hypot(x1-x0,z1-z0)/3);pipeRun(s,[[x0,.75,z0],[x1,.75,z1]],.38,0x8f5a38);for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,z=z0+(z1-z0)*i/n;s.box(x,.25,z,.9,.5,.5,0x9c9482);blocks.push({x,z,w:3.1,d:1.6,h:1.15})}}s.mesh(g)}
  makeWells();
- const props={sand:[[-44,52,0],[-52,44,1],[-8,10,0],[8,12,1],[-10,-4,1],[10,-6,0],[62,-24,0],[78,-26,0],[20,-64,0],[34,-64,0],[-80,22,1],[-70,24,0],[40,-44,1],[48,-38,0],[58,-34,0],[-24,2,1],[32,-6,1]],
+ const props={sand:[[-38,-22,0],[-68,-38,1],[-8,10,0],[8,12,1],[-10,-4,1],[10,-6,0],[62,-24,0],[78,-26,0],[20,-64,0],[34,-64,0],[-80,22,1],[-70,24,0],[40,-44,1],[48,-38,0],[58,-34,0],[-24,2,1],[32,-6,1]],
   lowWall:[[-12,22,0],[-4,24,1],[20,2,1],[4,-22,0]],container:[[-14,-2,0],[-12,4,1],[14,-4,1],[52,-28,0]],stack:[[-10,-10,0],[88,-64,1]],wreck:[[-38,16,0],[12,24,1],[50,-14,0],[-68,-8,0],[-10,46,1]],truck:[[6,14,1],[-60,-44,0]],pickup:[[-30,8,0],[66,10,1]],
-  drum:[[-32,70,0],[-31,71,0],[-72,18,0],[4,-1,0],[5,0,0],[70,-20,0],[32,-78,0]],fuel:[[-3,-2,0],[24,-79,0],[72,-22,0]],crate:[[-50,70,0],[-52,72,0],[-12,-14,0],[56,-60,0],[58,-61,0],[76,-68,0]],
-  tree:[[-90,70,0],[-80,80,0],[-48,86,0],[-38,58,0],[-90,30,0],[-66,34,0],[-52,18,0],[-28,-2,0],[-40,-10,0],[-82,-20,0],[-90,-40,0],[-54,-54,0],[-44,-80,0],[-12,-84,0],[-14,-52,0],[12,-46,0],[24,-50,0],[10,48,0],[34,48,0],[30,76,0],[44,88,0],[74,58,0],[88,72,0],[68,26,0],[92,18,0],[54,16,0],[2,70,0],[-22,24,0],[24,30,0],[88,-4,0],[58,-6,0]],
-  rock:[[-70,56,0],[-46,40,0],[-22,36,0],[-60,22,0],[-44,-2,0],[-32,-30,0],[-54,-34,0],[-84,-76,0],[-12,-70,0],[18,-10,0],[30,-16,0],[40,20,0],[62,44,0],[26,48,0],[84,-30,0],[46,-88,0],[10,-82,0],[-88,2,0],[4,80,0],[76,86,0]],cactus:[[-34,50,0],[-74,30,0],[36,36,0],[-20,-44,0],[64,2,0]],grass:[[-58,54,0],[-40,64,0],[-66,46,0],[-8,30,0],[16,10,0],[30,-46,0],[-50,-16,0],[48,48,0]]};
+  drum:[[-32,70,0],[-31,71,0],[-72,18,0],[4,-1,0],[5,0,0],[70,-20,0],[32,-78,0]],fuel:[[-3,-2,0],[24,-79,0],[72,-22,0]],crate:[[-46,2,0],[-49,3,0],[-12,-14,0],[56,-60,0],[58,-61,0],[76,-68,0]],
+  tree:[[-90,70,0],[-86,-54,0],[-52,-42,0],[-30,-44,0],[-90,30,0],[-74,-32,0],[-52,18,0],[-28,-2,0],[-40,-10,0],[-82,-20,0],[-90,-40,0],[-54,-54,0],[-44,-80,0],[-12,-84,0],[-14,-52,0],[12,-46,0],[24,-50,0],[10,48,0],[34,48,0],[30,76,0],[44,88,0],[74,58,0],[88,72,0],[68,26,0],[92,18,0],[54,16,0],[2,70,0],[-22,24,0],[24,30,0],[88,-4,0],[58,-6,0]],
+  rock:[[-80,-34,0],[-62,-38,0],[-22,36,0],[-60,22,0],[-44,-2,0],[-32,-30,0],[-54,-34,0],[-84,-76,0],[-12,-70,0],[18,-10,0],[30,-16,0],[40,20,0],[62,44,0],[26,48,0],[84,-30,0],[46,-88,0],[10,-82,0],[-88,2,0],[4,80,0],[76,86,0]],cactus:[[-34,-16,0],[-74,30,0],[36,36,0],[-20,-44,0],[64,2,0]],grass:[[-58,54,0],[-40,64,0],[-66,46,0],[-8,30,0],[16,10,0],[30,-46,0],[-50,-16,0],[48,48,0]]};
  for(const [type,list] of Object.entries(props))for(const [x,z,k] of list)fieldProp(type,x,z,k);
- cabin(-64,-10,7,5,0xaa815a,'FIELD OFFICE',0x5b6357);cabin(40,62,7,5,0xb99a71,'PUMP CO.',0x763f32)
+ cabin(-64,-10,7,5,0xaa815a,'FIELD OFFICE',0x5b6357);cabin(40,62,7,5,0xb99a71,'PUMP CO.',0x763f32);makeFinds()
 }
 function deploy(){
  fieldSquad(start.x+6,start.z-8,['commander','rifle','rifle','medic','engineer','gunner','rifle','bazooka']);
@@ -441,18 +477,18 @@ function tick(dt){
  if(enemyCore.u.hp<=0)return fieldWin('SSF command destroyed');
  if(buildings.some(b=>!b.enemy&&b.type==='core'&&b.gone))return fieldLoss('Base lost');
  if(!begun&&!(byHand?trucks.some(alive):alive(carrier)))return fieldLoss(byHand?'Supply trucks lost':'MCV lost');
- showPlacing();arrive(dt);labour(dt);construct(dt);produce(dt);defend(dt);conceptTanks.live(dt);harvest(dt);if(!faces&&typeof Image!=='undefined')portraits();pumpWells(dt);
+ showPlacing();arrive(dt);labour(dt);construct(dt);produce(dt);defend(dt);conceptTanks.live(dt);harvest(dt);if(!faces&&typeof Image!=='undefined')portraits();pumpWells(dt);gather(dt);
  if(clock>nextWave){nextWave=clock+95;raid()}breach(dt);drive();
  for(const s of seepList)if(!(clock<s.bubble)){s.bubble=clock+.5+Math.random();const a=Math.random()*6.3,r=Math.random()*1.5;if(!kids)billow(V(s.x+r*Math.sin(a),s.z+r*Math.cos(a),.05),V(0,0,.12),'dust',.18,.5,.35)}
  if(clock>smokeAt){smokeAt=clock+.35;for(const b of buildings)if(b.built&&b.type==='factory'&&b.u.hp>0)billow(V(b.x+5.6,b.z-3.6,9.9),V(.5,0,1.3),'smoke',.7,2.2,.4)}
  if(clock>uiAt){uiAt=clock+.25;const tags=document.querySelectorAll?.('[data-bar]');if(tags?.forEach)tags.forEach(m=>{m.textContent=bar(m.dataset.bar)});
-  const key=[oil>=40,...[40,60,70,80,110,150,250,300,350,400,450,500].map(n=>oil>=n)].join();if(key!==lastUI){lastUI=key;refresh()}}
+  const key=[cash>=40,...[40,60,70,80,110,150,250,300,350,400,450,500].map(n=>cash>=n)].join();if(key!==lastUI){lastUI=key;refresh()}}
 }
 // Live words on the buttons, without building the panel again.
 function bar(k){
- if(k==='oil')return Math.floor(oil)+' / '+store()+' oil';
+ if(k==='oil')return money(cash)+' / '+money(store());
  if(k==='build'){const q=queue[0];return q?q.t<1?PLANS[q.type].name+' '+Math.floor(q.t*100)+'%'+(queue.length>1?' · '+(queue.length-1)+' waiting':''):'':''}
- if(k.startsWith('card:')){const t=k.slice(5),q=queue.find(q=>q.type===t);return !q?PLANS[t].cost:q.t===1?'Place it':q===queue[0]?Math.floor(q.t*100)+'%':'Waiting'}
+ if(k.startsWith('card:')){const t=k.slice(5),q=queue.find(q=>q.type===t);return !q?money(PLANS[t].cost):q.t===1?'Place it':q===queue[0]?Math.floor(q.t*100)+'%':'Waiting'}
  const list=makers(k),n=list.reduce((n,b)=>n+b.queue.length,0),b=list.find(b=>b.queue.length);return b?b.queue[0][1]+' '+Math.floor(b.made*100)+'%'+(n>1?' · '+(n-1)+' waiting':''):''
 }
 function actions(button){
@@ -461,25 +497,27 @@ function actions(button){
  const picked=chosen();if(picked.length&&pickedBase)choose(null);
  const hands=picked.some(u=>u.role==='engineer'),head=!mine('core').length;
  if(head){const list=byHand?trucks:[carrier];if(list.some(u=>u?.goal))return;button(byHand?'Choose the base site':'Deploy the MCV',()=>beginPlacing('core',setOut),true).style.gridColumn='1/-1';return}
- span('oil','Wells pay '+derrickRate+' a second each. Depots hold 1000 more.');
+ span('oil','The oil is sold for you. Each well pays '+money(derrickRate)+' a second. An Oil Depot lets you hold $1,000 more.');
  if(picked.some(u=>u.kind?.harvester))button('Pump oil',()=>{for(const u of chosen())if(u.kind?.harvester){u.heard=u.manualUntil;u.path=[];u.seep=null;u.job=u.load>=tankful?'haul':'go'}});
- if(picked.length&&!(byHand&&hands)){button('Base menu',()=>{choose(null);select([])}).title='Build and train. It also shows whenever nobody is selected.';return}
+ // A finished building waits for its picture to be clicked. Its tab, or the closed menu, says so.
+ const waiting=!byHand&&queue[0]?.t===1&&queue[0].type,its=GUNS[waiting]?'defense':'base';
+ if(picked.length&&!(byHand&&hands)){button(waiting?'Place '+PLANS[waiting].name:'Base menu',()=>{choose(null);select([]);if(waiting){tab=its;beginPlacing(waiting,p=>place(waiting,p))}},!!waiting).title='Build and train. It also shows whenever nobody is selected.';return}
  if(!ready('core').length)return;
  // The tabs. Engineers build, and everything else comes out of a building.
  const open=picked.length?TABS.filter(([k])=>k==='base'||k==='defense'):TABS;if(!open.some(([k])=>k===tab))tab='base';
  const row=document.createElement('div'),grid=document.createElement('div');row.className='shopTabs';grid.className='shopCards';
  const note=text=>{const d=document.createElement('div');d.className='shopNote';d.textContent=text;$('abilities').append(d)};
  if(pickedBase)note(PLANS[pickedBase.type].name+(PLANS[pickedBase.type].note?'. '+PLANS[pickedBase.type].note+'.':''));
- $('abilities').append(row);for(const [k,name] of open)row.append(button(name,()=>{tab=k;refresh()},tab===k));
+ if(pickedBase?.u.crew?.length)button('Climb out',()=>climbDown(pickedBase.u),pickedBase.u.leaving).style.gridColumn='1/-1';
+ $('abilities').append(row);for(const [k,name] of open){const b=button(name+(waiting&&its===k&&tab!==k?' ●':''),()=>{tab=k;refresh()},tab===k);if(waiting&&its===k)b.title=PLANS[waiting].name+' is ready to place';row.append(b)}
  const card=(key,name,cost,note,fn,needs)=>{
-  const held=!byHand&&queue.some(q=>q.type===key),b=button('<span>'+name+'</span><em'+(held?' data-bar="card:'+key+'">'+bar('card:'+key):'>'+cost)+'</em>',fn),art=faces?.get(key),locked=needs&&!ready(needs).length;if(art)b.prepend(art);
-  b.title=locked?'Needs the '+PLANS[needs].name+' first':note;b.disabled=!held&&(!!locked||oil<cost);if(b.disabled)b.style.opacity=.45;grid.append(b)
+  const held=!byHand&&queue.some(q=>q.type===key),b=button('<span>'+name+'</span><em'+(held?' data-bar="card:'+key+'">'+bar('card:'+key):'>'+money(cost))+'</em>',fn,!byHand&&key===waiting),art=faces?.get(key),locked=needs&&!ready(needs).length;if(art)b.prepend(art);
+  b.title=locked?'Needs the '+PLANS[needs].name+' first':note;b.disabled=!held&&(!!locked||cash<cost);if(b.disabled)b.style.opacity=.45;grid.append(b)
  };
  if(tab==='base'||tab==='defense'){
-  if(!byHand&&queue[0]?.t===1)button('Place the '+PLANS[queue[0].type].name,()=>beginPlacing(queue[0].type,p=>place(queue[0].type,p)),true).style.gridColumn='1/-1';
-  else if(!byHand&&queue.length)span('build');
-  for(const type of tab==='base'?['barracks','factory','depot']:['sentry','nest','turret']){const p=PLANS[type];card(type,p.name,p.cost,p.note,()=>byHand?oil>=p.cost?beginPlacing(type,q=>place(type,q)):say('Not enough oil.'):enqueue(type),p.needs)}
- if(tab==='defense')for(const [type,p] of Object.entries(LINES))card(type,p.name,p.cost,p.note+'. '+p.cost+' oil for every 3 meters',()=>beginLine(type),'core')
+  if(!byHand&&queue.length&&queue[0].t<1)span('build');
+  for(const type of tab==='base'?['barracks','factory','depot']:['sentry','nest','turret']){const p=PLANS[type];card(type,p.name,p.cost,p.note,()=>byHand?cash>=p.cost?beginPlacing(type,q=>place(type,q)):say('Not enough money.'):enqueue(type),p.needs)}
+ if(tab==='defense')for(const [type,p] of Object.entries(LINES))card(type,p.name,p.cost,p.note+'. '+money(p.cost)+' for every 3 meters',()=>beginLine(type),'core')
  }else{
   const type=tab==='infantry'?'barracks':'factory';
   if(!ready(type).length)note('Needs the '+PLANS[type].name+' first.');else if(bar(type))span(type);
@@ -522,25 +560,25 @@ function plate(u){
  ctx.fillStyle='#1c2324e0';ctx.fillRect(i-w/2,j-12,w,24);ctx.fillStyle='#fff4d6';ctx.fillText(text,i,j+2);ctx.fillStyle=b.built?u.enemy?'#52b6ff':'#8dff9e':'#ffcf55';ctx.fillRect(i-w/2+2,j+8,(w-4)*(b.built?u.hp/u.max:b.progress),2.5);ctx.restore()
 }
 return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,
- brief:'Oil country. '+(byHand?'Two supply trucks carry your base. Choose a site, the trucks park on their outriggers, and the engineers build it by hand. Select engineers, or nobody, to order more buildings. More hands build faster.':'The MCV carries your whole base. Deploy it on open ground and it folds out. It makes buildings one after another, and each stands the moment you place it.')+' Send an engineer to an oil well to capture it. Roughneck harvesters pump the black pools. Build Barracks, then the Armor Works, then an Oil Depot, and destroy the SSF command post in the northeast.',
+ brief:'Oil country. '+(byHand?'Two supply trucks carry your base. Choose a site, the trucks park on their outriggers, and the engineers build it by hand. Select engineers, or nobody, to order more buildings. More hands build faster.':'The MCV carries your whole base. Deploy it on open ground and it folds out. It makes buildings one after another, and each stands the moment you place it.')+' Send an engineer to an oil well to capture it. Roughneck harvesters pump the black pools. Everything you pump is sold for dollars. Soldiers can also find supplies and intel worth money in buildings and by trucks and wrecks. Build the Barracks, Armor Works and Oil Depot in any order, and destroy the SSF command post in the northeast.',
  build,deploy,tick,actions,press,plate,afterMove:()=>harvestPose(lastStep),
  pick,get lookouts(){return watch},work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),inField:(x,z)=>SEEPS.some(([a,b])=>Math.hypot(a-x,b-z)<5),
  lift,objectives(){const own=wells.filter(w=>w.owner===1).length;return {main:[['Set up the base',ready('core').length>0],['Destroy the SSF command post',!!enemyCore&&enemyCore.u.hp<=0]],
-  optional:[['Build a Barracks',ready('barracks').length>0],['Build the Armor Works',ready('factory').length>0],['Build an Oil Depot',ready('depot').length>0],['Capture 3 oil wells ('+own+'/3)',own>2]]}},
+  optional:[['Build a Barracks',ready('barracks').length>0],['Build the Armor Works',ready('factory').length>0],['Build an Oil Depot',ready('depot').length>0],['Capture 3 oil wells ('+own+'/3)',own>2],['Find supplies and intel ('+finds.filter(f=>f.site.done).length+'/'+finds.length+')',finds.every(f=>f.site.done)]]}},
  goal(){
   const list=byHand?trucks:[carrier];
   if(!mine('core').length)return list.some(u=>u?.goal)?(byHand?'The trucks are driving to the site.':'The MCV is driving to the site.'):byHand?'Press Choose the base site, then click open ground.':'Press Deploy the MCV, then click open ground.';
   if(!ready('core').length)return byHand?'The engineers are building the Field HQ.':'The MCV is folding out.';
   if(!mine('barracks').length)return byHand?'Select engineers, or click the Field HQ, to build a Barracks.':'Click the Mobile base, or press Base menu, to queue a Barracks.';
-  return 'Oil '+Math.floor(oil)+' of '+store()+' · '+'wells: '+wells.filter(w=>w.owner===1).length+' · '+'harvesters: '+harvesters.filter(alive).length
+  return money(cash)+' of '+money(store())+' · '+'wells: '+wells.filter(w=>w.owner===1).length+' · '+'harvesters: '+harvesters.filter(alive).length
  },
  // Every well is a square on the map. Only the next one worth taking is named on the screen.
  markers(){
   const k=mapScale(),open=wells.filter(w=>w.owner!==1);for(const w of wells){mini.fillStyle='#1d1812';mini.fillRect(145+w.x*k,145+w.z*k,10,10);mini.fillStyle=['#ffdf62','#ff7546','#52b6ff'][w.owner];mini.fillRect(147+w.x*k,147+w.z*k,6,6)}
-  const c=mine()[0]||{x:start.x,z:start.z},busy=open.filter(w=>w.site.elapsed),next=open.sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
-  if(placing?.line&&placing.pieces.length){const n=placing.pieces.length,e=placing.pieces[n-1];return [[e.x,e.z,n*LINES[placing.type].cost+' oil','#ffcf6b']]}
+  const c=mine()[0]||{x:start.x,z:start.z},busy=[...open,...finds.filter(f=>!f.site.done)].filter(w=>w.site.elapsed),next=open.sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
+  if(placing?.line&&placing.pieces.length){const n=placing.pieces.length,e=placing.pieces[n-1];return [[e.x,e.z,money(n*LINES[placing.type].cost),'#ffcf6b']]}
   return busy.length?busy.map(w=>w.site.marker()):next?[[next.x,next.z+4.1,next.owner?'SSF well':'Oil well',next.owner?'#7fc4ff':'#ffdf62']]:[]
  },
  // For the scripted check.
- test:{buildings,wells,harvesters,queue,mine,ready,place,setOut,enqueue,train,fits,snap,beginPlacing,TROOPS,ARMOR,grant:n=>{oil=Math.min(store(),oil+n)},oil:()=>oil,raid,get trucks(){return trucks},get carrier(){return carrier},get enemyCore(){return enemyCore},roughneckHarvester,pick,defend,lay,jobs,barriers,pieceFits,get picked(){return pickedBase},choose,raiders,goals}}
+ test:{buildings,wells,harvesters,queue,mine,ready,place,setOut,enqueue,train,fits,snap,beginPlacing,TROOPS,ARMOR,grant:n=>{cash=Math.min(store(),cash+n)},cash:()=>cash,raid,get trucks(){return trucks},get carrier(){return carrier},get enemyCore(){return enemyCore},roughneckHarvester,pick,defend,lay,jobs,barriers,pieceFits,get picked(){return pickedBase},choose,raiders,goals,finds,SEEPS}}
 }

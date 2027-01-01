@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 0.99.1: Dollars, supplies, a cleared start and a manned Gun Nest in Big Battle Test (Claude)
+- **Files:** `bigbattle.js`, `vehicles.js`, `tools/bigbattle-test.js`, `tools/mission-shell.html`, `menu.js`, `README.md`.
+- **What and why:** Matt's requests. The Barracks, Armor Works and Oil Depot need only the base. Everything costs dollars, and oil is sold as it comes in. The storage limit stays, and applies to oil money only: money that is found always counts in full. Soldiers find it in 13 places (`FINDS`): $500 of paper intel in the Field Office, a payroll in Pump Co. and cases by trucks, pickups, wrecks and containers. Each has to be walked to. The oil pools near both bases moved farther out, and the boxes, cactus, sandbags, trees and rocks around the player's start moved to other parts of the map. The Gun Nest fires only with a soldier in it. It uses the Humvee's seats (`kind.fixed`, one gunner), so a right-click sends a man, and he can climb out.
+A finished building is placed by clicking its picture, which lights up. The separate Place button is gone (Matt's idea). While units are selected, Base menu turns into "Place ...", and a closed tab gets a dot.
+- **Fixed:** an engineer whose nearest working spot is behind a wall now tries the other side.
+- **Tested:** Big Battle Test in both versions and with raids, range with vehicles and the menu check. Intel, cases, buttons and the manned nest looked at in Chrome.
+- **Good to know:** a man in the nest is not in the unit list until he climbs out (click the nest, then Climb out). If the nest is destroyed he is thrown out, hurt. The SSF's own sandbags were left alone.
+
 ### 0.99.0: the Norther's own pilot, and no black muzzle flashes (Claude)
 - **Files:** `ambush.js`, `behemoth.js`, `bigbattle.js`, `effects.js`, `game.js`, `gun.js`, `tanktest.js`, `towers.js`, `vehicles.js`, `vision.js`, `tools/tanks.js`, `menu.js`, `README.md`.
 - The Norther comes with its own pilot (role `pilot`): the helicopter pilot's body on the soldiers' rig, with the Medic's belt holster and 1911. He waits beside it in Tank Test and arrives in it from the Armor Works. `fieldUnit('pilot',x,z)` makes one. Any other soldier can still climb in. `castBody` in gun.js puts any painted character on the rig, and Mr. Bell uses it too. `sidearm(u)` says who carries the 1911.

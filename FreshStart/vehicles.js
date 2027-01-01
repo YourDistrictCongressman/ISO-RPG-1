@@ -3,6 +3,7 @@
 // waits. Anybody on foot who is sent to it walks there, climbs in and leaves the unit list until he is out again.
 // Sent without a seat, the first man drives and the second takes the gun. A man on his own drives, and stands up to
 // the gun when he stops. A man given a seat (loadSeat, giveSeat) stays in it, and takes it from one who was not.
+// A gun that cannot move (kind.fixed), such as the Gun Nest, has only a gunner's seat. It is never selected.
 // Another vehicle needs only a build function and its own kind: seats, speed and shoot.
 const cars=[];
 const HUMVEE={
@@ -159,20 +160,20 @@ function sendAboard(u,men,want){
 }
 function vehicleHint(x,y){
  const u=carAt(x,y);if(!u||!chosen().some(canRide))return false;
- const [a,b]=at(u.p,3.1),room=roomIn(u),free=w=>u.crew.some(r=>seatKind(u.kind.seats[r.seat])===w)?'':w+', ',seats=(free('driver')+free('gunner')),msg=room>0?'Right-click to get in. Open: '+(seats||room+' passenger, ').slice(0,-2):'Full';
+ const [a,b]=at(u.p,3.1),room=roomIn(u),free=w=>!u.kind.seats.some(s=>seatKind(s)===w)||u.crew.some(r=>seatKind(u.kind.seats[r.seat])===w)?'':w+', ',seats=(free('driver')+free('gunner')),msg=room>0?u.kind.fixed?'Right-click to man the gun':'Right-click to get in. Open: '+(seats||room+' passenger, ').slice(0,-2):u.kind.fixed?'Manned':'Full';
  ctx.save();ctx.textAlign='center';ctx.font='bold 13px Segoe UI';const w=ctx.measureText(msg).width+20;
  ctx.fillStyle='#1b211df0';ctx.fillRect(a-w/2,b-16,w,22);ctx.fillStyle='#fff1ca';ctx.fillText(msg,a,b);ctx.restore();canvas.style.cursor='pointer';return true
 }
-const crewTag=u=>{u.kind.tag=u.kind.short+' '+u.crew.length+'/'+u.kind.seats.length};
+const crewTag=u=>{if(!u.kind.fixed)u.kind.tag=u.kind.short+' '+u.crew.length+'/'+u.kind.seats.length};
 function climbAboard(e,u,want){
  takeControl(e);e.mounting=null;e.path=[];e.pace=0;e.kneel=0;e.reload=null;units.splice(units.indexOf(e),1);e.circle.visible=false;const own=e.selected;e.selected=false;
  let seat=openSeat(u,want);
  if(seat<0){const r=u.crew.find(r=>!r.given&&!r.out&&seatKind(u.kind.seats[r.seat])===want);if(r){seat=r.seat;slideTo(u,r,openSeat(u))}else{seat=openSeat(u);want=null}}
  u.crew.push({e,seat,given:!!want,k:0,from:e.p.clone(),yaw:e.root.rotation.y,gun:{p:e.carbine.position.clone(),q:e.carbine.quaternion.clone()}});
- if(u.dummy){u.dummy=false;u.cd=.5;u.bearing=undefined}
+ if(u.dummy&&!u.kind.fixed){u.dummy=false;u.cd=.5;u.bearing=undefined}
  crewTag(u);
  // The last one through the door hands the selection to the vehicle.
- if(own&&!chosen().length)select([u]);else refresh()
+ if(own&&!u.kind.fixed&&!chosen().length)select([u]);else refresh()
 }
 function climbDown(u){
  if(!u.crew.length||u.leaving)return;
@@ -226,6 +227,7 @@ function vehicleTick(dt){
     if(!crew.length){const own=u.selected,list=u.landed;u.landed=null;u.leaving=false;u.dummy=true;u.selected=false;u.circle.visible=false;u.pace=0;if(own)select(list);else refresh()}
    }
   }
+  if(u.kind.fixed)continue;
   // Nobody at the wheel, no driving.
   u.kind.speed=inSeat(u,0)&&!u.leaving?HUMVEE.speed:.001;u.holdFire=!gunReady(u);
   crewTag(u);
@@ -251,7 +253,7 @@ function crewPose(dt){
    const remember=b=>{if(!e.rest.has(b))e.rest.set(b,b.quaternion.clone());return b},w=smooth((r.k-.6)/.4);e.root.updateMatrixWorld(true);
    for(const s of ['L','R']){
     const q=s==='L'?1:-1;
-    if(stand)reachLeft(e,remember,u.guns[0].parent.localToWorld(new T.Vector3(q*.09,.03,-.24)),w,V(.8*q,-.4,-.5),s);
+    if(stand)reachLeft(e,remember,u.guns[0].parent.localToWorld(new T.Vector3(q*(u.kind.grip?.[0]??.09),u.kind.grip?.[1]??.03,u.kind.grip?.[2]??-.24)),w,V(.8*q,-.4,-.5),s);
     else if(seat.wheel){const [x,y,z]=seat.wheel;reachLeft(e,remember,u.body.localToWorld(new T.Vector3(x+q*.17,y+.04,z-.02)),w,V(.8*q,0,-.6),s)}
     else reachLeft(e,remember,u.body.localToWorld(new T.Vector3(seat.at[0]+q*.16,seat.at[1]+.62,seat.at[2]+.36)),w,V(.8*q,0,-.6),s)
    }
@@ -261,9 +263,9 @@ function crewPose(dt){
 const manName={rifle:'Rifleman',gunner:'Machine gunner',medic:'Medic',scout:'Scout',engineer:'Engineer',bazooka:'Demolitions',commander:'Commander',pilot:'Mech pilot'};
 function vehicleButtons(button){
  const list=chosen().filter(u=>u.crew?.length),foot=chosen().filter(canRide),car=foot.length&&carFor(foot);
- if(car)for(const [want,name] of [['driver','Load driver'],['gunner','Load gunner'],['passenger','Load passengers']]){
+ if(car)for(const [want,name] of car.kind.fixed?[['gunner','Man the gun']]:[['driver','Load driver'],['gunner','Load gunner'],['passenger','Load passengers']]){
   const n=seatsFor(car,want),b=button(name+(n>0?want==='passenger'?' · '+n+' free':'':' · taken'),()=>loadSeat(want),foot.some(e=>e.mounting?.want===want));
-  b.disabled=n<=0&&!foot.some(e=>e.mounting?.want===want);b.title=want==='driver'?'The nearest selected soldier walks over and drives':want==='gunner'?'The nearest selected soldier walks over and takes the roof gun':'The selected soldiers walk over and ride along'
+  b.disabled=n<=0&&!foot.some(e=>e.mounting?.want===want);b.title=want==='driver'?'The nearest selected soldier walks over and drives':want==='gunner'?'The nearest selected soldier walks over and takes the '+(car.kind.fixed?'gun':'roof gun'):'The selected soldiers walk over and ride along'
  }
  if(list.length===1){
   const u=list[0],count=w=>u.crew.filter(r=>seatKind(u.kind.seats[r.seat])===w);
