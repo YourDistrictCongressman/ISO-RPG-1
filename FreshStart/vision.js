@@ -4,8 +4,9 @@ const groundRange=u=>u.role==='butler'?1.26:u.tank?u.kind?.range||16:u.role==='b
 // The drills are laid out for the plain figures, and a cheat brings those back.
 const farSight=()=>practice||oldReach?1:1.5,farFire=()=>practice||oldReach?1:1.4;
 // A tower sees and shoots farther. Both are measured along the ground.
-function unitRange(u){return groundRange(u)*(u.role==='butler'?1:farFire())*(aloft(u)?towerRange:1)}
-function visionRange(u){return (u.role==='toy'?12:u.role==='scout'?26:u.tank?22.5:17.5)*farSight()*(aloft(u)?towerSight:1)*(operation?.sight||1)}
+// Driven by hand, a gun reaches as far as the player can aim, and the sight goes with it.
+function unitRange(u){return u.byHand?300:groundRange(u)*(u.role==='butler'?1:farFire())*(aloft(u)?towerRange:1)}
+function visionRange(u){return (u.role==='toy'?12:u.role==='scout'?26:u.byHand?50:u.tank?22.5:17.5)*farSight()*(aloft(u)?towerSight:1)*(operation?.sight||1)}
 // Smoke stands as a row of round puffs. Nobody sees or aims through one from either side, though
 // two people within arm's reach still see each other. Bullets, blasts and throws pass through.
 const screens=[],smokeReach=2;

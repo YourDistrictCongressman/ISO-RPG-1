@@ -65,6 +65,8 @@ function snooze(u){
 }
 let width,height,cameraRise=46,zoom=21,focus=V(-11.8,10.8),angle=.62,goalAngle=.62;
 const cameraOffset=layout?.editing?0:Math.PI/90;
+// Set while a mech is driven by hand from over its shoulder (tanktest.js). It places the camera itself.
+let handView=null;
 function camera(){
  if(ambush){
   const extent=Math.abs(focus.x)/ridge.width+Math.abs(focus.z)/ridge.depth;
@@ -76,7 +78,7 @@ function camera(){
  const yaw=angle+cameraOffset;
  // Zoomed far out, stand farther back. Otherwise the bottom of the view starts under the ground.
  const back=Math.max(1,zoom/105);cam.far=180*back;
- cam.position.copy(focus).add(V(55*Math.sin(yaw),55*Math.cos(yaw),cameraRise).multiplyScalar(back));cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.position.copy(focus).add(V(55*Math.sin(yaw),55*Math.cos(yaw),cameraRise).multiplyScalar(back));cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld();handView?.()
 }
 onresize=()=>{width=innerWidth;height=innerHeight;renderer.setSize(width,height);ctx.canvas.width=width;ctx.canvas.height=height;camera()};onresize();
 const sun=new T.DirectionalLight(0xffdfad,.79);sun.position.set(-23,32,16);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,near:.2,far:100});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.026;sun.shadow.bias=-.00025;
@@ -961,7 +963,7 @@ function ring(radius,c){
  obj.rotation.x=-Math.PI/2;scene.add(obj);return obj
 }
 const flag=ring(2.6,0xff9900);flag.visible=false;
-function at(p,dy=0){let v=p.clone();v.y+=dy;v.project(cam);return [(v.x+1)*width/2,(1-v.y)*height/2]}
+function at(p,dy=0){let v=p.clone();v.y+=dy;v.project(cam);if(v.z>1&&cam.isPerspectiveCamera)return [-9999,-9999];return [(v.x+1)*width/2,(1-v.y)*height/2]}
 const lowWalls=blocks.filter(b=>(b.kind==='wall'||b.kind==='sand')&&b.h<=1.25);
 function cellGrid(list){
  const cells=new Map();
@@ -3807,6 +3809,7 @@ function update(dt){
    u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected;continue
   }
   if(u.tank&&!u.enemy)escortPace(u);
+  if(u.byHand){u.byHand(dt);continue}
   if(u.climb||u.dodge){u.cd-=dt;(u.climb?climbStep:dodgeStep)(u,dt);u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy;continue}
   if(towers.length&&towerStep(u,dt))continue;
   if(!u.tower&&(operation||ambush||practice||layout||u.role==="medic"||u.role==="engineer")){releaseHull(u);traffic(u,trafficTanks);support(u,dt)}
@@ -4143,7 +4146,7 @@ function select(list){
   list=list.filter(u=>u===ridge.hero||u.station===activeDrill)
  }
  if(practice&&!tutorial&&list.length)activeDrill=list[0].station||null;if(practice&&list.length&&list.every(v=>v.lane>=10))rangeBank=2;else if(practice&&list.length&&list.every(v=>v.lane>=5))rangeBank=1;else if(practice&&list.length&&list.every(v=>v.lane<5))rangeBank=0;if(grenading&&!list.includes(thrower))cancelThrow();for(let u of team())u.selected=list.includes(u);refresh()}
-function point(x,y){ray.setFromCamera({x:x/width*2-1,y:1-y/height*2},cam);return ambush||creek||operation?.height?terrainPoint():ray.ray.intersectPlane(plane,new T.Vector3())}
+function point(x,y){ray.setFromCamera({x:x/width*2-1,y:1-y/height*2},cam);const d=ray.ray.direction;if(d.y>-.03){d.y=-.03;d.normalize()}return ambush||creek||operation?.height?terrainPoint():ray.ray.intersectPlane(plane,new T.Vector3())}
 const controlGroups=[];
 function groupKey(n,save){
  if(save){
@@ -4323,6 +4326,7 @@ function targetMark(u,active){
  ctx.font='bold 14px Segoe UI';ctx.textAlign='center';ctx.fillStyle='#fff9ea';ctx.fillText(msg,cx,cy+5);ctx.restore()
 }
 function hoverOrders(){
+ if(conceptTanks?.reticle()){previewStation=false;highlightObject(null);return}
  previewStation=false;
  if(grab||drawing()){highlightObject(null);canvas.style.cursor=grab?'grabbing':'crosshair';if(!grab&&!paused)lineOverlay();return}
  const list=chosen();
@@ -4806,6 +4810,7 @@ onkeydown=e=>{
  if(operation?.cinematic)return;
  if(ridge.flight){if(k===' ')finish(true);return}
  if(ambush&&!phase)return;
+ if((k==='j'||k==='m')&&conceptTanks?.takeOver(k==='j'?'shoulder':'twin'))return;
  if(planKey(e,k))return;
  if(k==='tab'){if(!e.altKey&&!e.ctrlKey&&!e.metaKey)nextUnit(e.shiftKey?-1:1);return}
  if(practice&&!tutorial&&/^[1-5]$/.test(k))inspectLane(+k-1);
@@ -4946,7 +4951,7 @@ function hud(){
  const medics=grenading?[]:chosen().filter(u=>u.role==='medic'||u.role==='engineer');
  ctx.clearRect(0,0,width,height);
  if(showVision)drawEnemyVision();
- if((showRange||activeDrill?.rangeLine)&&!grenading&&!plotting)rangeRings(chosen().map(u=>({p:u.p,r:unitRange(u)})));
+ if((showRange||activeDrill?.rangeLine)&&!grenading&&!plotting)rangeRings(chosen().filter(u=>!u.byHand).map(u=>({p:u.p,r:unitRange(u)})));
  if(truckOpen()&&(clearFog||team().some(u=>D(u.p,cargo.zone)<visionRange(u)))){
   const [x,y]=at(cargo.zone,.1);
   const label=cargo.runner?'Retrieving supplies…':creek?'Recover fuse':kids?'Refill balloons':'Refill grenades';
@@ -5057,6 +5062,7 @@ function hud(){
  if(drag){ctx.strokeStyle='#fff1b3';ctx.strokeRect(drag.x,drag.y,drag.a-drag.x,drag.b-drag.y)}
  $('hint').hidden=practice&&clock>=notice&&!grenading&&!planMode;
  if(harbor&&operation.impact())write('hint',operation.goal());
+ else if(conceptTanks?.driving())write('hint',conceptTanks.driving());
  else if(clock>notice)write('hint',plotting?'Click to mark the throw   |   Esc cancels':planMode?'Orders are being queued   |   Enter execute   |   Backspace undo   |   V back to immediate orders':grenading&&thrower===ridge.butler?'Tangerine   |   Direct hit · 1 damage   |   Esc cancels':grenading?'Click to throw   |   '+throwRange(grenadierAt(aimPoint()))+' m range   |   Inner ring = full effect   |   Esc cancels':'Right-click order   |   Right-drag line   |   Tab next unit   |   V queue orders   |   O overwatch   |   Q / E rotate 45°   |   Esc pause');
 }
 function frame(dt){
@@ -5069,17 +5075,21 @@ function frame(dt){
  }
  if(insert&&!paused)insert(dt);
  else if(!paused){
+ const byHand=conceptTanks?.steer();
  rotateCamera(dt);easeView(dt);
+ if(byHand){conceptTanks.follow();camera()}else{
  let x=+!!(keys.d||keys.arrowright)-+!!(keys.a||keys.arrowleft),z=+!!(keys.s||keys.arrowdown)-+!!(keys.w||keys.arrowup);
  if(operation?.cinematic)x=z=0;
  if(x||z)viewMove=viewBack=null;
  pan(x,z,dt);
  if(harbor){focus.x=clamp(focus.x,-92,92);focus.z=clamp(focus.z,-104,92)}
  else focus.x=clamp(focus.x,ambush?-ridge.width:practice?-rangeWest:creek?creekArea[0]-2:-fieldLimit-2,ambush?ridge.width:practice?rangeEast:creek?creekArea[1]+2:fieldLimit+2);
- if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?rangeSouth:creek?creekArea[3]+1:fieldSouth+2);camera();
+ if(!harbor)focus.z=clamp(focus.z,ambush?-ridge.depth:tutorial?-59:practice?(soundRange?-125:-65):creek?-72:-fieldLimit-2,ambush?ridge.depth:tutorial?1:practice?rangeSouth:creek?creekArea[3]+1:fieldSouth+2);camera()
+ }
  const step=operation?.cinematic?dt:dt*rate;
  // Only the last step of a slow frame is seen, so only that one poses the soldiers.
- const n=Math.max(1,Math.ceil(step*30-.1));for(let i=0;i<n&&!ended;i++){midFrame=i<n-1;update(step/n)}midFrame=false
+ const n=Math.max(1,Math.ceil(step*30-.1));for(let i=0;i<n&&!ended;i++){midFrame=i<n-1;update(step/n)}midFrame=false;
+ if(byHand){conceptTanks.follow();camera()}
  }
  // Whatever was leaving when the mission was won keeps going behind the report.
  if(ended&&!practice){clock+=dt;operation?.epilogue?.(dt);operation?.life?.(dt);carryOn(dt);worldLife(dt)}

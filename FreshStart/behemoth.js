@@ -501,10 +501,10 @@ function aimBarrels(u,t,dt){
   // Solve in turret space so terrain, suspension and vertical scale are included.
   u.turret.updateWorldMatrix(true,false);
   const local=u.turret.worldToLocal(t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0)))).sub(pivot.position);
-  pitch=clamp(-Math.atan2(local.y,Math.hypot(local.x,local.z)),-.37,u.kind?.dip||.122)
+  pitch=clamp(-Math.atan2(local.y,Math.hypot(local.x,local.z)),u.byHand?-.6:-.37,u.byHand?.8:u.kind?.dip||.122)
  }
- pivot.rotation.x+=clamp(pitch-pivot.rotation.x,-dt*.88,dt*.88);
- return Math.abs(pitch-pivot.rotation.x)<.015
+ const rate=dt*(u.byHand?5:.88);pivot.rotation.x+=clamp(pitch-pivot.rotation.x,-rate,rate);
+ return Math.abs(pitch-pivot.rotation.x)<(u.byHand?.1:.015)
 }
 
 // Baked armor has vertex colors but no UVs. Sample soot in each part's

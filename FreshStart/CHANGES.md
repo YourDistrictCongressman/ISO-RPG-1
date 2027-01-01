@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 0.99.6: Drive the Norther yourself, experimental (Claude)
+- **Files:** `ambush.js`, `behemoth.js`, `game.js`, `tanktest.js`, `vision.js`, `tools/tanks.js`, `menu.js`, `README.md`.
+- A selected, crewed Norther has two new buttons, wherever it appears. J, Assuming Control: an over-the-shoulder view where the mouse looks and aims. M, Twin Stick: the camera stays centered on the mech and the mouse moves a reticle. In both, WASD walks and the left button fires. The same key, or Esc, gives it back.
+- The torso turns on its own above the legs, and the guns tilt up and down onto whatever is under the mouse or the reticle.
+- While it is driven by hand its weapon range has no limit and it sees 50 m. Under normal orders nothing changes.
+- Not on phones. Driving ends by itself if the Norther is destroyed, the pilot climbs out or a cutscene starts.
+- `tools/tanks.js` drives it in both modes, hits a target past its normal range and checks the range goes back.
+- **Tested:** tanks 43 --mechs, Big Battle Test, radar, the menu check and the full build.
+
 ### 0.99.5: Engineers repair parked mechs and vehicles (Claude)
 - **Files:** `ambush.js`, `game.js`, `tanktest.js`, `tools/tanks.js`, `menu.js`, `README.md`.
 - Fixed: an Engineer could not repair a parked Norther, or any other mech, Tank Test tank or Humvee standing still. Each blocks its own spot while parked, and the repair code took that for something in the way (`besides` in ambush.js).

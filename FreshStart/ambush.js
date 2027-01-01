@@ -713,7 +713,7 @@ function tankPose(u,t,dt,travel=0){
  const yaw=u.root.rotation.y;
  if(u.bearing===undefined)u.bearing=yaw;
  const aim=t?Math.atan2(t.p.x-u.p.x,t.p.z-u.p.z):clock<u.holdBearingUntil?u.bearing:yaw;
- const swing=dt*(u.kind?.swing||1.3),arc=u.kind?.arc;
+ const swing=dt*(u.byHand?7:u.kind?.swing||1.3),arc=u.kind?.arc;
  u.bearing+=clamp(wrap(aim-u.bearing),-swing,swing);
  // Some tanks on the Tank Test map can only swing part of the way. The hull turns for the rest.
  u.hullAim=null;
@@ -733,7 +733,7 @@ function tankPose(u,t,dt,travel=0){
   u.seenFor=u.root.visible?(u.seenFor||0)+dt:0;
   if(u.seenFor<1.25)return
  }
- if(!t||!readyPitch||Math.abs(wrap(aim-u.bearing))>.045||u.cd>0)return;
+ if(!t||!readyPitch||Math.abs(wrap(aim-u.bearing))>(u.byHand?.12:.045)||u.cd>0)return;
  if(u.kind&&(u.kind.shoot||conceptTanks.shoot)(u,t))return;
  const volley={target:t,hits:new Map(),power:u.kind?.hit,reach:u.kind?.reach};
  const axis=u.guns[0].getWorldDirection(new T.Vector3());

@@ -36,11 +36,24 @@ function check(){
   const e=units.find(v=>v.role==='engineer');u.hp=Math.round(u.max*.6);select([e]);e.p.copy(groundV(u.p.x+1,u.p.z+6));e.path=[];run(.3);
   orderAt(...at(u.p,u.kind.tall||.95),false);assert(run(15,()=>u.hp>=u.max)&&units.includes(e),'Engineer does not repair the '+u.kind.name+' '+[u.hp,D(e.p,u.p).toFixed(2),units.includes(e)])
  }
+ // Driven by hand: W walks it, the guns tilt onto what the mouse is on, and the shot lands far past its normal range.
+ if(half({mech:true})&&!process.argv.includes('--charge'))for(const mode of ['twin','shoulder']){
+  const u=all.find(u=>u.kind.mech==='norther'&&u.kind.enter),e=units.find(v=>v.role==='pilot'),normal=unitRange(u),from=u.p.clone(),v=foe();conceptTanks.seatPilot(e,u);select([u]);run(.1);
+  assert(conceptTanks.takeOver(mode)&&u.byHand,'No '+mode);const g=conceptTanks.grip,drive=(s,end=()=>false)=>run(s,()=>{conceptTanks.steer();conceptTanks.follow();camera();return end()});
+  g.held.w=true;drive(1);assert(D(u.p,from)>1.5,mode+': W does not walk');g.held={};
+  // A clear line to a target well past its normal range.
+  const home=v.p.clone();let set=false;for(let a=0;a<6.3&&!set;a+=.1){const p=groundV(u.p.x+Math.sin(a)*(normal+9),u.p.z+Math.cos(a)*(normal+9));if(Math.abs(p.x)<60&&Math.abs(p.z)<60&&!hit(p.x,p.z,2)&&sightline(u.p,p,0)&&units.every(o=>o===u||o===v||!alive(o)||D(o.p,p)>4)){v.p.copy(p);set=true}}
+  assert(set,mode+': no clear lane');v.hp=v.max=9999;
+  const aim=()=>{if(mode==='twin'){const [x,y]=at(v.p,1);pointer={x,y}}else{g.yaw=Math.atan2(v.p.x-u.p.x,v.p.z-u.p.z);g.pitch=-.05}};
+  aim();drive(1.5,()=>{aim()});const level=u.cradle.rotation.x;g.fire=true;assert(drive(5,()=>{aim();return v.hp<9999}),mode+': no hit at '+D(u.p,v.p).toFixed(0)+' m');g.fire=false;
+  if(mode==='twin'){const near=groundV(u.p.x+2,u.p.z+3);pointer=(([x,y])=>({x,y}))(at(near,0));drive(1.5,()=>{pointer=(([x,y])=>({x,y}))(at(near,0))});assert(u.cradle.rotation.x>level+.2,'Guns do not tilt '+[level,u.cradle.rotation.x])}
+  conceptTanks.takeOver(mode);assert(!u.byHand&&!conceptTanks.grip&&unitRange(u)===normal,mode+' does not end');v.p.copy(home);v.hp=v.max;u.p.copy(from);run(1);conceptTanks.climbOut(u);assert(run(9,()=>units.includes(e)),'Driver stayed in')
+ }
  // A destroyed Norther throws its pilot clear. He gets up, and neither he nor a gun's flash burns black with it.
  if(half({mech:true})&&!process.argv.includes('--charge')){
   const u=all.find(u=>u.kind.mech==='norther'&&u.kind.enter),e=units.find(v=>v.role==='pilot');assert(e,'No mech pilot');conceptTanks.seatPilot(e,u);units.splice(units.indexOf(u),1);units.push(u);run(.1);
   const skins=[];e.model.traverse(m=>{if(m.isMesh)skins.push([m,m.material])});if(!kids)muzzleFlash(u,u.guns[0]);
-  damage(u,9999,V(0,0),true);run(.1);const spot=e.p.clone();let top=0;
+    conceptTanks.takeOver('shoulder');damage(u,9999,V(0,0),true);conceptTanks.steer();assert(!conceptTanks.grip&&!u.byHand,'Still driving a wreck');run(.1);const spot=e.p.clone();let top=0;
   assert(alive(e)&&units.includes(e)&&!u.driver&&e.dodge,'Pilot not thrown');
   assert(skins.every(([m,was])=>!m.material.isMeshStandardMaterial||m.material.map===was.map&&!!m.material.skinning===!!was.skinning),'Pilot burned black');
   run(4,()=>{top=Math.max(top,e.p.y);return !e.dodge});assert(!e.dodge&&top>1&&D(spot,e.p)>1.5&&Math.abs(e.p.y)<.01&&!e.climbSeat&&!hit(e.p.x,e.p.z,.28),'Pilot landed badly '+[top,D(spot,e.p),e.p.y]);
