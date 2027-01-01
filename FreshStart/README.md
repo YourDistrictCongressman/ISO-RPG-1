@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.98
+# Orange Alarm / Texans campaign v0.98.99
 
 ## Campaign route checks
 
@@ -207,7 +207,7 @@ A temporary map under Mission Select, Universal Maps. It parks the 12 light tank
 The two front rows are walking mechs (`mechs.js`): eleven designs, each in a self-driven version and a crewed one with a pilot beside it, except the Norther, which is crewed only. Select any soldier and right-click a crewed mech to climb in. The Brahma and Maverick have a **Charge** button. The Humvee stands east of them with five soldiers.
 
 ## Big Battle Test
-The first Campaign 2 test map, under Mission Select, Universal Maps. It is listed twice, once for each way to set up a base: `mission=bigbattle&base=trucks` and `&base=mcv`. The game is in `bigbattle.js` and the models are in `battle-kit.js`. Click a building to open its tab; the button pictures are taken from the models when play starts. Prices, build times and health are in `PLANS`, `GUNS` (defenses), `TROOPS` and `ARMOR` at the top of `bigbattle.js`. Play the opening with `node tools/sim.cjs bigbattle 43`, add `--mcv` for the other base, and `--war` for four more minutes of raids.
+The first Campaign 2 test map, under Mission Select, Universal Maps. It is listed twice, once for each way to set up a base: `mission=bigbattle&base=trucks` and `&base=mcv`. The game is in `bigbattle.js` and the models are in `battle-kit.js`. Click a building to open its tab; the button pictures are taken from the models when play starts. Sandbags, fences and walls are dragged out in 3 m pieces. Defenses can also stand near an oil well you hold. Prices, build times and health are in `PLANS`, `GUNS` (defenses), `LINES` (sandbags, fence, wall), `TROOPS` and `ARMOR` at the top of `bigbattle.js`. Play the opening with `node tools/sim.cjs bigbattle 43`, add `--mcv` for the other base, and `--war` for four more minutes of raids.
 
 ## Difficulty and enemy reactions
 The difficulty slider in Settings changes the HP of your squad: 20% more on Easy, 20% less on Hard. Enemies who are shot at always react. They kneel, go prone, run for cover, fall back, warn nearby soldiers or charge, depending on health, distance and cover. Once they are in contact, nearby enemies settle on one plan and one of them calls it out: get to cover, form up, push up, search, hold or fall back. A near miss from one bullet can take a moment to register. A second one always counts, and so does any blast nearby. Nobody stays standing in the open after a grenade. The code is in `reactions.js`. Run `node tools/sim.cjs ranch 43 --reactions` to check it on any mission, add `--blast` for grenades, and add `--easy` or `--hard` to change the difficulty of a run.

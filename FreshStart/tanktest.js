@@ -1026,7 +1026,7 @@ const height=t=>t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0));
 function round(u,t,spread,hit,ap,reach){
  const tip=u.guns[0],a=tip.getWorldPosition(V(0,0)),v=t.p.clone().addScaledVector(Y,height(t)).sub(a).normalize();
  v.applyAxisAngle(Y,(Math.random()-.5)*spread);v.y+=(Math.random()-.5)*spread*.4;v.normalize();
- const m=prop(a.x,a.z,a.y,.037,.037,.63,0xffdd66);m.castShadow=false;m.material=kids?waterMat:glow;m.geometry=tracer;m.lookAt(a.clone().add(v));
+ const m=prop(a.x,a.z,a.y,.037,.63,.037,0xffdd66);m.castShadow=false;m.material=kids?waterMat:glow;m.geometry=tracer;m.lookAt(a.clone().add(v));
  shots.push({m,u,forced:u.forced,v:v.multiplyScalar(weapons.bullet),ttl:reach/weapons.bullet,power:[hit,ap]})
 }
 function lob(u,t,{high,slow,scatter,power,reach}){

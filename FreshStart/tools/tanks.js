@@ -24,7 +24,7 @@ function check(){
   for(const heavy of [true,false]){
    const v=units.find(v=>v.rangeBlue&&!!v.tank===heavy&&alive(v)&&v.p.z<0&&Math.abs(v.p.x)<40);v.hp=v.max=1e4;
    const gap=Math.min(unitRange(u)-1.5,12);u.p.copy(groundV(v.p.x+gap*.6,v.p.z+gap*.8));u.path=[];u.focus=v;u.cd=0;
-   const hurt=run(16,()=>v.hp<1e4);assert(hurt,name+': no hit on '+(heavy?'tank':'man'));u.focus=null;v.hp=v.max=heavy?350:100
+   const hurt=run(16,()=>{for(const s of shots)assert(s.m.geometry!==tracer||s.m.scale.z>s.m.scale.y,name+': tracer flies sideways');return v.hp<1e4});assert(hurt,name+': no hit on '+(heavy?'tank':'man'));u.focus=null;v.hp=v.max=heavy?350:100
   }
   assert(u.hp===u.max,name+': hurt itself');
   u.p.copy(from);u.path=[];

@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 0.98.99: Sentry Gun, sandbags, fences and walls in Big Battle Test (Claude)
+- **Files:** `bigbattle.js`, `battle-kit.js`, `game.js`, `tanktest.js`, `vehicles.js`, `tools/bigbattle-test.js`, `tools/tanks.js`, `menu.js`, `README.md`.
+- **What and why:** Matt asked for basic defenses that the main base can build. The Sentry Gun (`sentryModel`) follows his picture: concrete foundation, steel base and housing, blocky camera and the Gunner's own M249. It needs only the base and fires by itself. Sandbags, Fence and Wall (`LINES`) are dragged along the grid and paid per piece. The MCV version lays them at once, and engineers build them in the truck version. Pieces built in play get collision, cover and climbing (`coverSlots` in `game.js`). The player's own tanks do not flatten them. SSF raiders who are shut out pull a piece down. Defenses, and nothing else, can also be built near an oil well the player holds. Bullets from mechs, tanks and the Humvee fly along their path instead of upright.
+- **Slowdown fixed:** a soldier who escorts a tank searched the whole map for a way several times a second when a wall kept him from it. Now he waits 4 seconds (`followRear`).
+- **Tested:** Big Battle Test in both versions and with raids, tanks (mechs and tanks), range with vehicles, base, airfield and the menu check. Dragging, buttons and the sentry looked at in Chrome.
+- **Good to know:** a closed ring with no gap also keeps the player's own units in or out, except for sandbags, which soldiers climb. There is no way to sell a piece yet.
+
 ### 0.98.98: Big Battle Test crash and double orders (Claude)
 - **Files:** `bigbattle.js`, `campaign.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt's game stopped in the MCV version. A new unit that came out of a building onto a wreck or a blocked spot threw "Blocked mission spawn" and ended the game loop. `fieldUnit` now takes the nearest open ground once a mission is running (any mission), and `outside` looks further for room. Matt also got a second Oil Depot: the building's picture stayed clickable while one was in the queue, and each click paid for another. Now there is one of each kind in the queue at a time. Its picture shows the progress, then "Place it", and clicking it places it.

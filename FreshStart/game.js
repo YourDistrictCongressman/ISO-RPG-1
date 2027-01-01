@@ -983,7 +983,9 @@ function bagRun(b){
  for(const a of run)for(const o of bags)if(!run.includes(o)&&(a.row?.includes(o)||Math.abs(a.x-o.x)<(a.w+o.w)/2+.4&&Math.abs(a.z-o.z)<(a.d+o.d)/2+.4))run.push(o);
  for(const a of run)bagRuns.set(a,run);return run
 }
+// A wall, fence or sandbags the player has built (b.owned) also stop the player's own tanks.
 function kept(b){
+ if(b.owned)return true;
  if(keptAt!==clock){
   keptAt=clock;keeping.clear();
   for(const u of units)if(!u.enemy&&!u.tank&&u.slot?.b.kind==='sand'&&alive(u))for(const o of bagRun(u.slot.b))keeping.add(o)
@@ -2961,7 +2963,7 @@ const tracer=box.clone().translate(0,0,-.5);
 let glow=new T.MeshBasicMaterial({color:0xffe8a4});
 // Each usable edge has a set of shared firing positions and an outward normal.
 const slots=[];
-for(const b of blocks){
+function coverSlots(list){for(const b of list){
  if(b.h<.54||b.natural||b.wire||b.door)continue;
  for(const axis of ['x','z'])for(const side of [-1,1]){
   const full=b.h>1.35,along=axis==='x'?b.d:b.w;
@@ -2977,7 +2979,8 @@ for(const b of blocks){
    p.y=heightAt(p.x,p.z);if(!hit(p.x,p.z,.3)&&!houseAt(p))slots.push({b,p,normal,full,out})
   }
  }
-}
+}}
+coverSlots(blocks);
 // The end slots let the upper body clear a corner while feet stay inside.
 function corner(u){
  return u.slot?.out&&!u.slot.center&&!u.path.length&&D(u.p,u.slot.p)<.15?u.slot:null
@@ -3167,7 +3170,9 @@ function followRear(u,s){
   s.retry=0
  }else if(!s.retry||clock>=s.retry){
   s.retry=clock+.42;
-  u.autoPath=u.path=route(u.p,goal)
+  u.autoPath=u.path=route(u.p,goal);
+  // A wall keeps him from the tank. The whole map was searched to learn that, so don't ask again right away.
+  if(D(u.path.at(-1)||u.p,goal)>1)s.retry=clock+4
  }
 }
 function escortPose(u,moving,dt,remember){
@@ -4662,6 +4667,7 @@ window.onpointermove=e=>{
  }
 };
 window.onpointerup=e=>{
+ if(operation?.lift?.())return;
  if(grab){grab=null;return}
  if(drawn){
   const {x,y,queue}=drawn,p=drawing()&&drawnLine();drawn=null;

@@ -32,11 +32,29 @@ function check(){
  {const door=t.ready('factory')[0],{p}=m;p.copy(V(door.x,door.z+door.d/2+3.1));for(let i=0;i<9;i++){const q=V(p.x+(i%3-1)*2.2,p.z+Math.floor(i/3)*2.2);if(!hit(q.x,q.z))blocks.push({x:q.x,z:q.z,w:2.1,d:2.1,h:2})}
  cells.clear();for(const [k,l] of cellGrid(blocks))cells.set(k,l);const before=units.length;t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='norther'));need(run(40,()=>units.length>before),'The next Norther never came out');const s=fieldUnit('rifle',p.x,p.z,false,0);need(!hit(s.p.x,s.p.z),'A soldier appeared inside the wreck')}
  // Defenses fire by themselves.
- for(const [type,role] of [['nest','rifle'],['turret','tank']]){
+ for(const [type,role] of [['sentry','rifle'],['nest','rifle'],['turret','tank']]){
   t.grant(600);if(mcv){t.enqueue(type);need(run(40,()=>t.queue[0]?.t===1),type+' never came out of the queue')}
-  const q=spot(type,base.x+4,base.z+(type==='nest'?22:30));t.place(type,q);need(run(80,()=>t.ready(type).length),'The '+type+' never went up');
+  const q=spot(type,base.x+4,base.z+(type==='sentry'?15:type==='nest'?22:30));t.place(type,q);need(run(80,()=>t.ready(type).length),'The '+type+' never went up');
   const others=team().map(u=>[u,u.holdFire]);for(const [u] of others)u.holdFire=true;const d=t.ready(type)[0],foe=fieldUnit(role,q.x+4,q.z+9,true,0);foe.holdFire=true;need(run(40,()=>!alive(foe)),'The '+type+' does not stop a '+role);for(const [u,h] of others)u.holdFire=h
  }
+ // Lines: sandbags can be climbed, walls stop everyone, and a ring of them does not keep SSF out for good.
+ {
+  const clear=(x,z,n)=>{for(let i=0;i<900;i++){const r=1.5*Math.sqrt(i),q={x:Math.round((x+r*Math.sin(i*2.4))/3)*3,z:Math.round((z+r*Math.cos(i*2.4))/3)*3};const list=[];for(let k=0;k<n;k++)for(const s of [0,n])list.push({x:q.x+(k+.5)*3,z:q.z+s*3,along:true},{x:q.x+s*3,z:q.z+(k+.5)*3,along:false});if(list.every(t.pieceFits))return {...q,list}}throw Error('No room for a ring')};
+  const man=team().find(u=>u.role==='rifle'&&!u.stationJob),laid=(type,list)=>{t.grant(900);const n=t.barriers.length,o=t.oil();t.lay(type,list);need(t.oil()<o,'The '+type+' is free');need(run(mcv?1:150,()=>!t.jobs.length&&t.barriers.length>n),'The '+type+' never went up: '+t.jobs.length+' left')};
+  const ring=clear(base.x+6,base.z+10,3),mid=V(ring.x+4.5,ring.z+4.5),out=V(ring.x+4.5,ring.z-3);
+  laid('sand',ring.list);need(t.barriers.filter(b=>b.kind==='sand').length>=12,'Sandbags are missing');
+  man.p.copy(out);man.path=[];select([man]);order(mid,null,false);need(run(25,()=>D(man.p,mid)<1.5),'A soldier cannot climb the sandbags');order(out,null,false);run(12);
+  for(const b of t.barriers)if(!b.destroyed)setBroken(b,true);
+  const ring2=clear(base.x+6,base.z+10,3),mid2=V(ring2.x+4.5,ring2.z+4.5);t.grant(600);if(mcv){t.enqueue('sentry');run(40,()=>t.queue[0]?.t===1)}const core2=t.ready('sentry').length;t.place('sentry',mid2);need(run(80,()=>t.ready('sentry').length>core2),'No sentry in the ring');laid('wall',ring2.list);need(ring2.list.every(p=>hit(p.x,p.z)),'The wall has holes');
+  man.p.copy(V(ring2.x+4.5,ring2.z-3));man.path=[];order(mid2,null,false);run(12);need(D(man.p,mid2)>2,'A soldier walked through the wall');
+  log.push('lines '+clock.toFixed(0)+' s');
+  const f0=t.barriers.length,g=clear(base.x-10,base.z+14,2);laid('fence',g.list);need(t.barriers.length>=f0+8&&t.barriers.at(-1).wire,'No fence')
+  // Shut out of the walled ring with nobody to shoot at, a raider pulls a piece down.
+  const own=team().map(u=>[u,u.p.clone(),u.holdFire]);for(const [u] of own){u.p.copy(V(-90,90));u.path=[];u.holdFire=true}
+  const foe=fieldUnit('rifle',ring2.x+4.5,ring2.z-4,true,0);foe.raid=99;foe.hp=foe.max=9999;t.raiders.push(foe);const goal=t.ready('sentry').at(-1);t.goals.set(99,{p:goal.u.p,r:6.5});const away=units.filter(u=>!u.enemy&&u.plot&&u!==goal.u);for(const u of away)units.splice(units.indexOf(u),1);const broken=()=>t.barriers.some(b=>b.kind==='wall'&&b.destroyed)||goal.u.hp<goal.u.max;need(run(90,broken),'A raider never breaks through: '+JSON.stringify([foe.shut,foe.p,!!foe.aware,foe.aware&&foe.aware.kind?.id,foe.path.length,!!foe.patrol,foe.breach?.integrity,ring2.x,ring2.z,goal.u.p]));log.push('breach '+clock.toFixed(0)+' s');damage(foe,99999,V(0,0));units.push(...away);for(const [u,p,h] of own){u.p.copy(p);u.holdFire=h}
+ }
+ // A well of your own takes defenses but no other buildings, and only while you hold it.
+ {const far=t.wells.find(w=>w.x===0),near=(ty)=>{for(let i=0;i<600;i++){const r=.7*Math.sqrt(i),q=t.snap(ty,V(far.x+r*Math.sin(i*2.4),far.z+r*Math.cos(i*2.4)));if(t.fits(ty,q))return q}},had=far.owner;far.owner=1;need(near('sentry')&&!near('barracks'),'Building at a well');far.owner=0;need(!near('sentry'),'Building at a well nobody holds');far.owner=had}
  // A raid reaches the base, buildings take damage and can be lost without ending the mission.
  if(process.argv.includes('--war')){const b0=t.mine().reduce((n,b)=>n+b.u.hp,0);run(240);need(t.mine().reduce((n,b)=>n+b.u.hp,0)<b0,'The raids leave the buildings alone');log.push('after 4 minutes: '+team().length+' alive, '+units.filter(u=>u.enemy&&!u.actor&&alive(u)).length+' SSF, building health '+Math.round(t.mine().reduce((n,b)=>n+b.u.hp,0))+' of '+b0+' in '+t.mine().length+' buildings'+', oil '+Math.round(t.oil()))}
  if(ended)throw Error('Mission ended early: '+operation.result);

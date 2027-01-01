@@ -15,7 +15,7 @@ const HUMVEE={
   if(!gunReady(u))return true;
   const tip=u.guns[0],a=tip.getWorldPosition(V(0,0)),dir=t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0))).sub(a).normalize(),spread=u.pace>1?.085:.05;
   dir.applyAxisAngle(Y,(rand()-.5)*spread);dir.y+=(rand()-.5)*spread*.5;dir.normalize();
-  const m=prop(a.x,a.z,a.y,.05,.05,.8,0xffdd66);m.castShadow=false;m.material=glow;m.geometry=tracer;
+  const m=prop(a.x,a.z,a.y,.05,.8,.05,0xffdd66);m.castShadow=false;m.material=glow;m.geometry=tracer;
   if(kids){m.geometry=ball;m.scale.set(.13,.13,.65);m.material=waterMat}
   m.lookAt(a.clone().add(dir));
   ejectCase(u,dir);if(!kids)muzzleFlash(u,tip);

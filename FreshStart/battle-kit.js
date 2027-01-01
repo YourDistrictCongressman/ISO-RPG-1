@@ -94,6 +94,7 @@ function baseModel(type,enemy){
 }
 // Defenses. {g} is the base on the ground, and mount() puts the gun on the unit's own turret and cradle.
 function defenseModel(type){
+ if(type==='sentry')return sentryModel();
  const C=KIT,g=new T.Group(),base=new T.Group(),s=sculpt(91),nest=type==='nest',top=[];baseSlab(s,6,6,C);
  if(nest){
   for(let j=0;j<3;j++)for(let i=0;i<15;i++){const a=(i+(j%2)*.5)*.38+.5,r=2.1-j*.06;s.geo(sceneryBall,r*Math.sin(a+Math.PI-.15),.28+j*.25,r*Math.cos(a+Math.PI-.15),.46,.17,.25,[0xb39c6c,0xa58e60,0x97815a][(i+j)%3],0,a+Math.PI-.15,0)}
@@ -118,17 +119,55 @@ function defenseModel(type){
   show(k){base.scale.y=Math.max(.02,smooth(Math.min(1,k*1.5)));for(const t of top)t.visible=k>=.85}
  }
 }
+// The remote sentry: a 1980s prototype. Concrete foundation, a big steel post, a housing like a filing cabinet on a
+// turntable with the Gunner's own M249 built into its front, and a camera the size of a suitcase that turns with it.
+function sentryModel(){
+ const C={...KIT,TAN:0xa58e62,LITE:0xbda679,SHADE:0x7c6a47},g=new T.Group(),s=sculpt(93),top=[];
+ s.loft([[1.18,0],[1.18,.24],[1.08,.34],[0,.35]].map(([r,y])=>[[-r,-r],[-r,r],[r,r],[r,-r]].map(([x,z])=>new T.Vector3(x,y,z))),(i)=>i?0xb3ada0:0x9a9488);
+ for(let i=0;i<14;i++){const a=i*2.4;s.geo(rock,1.3*Math.sin(a),.05,1.3*Math.cos(a),.1+.05*(i%3),.07,.09,i%2?0x8f8676:0xa79c88,0,a,0)}
+ // Foot plate with its bolts, and the post.
+ s.box(0,.38,0,1.16,.08,1.16,C.SHADE);for(const a of [-1,1])for(const b of [-1,1]){s.rod(a*.47,.46,b*.47,.12,.12,C.METAL);s.rod(a*.47,.55,b*.47,.05,.12,C.BOLT);s.box(a*.37,.55,0,.2,.28,.06,C.SHADE)}
+ casting(s,0,.42,0,.64,1.02,.64,C.TAN,C.LITE,.06);for(const [x,y] of [[-.16,.7],[.14,.86],[-.1,1.06],[.18,1.24],[.16,.6]])s.rod(x,y,.335,.055,.02,C.BLACK,Math.PI/2);s.box(0,1.47,0,.86,.08,.86,C.SHADE);for(const q of [-1,1])s.box(q*.4,1.36,0,.1,.2,.3,C.SHADE);
+ // Control box on the post, its switches, the yellow tag and the cables that run down to the ground.
+ s.box(.46,.98,.12,.26,.42,.36,C.TAN);s.box(.46,.99,.31,.22,.34,.03,C.BLACK);for(let i=0;i<6;i++)s.box(.4+(i%3)*.06,1.08-.1*Math.floor(i/3),.335,.03,.04,.02,[0xd8392a,0xe9dfc6,0x6ecb72][i%3]);s.box(.6,.68,.3,.07,.14,.02,0xf0c61e);
+ s.box(.52,1.36,-.16,.32,.2,.28,C.SHADE);for(const q of [-1,1])s.rod(.7,1.36,-.16+q*.07,.07,.06,C.METAL,0,0,Math.PI/2);
+ for(const o of [0,.09]){let p=[.4+o,.78,.22];for(const q of [[.44+o,.56,.36],[.56+o,.4,.5],[.82+o,.37,.62],[1.05+o,.36,.4]]){s.bar(p,q,.04,C.BLACK);p=q}}
+ s.mesh(g);
+ return {g,w:3,d:3,h:2.7,fixed:true,
+  mount(parts){
+   parts.tracks.push(Object.assign(hitbox(.1,.1,.1),{distance:0,roll(){}}));
+   const t=sculpt(94),deck=new T.Group();parts.turret.position.y=1.52;parts.turret.add(deck);
+   t.turned(0,0,[[0,.44],[.07,.44],[.09,.36],[.16,.36]],C.METAL,22);for(let i=0;i<12;i++){const a=i*Math.PI/6;t.rod(.4*Math.sin(a),.08,.4*Math.cos(a),.05,.04,C.BOLT)}
+   // Housing: the big box behind, and two cheeks and a tray that hold the gun.
+   casting(t,0,.18,-.34,1.02,.72,1.06,C.TAN,C.LITE,.05);t.box(0,.22,.36,.86,.1,.66,C.SHADE);for(const q of [-1,1]){t.box(q*.4,.4,.38,.1,.4,.62,C.TAN);t.box(q*.46,.56,-.46,.06,.6,.5,C.LITE);for(const y of [.34,.78])for(const z of [-.66,-.26])t.rod(q*.5,y,z,.05,.03,C.BOLT,0,0,Math.PI/2);for(const z of [.16,.6])t.rod(q*.46,.5,z,.05,.03,C.BOLT,0,0,Math.PI/2)}
+   t.box(0,.86,.1,.9,.1,.34,C.TAN);
+   // The gun sits in a steel bed, under a hood, with its belt box beside it.
+   t.box(0,.36,.34,.3,.22,.5,C.SHADE);t.box(0,.79,.3,.72,.06,.36,C.LITE);t.box(-.23,.44,.36,.16,.3,.34,C.DARK);for(const z of [.24,.48])t.box(.16,.47,z,.05,.16,.06,C.METAL);t.box(0,.56,-.9,.8,.5,.08,C.SHADE);for(let i=0;i<4;i++)t.box(0,.4+i*.1,-.95,.66,.04,.03,C.DARK);for(const q of [-1,1])t.box(q*.3,.93,-.6,.1,.08,.2,C.SHADE);
+   // The cable from the housing to the junction box on the post.
+   {let p=[.53,.44,-.66];for(const q of [[.72,.36,-.64],[.84,.14,-.5],[.8,-.08,-.3],[.68,-.16,-.18]]){t.bar(p,q,.055,0x8b8e8c);p=q}}
+   // Camera: a square hood with two lenses, on its own little turntable.
+   t.rod(0,1.0,-.3,.34,.06,C.METAL);t.rod(0,1.07,-.3,.24,.12,C.DARK);casting(t,0,1.13,-.3,.66,.4,.74,C.TAN,C.LITE,.03);
+   t.box(0,1.33,.08,.56,.3,.03,C.BLACK);for(const [y,h] of [[1.51,.04],[1.15,.04]])t.box(0,y,.14,.68,h,.18,C.TAN);for(const q of [-1,1])t.box(q*.32,1.33,.14,.04,.38,.18,C.TAN);t.box(.06,1.33,.12,.03,.3,.12,C.TAN);
+   for(const [x,r] of [[-.12,.25],[.18,.15]]){t.rod(x,1.33,.11,r,.07,C.DARK,Math.PI/2);t.rod(x,1.33,.15,r*.78,.02,0x27414e,Math.PI/2);t.rod(x-.03,1.36,.163,r*.25,.01,0x9fc6d4,Math.PI/2)}
+   t.mesh(deck);
+   for(const q of [-1,1]){const plate=signBoard(deck,'REMOTE SENTRY GUN',q*.505,.74,-.1,.62,'#15140f','#e8c75a');plate.position.set(q*.5,.7,.02);plate.rotation.y=q*Math.PI/2;plate.scale.y=1.7}
+   // The infantry gun itself, a size up so it reads from above.
+   const k=1.35,slide=parts.guns[0].parent,gun=equipment('M249');parts.cradle.position.set(0,.5,.3);gun.position.set(0,-.06*k,.09);gun.rotation.set(0,0,0);gun.scale.setScalar(k);slide.add(gun);parts.guns[0].position.set(0,.021*k,.808*k+.09);top.push(parts.turret)
+  },
+  show(k){g.scale.y=Math.max(.02,smooth(Math.min(1,k*1.5)));for(const t of top)t.visible=k>=.85}
+ }
+}
 // Poles and planks round a building that is going up by hand, the drawing table, and the stock that gets used up.
 function worksite(w,d,h){
- const g=new T.Group(),s=sculpt(8),a=w/2+.25,b=d/2+.25,pole=0xb8a070,stock=new T.Group();
+ const tight=w<6,g=new T.Group(),s=sculpt(8),a=w/2+.25,b=d/2+.25,pole=0xb8a070,stock=new T.Group();
  for(const [x0,z0,x1,z1] of [[-a,-b,a,-b],[a,-b,a,b],[-a,b,-a,-b]]){const l=Math.hypot(x1-x0,z1-z0),n=Math.round(l/3);
   for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,z=z0+(z1-z0)*i/n;s.bar([x,0,z],[x,h,z],.08,pole)}
   for(let y=1.6;y<h;y+=1.6){s.bar([x0,y,z0],[x1,y,z1],.06,pole);s.box((x0+x1)/2,y-.08,(z0+z1)/2,Math.abs(x1-x0)||.5,.06,Math.abs(z1-z0)||.5,KIT.WOOD)}s.bar([x0,.1,z0],[x1,h-.2,z1],.05,pole)}
  s.mesh(g);
- const t=sculpt(9),x=-w/2+1.4,z=b+1.5;
+ const t=sculpt(9),x=-w/2+(tight?-.4:1.4),z=b+1.5;
  t.box(x,.92,z,1.7,.07,1,KIT.WOOD);for(const q of [-1,1])for(const r of [-1,1])t.bar([x+q*.7,0,z+r*.4],[x+q*.6,.9,z+r*.3],.07,KIT.WOOD);
  t.box(x,.97,z,1.35,.012,.8,0x2d62a8);for(const [u,v,p,q] of [[0,-.28,1.1,.02],[0,.28,1.1,.02],[-.54,0,.02,.56],[.54,0,.02,.56],[.1,0,.02,.4],[-.2,.05,.6,.02]])t.box(x+u,.98,z+v,p,.008,q,0xdcebff);t.bar([x-.6,1,z-.34],[x+.5,1,z-.3],.07,0xe9e4d2);t.mesh(g);
- const k=sculpt(10),X=w/2-1.8,Z=b+1.6;
+ const k=sculpt(10),X=w/2-(tight?-.5:1.8),Z=b+1.6;
  for(let i=0;i<8;i++)k.box(X-.5+(i%4)*.34,.12+Math.floor(i/4)*.22,Z,.24,.18,3,KIT.METAL);for(let i=0;i<6;i++)k.box(X+1.5,.1+i*.09,Z,1,.07,2.4,i%2?KIT.WOOD:0xa67846);for(const q of [0,.7])k.turned(X-1.4,Z-.5+q,[[0,.16],[1.1,.16],[1.25,.07],[1.34,.07]],q?KIT.RED:0x5a7f86,10);k.mesh(stock);g.add(stock);
  return {g,stock,table:[x,z+.85],plan:[x,1,z]}
 }
