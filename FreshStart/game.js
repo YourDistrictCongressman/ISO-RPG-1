@@ -4809,6 +4809,7 @@ onkeydown=e=>{
  if(!practice&&/^Digit[1-4]$/.test(e.code)){
   e.preventDefault();groupKey(+e.code.at(-1),e.ctrlKey||e.shiftKey);return
  }
+ if(!e.repeat&&operation?.key?.(k))return;
  if(k==='f'&&!e.shiftKey)select(selectableUnits());
  if(k==='x'){toggleSpread();return}
  if(k==='z'&&!e.repeat){toggleProne();return}

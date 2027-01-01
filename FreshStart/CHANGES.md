@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 0.99.3: Turn buildings and turrets before placing them in Big Battle Test (Claude)
+- **Files:** `bigbattle.js`, `game.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt asked for a way to rotate what he places. R, or the Turn button for touch, turns the preview a quarter. An arrow and a label show the front. The next building keeps the turn. A building stores `turn`, and `from(b,x,z)` gives a spot measured from its own front, which doors, unit exits, the oil drop-off, the worksite and the chimney smoke use. `game.js` hands keys to `operation.key` first, so R reloads as before when nothing is being placed.
+- **Tested:** Big Battle Test in both versions with the Armor Works and Oil Depot turned, and Ranch. Turning and turned buildings looked at in Chrome.
+- **Good to know:** the MCV's own base does not turn yet. That comes with its new model (`canTurn`).
+
 ### 2027-01-01 01:58 -08:00 | Claude | 0.99.2: Night Training, a longer way in
 - Files: hunt.js, tools/bigfoot-test.js, tools/night-orders.cjs, menu.js, README.md, CHANGES.md
 - What and why: Matt wants more lead-up before the first run-by. The squad now starts in the south-west corner and there are three markers. The walk to the run-by is about 185 m instead of 70, all of it inside the same map edge, and the third marker is the one pulled out of the ground. Each hint has its own stretch and a silence after it: one knock, the snapped pine, marker one with three knocks and the wood chopping lines, a whoop, marker two and the smell, the crickets stopping, the two small stones, then the run-by.

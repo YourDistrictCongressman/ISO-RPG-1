@@ -16,10 +16,13 @@ function check(){
  for(const type of ['barracks','factory','depot']){
   t.grant(600);
   if(mcv){t.enqueue(type);const o=t.cash();t.enqueue(type);need(t.queue.length===1&&t.cash()===o,'A second click ordered another '+type);need(run(60,()=>t.queue[0]?.t===1),type+' never came out of the queue')}
+  // The Armor Works faces east and the Oil Depot north, away from the camera.
+  if(type!=='barracks'){t.beginPlacing(type,()=>{});t.turnPlacing();operation.press(2,0,0)}
   const q=spot(type,base.x+(type==='factory'?-18:type==='depot'?2:20),base.z+(type==='depot'?-18:-3));t.place(type,q);
   need(hit(q.x,q.z)===undefined?false:true,'You can walk through the '+type);
   need(run(mcv?5:120,()=>t.ready(type).length),'The '+type+' never went up');log.push(type+' '+clock.toFixed(0)+' s')
  }
+ {const f=t.ready('factory')[0],d=t.ready('depot')[0];need(f.turn===1&&f.w===12&&f.d===15&&f.u.root.rotation.y>1.5&&t.from(f,0,9).x>f.x+8,'The Armor Works did not turn');need(d.turn===2&&t.dropSpot(d).z<d.z-5,'The Oil Depot did not turn');for(let i=0;i<3;i++)t.turnPlacing();t.beginPlacing('depot',()=>{});t.turnPlacing();t.turnPlacing();operation.press(2,0,0)}
  need(units.every(u=>!u.errand),'An engineer never let go of the work');
  const h=t.harvesters[0];need(h&&alive(h),'No harvester came with the depot');
  need(run(90,()=>h.job==='pump'),'The harvester never reached the oil');need(run(90,()=>h.job==='drop'),'The harvester never came back');run(6);need(h.load<5,'The harvester did not unload');log.push('oil load '+clock.toFixed(0)+' s');
@@ -30,10 +33,10 @@ function check(){
  t.grant(1000);for(const x of t.TROOPS)if(x[0]!=='medic')t.train('barracks',x);t.grant(1000);t.train('factory',t.ARMOR[0]);const n=team().length;need(run(60,()=>team().length>=n+6),'Only '+(team().length-n)+' of 6 were trained');
  for(const u of team()){const b=hit(u.p.x,u.p.z,.1);need(!b,(u.kind?.id||u.role)+' is standing in '+JSON.stringify(b)+' '+u.p.x.toFixed(1)+','+u.p.z.toFixed(1)+' path '+u.path.length+' aid '+!!u.aid)};log.push('army '+team().length);
  // A Norther comes with its pilot in the seat, and he can get out.
- t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='norther'));let m;need(run(40,()=>m=team().find(u=>u.kind?.mech==='norther'))&&m.driver,'No Norther with a pilot');
+ t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='norther'));let m;need(run(40,()=>m=team().find(u=>u.kind?.mech==='norther'))&&m.driver,'No Norther with a pilot');{const f=t.ready('factory')[0];need(D(m.p,t.from(f,0,9))<7,'The Norther did not come out of the turned door')}
  run(3);select([m]);order(V(m.p.x+6,m.p.z+6),null,false);const from=m.p.clone();run(4);need(D(m.p,from)>3,'The Norther does not walk');m.path=[];const crew=m.driver;run(1);conceptTanks.climbOut(m);need(run(15,()=>units.includes(crew))&&m.dummy,'The pilot cannot climb out');select([crew]);conceptTanks.board(crew,m);need(run(25,()=>!m.dummy),'The pilot cannot climb back in');
  // A wreck on the doorstep of the Armor Works does not stop the next one, and nor does one on a soldier's spot.
- {const door=t.ready('factory')[0],{p}=m;p.copy(V(door.x,door.z+door.d/2+3.1));for(let i=0;i<9;i++){const q=V(p.x+(i%3-1)*2.2,p.z+Math.floor(i/3)*2.2);if(!hit(q.x,q.z))blocks.push({x:q.x,z:q.z,w:2.1,d:2.1,h:2})}
+ {const door=t.ready('factory')[0],{p}=m;p.copy(t.from(door,0,9.1));for(let i=0;i<9;i++){const q=V(p.x+(i%3-1)*2.2,p.z+Math.floor(i/3)*2.2);if(!hit(q.x,q.z))blocks.push({x:q.x,z:q.z,w:2.1,d:2.1,h:2})}
  cells.clear();for(const [k,l] of cellGrid(blocks))cells.set(k,l);const before=units.length;t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='norther'));need(run(40,()=>units.length>before),'The next Norther never came out');const s=fieldUnit('rifle',p.x,p.z,false,0);need(!hit(s.p.x,s.p.z),'A soldier appeared inside the wreck')}
  // Defenses fire by themselves.
  for(const [type,role] of [['sentry','rifle'],['nest','rifle'],['turret','tank']]){
