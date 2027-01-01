@@ -3,8 +3,11 @@ function check(){
  const t=operation.test,run=(s,until)=>{for(let i=0;i<s*30&&!ended;i++){update(1/30);if(until?.())return true}return !until},need=(ok,why)=>{if(!ok)throw Error(why+' (at '+clock.toFixed(0)+' s)')};
  const mcv=process.argv.includes('--mcv'),spot=(type,x,z)=>{for(let i=0;i<400;i++){const r=1.4*Math.sqrt(i),q=t.snap(type,V(x+r*Math.sin(i*2.4),z+r*Math.cos(i*2.4)));if(t.fits(type,q))return q}throw Error('No room for '+type)};
  const log=[];
- run(1);const base=spot('core',-62,64);t.setOut(base);
+ // Folding out, no ram of the MCV is pulled apart or pushed through its own end.
+ if(mcv){const r=rigCarrier();for(let k=0;k<=50;k++){r.open(k/50);for(const {rod,len} of r.rams){const l=rod.position.z/len;need(l>=1&&l<=2,'A ram of the MCV comes apart at '+k/50+': '+l.toFixed(2))}}scene.remove(r.parts.root)}
+ run(1);const base=spot('core',-62,64);if(mcv){t.beginPlacing('core',()=>{});t.turnPlacing()}t.setOut(base);if(mcv){for(let i=0;i<3;i++)t.turnPlacing();operation.press(2,0,0)}
  need(run(90,()=>t.ready('core').length),'The base never went up');log.push('base '+clock.toFixed(0)+' s');
+ if(mcv)need(t.ready('core')[0].turn===1&&Math.abs(t.ready('core')[0].u.root.rotation.y-Math.PI/2)<.01,'The MCV did not turn its base');
  need(!team().some(u=>u===t.carrier||t.trucks.includes(u)),'The vehicles still take orders');
  const hands=team().filter(u=>u.role==='engineer');need(hands.length===(mcv?1:5),'Engineers: '+hands.length);
  // Everything worth money can be walked to, and pays when a soldier takes it, even with full stores.

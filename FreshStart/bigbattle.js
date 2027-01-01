@@ -86,18 +86,17 @@ function tiles(type,p){const [w,d]=size(type),list=[];for(let x=-w/2+TILE/2;x<w/
 const fits=(type,p)=>inReach(type,p)&&tiles(type,p).every(([x,z])=>tileFree(x,z));
 const green=new T.MeshBasicMaterial({color:0x74e08a,transparent:true,opacity:.42,depthWrite:false}),bad=new T.MeshBasicMaterial({color:0xe5482f,transparent:true,opacity:.5,depthWrite:false}),line=new T.LineBasicMaterial({color:0xcfe8ff});
 // The MCV always unfolds the same way.
-const canTurn=type=>type!=='core'||byHand,frontMark=new T.MeshBasicMaterial({color:0xffcf6b});
+const frontMark=new T.MeshBasicMaterial({color:0xffcf6b});
 function beginPlacing(type,done){
- if(!canTurn(type))facing=0;
  stopPlacing();const g=new T.Group(),[w,d]=size(type),plane=new T.PlaneGeometry(TILE-.16,TILE-.16).rotateX(-Math.PI/2);
  const marks=tiles(type,V(0,0)).map(([x,z])=>{const m=new T.Mesh(plane,green);m.position.set(x,.09,z);g.add(m);return m});
  const frame=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(w-.4,4,d-.4)),line);frame.position.y=2;g.add(frame);
  // The arrow shows the front, where the door is or the gun points.
- const arrow=new T.Mesh(new T.ConeGeometry(.9,1.8,3).rotateX(Math.PI/2).scale(1,.1,1),frontMark),a=facing*Math.PI/2,out=SIZE[type][1]/2+1.3;arrow.position.set(out*Math.sin(a),.12,out*Math.cos(a));arrow.rotation.y=a;if(canTurn(type))g.add(arrow);scene.add(g);
- placing={type,g,marks,done,at:null};say('Click the ground to place the '+PLANS[type].name+'. '+(canTurn(type)?'R turns it. ':'')+'Right-click cancels.');refresh()
+ const arrow=new T.Mesh(new T.ConeGeometry(.9,1.8,3).rotateX(Math.PI/2).scale(1,.1,1),frontMark),a=facing*Math.PI/2,out=SIZE[type][1]/2+1.3;arrow.position.set(out*Math.sin(a),.12,out*Math.cos(a));arrow.rotation.y=a;g.add(arrow);scene.add(g);
+ placing={type,g,marks,done,at:null};say('Click the ground to place the '+PLANS[type].name+'. R turns it. Right-click cancels.');refresh()
 }
 // A quarter turn to the left. The next building keeps it.
-function turnPlacing(){if(!placing||placing.line||!canTurn(placing.type))return false;const {type,done}=placing;facing=(facing+1)%4;beginPlacing(type,done);sound(520,.03,.08);return true}
+function turnPlacing(){if(!placing||placing.line)return false;const {type,done}=placing;facing=(facing+1)%4;beginPlacing(type,done);sound(520,.03,.08);return true}
 // ---- Sandbags, fences and walls. Press and drag to lay a line, as often as wanted, until a right-click.
 const jobs=[],barriers=[],corner=p=>V(Math.round(p.x/TILE)*TILE,Math.round(p.z/TILE)*TILE),blueprint=new T.MeshBasicMaterial({color:0x5fa8ff,transparent:true,opacity:.34,depthWrite:false});
 function beginLine(type){
@@ -168,7 +167,7 @@ function vehicle(parts,x,z,yaw,stats){
 }
 function setOut(p){
  // The MCV stands on the site itself. The trucks park beside it, one each side.
- if(!byHand){carrier.goal=p;carrier.path=route(carrier.p,p,girth(carrier));refresh();return}
+ if(!byHand){p.turn=facing;carrier.goal=p;carrier.path=route(carrier.p,p,girth(carrier));refresh();return}
  const spots=[[-8.2,0],[8.2,0],[0,9.8],[0,-9.8]].map(([x,z])=>V(p.x+x,p.z+z)).filter(q=>!hit(q.x,q.z,1.7)&&outOfPlay(q)<0).slice(0,2);
  core={p,left:0,turn:facing};trucks.filter(alive).forEach((u,i)=>{const q=spots.sort((a,b)=>D(a,u.p)-D(b,u.p)).shift()||V(p.x+(i?10:-10),p.z);u.goal=q;u.path=route(u.p,q,girth(u))});refresh()
 }
@@ -179,7 +178,7 @@ function arrive(dt){
   // A new order from the player calls it off.
   if(u.manualUntil>clock&&u.path.length&&D(u.path.at(-1),u.goal)>3){for(const v of list)v.goal=null;core=null;say('Deployment called off.');refresh();return}
   if(D(u.p,u.goal)>1.6){if(!u.path.length&&!(clock<u.retry)){u.retry=clock+1.5;u.path=route(u.p,u.goal,girth(u))}continue}
-  u.path=[];const turn=wrap(-u.root.rotation.y);
+  u.path=[];const turn=wrap((u.goal.turn||0)*Math.PI/2-u.root.rotation.y);
   if(Math.abs(turn)>.02){u.root.rotation.y+=clamp(turn,-dt*1.1,dt*1.1);continue}
   if(!byHand&&!fits('core',u.goal)){u.goal=null;say('Something is in the way. Pick another spot.');refresh();continue}
   u.p.copy(u.goal);u.dummy=true;u.actor=true;u.selected=false;u.circle.visible=false;u.openAt=clock;report('gate',u.p,'',1.2);
@@ -187,7 +186,9 @@ function arrive(dt){
   refresh()
  }
  for(const u of list)if(u.openAt!=null&&u.rig){
-  const k=clamp((clock-u.openAt)/(byHand?2.4:8),0,1);u.rig.open(k);
+  const was=u.openK||0,k=u.openK=clamp((clock-u.openAt)/(byHand?2.4:10),0,1);u.rig.open(k);
+  // The side floors land, the rooms lock and the tower stops.
+  if(!byHand)for(const [at,what] of [[.17,'smash'],[.32,'gate'],[.54,'gate'],[.7,'metal']])if(was<at&&k>=at)report(what,u.p,'',.8);
   if(byHand&&k===1&&!u.emptied){u.emptied=true;unload(u)}
   if(!byHand){const b=ready('core')[0]||mine('core')[0];if(b&&!b.built){b.progress=k;if(Math.random()<dt*5)billow(V(b.x+(Math.random()-.5)*11,b.z+(Math.random()-.5)*11,.3),V(0,0,.6),'dust',1,1.1,.5);if(k===1)finishBuilding(b)}}
  }
@@ -206,7 +207,7 @@ function unfold(u){
  // The truck itself becomes the building: its model moves onto the new one.
  const g=new T.Group();for(const m of [...u.model.children])if(!(m.geometry&&!m.visible))g.add(m);
  units.splice(units.indexOf(u),1);scene.remove(u.root,u.circle);u.hp=0;u.settled=true;
- const b=raise('core',u.goal.x,u.goal.z,false,{g,h:4.6,tick:u.rig.tick});b.time=8;b.auto=true;u.openAt=clock
+ const b=raise('core',u.goal.x,u.goal.z,false,{g,h:5,tick:u.rig.tick},u.goal.turn);b.time=10;b.auto=true;u.openAt=clock
 }
 
 // ---- Building by hand. An engineer with nothing to do walks over and works. More hands are faster.
@@ -275,7 +276,7 @@ function enqueue(type){
  if(queue.length>4)return say('The queue is full.');if(!pay(PLANS[type].cost))return;queue.push({type,t:0});refresh()
 }
 function construct(dt){
- const q=queue[0];if(q&&q.t<1&&ready('core').length){q.t=Math.min(1,q.t+dt/PLANS[q.type].time);if(q.t===1){say(PLANS[q.type].name+' is ready. Click its picture to place it.');sound(740,.08,.3);refresh()}}
+ const q=queue[0];if(carrier)carrier.rig.busy=q?.t<1;if(q&&q.t<1&&ready('core').length){q.t=Math.min(1,q.t+dt/PLANS[q.type].time);if(q.t===1){say(PLANS[q.type].name+' is ready. Click its picture to place it.');sound(740,.08,.3);refresh()}}
  for(const b of buildings)if(b.auto&&!b.built&&b.type!=='core'){b.progress=Math.min(1,b.progress+dt/1.7);b.model.show(b.progress);if(Math.random()<dt*9)billow(V(b.x+(Math.random()-.5)*b.w,b.z+(Math.random()-.5)*b.d,.3),V(0,0,.8),'dust',1.2,1,.55);if(b.progress===1)finishBuilding(b)}
 }
 function place(type,p){
@@ -491,7 +492,7 @@ function tick(dt){
  showPlacing();arrive(dt);labour(dt);construct(dt);produce(dt);defend(dt);conceptTanks.live(dt);harvest(dt);if(!faces&&typeof Image!=='undefined')portraits();pumpWells(dt);gather(dt);
  if(clock>nextWave){nextWave=clock+95;raid()}breach(dt);drive();
  for(const s of seepList)if(!(clock<s.bubble)){s.bubble=clock+.5+Math.random();const a=Math.random()*6.3,r=Math.random()*1.5;if(!kids)billow(V(s.x+r*Math.sin(a),s.z+r*Math.cos(a),.05),V(0,0,.12),'dust',.18,.5,.35)}
- if(clock>smokeAt){smokeAt=clock+.35;for(const b of buildings)if(b.built&&b.type==='factory'&&b.u.hp>0)billow(from(b,5.6,-3.6).setY(9.9),V(.5,0,1.3),'smoke',.7,2.2,.4)}
+ if(clock>smokeAt){smokeAt=clock+.35;if(carrier?.path.length&&alive(carrier))for(const q of [-1,1])billow(carrier.body.localToWorld(new T.Vector3(q*1.93,5.7,3.02)),V(0,0,1.1),'smoke',.35,1.3,.35);for(const b of buildings)if(b.built&&b.type==='factory'&&b.u.hp>0)billow(from(b,5.6,-3.6).setY(9.9),V(.5,0,1.3),'smoke',.7,2.2,.4)}
  if(clock>uiAt){uiAt=clock+.25;const tags=document.querySelectorAll?.('[data-bar]');if(tags?.forEach)tags.forEach(m=>{m.textContent=bar(m.dataset.bar)});
   const key=[cash>=40,...[40,60,70,80,110,150,250,300,350,400,450,500].map(n=>cash>=n)].join();if(key!==lastUI){lastUI=key;refresh()}}
 }
@@ -504,7 +505,7 @@ function bar(k){
 }
 function actions(button){
  const span=(k,title)=>{const b=button('<span data-bar="'+k+'">'+bar(k)+'</span>',()=>{});b.disabled=true;b.style.gridColumn='1/-1';b.style.color='#ffcf6b';if(title)b.title=title;return b};
- if(placing){button(placing.line?'Done':'Cancel placement',()=>{stopPlacing()},true).style.gridColumn='1/-1';if(!placing.line&&canTurn(placing.type))button('R  Turn',turnPlacing).style.gridColumn='1/-1';return}
+ if(placing){button(placing.line?'Done':'Cancel placement',()=>{stopPlacing()},true).style.gridColumn='1/-1';if(!placing.line)button('R  Turn',turnPlacing).style.gridColumn='1/-1';return}
  const picked=chosen();if(picked.length&&pickedBase)choose(null);
  const hands=picked.some(u=>u.role==='engineer'),head=!mine('core').length;
  if(head){const list=byHand?trucks:[carrier];if(list.some(u=>u?.goal))return;button(byHand?'Choose the base site':'Deploy the MCV',()=>beginPlacing('core',setOut),true).style.gridColumn='1/-1';return}
@@ -588,7 +589,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
   const k=mapScale(),open=wells.filter(w=>w.owner!==1);for(const w of wells){mini.fillStyle='#1d1812';mini.fillRect(145+w.x*k,145+w.z*k,10,10);mini.fillStyle=['#ffdf62','#ff7546','#52b6ff'][w.owner];mini.fillRect(147+w.x*k,147+w.z*k,6,6)}
   const c=mine()[0]||{x:start.x,z:start.z},busy=[...open,...finds.filter(f=>!f.site.done)].filter(w=>w.site.elapsed),next=open.sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
   if(placing?.line&&placing.pieces.length){const n=placing.pieces.length,e=placing.pieces[n-1];return [[e.x,e.z,money(n*LINES[placing.type].cost),'#ffcf6b']]}
-  if(placing&&!placing.line&&placing.at&&canTurn(placing.type)){const a=facing*Math.PI/2,r=SIZE[placing.type][1]/2+2.4;return [[placing.at.x+r*Math.sin(a),placing.at.z+r*Math.cos(a),onPhone?'Front':'Front · R turns it','#ffcf6b']]}
+  if(placing&&!placing.line&&placing.at){const a=facing*Math.PI/2,r=SIZE[placing.type][1]/2+2.4;return [[placing.at.x+r*Math.sin(a),placing.at.z+r*Math.cos(a),onPhone?'Front':'Front · R turns it','#ffcf6b']]}
   return busy.length?busy.map(w=>w.site.marker()):next?[[next.x,next.z+4.1,next.owner?'SSF well':'Oil well',next.owner?'#7fc4ff':'#ffdf62']]:[]
  },
  // For the scripted check.

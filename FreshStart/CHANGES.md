@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 0.99.4: The MCV rebuilt, with a crane and a fold-out that packs away (Claude)
+- **Files:** `battle-kit.js` (`rigCarrier` only), `bigbattle.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt found the MCV lame and asked for a crane, construction parts and a compact fold-out. It is now an armored eight-wheeler with a glazed cab and crew, a dozer blade, a derrick and a telescopic crane on its roof. The side walls become floors, two rooms roll out on rails, the roof doors turn over into solar panels, the red tank rises in three rings and a control tower goes up. It takes 10 seconds instead of 8. The crane keeps working afterwards, and two welding arms run while a building is being made (`rig.busy`). The MCV's base now turns with R like the rest, so `canTurn` is gone.
+- **Tested:** Big Battle Test in both versions, with the MCV's base turned and a check that no ram comes apart while it folds out; the menu check; the truck, the fold-out and the base looked at in Chrome.
+- **Good to know:** `rig.open(k)` sets every part for that moment, and `tick` only moves what is already out. Rams (`ram`) find their own angle and length each time.
+
 ### 0.99.3: Turn buildings and turrets before placing them in Big Battle Test (Claude)
 - **Files:** `bigbattle.js`, `game.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt asked for a way to rotate what he places. R, or the Turn button for touch, turns the preview a quarter. An arrow and a label show the front. The next building keeps the turn. A building stores `turn`, and `from(b,x,z)` gives a spot measured from its own front, which doors, unit exits, the oil drop-off, the worksite and the chimney smoke use. `game.js` hands keys to `operation.key` first, so R reloads as before when nothing is being placed.
