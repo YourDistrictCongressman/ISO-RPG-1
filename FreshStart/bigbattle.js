@@ -284,9 +284,9 @@ function produce(dt){
  }
 }
 
-// Any soldier can pilot it, and this one is already in the seat.
+// Any soldier can pilot it, and its own pilot is already in the seat.
 function crewedNorther(p){
- const u=shop.buildMech({...shop.mechs.find(k=>k.mech==='norther'&&k.enter),tag:'NOR'},p.x,p.z),e=fieldUnit('rifle',p.x,p.z,false,0);
+ const u=shop.buildMech({...shop.mechs.find(k=>k.mech==='norther'&&k.enter),tag:'NOR'},p.x,p.z),e=fieldUnit('pilot',p.x,p.z,false,0);
  u.root.rotation.y=u.was.yaw=u.lastYaw=0;fogObject(e.root);shop.seatPilot(e,u);return u
 }
 // ---- Defenses pick the nearest enemy they can see, armor first for the cannon.

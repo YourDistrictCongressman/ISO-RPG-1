@@ -404,7 +404,15 @@ function chargeTick(u,dt){
 }
 function flingTick(dt){
  for(let i=flung.length-1;i>=0;i--){
-  const f=flung[i],{p}=f.v,k=f.t+=dt,q=V(p.x+f.x*dt,p.z+f.z*dt);if(!hit(q.x,q.z,.2)&&outOfPlay(q)<0){p.x=q.x;p.z=q.z}
+  const f=flung[i],{p}=f.v,k=f.t+=dt;
+  if(f.to){
+   if(!alive(f.v))f.v.dodge=null;
+   const a=Math.min(1,k/AIR);p.lerpVectors(f.from,f.to,.72*a+.28*smooth((k-AIR)/ROLL));
+   p.y=heightAt(p.x,p.z)+Math.max(0,f.h*(1-a)+4*a*(1-a));
+   if(a===1&&!f.down){f.down=true;report('impact',p,'',.8);for(const s of [-.3,.3])billow(p.clone().add(V(s,0,.1)),V(0,0,.35),'dust',1.1,.9,.5)}
+   if(k>=AIR+ROLL)flung.splice(i,1);continue
+  }
+  const q=V(p.x+f.x*dt,p.z+f.z*dt);if(!hit(q.x,q.z,.2)&&outOfPlay(q)<0){p.x=q.x;p.z=q.z}
   p.y=heightAt(p.x,p.z)+Math.max(0,1.9*Math.sin(PI*Math.min(1,k/.75)));if(k>=.75)flung.splice(i,1)
  }
 }
@@ -1096,10 +1104,41 @@ function stand(u,e,p,yaw){
  if(u.mech?.info.board)stowWeapon(e,0);u.driver=u.controls=null;scene.attach(e.root);const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
  e.seat=null;e.carbine.visible=e.root.visible=true;e.model.position.y=0;e.p.copy(p);e.root.rotation.set(0,yaw,0);e.path=[];e.pace=0;units.push(e)
 }
-// A mech that is destroyed throws its pilot clear, and hurts him.
+// A mech that is destroyed throws its pilot clear, and hurts him. He flies out of the cab, hits the ground rolling,
+// lies there a moment and gets up. flingTick carries him, so a man killed on the way still comes down.
+const AIR=.9,ROLL=.6,LIE=2.2;
 function bail(u){
- const e=u.driver,i=riders.findIndex(r=>r.u===u);if(i>=0)riders.splice(i,1);
- stand(u,e,doors(u)[0]||groundV(u.p.x,u.p.z),u.root.rotation.y);damage(e,45+Math.round(rand()*30),u.p.clone(),true)
+ const e=u.driver,i=riders.findIndex(r=>r.u===u),cab=worldPos(e.root),yaw=u.root.rotation.y;if(i>=0)riders.splice(i,1);
+ // Off to one side if there is room, then anywhere there is.
+ const open=p=>!hit(p.x,p.z,.32)&&outOfPlay(p)<=0,out=(rand()<.5?1:-1)*1.9,way=[0,.5,-.5,1,-1,1.6,-1.6,2.2,3.1].map(a=>yaw+out+a*Math.sign(out));
+ const to=[3.8,3].flatMap(r=>way.map(a=>groundV(u.p.x+r*Math.sin(a),u.p.z+r*Math.cos(a)))).find(p=>open(p)&&open(groundV(p.x*.7+u.p.x*.3,p.z*.7+u.p.z*.3)))||doors(u)[0]||groundV(u.p.x,u.p.z);
+ const from=groundV(cab.x,cab.z),h=cab.y-from.y;stand(u,e,from,yaw);damage(e,45+Math.round(rand()*30),u.p.clone(),true);
+ flung.push({v:e,t:0,from,to,h});e.p.y+=h;
+ // He goes over sideways, along the way he was thrown.
+ if(alive(e))e.dodge={t:0,step:tumble,yaw:Math.atan2(from.z-to.z,to.x-from.x)}
+}
+function tumble(e,dt){
+ const d=e.dodge,t=d.t+=dt,down=t<LIE,k=smooth(t/.35),held=1-smooth((t-LIE)/.45),turn=-2*PI*(Math.min(1,t/AIR)+smooth((t-AIR)/ROLL));
+ e.root.rotation.y+=wrap(d.yaw-e.root.rotation.y)*Math.min(1,dt*12);
+ e.prone=down;e.hunker=down?clock+.1:0;e.moving=false;e.exposed=null;e.sheltered=false;if(down)e.kneel=e.flat=k;else if(t<LIE+.6){e.kneel=1;e.flat=1-smooth((t-LIE)/.6)}
+ e.model.quaternion.identity();e.model.position.x=0;pose(e,null,false,dt);
+ const mid=.17,y=e.model.position.y-mid;
+ if(t<AIR+ROLL){e.model.rotation.z=turn;e.model.position.x=-y*Math.sin(turn);e.model.position.y=mid+y*Math.cos(turn)+.06*(1-Math.cos(turn))}
+ e.root.updateMatrixWorld(true);stowWeapon(e,held);
+ // A rifle lies along his back, whichever way up that is.
+ if(!e.holster&&held){
+  const tilt=e.model.quaternion.clone().multiply(new T.Quaternion().setFromAxisAngle(X,1.05*e.flat)),gun=e.carbine,back=V(-.19,-.28,-.07);
+  gun.position.sub(back).add(back.applyQuaternion(tilt));gun.quaternion.premultiply(tilt)
+ }
+ // Arms and legs fly about in the air. Then his hands are under him, to push himself up.
+ const air=1-smooth((t-AIR)/.25),chest=worldPos(e.bones.chest),body=e.model.getWorldQuaternion(new T.Quaternion()),keep=b=>{if(!e.rest.has(b))e.rest.set(b,b.quaternion.clone());return b};
+ for(const [i,side] of SIDES.entries()){
+  const q=i?-1:1,w=Math.sin(t*13+i*2.2);
+  const to=new T.Vector3(q*(.3+.2*air),-.12*(1-air)+.3*w*air,.3+.12*air*w).applyQuaternion(body).add(chest);if(!air)to.y=Math.max(to.y,e.p.y+.03);
+  limb(e,side,false,to,held);
+  if(air)for(const [n,a] of [['thigh.',.45*w],['shin.',.5+.35*w]])swivel(keep(e.bones[n+side]),new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(body),a*air*k))
+ }
+ if(t>=LIE+1){stowWeapon(e,0);e.prone=false;e.dodge=null;if(e.path.length&&!clear(e.p,e.path[0]))e.path.splice(0,1,...route(e.p,e.path[0]))}
 }
 function climbOut(u){
  const e=u.driver;if(!e||u.charge||riders.some(r=>r.u===u))return;
@@ -1143,8 +1182,8 @@ function climbByHand(r,dt){
  e.bones.pelvis.position.y+=(e.hipY-e.bones.pelvis.position.y)*loose;
  swivel(keep(e.spine),new T.Quaternion().setFromAxisAngle(X.clone().applyQuaternion(e.root.quaternion),by(3)*loose));
  e.root.updateMatrixWorld(true);
- // The rifle rides on his back, and stays behind the seat while he drives.
- stowWeapon(e,held);e.carbine.visible=k<.5;
+ // A rifle rides on his back, and stays behind the seat while he drives. A pistol goes in its holster.
+ stowWeapon(e,held);e.carbine.visible=k<.5||!!e.holster;
  for(const side of SIDES)for(const leg of [true,false]){
   const moves=B[(leg?'leg':'arm')+side],spot=m=>m[2]==='stick'?worldPos(M.sticks[side==='L'?0:1].grip):at(m[2],m[3],m[4]);
   const n=moves.findLastIndex(m=>s>=m[0]),m=moves[n],rest=leg?at(side==='L'?-.11:.11,ground+.1,B.body[1][2]):null,from=n>0?spot(moves[n-1]):rest;
@@ -1213,7 +1252,7 @@ const PROPS=[
  {type:'sedan',x:-34,z:-13,turn:1},{type:'suv',x:-38,z:-16,turn:0},{type:'truck',x:36,z:-24,turn:1},{type:'container',x:-14,z:-34,turn:1},{type:'container',x:-22,z:-38,turn:0},
  {type:'rock',x:4,z:-44,turn:0},{type:'rock',x:7,z:-42,turn:0},{type:'rock',x:-36,z:-34,turn:0},{type:'rock',x:33,z:-40,turn:0}
 ];
-const CREW=[[-6,46.8],[-2,46.8],[2,46.8],[6,46.8]],mechX=i=>(i-6.4)*6.4,PILOTS=MECHS.filter(k=>k.enter).map((k,i)=>[mechX(i)-2.5,26.6]);
+const CREW=[[-6,46.8],[-2,46.8],[2,46.8],[6,46.8]],mechX=i=>(i-6.4)*6.4,PILOTS=MECHS.filter(k=>k.enter).map((k,i)=>[mechX(i)-2.5,26.6,k.mech!=='norther']);
 const HMV=[38,20],SQUAD=['rifle','gunner','medic','scout','rifle'].map((type,i)=>({type,x:42.5,z:16.5+i*1.8,turn:2}));
 function sign(k,x,z){
  const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
@@ -1238,6 +1277,8 @@ function deploy(){
  for(const enter of [false,true])MECHS.filter(k=>!!k.enter===enter).forEach((k,i)=>{
   const x=mechX(i),z=enter?27:18,u=buildMech(k,x,z);if(enter)u.dummy=true;park(u,true);sign(k,x,z+2.6)
  });
+ // The Norther has its own pilot.
+ for(const [x,z,plain] of PILOTS)if(!plain)fieldUnit('pilot',x,z,false,PI);
  spawnHumvee(...HMV,PI);sign({id:'Humvee',name:'',enter:true,sub:'Driver, gunner and three passengers'},HMV[0],HMV[1]+3.8);
  TARGETS.forEach((_,i)=>putTarget(i));
  select([]);
@@ -1287,5 +1328,5 @@ function actions(button){
  if(u)button('Climb out',()=>climbOut(u)).title='He gets out and it waits here for a driver';
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }
-return {list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,seatPilot,shoot,climbOut,targets,riders}
+return {list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,seatPilot,shoot,climbOut,targets,riders}
 }

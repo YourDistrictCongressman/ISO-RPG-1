@@ -349,6 +349,7 @@ function diveClear(u,x,z,side){
  report('impact',u.p,'',.5);return true
 }
 function dodgeStep(u,dt){
+ if(u.dodge.step)return u.dodge.step(u,dt);
  const d=u.dodge,k=d.t=Math.min(1,d.t+dt/1.15),down=k<.7;
  u.p.lerpVectors(d.from,d.to,smooth(k/.6));
  u.root.rotation.y+=wrap(d.yaw-u.root.rotation.y)*Math.min(1,dt*14);
@@ -541,7 +542,9 @@ function burntArmor(map=null){
 }
 function dressWreck(u){
  u.bones={head:u.turret};
- if(!kids)u.model.traverse(m=>{if(m.isMesh)m.material=burntArmor(m.material.map)})
+ // The pilot is still inside, and a muzzle flash goes back to the pool for the next gun. Neither burns black.
+ const burn=m=>{if(m===u.driver?.root||m.name==='Muzzle flash')return;if(m.isMesh)m.material=burntArmor(m.material.map);m.children.forEach(burn)};
+ if(!kids)burn(u.model)
 }
 function wreck(u,settled=false){
  if(u.wreckState)return;

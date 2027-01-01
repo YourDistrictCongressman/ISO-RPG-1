@@ -1575,7 +1575,7 @@ function ejectCase(u,dir){
   batch=new T.InstancedMesh(casingShape,casingFinish,512);batch.frustumCulled=false;batch.count=0;
   batches.push(batch);scene.add(batch)
  }
- const side=dir.clone().cross(Y).normalize(),pistol=u.role==='medic';
+ const side=dir.clone().cross(Y).normalize(),pistol=sidearm(u);
  const m=new T.Object3D();
  m.position.copy(worldPos(u.mag)).addScaledVector(side,.054);m.position.y+=pistol?.085:.095;
  if(u.foreEnd)m.scale.set(.023,.066,.023);else m.scale.set(.013,pistol?.026:.046,.013);
@@ -1809,7 +1809,7 @@ function fitUniformMesh(g){
 }
 let rifleModel;
 // Soldiers on the Rifleman's body. The rest keep the older shared one.
-const bodyRoles=new Set(['rifle','gunner','medic','scout','engineer','commander','bazooka']);
+const bodyRoles=new Set(['rifle','gunner','medic','scout','engineer','commander','bazooka','pilot']);
 // These keep their original head on it.
 const oldHeads=new Set(['scout','commander','engineer','bazooka']);
 function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
@@ -2789,10 +2789,12 @@ function aimPose(u,t,moving,dt){
    swivel(remember(bones['foot.'+side]),new T.Quaternion().setFromAxisAngle(across,-.3*lift))
   }
  }
- if(u.role==="medic"&&!kids){
+ if(sidearm(u)&&!kids){
   u.handset?.ready();
   pistolGrip(u,remember);
-  if(u.reload||u.aid?.elapsed)clearHandset(u);
+  // Only the medic carries a radio.
+  if(u.role!=='medic');
+  else if(u.reload||u.aid?.elapsed)clearHandset(u);
   else if(radioIdle(u,remember,dt,!busy&&!u.aid&&!moving&&!u.path.length&&!u.watch&&!u.kneel&&!u.slot))return;
   if(!u.reload)u.bolt.position.z=-.046*u.kick/kickDuration(u)
  }
@@ -2909,7 +2911,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
  if(u.station?.matched||tutorial&&u.station===drills[6])u.firstShot??=clock;
  if(practice&&u.station===drills[3]&&!u.enemy)u.station.first??=clock-u.station.contact;
  u.kick=kickDuration(u);u.balked=null;
- if(!kids&&u.role!=='medic'){
+ if(!kids&&!sidearm(u)){
   u.recoil??={back:0,speed:0};
   u.recoil.speed+=u.foreEnd?3.8:machineGun(u)?2.65:2.4
  }
@@ -2926,7 +2928,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
  let m=prop(origin.x,origin.z,origin.y,.037,.63,.037,0xffdd66);m.material=glow;m.lookAt(a.clone().add(dir));dir.normalize();m.geometry=tracer;
  if(kids){m.geometry=ball;m.scale.set(.103,.103,.59);m.material=waterMat}
  if(!u.enemy&&!(clock<u.nextNoise)){
-  hearNoise(u.p,u.role==='medic'?19:machineGun(u)?21.5:20.5,u);
+  hearNoise(u.p,sidearm(u)?19:machineGun(u)?21.5:20.5,u);
   u.nextNoise=clock+1.2
  }
  gunfire(u);
@@ -2951,7 +2953,7 @@ function fire(u,t,a,dir,dt=0,contactOffset=0){
   return
  }
  ejectCase(u,dir);
- shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(weapons.bullet),ttl:Math.max(16,unitRange(u)+1)/weapons.bullet*reachFor(u,t)});report(u.role==='scout'&&!kids?'dmr':machineGun(u)?'gunner':u.role==='medic'?'medic':'rifle',a);
+ shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(weapons.bullet),ttl:Math.max(16,unitRange(u)+1)/weapons.bullet*reachFor(u,t)});report(u.role==='scout'&&!kids?'dmr':machineGun(u)?'gunner':sidearm(u)?'medic':'rifle',a);
  if(!kids){muzzleFlash(u,u.muzzle);smallArmsSmoke(u,a)}
  u.ammo--;
  if(!u.ammo){startReload(u);return}
@@ -3296,7 +3298,7 @@ function sample(u,moving,remember){
  if(change){
   u.source=snapshot(u);u.changed=clock;u.mode=mode
  }
- u.mixer.setTime(moving?32/30+u.step:u.kick&&(kids||u.role==="medic")?2.2+.133-u.kick*.133/kickDuration(u):u.raise?2.067+u.raise:(clock+u.seed)%1);
+ u.mixer.setTime(moving?32/30+u.step:u.kick&&(kids||sidearm(u))?2.2+.133-u.kick*.133/kickDuration(u):u.raise?2.067+u.raise:(clock+u.seed)%1);
  u.rawHip=u.bones.pelvis.position.clone();
  blend(u,u.source,smooth((clock-u.changed)/(mode==='ready'?.095:.16)),remember)
 }
@@ -4073,7 +4075,7 @@ function refresh(){
    }
    el=rows.get(id)
   }
-  const label=u.role==='butler'?'Mr. Bell':({scout:'SC',bazooka:'AT',engineer:'ENG',tank:u.kind?.tag||'TANK',gunner:'MG',commander:'CO',medic:'MED'}[u.role]||'R')+(ambush||u.crew?'':String(i+1).padStart(2,'0'))+(u.squadUp?' ['+u.squadUp.n+']':'');
+  const label=u.role==='butler'?'Mr. Bell':({scout:'SC',bazooka:'AT',engineer:'ENG',tank:u.kind?.tag||'TANK',gunner:'MG',commander:'CO',medic:'MED',pilot:'PLT'}[u.role]||'R')+(ambush||u.crew?'':String(i+1).padStart(2,'0'))+(u.squadUp?' ['+u.squadUp.n+']':'');
   button(label+(creek&&relay.carrier===u&&hold<6?' · Fuse':'')+'<i style="width:'+100*u.hp/(u.max||100)+'%"></i>',()=>{if(doubled(u)&&!u.squadUp)return select(sameType(u));select([u]);focus.copy(u.p);viewMove=viewBack=null},u.selected)
  });
  if(practice){el=range;practiceButtons(button)}
@@ -4894,7 +4896,7 @@ function drawChart(steps){
 function chip(x,y,w,h,fill,r=4){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
 // Role letters sit on the health bar. Crowded tags step up out of the way.
 function unitTag(u,x,y,col,tags){
- const role=u.healed>clock?'+':({commander:'CO',scout:'SC',bazooka:'AT',engineer:'EN',tank:u.crew?'H':'B',medic:'+',gunner:'MG'})[u.role],badge=u.role&&(operation||ambush||u.station||['bazooka','medic','engineer','scout'].includes(u.role))?role:'';
+ const role=u.healed>clock?'+':({commander:'CO',scout:'SC',bazooka:'AT',engineer:'EN',tank:u.crew?'H':'B',medic:'+',gunner:'MG',pilot:'PL'})[u.role],badge=u.role&&(operation||ambush||u.station||['bazooka','medic','engineer','scout','pilot'].includes(u.role))?role:'';
  const w=badge?46:30,h=badge?13:6;
  for(let i=0;i<4&&tags.some(t=>Math.abs(t[0]-x)<(t[2]+w)/2-5&&Math.abs(t[1]-y)<(t[3]+h)/2);i++)y-=7;
  tags.push([x,y,w,h]);

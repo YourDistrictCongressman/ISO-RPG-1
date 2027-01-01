@@ -41,10 +41,10 @@ function stowWeapon(u,k){
   const {parent,pos,rot}=u.climbSeat;parent.add(gun);gun.position.copy(pos);gun.quaternion.copy(rot);u.climbSeat=null;return
  }
  if(!u.climbSeat){u.climbSeat={parent:gun.parent,pos:gun.position.clone(),rot:gun.quaternion.clone()};u.root.add(gun)}
- const {parent,pos,rot}=u.climbSeat,back=u.root.worldToLocal(worldPos(u.bones.chest)).add(V(-.19,-.28,-.07));
+ const {parent,pos,rot}=u.climbSeat,h=u.holster,back=h?u.root.worldToLocal(localPoint(h,V(0,-.04,.03))):u.root.worldToLocal(worldPos(u.bones.chest)).add(V(-.19,-.28,-.07));
  gun.position.copy(u.root.worldToLocal(parent.localToWorld(pos.clone()))).lerp(back,k);
  gun.quaternion.copy(u.root.quaternion).invert().multiply(parent.getWorldQuaternion(new T.Quaternion())).multiply(rot)
-  .slerp(new T.Quaternion().setFromEuler(new T.Euler(-1.53,0,-.44,'ZXY')),k)
+  .slerp(h?u.root.getWorldQuaternion(new T.Quaternion()).invert().multiply(h.getWorldQuaternion(new T.Quaternion())).multiply(new T.Quaternion().setFromAxisAngle(X,Math.PI/2)):new T.Quaternion().setFromEuler(new T.Euler(-1.53,0,-.44,'ZXY')),k)
 }
 // Returns true while the soldier is busy climbing.
 function towerStep(u,dt){

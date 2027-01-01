@@ -10,7 +10,7 @@ function check(){
  for(const u of process.argv.includes('--charge')?[]:all.filter(half)){
   const name=u.kind.id+' '+u.kind.name;let e;
   if(u.dummy){
-   e=units.find(v=>v.role===(u.mech?'rifle':'engineer')&&!v.enemy&&alive(v));assert(e,'No driver for '+name);
+   e=units.find(v=>(u.mech?/rifle|pilot/:/engineer/).test(v.role||'')&&!v.enemy&&alive(v));assert(e,'No driver for '+name);
    select([e]);e.p.copy(groundV(u.p.x+3.2,u.p.z+3.4));
    conceptTanks.board(e,u);assert(run(14,()=>!u.dummy),name+': nobody got in');
    assert(!units.includes(e)&&u.driver===e&&u.selected,name+': driver')
@@ -30,6 +30,16 @@ function check(){
   u.p.copy(from);u.path=[];
   if(e){conceptTanks.climbOut(u);assert(run(9,()=>units.includes(e)),name+': stayed in');assert(u.dummy&&!u.driver&&!e.seat&&Math.abs(e.p.y)<.01&&!hit(e.p.x,e.p.z,.28),name+': bad exit '+[u.dummy,!!u.driver,!!e.seat,...e.p.toArray().map(n=>n.toFixed(2)),!!hit(e.p.x,e.p.z,.28)])}
   select([]);run(.2)
+ }
+ // A destroyed Norther throws its pilot clear. He gets up, and neither he nor a gun's flash burns black with it.
+ if(half({mech:true})&&!process.argv.includes('--charge')){
+  const u=all.find(u=>u.kind.mech==='norther'&&u.kind.enter),e=units.find(v=>v.role==='pilot');assert(e,'No mech pilot');conceptTanks.seatPilot(e,u);units.splice(units.indexOf(u),1);units.push(u);run(.1);
+  const skins=[];e.model.traverse(m=>{if(m.isMesh)skins.push([m,m.material])});if(!kids)muzzleFlash(u,u.guns[0]);
+  damage(u,9999,V(0,0),true);run(.1);const spot=e.p.clone();let top=0;
+  assert(alive(e)&&units.includes(e)&&!u.driver&&e.dodge,'Pilot not thrown');
+  assert(skins.every(([m,was])=>!m.material.isMeshStandardMaterial||m.material.map===was.map&&!!m.material.skinning===!!was.skinning),'Pilot burned black');
+  run(4,()=>{top=Math.max(top,e.p.y);return !e.dodge});assert(!e.dodge&&top>1&&D(spot,e.p)>1.5&&Math.abs(e.p.y)<.01&&!e.climbSeat&&!hit(e.p.x,e.p.z,.28),'Pilot landed badly '+[top,D(spot,e.p),e.p.y]);
+  run(1);assert(e.kneel<.01&&!e.prone,'Pilot stayed down');assert(muzzlePool.every(m=>m.material.isMeshBasicMaterial),'A black muzzle flash')
  }
  // The charge kills a man, hurts a tank, breaks a wall, stops, and then has to wait.
  for(const u of all.filter(u=>half(u)&&u.kind.charge&&!u.kind.enter)){

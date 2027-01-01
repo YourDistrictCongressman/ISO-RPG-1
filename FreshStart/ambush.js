@@ -566,6 +566,15 @@ function kit(u,role){
  if(role==='scout'||role==='engineer')specialistKit(u);
  if(role==='engineer')giveWrench(u);
  if(role==='commander'){commanderKit(u);if(!kids)equipWeapon(u,'M249')}
+ // The hands come off the soldier's body, so the pistol goes in first.
+ if(role==='pilot'){
+  if(!kids){
+   equipWeapon(u,'M1911');pistolHolster(u);
+   // Bring the hands to the color of his own face.
+   const skin=kit.pilotHands||=u.skin.clone();skin.color.setRGB(.84,.92,1.12);u.model.traverse(m=>{if(m.material===u.skin)m.material=skin});u.skin=skin
+  }
+  castBody(u,'pilot','Mech pilot',!kids)
+ }
  if(role==='medic'){
   replacePack(u,'Field pack');
   const pack=u.bones.chest.getObjectByName('Field pack');
@@ -1186,7 +1195,7 @@ function drift(e,dt){
 }
 function smallArmsSmoke(u,start){
  // Short gas jet on each shot. Leave one slower curl per MG burst.
- const mg=machineGun(u),pistol=u.role==='medic';
+ const mg=machineGun(u),pistol=sidearm(u);
  const axis=u.muzzle.getWorldDirection(new T.Vector3());
  const jet=axis.clone().multiplyScalar(pistol?.84:1.34);
  jet.y+=.32;

@@ -34,6 +34,8 @@ function hitMultiplier(u,p,velocity){
 }
 function machineGun(u){return u.role==='gunner'||u.role==='commander'}
 function reloadTime(u){return u.role==='engineer'?.52+.76*(capacity(u)-u.ammo):u.role==='bazooka'?3.6:u.role==='commander'?weapons.commanderReload:u.role==='gunner'?weapons.gunnerReload:weapons.reload}
+// Whoever carries the 1911.
+const sidearm=u=>u.role==='medic'||u.role==='pilot';
 function infantryHP(role){
  return role==='commander'?180:role==='gunner'?140:role==='scout'?85:100
 }
@@ -47,7 +49,7 @@ function bulletDamage(u,armor){
  if(u.role==='bazooka')return armor?155:78;
  const side=Number(!!u.enemy);
  if(u.role==='scout')return 2*(armor?weapons.armor[side]:weapons.rifle[battle?2:side]);
- return armor?weapons.armor[side]:machineGun(u)?weapons.gunner[side]:u.role==='medic'?weapons.medic:weapons.rifle[battle?2:side]
+ return armor?weapons.armor[side]:machineGun(u)?weapons.gunner[side]:sidearm(u)?weapons.medic:weapons.rifle[battle?2:side]
 }
 // Release a held carbine into world space and ease it onto its flat side.
 function releaseGun(scene,gun,side,elevation=0){
@@ -1342,8 +1344,8 @@ function reloadPose(u,remember){
  const mag=u.mag,slot=u.socketPos;
  if(t>=.18&&!r.out){
   const m=mag.clone();scene.add(m);m.position.copy(worldPos(mag));mag.getWorldQuaternion(m.quaternion);mag.getWorldScale(m.scale);
-  effects.push({m,mag:true,station:u.station,ttl:12,yaw:u.root.rotation.y+.57,h:machineGun(u)?.069:u.role==='medic'?.027:.021,v:V(.37,.14,-.52).applyQuaternion(u.root.quaternion)});
-  if(!r.partial&&!machineGun(u)&&u.role!=='medic')report('release',u.p,'rifle');
+  effects.push({m,mag:true,station:u.station,ttl:12,yaw:u.root.rotation.y+.57,h:machineGun(u)?.069:sidearm(u)?.027:.021,v:V(.37,.14,-.52).applyQuaternion(u.root.quaternion)});
+  if(!r.partial&&!machineGun(u)&&!sidearm(u))report('release',u.p,'rifle');
   r.out=true
  }
  const belt=localPoint(u.bones.pelvis,V(.19,.17,.045));
@@ -1355,8 +1357,8 @@ function reloadPose(u,remember){
  const charge=!r.partial&&(gun.name==='Carbine'||gun.name==='Scout DMR');
  if(!r.partial&&!charge){
   const pull=ease(.78,.85)-ease(.85,.91);
-  u.bolt.position.z=u.role==="medic"?-.052*pull:.064-.082*pull;
-  grip.lerp(u.role==="medic"?localPoint(u.bolt,V(0,-.052,.074)):worldPos(u.bolt),ease(.71,.79))
+  u.bolt.position.z=sidearm(u)?-.052*pull:.064-.082*pull;
+  grip.lerp(sidearm(u)?localPoint(u.bolt,V(0,-.052,.074)):worldPos(u.bolt),ease(.71,.79))
  }
  grip.add(V(.064,-.041,-.042).applyQuaternion(gun.getWorldQuaternion(new T.Quaternion())));
  if(charge)grip.lerp(localPoint(gun,V(.064,.218,-.032)),ease(.71,.785));
@@ -1374,17 +1376,17 @@ function reloadPose(u,remember){
  }
  for(const [time,key] of [[.71,'seat'],[.81,'rack'],[.9,'lock']]){
   if(r.partial&&key!=='seat')break;
-  if(t>=time&&!r[key]){r[key]=true;report(key,u.p,machineGun(u)?'gunner':u.role==='medic'?'pistol':'rifle')}
+  if(t>=time&&!r[key]){r[key]=true;report(key,u.p,machineGun(u)?'gunner':sidearm(u)?'pistol':'rifle')}
  }
  if(t>=1-1e-7){u.reload=null;u.ammo=capacity(u);mag.position.copy(slot)}
 }
 
-// Mr. Bell is a painted character (models/npcs.js) on the soldiers' bones. The bones
-// move to his own joints, so every soldier pose, reach and fall still works.
-function butlerKit(u){
- const own=castModel({model:'bell'}),J=own.joints,b=u.bones,V3=(x,y,z=0)=>new T.Vector3(x,y,z);
+// A painted character (models/npcs.js) on the soldiers' bones. The bones move to his own
+// joints, so every soldier pose, reach and fall still works. `armed` leaves his hands to the weapon's.
+function castBody(u,model,name,armed){
+ const own=castModel({model}),J=own.joints,b=u.bones,V3=(x,y,z=0)=>new T.Vector3(x,y,z);
  for(const name of ['Field harness','Rifle harness','Canvas roll']){const o=b.chest.getObjectByName(name);if(o)b.chest.remove(o)}
- removeHelmet(u);u.carbine.visible=false;
+ removeHelmet(u);
  const worn=[];u.model.traverse(m=>{if(m.isSkinnedMesh)worn.push(m)});
  // The clip would put the soldier's limb lengths back. Only the hips may slide.
  const clip=u.clip.clone();clip.tracks=clip.tracks.filter(t=>!/\.position$/.test(t.name)||/pelvis/.test(t.name));
@@ -1423,15 +1425,24 @@ function butlerKit(u){
    const w=share.array[4*i+on];ids.array[4*i+free]=15;share.array[4*i+free]=w*(1-k);share.array[4*i+on]=w*k
   }
  }
- const body=new T.SkinnedMesh(g,new T.MeshStandardMaterial({map:own.map||null,roughness:.84,skinning:true}));
- body.name='Mr. Bell';body.castShadow=body.receiveShadow=true;body.frustumCulled=false;parent.add(body);
+ let skin=g;
+ if(armed&&!(skin=own.handless)){
+  skin=own.handless=g.clone();const keep=[],hand=i=>[5,11].includes(ids.array[4*i])&&share.array[4*i]>.5;
+  for(let i=0;i<spots.count;i+=3)if(!hand(i)||!hand(i+1)||!hand(i+2))keep.push(i,i+1,i+2);
+  skin.setIndex(keep)
+ }
+ const body=new T.SkinnedMesh(skin,new T.MeshStandardMaterial({map:own.map||null,roughness:.84,skinning:true}));
+ body.name=name;body.castShadow=body.receiveShadow=true;body.frustumCulled=false;parent.add(body);
  // The points already sit in the model's own space, so the mesh needs no bind offset.
  body.bind(new T.Skeleton(joints.map(j=>j[0]),joints.map(j=>home(...j))),new T.Matrix4());
  for(const m of worn)m.parent.remove(m);
- const face=new T.Group();face.name='Bell portrait';face.scale.setScalar(.001);face.position.set(0,.038,.023);b.head.add(face);
  u.mixer.clipAction(clip).play();u.mixer.setTime(255.2/30);
  u.neutral=u.neutral.map(([o])=>[o,o.quaternion.clone()]);u.hipY=b.pelvis.position.y;u.ankleHeight=undefined;u.square=null;
  u.mixer.setTime(.2)
+}
+function butlerKit(u){
+ castBody(u,'bell','Mr. Bell');u.carbine.visible=false;
+ const face=new T.Group();face.name='Bell portrait';face.scale.setScalar(.001);face.position.set(0,.038,.023);u.bones.head.add(face)
 }
 function instructorKit(u){
  u.bones.chest.remove(u.bones.chest.getObjectByName('Field harness'));

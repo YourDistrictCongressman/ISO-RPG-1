@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 0.99.0: the Norther's own pilot, and no black muzzle flashes (Claude)
+- **Files:** `ambush.js`, `behemoth.js`, `bigbattle.js`, `effects.js`, `game.js`, `gun.js`, `tanktest.js`, `towers.js`, `vehicles.js`, `vision.js`, `tools/tanks.js`, `menu.js`, `README.md`.
+- The Norther comes with its own pilot (role `pilot`): the helicopter pilot's body on the soldiers' rig, with the Medic's belt holster and 1911. He waits beside it in Tank Test and arrives in it from the Armor Works. `fieldUnit('pilot',x,z)` makes one. Any other soldier can still climb in. `castBody` in gun.js puts any painted character on the rig, and Mr. Bell uses it too. `sidearm(u)` says who carries the 1911.
+- Fixed: a destroyed mech or tank burned its driver's materials black along with the hull, which froze his body and turned his hands black. He is now thrown out of the cab, tumbles, lands, lies there and gets up (`bail` and `tumble` in tanktest.js). A man killed on the way still falls to the ground.
+- Fixed: black muzzle flashes. A flash that was on a gun when its tank was destroyed was painted black and went back to the shared pool, so any gun could show it later. `dressWreck` now leaves the driver and the flashes alone.
+- A holstered pistol goes in its holster on a climb, for the Medic too.
+- **Tested:** tanks 43 (--mechs, --tanks, --charge, --mechs --kids), Big Battle Test, radar, range with vehicles, the menu check and the full build.
+
 ### 0.98.99: Sentry Gun, sandbags, fences and walls in Big Battle Test (Claude)
 - **Files:** `bigbattle.js`, `battle-kit.js`, `game.js`, `tanktest.js`, `vehicles.js`, `tools/bigbattle-test.js`, `tools/tanks.js`, `menu.js`, `README.md`.
 - **What and why:** Matt asked for basic defenses that the main base can build. The Sentry Gun (`sentryModel`) follows his picture: concrete foundation, steel base and housing, blocky camera and the Gunner's own M249. It needs only the base and fires by itself. Sandbags, Fence and Wall (`LINES`) are dragged along the grid and paid per piece. The MCV version lays them at once, and engineers build them in the truck version. Pieces built in play get collision, cover and climbing (`coverSlots` in `game.js`). The player's own tanks do not flatten them. SSF raiders who are shut out pull a piece down. Defenses, and nothing else, can also be built near an oil well the player holds. Bullets from mechs, tanks and the Humvee fly along their path instead of upright.

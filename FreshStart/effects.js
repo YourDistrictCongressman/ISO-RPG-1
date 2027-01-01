@@ -281,7 +281,7 @@ function crewCut(rifle=false,capped=false){
 }
 let cappedCrew;
 const detachHelmets=true;
-const fixedHelmet=u=>['scout','commander','instructor','butler','bazooka'].includes(u.role);
+const fixedHelmet=u=>['scout','commander','instructor','butler','bazooka','pilot'].includes(u.role);
 function flopStraps(e,dt){
  const inverse=e.m.quaternion.clone().invert();
  for(const strap of e.straps){
@@ -660,13 +660,13 @@ function newFlare(){
   g.setAttribute('position',new T.Float32BufferAttribute(p,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   newFlare.mesh=new T.Mesh(g,new T.MeshBasicMaterial({map,side:T.DoubleSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
-  newFlare.mesh.renderOrder=4
+  newFlare.mesh.renderOrder=4;newFlare.mesh.name='Muzzle flash'
  }
  const m=newFlare.mesh.clone();m.material=m.material.clone();return m
 }
 function muzzleFlash(u,tip){
  const m=muzzlePool.pop()||newFlare(),mg=machineGun(u);
- const length=(u.tank?tk(1.98)*(u.kind?.flash||1):mg?.57:u.role==='medic'?.29:.44)*(.9+.23*Math.random());
+ const length=(u.tank?tk(1.98)*(u.kind?.flash||1):mg?.57:sidearm(u)?.29:.44)*(.9+.23*Math.random());
  const radius=length*(u.tank?.26:.32);
  m.rotation.z=Math.random()*Math.PI;
  m.scale.set(radius,radius,length);m.material.opacity=.94;
