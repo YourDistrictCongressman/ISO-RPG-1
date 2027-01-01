@@ -69,6 +69,14 @@ function check(){
   let near=9;const real=D;tank.cd=1e9;tank.p.copy(V(0,28));tank.root.rotation.y=tank.lastYaw=Math.PI;tank.path=route(tank.p,V(0,4),tk(1.18));
   for(let i=0;i<240;i++){tank.cd=1e9;update(1/30);near=Math.min(near,real(pal.p,tank.p))}
   if(alive(foe))throw Error('Enemy not run over '+foe.p.toArray()+' tank '+tank.p.toArray()+' '+tank.path.length);if(!alive(pal)||near<1.05)throw Error('Friend does not step aside '+near);
+  // Under the hull a man is knocked down whole, carried along and flattened. At its very edge he rolls clear, on either side.
+  for(const u of team())if(u!==tank)u.p.copy(V(50,40));
+  quarters.forEach((v,i)=>{
+   const off=[.3,1.1,-1.3][i];units.push(v);scene.add(v.root);tank.p.copy(V(0,28));tank.root.rotation.y=tank.lastYaw=Math.PI;tank.pace=0;tank.path=[V(0,4)];let rolled=false;
+   for(let n=0;n<210;n++){if(alive(v)&&!v.dodge&&!rolled){v.p.copy(V(off,20));v.path=[];v.slot=null}for(const u of units)u.cd=1e9;update(1/30);rolled||=!!v.dodge;if(rolled&&!v.dodge)break}
+   if(i?!rolled||!alive(v)||Math.abs(v.p.x)<1.9||v.p.x*off<0||v.model.rotation.z:rolled||alive(v)||v.shattered||v.flattened!==1||v.p.z>19.7)throw Error('Run over at '+off+': '+[rolled,v.hp,v.shattered,v.settled,v.flattened,v.p.toArray(),v.model.rotation.z,tank.p.z]);
+   scene.remove(v.root);units.splice(units.indexOf(v),1)
+  });
   for(const [name,x,z,out] of [['LARK',-37,-1,V(-30,-1)],['KITE',23,-7,V(23,0)]]){
    const inside=V(x,z).lerp(out,.22),big=route(out,inside,tk(1.18)).at(-1)||out,small=route(out,inside).at(-1)||out;
    if(D(big,inside)<1)throw Error('A tank fits into '+name);if(D(small,inside)>.5)throw Error('A soldier cannot enter '+name)

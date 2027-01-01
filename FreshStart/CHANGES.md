@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 20:00 -08:00 | Claude | 0.98.92: tanks knock soldiers down and roll over them
+- Files: behemoth.js, game.js, tools/radar-test.js, menu.js, README.md, CHANGES.md
+- What and why: Matt wanted soldiers knocked over and run over instead of bursting on contact. The hull now throws a man down toward its nearer track, carries him along until he is down, and flattens him as the track goes over. A man at the very edge of the hull dives aside and rolls clear unhurt, on either team. Every tank, the Humvee and walking mechs share this (`crushAhead`).
+- Tested: radar 43 --crush (now also runs one man over and has one roll clear on each side), 34 scripted runs across every map (28 pass), menu-check; both seen frame by frame in Chromium, and the dodge in Kids mode. Six runs fail the same way without this change: ambush --impact, base --hard, radar --hard, range --drills, range --squad and plain tanks 43.
+- Good to know: `u.rolled` marks a man killed this way and `u.dodge` one who is rolling clear. Friends still step aside, and the mech charge still throws men. Kids mode has the dodge but keeps its own nap for the rest.
+
 ### 2026-12-31 19:44 -08:00 | Claude | 0.98.91: four new mechs in Tank Test, ten tanks out
 - Files: mechs.js, tanktest.js, tools/tanks.js, menu.js, README.md, CHANGES.md
 - What and why: Matt asked for the Mustang, Lawman, Diamondback and Norther in Tank Test, self-driven and crewed, each crewed one with a pilot. He also asked for the Skunk, Mudbug, Roadrunner, Longhorn, Mud Dauber, Buzzard, Thunderhead, Snapper, Armadillo and Mule to go. Their drawings, stats and the two weapons only they used (arc and stink) are deleted. None was used outside Tank Test. The longhorn cattle in animals.js are untouched, and the vehicle name Longhorn is free.

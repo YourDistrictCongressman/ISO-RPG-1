@@ -267,12 +267,13 @@ function setTrack(track){
  track.instanceMatrix.needsUpdate=true
 }
 // ---- Tanks flatten what they drive over: sandbags and low fences at once, tall wire once it has bent far enough,
-// and enemy soldiers. The hull rides up over each of them.
+// and enemy soldiers, who are knocked down first. The hull rides up over each of them.
 function crushAhead(u,dt){
  const crushLength=tkEnd(1.62),crushWidth=tkSide(1.02);
  u.strain=1;u.bumps=(u.bumps||[]).filter(b=>D(b,u.p)<tk(4.2));
  const yaw=u.root.rotation.y,x=Math.sin(yaw),z=Math.cos(yaw),turning=Math.abs(u.yawSpeed||0)>.2;
  if((u.pace||0)<.12&&!turning||!alive(u))return;
+ if(u.under?.length)rollOver(u,x,z);
  // A machine gunner's own sandbags are not on the grid, and can lie at any angle.
  const seen=new Set(),close=[...ridge.works];
  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)close.push(...cells.get((Math.floor(u.p.x/5)+i)*100+Math.floor(u.p.z/5)+j)||[]);
@@ -307,11 +308,58 @@ function crushAhead(u,dt){
  for(const v of units){
   if(v.enemy===u.enemy||v.tank||v.tower||v.dummy||v.actor||v.climb||!alive(v)||v.station!==u.station||Math.abs(v.p.y-u.p.y)>.8)continue;
   const dx=v.p.x-u.p.x,dz=v.p.z-u.p.z,ahead=dx*x+dz*z;
-  if(ahead<.2||ahead>crushLength+.12||Math.abs(dx*z-dz*x)>tkSide(.92))continue;
+  const side=dx*z-dz*x,off=Math.abs(side);
+  // Anyone caught by the very edge of the hull throws himself clear, a moment before it arrives.
+  if(v.dodge||ahead<.2||off>tkSide(1.2)||ahead>crushLength+.12+(off>tkSide(.62)?u.pace*.2:0))continue;
+  if(off>tkSide(.62)&&diveClear(v,x,z,side)||off>tkSide(.92)||ahead>crushLength+.12)continue;
+  if(!kids&&!v.beast)v.rolled={tank:u,x,z,side};
   damage(v,9999,u.p.clone(),true);
-  if(!kids)spray(v.p.clone().add(V(0,0,.4)),false,1.05,u.p,u.station);
-  report(kids?'splash':'splat',v.p,'',1.3);u.bumps.push({x:v.p.x,z:v.p.z,h:.11})
+  if(!v.rolled){report(kids?'splash':'splat',v.p,'',1.3);u.bumps.push({x:v.p.x,z:v.p.z,h:.11});continue}
+  if(alive(v)){v.rolled=null;diveClear(v,x,z,side);continue}
+  report('impact',v.p,'',1.2);(u.under||=[]).push(v)
  }
+}
+// The dead man lies across the nearer track. Flatten him as it goes over.
+function rollOver(u,x,z){
+ u.under=u.under.filter(v=>{
+  if(v.shattered||D(v.p,u.p)>tk(4.2))return false;
+  if(!v.settled)return true;
+  const p=worldPos(v.bones.chest),dx=p.x-u.p.x,dz=p.z-u.p.z,k=clamp((tk(1.5)-dx*x-dz*z)/.6,0,1);
+  if(Math.abs(dx*z-dz*x)>tkSide(1.2)||k<=(v.flattened||0))return true;
+  if(!v.flattened){
+   spray(groundV(p.x,p.z).add(V(0,0,.1)),false,1.05,u.p,u.station);report('splat',p,'',1.3);u.bumps.push({x:p.x,z:p.z,h:.11})
+  }
+  v.flattened=k;v.root.scale.set(1+.1*k,1-.65*k,1+.1*k);return k<1
+ })
+}
+// The hull carries him along until he is down.
+function carryDown(u,dt){
+ const r=u.rolled,k=u.fall/u.death[2],step=(alive(r.tank)?r.tank.pace:0)*dt*(1-smooth((k-.35)/.65)),q=groundV(u.p.x+r.x*step,u.p.z+r.z*step);
+ if(step&&!hit(q.x,q.z,.28)&&Math.abs(q.y-u.p.y)<.5&&(!(ambush||harbor)||insideMap(q.x,q.z,.28))){u.p.copy(q);u.slope=undefined}
+ return dt*2.3
+}
+function diveClear(u,x,z,side){
+ if(!u.bones||u.beast||u.toss||u.seat||u.building||u.repairing||u.openCase||u.stationJob||u.press)return false;
+ const s=side<0?-1:1,gap=tkSide(1.02)+.65-Math.abs(side),to=groundV(u.p.x+z*s*gap,u.p.z-x*s*gap);
+ if(!clear(u.p,to)||(ambush||harbor)&&!insideMap(to.x,to.z,.28))return false;
+ // He lies along the track, whichever way he was closer to facing, and rolls away from it.
+ const along=Math.sin(u.root.rotation.y)*x+Math.cos(u.root.rotation.y)*z<0?-1:1;
+ cancelAid(u);if(!u.path.length)u.slot=null;
+ u.dodge={t:0,from:u.p.clone(),to,yaw:Math.atan2(x*along,z*along),turn:-s*along*2*Math.PI,prone:u.prone};
+ report('impact',u.p,'',.5);return true
+}
+function dodgeStep(u,dt){
+ const d=u.dodge,k=d.t=Math.min(1,d.t+dt/1.15),down=k<.7;
+ u.p.lerpVectors(d.from,d.to,smooth(k/.6));
+ u.root.rotation.y+=wrap(d.yaw-u.root.rotation.y)*Math.min(1,dt*14);
+ u.prone=down||d.prone;u.hunker=down?clock+.1:0;u.moving=false;u.exposed=null;u.sheltered=false;
+ if(down)u.kneel=u.flat=Math.max(d.prone?1:0,smooth(k/.2));
+ u.model.quaternion.identity();u.model.position.x=0;
+ pose(u,null,false,dt);
+ // Turn the whole body about its own middle, a little off the ground.
+ const a=d.turn*smooth((k-.12)/.5),mid=.17,y=u.model.position.y-mid;
+ if(down){u.model.rotation.z=a;u.model.position.x=-y*Math.sin(a);u.model.position.y=mid+y*Math.cos(a)+.06*(1-Math.cos(a))}
+ if(k===1){u.dodge=null;if(u.path.length&&!clear(u.p,u.path[0]))u.path.splice(0,1,...route(u.p,u.path[0]))}
 }
 // Friends hurry out of the way of a tank that is coming at them.
 function stepClear(u,dt){

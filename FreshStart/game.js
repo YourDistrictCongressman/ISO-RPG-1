@@ -2322,6 +2322,12 @@ function investigate(u){
 const fallWays=[V(0,-1),V(1,.2).normalize(),V(-1,.05).normalize()];
 function chooseFall(u){
  if(kids)return [189,62,2.1];
+ if(u.rolled){
+  // Away from the hull and toward its nearer track, by whichever fall needs the least turn.
+  const {x,z,side}=u.rolled,a=Math.asin(clamp((tk(.91)-Math.abs(side))/.85,0,.95))*(side<0?-1:1),yaw=Math.atan2(x,z)+a;
+  const turns=fallWays.map(v=>wrap(yaw-Math.atan2(v.x,v.z)-u.root.rotation.y)),i=turns.indexOf(turns.reduce((m,t)=>Math.abs(t)<Math.abs(m)?t:m));
+  u.fallTurn={start:u.root.rotation.y,yaw:turns[i]};return falls[i]
+ }
  const first=casualties++%falls.length;
  // Prefer a fall with room for the torso and head.
  for(const yaw of [0,.52,-.52,1.04,-1.04])for(let j=0;j<3;j++){
@@ -2492,7 +2498,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
   else if(danger){u.threat={p:danger.clone(),expires:clock+1.8}}
  }
  if(!u.enemy||u.station)refresh();
- const burst=heavy&&!kids&&u.hp<=0;
+ const burst=heavy&&!kids&&u.hp<=0&&!u.rolled;
  const wound=impact||sight(u).clone().add(V(0,0,1.18+u.model.position.y));
  if(!impact&&source&&!burst){
   const toward=source.clone().sub(wound);toward.y=0;
@@ -2504,7 +2510,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
   if((operation||ambush)&&u===ridge.hero)u.defeatAt=clock+1;
   if(u.enemy)operation?.drop?.(u.p);
   leaveTruck(u);dropFrag(u);clearHandset(u);u.impact=snapshot(u);if(u.toss)endThrow(u);
-  if(heavy&&!kids){u.settled=true;blastWork(()=>{if(u.root.parent&&!u.shattered)breakApart(u,false,false,u.rent)});refresh();return}
+  if(burst){u.settled=true;blastWork(()=>{if(u.root.parent&&!u.shattered)breakApart(u,false,false,u.rent)});refresh();return}
   if(!kids&&detachHelmets&&!fixedHelmet(u))breakApart(u,true);
   clearHandset(u);fogObject(u.root);u.death=chooseFall(u);u.walls=fallWalls(u);restore(u);cigarette(u,false);refresh()}
 }
@@ -3444,6 +3450,7 @@ function fallSlope(u){
 }
 function fall(u,dt){
  const [start,count,duration]=u.death;
+ if(u.rolled)dt=carryDown(u,dt);
  if(u.slope===undefined)u.slope=fallSlope(u);
  u.model.quaternion.identity();
  if(!kids&&!u.drop&&u.role!=='butler'){
@@ -3641,7 +3648,7 @@ function carryOn(dt,scene=true){
  for(const u of units){
   if(u.dummy||u.tank||u.posed===clock)continue;
   if(u.hp<=0){if(!u.settled&&!u.actor)fall(u,dt);continue}
-  if(u.actor||u.lost||u.climb||!u.root.visible||!alive(u)||!scene&&(u.path.length||u.moving))continue;
+  if(u.actor||u.lost||u.climb||u.dodge||!u.root.visible||!alive(u)||!scene&&(u.path.length||u.moving))continue;
   if(u.toss){animateThrow(u,dt);continue}
   u.moving=false;pose(u,null,false,dt)
  }
@@ -3791,7 +3798,7 @@ function update(dt){
    u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected;continue
   }
   if(u.tank&&!u.enemy)escortPace(u);
-  if(u.climb){u.cd-=dt;climbStep(u,dt);u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy;continue}
+  if(u.climb||u.dodge){u.cd-=dt;(u.climb?climbStep:dodgeStep)(u,dt);u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy;continue}
   if(towers.length&&towerStep(u,dt))continue;
   if(!u.tower&&(operation||ambush||practice||layout||u.role==="medic"||u.role==="engineer")){releaseHull(u);traffic(u,trafficTanks);support(u,dt)}
   fieldCalls(u);

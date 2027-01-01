@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.98.91
+# Orange Alarm / Texans campaign v0.98.92
 
 ## Campaign route checks
 
@@ -7,6 +7,8 @@ Run `node tools/build.cjs` after changing a campaign map. The build checks all t
 The checks simulate individual movement on sampled routes, including a dense grid around the Dry Creekbed opening. They assume successful vaults and a lowered Twin Falls bridge. Use the mission walkthroughs for squad movement and scripted events.
 
 ## Behemoth size and model
+
+A tank that drives into an enemy soldier knocks him down and rolls over him. A man at the very edge of the hull, or just beside it, dives and rolls clear unhurt. The width of that edge is `tkSide(.62)` in `crushAhead` (behemoth.js); `node tools/sim.cjs radar 43 --crush` checks both.
 
 `tankGrowth` at the top of behemoth.js sets the size of every Behemoth, 1.25 for 25% over the original. Set it to 1 to go back everywhere. Hull clearance, spacing, crushing, armor, shot heights and the tightest Ambush road all follow it (`tk`, `tkSide`, `tkEnd`, `tkRoom`). Health, damage and speed do not.
 
