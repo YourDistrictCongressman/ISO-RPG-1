@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 17:47 -08:00 | Claude | 0.98.89: walking mechs in Tank Test
+- Files: mechs.js (new), tanktest.js, game.js, tools/tanks.js, tools/sim.cjs, tools/mission-shell.html, menu.js, README.md, CHANGES.md
+- What and why: Matt asked for walking mechs with twin cannon arms, in place of a tank, self-driven and crewed. Eight designs stand in the two front rows of Tank Test: the first four (Brahma, Gunslinger, Roughneck, Half-Ton) and four redesigns (Maverick, Gunslinger II, Roughneck II, Ranger). Each has a self-driven version and one a soldier climbs into, with a pilot beside it. Any soldier can pilot one. The Brahma and Maverick have a Charge button: they run at the target, throw men, break cover, and stop at a tank or anything they cannot break, with a 10 second wait. The tanks moved back to make room.
+- Tested: tanks 43 (every mech and tank drives, shoots, and is entered and left, plus the charge), tanks 43 --mechs --kids, combat 43, dry 43, base 43, ranch 43, range 43 --vehicles, menu-check, full build; climbing in, walking, firing and charging watched in Chrome.
+- Good to know: a mech is a tank unit with `u.mech`, so orders, aiming and damage are the tank code. `mechPose` turns its travel into steps. Rounds hit plain hidden boxes, not the model. `tools/tanks.js` takes --mechs, --tanks or --charge to run one part. The Tank Test field is 62 m each way instead of 56. Mechs exist only on that map.
+
 ### 2026-12-31 17:38 -08:00 | Claude | 0.98.88: the cargo truck, school bus, cooler and diesel tank rebuilt
 - Files: game.js, base.js, falls.js, ranch.js, missions.js, menu.js, README.md, CHANGES.md
 - What and why: the rest of Matt's low-quality list. The cargo truck (Dry Creekbed, Ambush, Night Training's ride out) has a tapered hood, fenders, a real cab and paired rear tires, and its covered version is now third of four in the Fort Switchback convoy. The bus has a ribbed roof, lamps, mirrors, a stop arm and lettering. The fishing cooler at Twin Falls stands open, and the salmon lands on the ice and stays there. The ranch's diesel tank has domed ends, a ladder, fittings and a proper pump. The cutter was left alone, as Matt asked.

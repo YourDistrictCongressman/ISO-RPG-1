@@ -34,7 +34,7 @@ function toughen(u){
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:48,rail:43,harbor:90,tanks:56,bigfoot:84})[fieldId]||22;
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:48,rail:43,harbor:90,tanks:62,bigfoot:84})[fieldId]||22;
 // Twin Falls runs a little farther to the south than to the other sides.
 const fieldSouth=({locks:50})[fieldId]||fieldLimit,fieldScale=150/(fieldSouth+2);
 const harbor=fieldId==='harbor';
@@ -119,7 +119,7 @@ for(let i=0;i<140000;i++){dc.fillStyle=i%2?'#ffd99338':'#8b4c313d';dc.fillRect(r
 }
 const tex=new T.CanvasTexture(dirt);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;
 // The painted ground stops just past the edge, where the open country begins.
-const groundSpan=operation?fieldSouth*2+12:tankTest?124:76;
+const groundSpan=operation?fieldSouth*2+12:tankTest?136:76;
 let ground=new T.Mesh(creek?creekGround():new T.PlaneGeometry(groundSpan,groundSpan),new T.MeshStandardMaterial({map:tex}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 if(ambush){
  const map=new T.CanvasTexture(dirt);
@@ -4593,7 +4593,7 @@ function near(u,x,y){
   if(Math.abs(fx-x)<53&&y>=fy-29&&y<fy+7)return true
  }
  if(u.beast){const [i,j]=at(u.p,1.15);return Math.hypot(x-i,(y-j)*.6)<Math.max(24,.85*height/zoom)}
- let [i,j]=at(u.p,.95+u.model.position.y*.55);return Math.hypot(x-i,(y-j)*.65)<Math.max(17,(u.tank?tk(1.36):.56)*height/zoom)}
+ let [i,j]=at(u.p,u.kind?.tall||.95+u.model.position.y*.55);return Math.hypot(x-i,(y-j)*.65)<Math.max(17,(u.kind?.tall?1.7:u.tank?tk(1.36):.56)*height/zoom)}
 // Zoom affects only the orthographic scale. Explicit range presets own pitch and framing.
 let wheelGoal=null,viewMove=null,viewBack=null;
 function rangeView(point,size,yaw=0,tilt=46,span=.58){
@@ -4948,7 +4948,7 @@ function hud(){
  }
  if(kids&&u.settled&&u.root.visible)snooze(u);
  if(u.hp<=0||!u.root.visible||u.lost)continue;
- let [x,y]=at(u.p,(u.role==="commander"?2.34:2.02)+u.model.position.y);
+ let [x,y]=at(u.p,(u.kind?.tall?2*u.kind.tall:u.role==="commander"?2.34:2.02)+u.model.position.y);
  let col=u.enemy?'#52b6ff':u.lost?'#ffdd65':'#ff7546';
  mini.fillStyle='#1d1812';mini.fillRect(mx(u.p.x)-5,mz(u.p.z)-5,10,10);mini.fillStyle=col;mini.fillRect(mx(u.p.x)-3.5,mz(u.p.z)-3.5,7,7);
  y=unitTag(u,x,y,col,tags);

@@ -2,13 +2,15 @@
 function check(){
  const assert=(v,msg)=>{if(!v)throw Error(msg)},run=(s,f)=>{for(let i=0;i<s*30;i++){update(1/30);if(f?.())return true}return false};
  const all=units.filter(u=>u.kind),manned=all.filter(u=>u.kind.enter);
- assert(all.length===45&&manned.length===15,'Tanks '+all.length+' '+manned.length);
+ assert(all.length===61&&manned.length===23,'Tanks '+all.length+' '+manned.length);
  run(.3);
  const lane=V(0,8),foe=()=>units.find(u=>u.rangeBlue&&u.tank&&alive(u));
- for(const u of all){
+ // --mechs or --tanks checks half of them, so the two can run side by side.
+ const half=process.argv.includes('--mechs')?u=>u.mech:process.argv.includes('--tanks')?u=>!u.mech:()=>true;
+ for(const u of process.argv.includes('--charge')?[]:all.filter(half)){
   const name=u.kind.id+' '+u.kind.name;let e;
   if(u.dummy){
-   e=units.find(v=>v.role==='engineer'&&alive(v));assert(e,'No Engineer for '+name);
+   e=units.find(v=>v.role===(u.mech?'rifle':'engineer')&&!v.enemy&&alive(v));assert(e,'No driver for '+name);
    select([e]);e.p.copy(groundV(u.p.x+3.2,u.p.z+3.4));
    conceptTanks.board(e,u);assert(run(14,()=>!u.dummy),name+': nobody got in');
    assert(!units.includes(e)&&u.driver===e&&u.selected,name+': driver')
@@ -26,11 +28,20 @@ function check(){
   }
   assert(u.hp===u.max,name+': hurt itself');
   u.p.copy(from);u.path=[];
-  if(e){conceptTanks.climbOut(u);assert(run(6,()=>units.includes(e)),name+': stayed in');assert(u.dummy&&!u.driver&&!e.seat&&Math.abs(e.p.y)<.01&&!hit(e.p.x,e.p.z,.28),name+': bad exit')}
+  if(e){conceptTanks.climbOut(u);assert(run(6,()=>units.includes(e)),name+': stayed in');assert(u.dummy&&!u.driver&&!e.seat&&Math.abs(e.p.y)<.01&&!hit(e.p.x,e.p.z,.28),name+': bad exit '+[u.dummy,!!u.driver,!!e.seat,...e.p.toArray().map(n=>n.toFixed(2)),!!hit(e.p.x,e.p.z,.28)])}
   select([]);run(.2)
+ }
+ // The charge kills a man, hurts a tank, breaks a wall, stops, and then has to wait.
+ for(const u of all.filter(u=>half(u)&&u.kind.charge&&!u.kind.enter)){
+  const from=u.p.clone(),say=u.kind.name+' charge: ',at=(x,z)=>{u.p.copy(groundV(x,z));u.path=[];u.focus=u.forced=null;u.chargeAt=0;run(.1)};select([u]);
+  const man=units.find(v=>v.rangeBlue&&!v.tank&&alive(v)&&v.p.x>11);at(man.p.x,man.p.z+9);u.focus=man;const wall=scenery.filter(b=>!b.destroyed&&b.z>man.p.z&&b.z<man.p.z+6&&Math.abs(b.x-man.p.x)<3);conceptTanks.charge(u);assert(u.charge,say+'did not start');
+  assert(run(6,()=>!u.charge),say+'never ended');assert(man.hp<=0,say+'missed the man '+[u.p.x-man.p.x,u.p.z-man.p.z].map(n=>n.toFixed(1)));console.log(say+wall.filter(b=>b.destroyed).length+' of '+wall.length+' walls down');
+  conceptTanks.charge(u);assert(!u.charge,say+'no cooldown');
+  run(2);const v=foe();v.hp=v.max=350;at(v.p.x+7,v.p.z+7);u.focus=v;conceptTanks.charge(u);assert(run(6,()=>!u.charge)&&v.hp<350&&v.hp>0,say+'tank '+v.hp);assert(D(u.p,v.p)>1.5,say+'inside the tank');
+  u.p.copy(from);run(1);select([])
  }
  // Targets come back.
  const v=conceptTanks.targets[0];damage(v,999,V(0,0));assert(v.hp<=0,'Target lives');run(9);assert(conceptTanks.targets[0]!==v&&alive(conceptTanks.targets[0]),'Target stayed down');
  assert(!ended,'Mission ended');
- console.log('Tank Test: '+all.length+' tanks drive and shoot, '+manned.length+' can be entered and left')
+ console.log('Tank Test: '+all.filter(half).length+' of '+all.length+' drive and shoot, '+manned.filter(half).length+' can be entered and left')
 }

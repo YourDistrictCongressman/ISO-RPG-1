@@ -397,9 +397,97 @@ function rollTrack(track){
  });
  O.rotation.order='XYZ';track.instanceMatrix.needsUpdate=wheels.instanceMatrix.needsUpdate=true
 }
+// ---- Walking mechs, from mechs.js. They drive, aim and shoot as tanks do. mechPose turns that into steps.
+const mechs=makeMechs(),MECHS=[
+ ['Brahma','firstBrahma','Two stubby howitzers and horns to charge with','The hump swings up, he climbs in from behind',{speed:3.4,turn:2,swing:1.5,range:13,wait:3.2,hit:.8,reach:3,hp:640,loud:.9,flash:.9,charge:true}],
+ ['Gunslinger','firstGunslinger','Giant revolvers, left then right, over most cover','The hat tips back and the chest drops, he walks up the front',{speed:4.8,turn:2.8,swing:2.3,range:16,wait:.7,hit:.3,reach:1.4,hp:300,turns:true,loud:.5,flash:.5}],
+ ['Roughneck','firstRoughneck','Two drill-pipe cannons, long reach','He climbs the side and in through the cage gate',{speed:3,turn:1.8,swing:1.2,range:18,wait:2,hit:.9,reach:2.6,hp:460,turns:true,loud:.9,flash:.9,open:true}],
+ ['Half-Ton','firstHalfTon','A double-barrel on each side','It squats and he takes the driver\'s door',{speed:5.2,turn:2.6,swing:2,range:7,gun:'canister',wait:.9,hp:280,turns:true,open:true}],
+ ['Maverick','maverick','The Brahma redesigned. Howitzers and long horns to charge with','Two roof hatches, he climbs the rear rungs',{speed:3.4,turn:2,swing:1.5,range:13,wait:3.2,hit:.8,reach:3,hp:680,loud:.9,flash:.9,charge:true}],
+ ['Gunslinger II','gunslinger','The Gunslinger redesigned. Revolver cannon','The overhead plate tips back and the chest drops',{speed:4.8,turn:2.8,swing:2.3,range:16,wait:.55,hit:.25,reach:1.4,hp:320,turns:true,loud:.5,flash:.5}],
+ ['Roughneck II','roughneck','The Roughneck redesigned. Long-recoil siege cannon','The near gun lifts, he takes the side door',{speed:3,turn:1.8,swing:1.2,range:18,wait:2,hit:.9,reach:2.6,hp:520,turns:true,loud:.9,flash:.9,open:true}],
+ ['Ranger','ranger','In place of the Half-Ton. Two rotary cannon','The back door drops into a ramp',{speed:5.2,turn:2.6,swing:2,range:13,gun:'rotary',wait:.04,hp:380,turns:true,flash:.4}]
+].flatMap(([name,mech,note,entry,stats],i)=>[false,true].map(enter=>({id:'M'+(i+1)+(enter?'B':''),name,note,mech,tag:'MECH',tall:2.2,dip:.5,...stats,...(enter?{enter,entry}:{})})));
+function buildMech(k,x,z){
+ const M=mechs[k.mech](!!k.enter),root=new T.Group(),model=new T.Group(),body=new T.Group(),turret=new T.Group(),cradle=new T.Group(),{hip,waist,stance}=M.o;
+ // Rounds are tested against plain boxes: one leg each side, the hips and the hull.
+ const block=(w,h,d,y)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d).translate(0,y,0),MAT);m.visible=false;return m};
+ root.add(model);model.add(block(stance*2,.5,.6,hip),M.root,body);body.add(block(.6,.4,.6,hip+waist),turret);turret.add(block(1.5,1.4,1.5,hip+waist+.8),M.torso,cradle);scene.add(root);
+ const tracks=[-1,1].map(sign=>{const t=block(.5,hip,.6,hip/2);t.position.x=sign*stance;model.add(t);return Object.assign(t,{distance:0,unit:1,roll(){}})});
+ const tips=M.arms.map(A=>{const slide=new T.Group(),tip=new T.Object3D(),[x,y,z]=A.muzzles[0];slide.position.z=-.09;tip.position.set(x*A.q,y,z+.09);slide.add(tip);A.fore.add(slide);return tip});
+ M.pose(0,0,0);cradle.position.y=turret.worldToLocal(tips[0].getWorldPosition(V(0,0))).y;
+ const u=enlist(k,{root,model,body,tracks,turret,cradle,guns:k.turns?[tips[0]]:tips,rise:0},x,z);
+ Object.assign(u,{mech:M,tips,lids:k.enter?M.hatches:[],aimHeight:hip+waist+.6,go:0,phase:0,low:0,was:{p:u.p.clone(),yaw:PI},base0:M.o.stride});
+ setLids(u,k.enter?1:0);mechPose(u,1/60);return u
+}
+function mechPose(u,dt){
+ const M=u.mech,c=u.charge,yaw=u.root.rotation.y,gone=D(u.p,u.was.p),spin=Math.abs(wrap(yaw-u.was.yaw)),far=gone>2?0:gone;
+ u.was.p.copy(u.p);u.was.yaw=yaw;
+ if(!dt)return;
+ // Nobody aims an empty one, so it faces front by itself for whoever climbs in or out.
+ if(u.dummy){const r=u.turret.rotation;r.y=wrap(r.y);r.y-=clamp(r.y,-dt*2,dt*2);u.bearing=undefined}
+ const dead=u.hp<=0,fast=far/dt,want=dead?0:fast>.15?1:spin/dt>.15?.45:0;
+ u.go+=clamp(want-u.go,-dt*4,dt*5);
+ // Longer strides at speed, so the legs keep up with the ground.
+ M.o.stride=u.base0*(1+.5*Math.min(1,fast/4));
+ u.phase=(u.phase+(far+spin*M.o.stance)/(M.o.stride*Math.max(.3,u.go)/.6))%1;
+ u.low+=clamp((dead?1:0)-u.low,-dt*2,dt*2);
+ const a=u.ajar||0;M.crouch=Math.max(u.low,Math.min(1,a*2.2),c&&!c.run?.45:0);M.open=M.lift=clamp(a*1.7-.7,0,1);M.aim=a||dead?0:1;
+ u.tips.forEach((tip,i)=>{
+  const slide=tip.parent,A=M.arms[i];if(!u.guns.includes(tip))slide.position.z=Math.min(-.09,slide.position.z+dt*1.35);
+  A.kick=clamp((-.09-slide.position.z)/.35,0,1);
+  // A rotary spins on for a moment. A revolver turns one chamber a shot.
+  if(A.spin){if(A.kick>.02)A.hot=clock+.5;if(u.kind.gun==='rotary')A.turn+=dt*18*clamp((A.hot||0)-clock,0,.5)*2;else{if(A.kick>(A.had||0)+.2)A.goal=(A.goal||0)+PI/3;A.turn+=clamp((A.goal||0)-A.turn,0,dt*9);A.had=A.kick}}
+ });
+ // Head down for a charge, and up again at the end of it.
+ const lean=c?c.run?.3:.3*smooth(c.t/.6):u.tossed>clock?-.34*Math.sin(PI*(u.tossed-clock)/.6):0;u.lean=(u.lean||0)+clamp(lean-(u.lean||0),-dt*3,dt*3);
+ M.pose(u.phase,u.go,clock+u.phase);M.torso.rotation.x+=u.lean;for(const A of M.arms)A.fore.rotation.x+=M.aim*(u.cradle.rotation.x-u.lean);
+ // Dust under each foot as it comes down.
+ M.legs.forEach((L,i)=>{const up=L.g[3].position.y>M.o.ankle+.04;if(!up&&L.up&&u.go>.6){const p=L.g[3].getWorldPosition(V(0,0));p.y=u.p.y+.1;billow(p,V(0,0,.3),'dust',c?1.5:.8,.7,.4)}L.up=up})
+}
+// ---- The charge: it turns to the target, drops its head, and runs straight. Men are thrown, cover goes down,
+// a tank stops it, and so does anything it cannot break.
+const chargeWait=10,chargers=()=>chosen().filter(u=>u.kind?.charge&&!u.dummy),flung=[];
+function charge(u){
+ if(u.charge)return;
+ if(u.chargeAt>clock)return say('Charge ready in '+Math.ceil(u.chargeAt-clock)+'s');
+ const t=[u.forced,u.focus].find(t=>t&&!t.ground&&t.hp>0&&D(t.p,u.p)<24)||foes(u.p,22).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
+ u.chargeAt=clock+chargeWait;u.forced=null;u.charge={t:0,v:0,target:t,yaw:u.root.rotation.y,left:16,hit:new Set()};report('gate',u.p,'',.6)
+}
+function chargeTick(u,dt){
+ const c=u.charge;if(!c)return;
+ const stop=()=>{u.charge=null;u.tossed=clock+.6;u.cd=Math.max(u.cd,.8)};
+ if(u.hp<=0){u.charge=null;return}
+ u.path=[];u.cd=Math.max(u.cd,.3);u.holdBearingUntil=0;c.t+=dt;
+ if(!c.run){
+  const t=c.target;if(t&&t.hp>0){c.yaw=Math.atan2(t.p.x-u.p.x,t.p.z-u.p.z);c.left=D(t.p,u.p)+3}
+  const off=wrap(c.yaw-u.root.rotation.y);u.root.rotation.y+=clamp(off,-dt*3.2,dt*3.2);
+  c.run=c.t>.7&&Math.abs(off)<.05;return
+ }
+ c.v=Math.min(12,c.v+dt*20);const step=Math.min(c.left,c.v*dt),x=Math.sin(c.yaw),z=Math.cos(c.yaw),q=groundV(u.p.x+x*step,u.p.z+z*step),horns=groundV(q.x+x*1.5,q.z+z*1.5);
+ for(const v of foes(horns,1.7)){
+  if(c.hit.has(v)||v.station!==u.station)continue;c.hit.add(v);
+  if(v.tank){damage(v,240,u.p.clone(),true);v.spring-=1.6;report('impact',v.p,'',2.4);sparks(horns.clone().setY(horns.y+1.3),14,0xffb239);return stop()}
+  damage(v,9999,u.p.clone(),true);report(kids?'splash':'splat',v.p,'',1.3);
+  const side=(v.p.x-u.p.x)*z-(v.p.z-u.p.z)*x<0?-1:1;flung.push({v,t:0,x:x*7+z*side*3,z:z*7-x*side*3})
+ }
+ for(const b of blocks){
+  if(b.destroyed||!b.crush&&!b.durability||distanceFromProp(horns,b)>1.5)continue;
+  if(b.crush)b.crush.fell((b.w>b.d?z:x)<0?-1:1);else setBroken(b,true);
+  c.v*=.7;report('impact',horns,'',1.8)
+ }
+ if(hit(q.x,q.z,tk(1.14))||outOfPlay(q)>-1.2){report('impact',horns,'',1.6);return stop()}
+ u.p.copy(q);if((c.left-=step)<.01)stop()
+}
+function flingTick(dt){
+ for(let i=flung.length-1;i>=0;i--){
+  const f=flung[i],{p}=f.v,k=f.t+=dt,q=V(p.x+f.x*dt,p.z+f.z*dt);if(!hit(q.x,q.z,.2)&&outOfPlay(q)<0){p.x=q.x;p.z=q.z}
+  p.y=heightAt(p.x,p.z)+Math.max(0,1.9*Math.sin(PI*Math.min(1,k/.75)));if(k>=.75)flung.splice(i,1)
+ }
+}
 const moment=new T.Euler(0,0,0,'YXZ');
 function setLids(u,k){
- u.ajar=k;for(const h of u.lids){const e=smooth(k);h.g.quaternion.setFromEuler(moment.set(h.open[0]*e,h.open[1]*e,h.open[2]*e))}
+ u.ajar=k;if(u.mech)return;for(const h of u.lids){const e=smooth(k);h.g.quaternion.setFromEuler(moment.set(h.open[0]*e,h.open[1]*e,h.open[2]*e))}
 }
 function build(k,x,z){
  const d=shape(k),root=new T.Group(),model=new T.Group(),body=new T.Group(),guns=[],lids=[],made=new Map(),tracks=[];
@@ -1069,7 +1157,7 @@ function bolt(a,b){
 const zap=new T.MeshBasicMaterial({color:0xaef4ff});
 // Ready to fire at t. A cannon is left to tankPose, which gets false.
 function shoot(u,t){
- const k=u.kind,gun=WEAPONS[k.gun];if(!gun)return false;
+ const k=u.kind,gun=WEAPONS[k.gun];if(k.turns)u.guns=[u.tips[+(u.guns[0]===u.tips[0])]];if(!gun)return false;
  u.cd=k.wait;u.holdBearingUntil=clock+3;
  if(k.near&&D(u.p,t.p)<k.near){if(!(u.told>clock)){u.told=clock+4;callOut?.(u,'lane','Too close for this gun.',6)}u.cd=.3;return true}
  gun(u,t);if(u.forced===t&&!t.ground&&!['mg','rotary','flame'].includes(k.gun))u.forced=null;
@@ -1078,16 +1166,16 @@ function shoot(u,t){
 
 // ---- Getting in and out.
 const riders=[];
-const doors=u=>[[-2.1,-.3],[2.1,-.3],[0,-2.6],[-1.7,-1.7],[1.7,-1.7]].map(([x,z])=>{const a=u.root.rotation.y;return groundV(u.p.x+x*Math.cos(a)+z*Math.sin(a),u.p.z-x*Math.sin(a)+z*Math.cos(a))}).filter(p=>!hit(p.x,p.z,.32)&&outOfPlay(p)<=0);
-const emptyAt=(x,y)=>{let best,near2=Infinity;for(const u of units)if(u.kind?.enter&&u.dummy&&u.hp>0&&near(u,x,y)){const [a,b]=at(u.p,.95),d=Math.hypot(x-a,y-b);if(d<near2){best=u;near2=d}}return best};
+const doors=u=>(u.mech?[1,1.25,1.5].map(k=>u.mech.info.path[1].map(n=>n*k)):[[-2.1,-.3],[2.1,-.3],[0,-2.6],[-1.7,-1.7],[1.7,-1.7]]).map(([x,z])=>{const a=u.root.rotation.y;return groundV(u.p.x+x*Math.cos(a)+z*Math.sin(a),u.p.z-x*Math.sin(a)+z*Math.cos(a))}).filter(p=>!hit(p.x,p.z,.32)&&outOfPlay(p)<=0&&Math.max(Math.abs(p.x-u.p.x),Math.abs(p.z-u.p.z))>1.42);
+const emptyAt=(x,y)=>{let best,near2=Infinity;for(const u of units)if(u.kind?.enter&&u.dummy&&u.hp>0&&near(u,x,y)){const [a,b]=at(u.p,u.kind.tall||.95),d=Math.hypot(x-a,y-b);if(d<near2){best=u;near2=d}}return best};
 function board(e,u){
  for(const p of doors(u).sort((a,b)=>D(a,e.p)-D(b,e.p))){const path=route(e.p,p,.29);if(!path.length&&D(e.p,p)>.4)continue;takeControl(e);e.slot=null;e.watch=false;e.focus=null;e.path=path;e.boarding=u;return true}
 }
 function orderAt(x,y){
  const u=emptyAt(x,y);if(!u)return false;
- const e=chosen().filter(e=>e.role==='engineer').sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
- if(!e)say('Tank '+u.kind.id+' needs a driver. Select an Engineer, then right-click it.');
- else if(board(e,u))sound(480,.03,.09);else say('He cannot reach that tank.');
+ const e=chosen().filter(e=>!e.tank&&(u.mech||e.role==='engineer')).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
+ if(!e)say(u.mech?u.kind.name+' needs a pilot. Select any soldier, then right-click it.':'Tank '+u.kind.id+' needs a driver. Select an Engineer, then right-click it.');
+ else if(board(e,u))sound(480,.03,.09);else say('He cannot reach it.');
  return true
 }
 function sit(e,k,dt){
@@ -1103,24 +1191,35 @@ function climbIn(e,u){
  u.driver=e;riders.push({e,u,t:0,from:e.p.clone(),yaw:e.root.rotation.y,way:1})
 }
 function climbOut(u){
- const e=u.driver;if(!e||riders.some(r=>r.u===u))return;
+ const e=u.driver;if(!e||u.charge||riders.some(r=>r.u===u))return;
  const to=doors(u)[0];if(!to)return say('No room to climb out here.');
- u.path=[];u.focus=u.forced=null;u.pace=0;u.dummy=true;u.selected=false;u.circle.visible=false;
+ u.path=[];u.focus=u.forced=null;u.pace=0;u.holdBearingUntil=0;u.dummy=true;u.selected=false;u.circle.visible=false;
  scene.attach(e.root);e.root.visible=true;e.root.rotation.set(0,u.root.rotation.y,0);
  riders.push({e,u,t:0,from:to,yaw:u.root.rotation.y,way:-1});refresh()
 }
+// A mech is climbed point by point. Heights that start with T are measured from its hull, which squats for him.
+function climbMech(r,dt){
+ const {e,u}=r,M=u.mech,{info}=M,hull=(x,y,z)=>M.root.localToWorld(new T.Vector3(x,y,z)),up=M.torso.position.y;
+ M.root.updateWorldMatrix(true,false);
+ const way=[r.from,...info.climb.map(([x,y,z])=>hull(x,typeof y==='string'?up+parseFloat(y.slice(1)):y,z)),hull(info.seatX||0,up+info.seatY+.34,M.torso.position.z+info.seatZ)];
+ r.t=Math.min(1,r.t+dt/2.6);const n=way.length-1,k=(r.way>0?r.t:1-r.t)*n,i=Math.min(n-1,Math.floor(k)),f=k-i,sits=i===n-1?smooth(f):0;
+ const was=e.root.position.clone();e.root.position.lerpVectors(way[i],way[i+1],smooth(f));
+ const yaw=u.root.rotation.y+info.yaw*(1-sits);e.root.rotation.y=r.yaw+wrap(yaw-r.yaw)*smooth(k);
+ if(sits)sit(e,sits,dt);else{e.step=(e.step+was.distanceTo(e.root.position)/1.3)%1;if(e.seat)e.seat.k=0;e.moving=true;pose(e,null,true,dt)}
+}
 function ride(dt){
  for(let i=riders.length-1;i>=0;i--){
-  const r=riders[i],{e,u}=r,seat=place(u),turn=u.root.rotation.y+(u.kind.id==='17B'||u.kind.id==='20B'?0:u.turret.rotation.y);
+  const r=riders[i],{e,u}=r,seat=u.mech?null:place(u),turn=u.root.rotation.y+(u.kind.id==='17B'||u.kind.id==='20B'?0:u.turret.rotation.y);
   // Out: wait for the lid first.
   if(r.way<0&&u.ajar<.75)continue;
+  if(u.mech){if(Math.abs(wrap(u.turret.rotation.y))>.08||u.ajar<.95&&r.way<0)continue;climbMech(r,dt)}else{
   r.t=Math.min(1,r.t+dt/1.15);const k=smooth(r.way>0?r.t:1-r.t);
   e.root.position.lerpVectors(r.from,seat,k);e.root.position.y+=.75*Math.sin(PI*k);
-  e.root.rotation.y=r.yaw+wrap(turn-r.yaw)*k;sit(e,smooth((k-.55)/.45),dt);
+  e.root.rotation.y=r.yaw+wrap(turn-r.yaw)*k;sit(e,smooth((k-.55)/.45),dt)}
   if(r.t<1)continue;
   riders.splice(i,1);
   if(r.way>0){
-   (['17B','20B'].includes(u.kind.id)?u.body:u.turret).attach(e.root);u.shut=true;u.dummy=false;u.cd=.5;u.bearing=undefined;select([u]);sound(300,.04,.12)
+   (u.mech?u.mech.torso:['17B','20B'].includes(u.kind.id)?u.body:u.turret).attach(e.root);u.shut=true;u.dummy=false;u.cd=.5;u.bearing=undefined;select([u]);sound(300,.04,.12)
   }else{
    u.driver=null;const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
    e.seat=null;e.carbine.visible=true;e.model.position.y=0;e.p.copy(r.from);e.root.rotation.set(0,r.yaw,0);e.path=[];e.pace=0;units.push(e);select([e])
@@ -1153,12 +1252,12 @@ const PROPS=[
  {type:'sedan',x:-34,z:-13,turn:1},{type:'suv',x:-38,z:-16,turn:0},{type:'truck',x:36,z:-24,turn:1},{type:'container',x:-14,z:-34,turn:1},{type:'container',x:-22,z:-38,turn:0},
  {type:'rock',x:4,z:-44,turn:0},{type:'rock',x:7,z:-42,turn:0},{type:'rock',x:-36,z:-34,turn:0},{type:'rock',x:33,z:-40,turn:0}
 ];
-const CREW=[[-6,29.4],[-2,29.4],[2,29.4],[6,29.4]];
+const CREW=[[-6,46.8],[-2,46.8],[2,46.8],[6,46.8]],mechX=i=>(i-3.5)*6.6,PILOTS=MECHS.filter(k=>k.enter).map((k,i)=>[mechX(i)-2.5,26.6]);
 function sign(k,x,z){
  const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
  g.fillStyle='#2a201a';g.fillRect(0,0,512,128);g.fillStyle=k.enter?'#8fe8c0':k.old?'#9fc4ff':'#ffb35f';g.fillRect(0,0,512,8);
  g.fillStyle='#fff0c4';g.textAlign='center';g.font='bold 62px Segoe UI';g.fillText(k.id+'  '+k.name,256,68,490);
- g.font='34px Segoe UI';g.fillStyle='#cbb994';g.fillText(k.enter?'Needs an Engineer':k.old?'Behemoth version':'Drives itself',256,110,490);
+ g.font='34px Segoe UI';g.fillStyle='#cbb994';g.fillText(k.mech&&k.enter?'Any soldier can pilot it':k.enter?'Needs an Engineer':k.old?'Behemoth version':'Drives itself',256,110,490);
  const m=new T.Mesh(new T.PlaneGeometry(4.6,1.15),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.material.map.encoding=T.sRGBEncoding;
  m.rotation.x=-PI/2;m.position.set(x,.03,z);m.renderOrder=1;scene.add(m)
 }
@@ -1171,12 +1270,15 @@ function park(u,on){
 function deploy(){
  const plain=list.filter(k=>!k.enter),manned=list.filter(k=>k.enter),rows=[plain.slice(0,11),plain.slice(11),manned.slice(0,11),[...manned.slice(11),...OLD]];
  rows.forEach((row,j)=>row.forEach((k,i)=>{
-  const x=(i-(row.length-1)/2)*5.5,z=19+j*8,u=k.make?enlist(k,k.make(x,z),x,z):build(k,x,z);
+  const x=(i-(row.length-1)/2)*5.5,z=36+j*7.2,u=k.make?enlist(k,k.make(x,z),x,z):build(k,x,z);
   if(k.enter)u.dummy=true;park(u,true);sign(k,x,z+3.1)
  }));
+ for(const enter of [false,true])MECHS.filter(k=>!!k.enter===enter).forEach((k,i)=>{
+  const x=mechX(i),z=enter?27:18,u=buildMech(k,x,z);if(enter)u.dummy=true;park(u,true);sign(k,x,z+2.6)
+ });
  TARGETS.forEach((_,i)=>putTarget(i));
  select([]);
- focus.set(0,0,27);goalAngle=angle=0
+ focus.set(0,0,20);goalAngle=angle=0
 }
 let mend=0;
 function tick(dt){
@@ -1185,12 +1287,13 @@ function tick(dt){
  for(const e of units){
   const u=e.boarding;if(!u)continue;
   if(!u.dummy||u.driver||u.hp<=0||e.hp<=0){e.boarding=null;continue}
-  if(!e.path.length){if(D(e.p,u.p)<3.4)climbIn(e,u);else e.boarding=null;break}
+  if(!e.path.length){if(D(e.p,u.p)<3.6)climbIn(e,u);else e.boarding=null;break}
  }
- ride(dt);
+ ride(dt);flingTick(dt);
  for(const u of units){
   if(!u.kind)continue;
-  park(u,!u.selected&&!u.path.length&&u.hp>0);
+  chargeTick(u,dt);if(u.mech)mechPose(u,dt);
+  park(u,!u.selected&&!u.path.length&&!u.charge&&u.hp>0);
   if(!u.lids?.length||!u.kind.enter)continue;
   // Open while empty, shut once he is down.
   const goal=u.dummy?1:0;if(u.ajar!==goal)setLids(u,clamp(u.ajar+Math.sign(goal-u.ajar)*dt*1.7,0,1));
@@ -1202,13 +1305,14 @@ function tick(dt){
 }
 function brief(){
  const u=chosen().find(u=>u.kind);
- if(!u)return'Click a tank to pick it, right-click to drive or attack, Ctrl + right-click to shoot any spot. Tanks with an open hatch need a driver: select an Engineer and right-click the tank. Targets do not shoot back and return after a few seconds.';
+ if(!u)return'Click a tank or a mech to pick it, right-click to move or attack, Ctrl + right-click to shoot any spot. Open ones need a driver: select the pilot beside a mech and right-click the mech, or an Engineer for a tank. Targets do not shoot back and return after a few seconds.';
  const k=u.kind,top=k.speed||tankTopSpeed;
- return k.id+'  '+k.name+'. '+k.note+'.\n'+(k.entry?k.entry+'. ':'')+'Speed '+top+' m/s, '+u.max+' HP, turret '+(k.arc?'swings '+Math.round(k.arc/LIMB)+'° each way':'turns all the way round')+', reach '+Math.round(unitRange(u))+' m.'
+ return k.id+'  '+k.name+'. '+k.note+'.\n'+(k.entry?k.entry+'. ':'')+'Speed '+top+' m/s, '+u.max+' HP, '+(k.mech?'torso ':'turret ')+(k.arc?'swings '+Math.round(k.arc/LIMB)+'° each way':'turns all the way round')+', reach '+Math.round(unitRange(u))+' m.'
 }
 function actions(button){
  const u=chosen().find(u=>u.driver&&!u.dummy);
- if(u)button('Climb out',()=>climbOut(u)).title='The Engineer gets out and the tank waits here for a driver'
+ if(u)button('Climb out',()=>climbOut(u)).title='He gets out and it waits here for a driver';
+ if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }
-return {list,OLD,build,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,shoot,climbOut,targets,riders}
+return {list,OLD,mechs:MECHS,charge,build,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...PILOTS.map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,shoot,climbOut,targets,riders}
 }
