@@ -1151,8 +1151,17 @@ function commanderKit(u){
   lock([[s*.008,.107,.113,.006],[s*.033,.112,.105,.009],[s*.061,.11,.084,.001]],0xc4bdaf)
  }
  finish('Stetson',head);
- stitch([oval(.078,.086,.052),oval(.083,.092,.065),oval(.073,.09,.079)],0xb32719);
- for(const s of [-1,1])lock([[0,.052,.101,.033],[s*.069,.039,.085,.017],[s*.093,.002,.083,.002]],s===1?0xbe3522:0x96261a);
+ // His bandana is one folded band all the way round the neck, lower in front where it lies on the chest.
+ // Each row is half the width, how far it reaches front and back, its height, and its height in front.
+ const band=[[.069,.064,.071,.088,.07],[.084,.09,.084,.086,.066],[.088,.106,.09,.074,.052],[.087,.11,.09,.065,.042],[.091,.122,.095,.055,.029],[.09,.127,.096,.044,.014],[.082,.108,.084,.038,.008]].map(([w,front,behind,y,low],row)=>
+  Array.from({length:28},(_,k)=>{
+   const a=k*Math.PI/14,c=Math.cos(a),f=Math.max(0,c)**1.6,crease=row&&row<6?.0022*Math.sin(5*a+row*1.9):0;
+   return new T.Vector3(Math.sin(a)*(w+crease),y+(low-y)*f+crease,c*((c>0?front:behind)+crease)-.006)
+  }));
+ [0x7d1a12,0xb32719,0xc03724,0x8e2016,0xbb301f,0x96261a].forEach((c,k)=>stitch(band.slice(k,k+2),c));
+ // The knot, and its two short ends.
+ for(const s of [-1,1])lock([[s*.003,.024,.128,.006],[s*.014,.008,.134,.0115],[s*.026,-.011,.146,.012],[s*.033,-.029,.157,.002]],s===1?0xbe3522:0xa32b1c);
+ lock([[-.018,.032,.12,.004],[-.011,.029,.129,.0125],[.011,.027,.13,.0125],[.018,.03,.12,.004]],0xc83d29);
  finish('Kerchief',u.bones.neck)
 }
 

@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 21:27 -08:00 | Claude | 0.98.93: the Commander's bandana
+- Files: gun.js, menu.js, README.md, CHANGES.md
+- What and why: Matt saw the Commander's red bandana split in front. It was built for his old, slimmer neck, so the neck of the Rifleman's body he now wears poked through the middle. It is now one folded band all the way round, lower in front, with a knot and two short ends.
+- Tested: range 43 (plain, --uniform, --kit, --remains), ambush 45, ambush 43 --kit, base 43, radar 43, menu-check; range and ambush load in Chrome without errors; close pictures of the Commander idle, aiming, walking, reloading and on the radio.
+- Good to know: the rows of `band` in `commanderKit` are fitted to the neck in neck-bone space. Widen them if the neck changes again.
+
 ### 2026-12-31 20:00 -08:00 | Claude | 0.98.92: tanks knock soldiers down and roll over them
 - Files: behemoth.js, game.js, tools/radar-test.js, menu.js, README.md, CHANGES.md
 - What and why: Matt wanted soldiers knocked over and run over instead of bursting on contact. The hull now throws a man down toward its nearer track, carries him along until he is down, and flattens him as the track goes over. A man at the very edge of the hull dives aside and rolls clear unhurt, on either team. Every tank, the Humvee and walking mechs share this (`crushAhead`).
