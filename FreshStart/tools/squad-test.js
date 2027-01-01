@@ -17,7 +17,10 @@ function check(){
   const p=groundV(b.x+n.x*(b.w/2+.36),b.z+n.z*(b.d/2+.36));if(hit(p.x,p.z,.3)||outOfPlay(p)>-6)continue;
   reset(home);
   // A narrow end may give way to the long side beside it, so judge from the side the order chose.
-  const at=coverPlan(p,men).anchor||p;order(p,null,false);faces++;
+  const plan=coverPlan(p,men),at=plan.anchor||p;order(p,null,false);faces++;
+  // A tree hides one man. The rest may not stand in a file behind him.
+  const k=plan.find(s=>s?.normal)?.normal.x?'z':'x';
+  if(plan.length&&plan.every(Boolean))assert(plan.some(s=>Math.abs(s.p[k]-plan[0].p[k])>.3),'one file behind '+[b.x,b.z]);
   for(const u of men){
    const q=u.slot?.p||u.path.at(-1);if(!q)continue;
    sent++;

@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 0.99.7: A squad sent behind a tree no longer lines up in one file (Claude)
+- **Files:** `game.js`, `tools/squad-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt saw it in Night Training. The soldiers a wall has no room for stood in rows behind it, no wider than the wall, and behind a tree that made one long line. Behind anything too narrow for a row, they now take other cover within 7 m that faces the same way, and the rest form a loose wedge behind it. Nobody goes to the exposed side. It is in `coverSpares`, so it applies to every map. Longer walls work as before.
+- `tools/squad-test.js` now fails if a group ends up in one file behind any piece of cover.
+- **Tested:** `--squad` on eight maps, with the same number of places across a wall as before or fewer; bigfoot 43, ambush 45, corners, the queue and lesson checks, the menu check and the full build. The preview and the squad's final places looked at in Chrome.
+- **Good to know:** `porch 43 --squad` still stops at the older "other side of cover" check, as it did before this change.
+
 ### 0.99.6: Drive the Norther yourself, experimental (Claude)
 - **Files:** `ambush.js`, `behemoth.js`, `game.js`, `tanktest.js`, `vision.js`, `tools/tanks.js`, `menu.js`, `README.md`.
 - A selected, crewed Norther has two new buttons, wherever it appears. J, Assuming Control: an over-the-shoulder view where the mouse looks and aims. M, Twin Stick: the camera stays centered on the mech and the mouse moves a reticle. In both, WASD walks and the left button fires. The same key, or Esc, gives it back.

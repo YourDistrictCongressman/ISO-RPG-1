@@ -4184,21 +4184,23 @@ function coverSide(p,wall,need){
  return sides.sort((a,b)=>a.cost-b.cost)[0]
 }
 // Everyone the wall has no room for stays on the same side of it: first at other cover close
-// by that faces the same way, then in rows behind the wall.
+// by that faces the same way, then in rows behind the wall. A tree, a post or anything else too
+// narrow for a row gets a loose wedge behind it, never one long file.
 function coverSpares(plan,list,side,wall,reserved){
  const {normal,at}=side,across=V(normal.z,-normal.x),taken=[...reserved].map(s=>s.p);
  const parts=wall.row||[wall],ends=parts.flatMap(b=>{const c=V(b.x,b.z).sub(at).dot(across),h=Math.abs(across.x)*b.w/2+Math.abs(across.z)*b.d/2;return [c-h,c+h]});
- const low=Math.min(...ends)+.3,high=Math.max(low,Math.max(...ends)-.3);
+ const low=Math.min(...ends)+.3,high=Math.max(low,Math.max(...ends)-.3),narrow=high-low<2.3;
  const free=q=>taken.every(o=>D(o,q)>.83)&&!units.some(v=>!list.includes(v)&&alive(v)&&D(v.p,q)<.83)&&clear(at,q,.01);
  const rows=[];
- for(let row=1;row<=8;row++)for(let i=0;i<9;i++){
-  const x=(i%2?-1:1)*Math.ceil(i/2)*1.15;if(x<low&&i||x>high&&i)continue;
-  const q=at.clone().addScaledVector(normal,row*1.2).addScaledVector(across,clamp(x,low,high));
+ for(let row=1;row<=8;row++)for(let i=0;i<(narrow?row+1:9);i++){
+  // A wedge's rows hold two, three, four and so on, each filled from its middle outwards.
+  const x=(i%2?-1:1)*(narrow?(row%2?i|1:2*Math.ceil(i/2))*.8:Math.ceil(i/2)*1.15);if(!narrow&&i&&(x<low||x>high))continue;
+  const q=at.clone().addScaledVector(normal,row*1.2).addScaledVector(across,narrow?x:clamp(x,low,high));
   if(!hit(q.x,q.z,.31)&&(!(ambush||harbor)||insideMap(q.x,q.z,1))&&outOfPlay(q)<=0)rows.push(groundV(q.x,q.z))
  }
  list.forEach((u,i)=>{
   if(u.tank||plan[i])return;
-  const s=slots.filter(s=>!s.b.destroyed&&s.normal.dot(normal)>.99&&D(s.p,at)<5.5&&s.p.clone().sub(at).dot(normal)>-1.2&&!reserved.has(s)&&free(s.p)).sort((a,b)=>D(a.p,at)-D(b.p,at))[0];
+  const s=slots.filter(s=>!s.b.destroyed&&s.normal.dot(normal)>.99&&D(s.p,at)<(narrow?7:5.5)&&s.p.clone().sub(at).dot(normal)>-1.2&&!reserved.has(s)&&free(s.p)).sort((a,b)=>D(a.p,at)-D(b.p,at))[0];
   if(s){plan[i]=s;reserved.add(s);taken.push(s.p);return}
   const q=rows.find(free);
   if(q){plan[i]={spare:true,p:q};taken.push(q)}

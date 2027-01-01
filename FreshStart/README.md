@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.99.6
+# Orange Alarm / Texans campaign v0.99.7
 
 ## Campaign route checks
 
@@ -245,7 +245,7 @@ On group moves with other infantry, medics prefer the back row relative to the d
 - With a soldier selected, hover over a visible opponent to see the targeting brackets. Right click to move or target an opponent. Settings has Left-click orders (Classic RTS) for players who prefer the left button: with a unit selected, left click moves or attacks, and right click clears the selection. Hold Shift to add waypoints to a move already under way.
 - Riflemen choose targets, reload and seek nearby cover automatically. A low wall helps when it is between you and the shooter.
 - Right-click on cover to reserve positions along the same edge. Click the middle of a wall to hold there, or click a corner to peek. Ground orders near tall cover stay put until a threat appears. Riflemen crouch behind low walls and stand with their backs to buildings. The half-filled amber shield marks crouching cover and the full mint shield marks standing cover. Corner positions allow soldiers to lean out. Hover to preview the exact surface. Bullets can pass over low walls and around corners.
-- A group sent to cover stays on one side of it. Anyone the wall has no room for takes other cover close by that faces the same way, or waits in a ring behind it. Clicking a face chooses that face. The top of a wall or a row of sandbags could mean either side, so enemies in view decide. The rules are in `coverSide` and `coverSpares` in game.js.
+- A group sent to cover stays on one side of it. Anyone the wall has no room for takes other cover close by that faces the same way, or waits in rows behind it. Behind something narrow, such as a tree, they wait in a loose wedge instead of one file. Clicking a face chooses that face. The top of a wall or a row of sandbags could mean either side, so enemies in view decide. The rules are in `coverSide` and `coverSpares` in game.js.
 - Hold the right mouse button and drag to draw a line for a group to form up on. A short line makes several ranks. Hold Shift to add it as a waypoint, Esc cancels. Not available with fingers or in the tutorial.
 - H or Hold Fire keeps the selected units quiet until they are hit or narrowly missed, then they shoot back for 6 seconds (`returnTime`). Attack orders still work. Two amber bars by the health bar mark them.
 - Auto Overwatch puts soldiers on Overwatch after a second standing still. The button switches it for the selected soldiers only. Auto Overwatch by default, in Settings, decides for everyone whose button has not been used, and starts off (`autoOn` in game.js). They react at once but do not run to cover. Medics still treat and nobody blocks a tank.
