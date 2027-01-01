@@ -21,7 +21,7 @@ const game=fs.readFileSync("game.js","utf8").split('function loadGLB(')[0]
   if(!main.some(Boolean)||win&&main.some(row=>row&&!row[1]))throw Error('Mission log mismatch '+JSON.stringify(main.map(row=>row&&[row[0],!!row[1]])));
  }`)
  .replace('onresize=','global.onresize=')
- .replace(/window.onpointermove[\s\S]*?function nextMission/,'function rangeView(){} function nextMission');
+ .replace(/window.onpointermove[\s\S]*?function nextMission/,'let creekScore;function rangeView(){} function nextMission');
 global.inert=inert;
 global.window=global;global.self=global;
 require('../vendor/GLTFLoader.js');require('../vendor/SkeletonUtils.js');

@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 2026-12-31 23:58 -08:00 | Claude | 0.98.95: the Norther on Dead Air
+- Files: radar.js, airfield.js, tanktest.js, mechs.js (header comment only), game.js, tools/sim.cjs, tools/radar-test.js, menu.js, README.md, CHANGES.md
+- What and why: Matt wanted the Norther introduced in a Dead Air hangar, and a fortified position to assault with it. Hangar 1 is taller, with a 5.2 m door, and stays locked until both radars are back. A walled SSF strongpoint with a jammer now fills the empty northwest corner. Any soldier pilots the Norther, somebody on foot shuts the jammer down, then the Engineer transmits. The map is the same size. Matt's backstory is in the brief, the signs and the Commander's line: the Norther is a top secret prototype, pulled out because the SSF attacked. Enemies ignore an empty mech, a destroyed one throws its pilot clear, and a group sent to one keeps the Engineer and Commander for last.
+- Also: tools/sim.cjs declares `creekScore`. Since the music commit every scripted run that reached a win stopped there.
+- Tested: radar 43 (plain, --easy, --hard, --west, --fort, --fort --hard, --fort --wreck, --hangar, --doors, --crush, --loss, --paths), radar 7, radar --kids on six seeds, airfield 43 (plain and --paths), tanks 43 (--mechs, --tanks, --charge, --mechs --kids), range 43 --vehicles, ambush 43, locks 43, menu-check; looked at in Chromium. radar 21 and radar 43 --kids lose the Engineer on the first approach, before any of the new content. Over 16 other runs of that stretch he is as likely to be hurt with the old files as with the new.
+- Good to know: `hangar(..., tall)` sets a hangar's door height. `conceptTanks` is split into `live`, which any map with a mech calls, and `tick`, which also runs the Tank Test scenery. The bazooka is on Hard only because one did most of the damage to the Norther.
+
 ### 2026-12-31 23:44 -08:00 | Claude | 0.98.94: the Norther reworked, the Lawman cut
 - Files: mechs.js, tanktest.js, tools/tanks.js, menu.js, README.md, CHANGES.md
 - What and why: Matt likes the Norther most. It carries the Ranger's rotary cannons (`rotaryArm`), has a full cockpit, and has armor round the glass. Its pilot climbs a ladder on the bow hand over hand, turns round inside and sits. He works two leather-booted joysticks and the pedals while it walks, turns and fires. The canopy now stands up on its top edge and the radar parks facing aft first, so nothing clips as he gets in. The Norther is piloted only. The Lawman is gone. The Mustang and Diamondback stay as they were.

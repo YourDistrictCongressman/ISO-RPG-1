@@ -3850,7 +3850,7 @@ function update(dt){
     u.path=firingRoute(u,u.p,v,.29);u.chaseAt=clock+.5
    }
   }
-  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&!(o.dummy&&o.crew)&&(!o.beast||o.root.visible)&&D(u.p,o.p)<unitRange(u)&&(u.kind?.over||sightline(sight(u),sight(o),0))&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
+  let targets=u.slot?.center?[]:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&o.station===u.station&&!(o.dummy&&o.kind)&&(!o.beast||o.root.visible)&&D(u.p,o.p)<unitRange(u)&&(u.kind?.over||sightline(sight(u),sight(o),0))&&(clearArmor(u,o)||supported&&canSee(spotter,sight(o),o))).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p));
   if(u.role==="butler")targets=targets.filter(v=>!v.tank);
   if(u.moving&&u.path.length&&!u.tank&&u.role!=='butler'&&!u.focus&&!u.forced)
    targets=targets.filter(v=>Math.abs(bearing(u,v))<=movingArc);
@@ -4074,7 +4074,7 @@ function refresh(){
  if(operation)operation.actions?.(button);
  trainButtons(button,list);
  if(!list.length)return;
- if(tankTest)conceptTanks.actions(button);
+ conceptTanks?.actions(button);
  vehicleButtons(button);squadButtons(button,list);
  if((operation||ambush||practice||layout)&&phase&&list.includes(activeHero())){button('',useCigar).id='recover';cigarButton()}
  if((operation||ambush||practice||layout)&&foot.some(v=>v.role==='gunner'))button('B  Sandbags',deployBags);
@@ -4347,7 +4347,7 @@ function hoverOrders(){
  if(mark)targetMark(mark,ack&&confirmed===mark);
  if(!aim||target)return;
  if(operation?.gateAt?.(pointer.x,pointer.y)||doorAt(pointer.x,pointer.y)||storeyHint(pointer.x,pointer.y))return;
- if(vehicleHint(pointer.x,pointer.y)||towerHint(pointer.x,pointer.y))return;
+ if(conceptTanks?.hint(pointer.x,pointer.y)||vehicleHint(pointer.x,pointer.y)||towerHint(pointer.x,pointer.y))return;
  const goal=orderPoint(pointer.x,pointer.y),slots=coverPlan(goal,list),taker=taskHint(goal,list);
  if(taker)slots[list.indexOf(taker)]=undefined;
  const plan=slots.filter(Boolean);
@@ -4580,7 +4580,7 @@ canvas.onpointerdown=e=>{
  }else drag={x,y,a:x,b:y}
 }
 function orderAt(x,y,queue){
- if(tankTest&&conceptTanks.orderAt(x,y)||boardOrder(x,y)||trainOrder(x,y))return;
+ if(conceptTanks?.orderAt(x,y)||boardOrder(x,y)||trainOrder(x,y))return;
  let t=orderTargetAt(x,y);
  if(!t){
   if(operation?.gateAt?.(x,y))return operation.toggleGate();

@@ -180,7 +180,7 @@ function radarMission(){
   routeLine([[43,-46],[37,-44],[35,-36],[35,0],[35,30],[37.4,40],[43,42]],6,'taxi'),
   routeLine([[-3.4,-27.6],[-10,-30],[-18,-32.8],[-29,-33],[-43,-37],[-64,-52],[-84,-48],[-118,-66]],4,'gravel')
  ];
- const dishes=[],caches=[];let bunks;
+ const dishes=[],caches=[],fort={x:-33.5,z:-50.6};let bunks,bay,norther,taken=false,jam;
  let uplink,alarm=false,quiet;
  function flyover(){
   const flight=site(0,0);
@@ -386,6 +386,53 @@ function radarMission(){
   const ways=[[0,3.5],[5,1.9]].map(([a,b])=>localPoint(room3,V(a,b,1.2)));
   dishes.push({x,side,name,target,fuel,rotor,lamp,roof,doors,view:roofView(room[0],room[1],turned?8:11,turned?11:8,ways,0,7)})
  }
+ // The SSF strongpoint northwest of Air Control: earth-filled baskets with sandbagged gaps, and a jammer in the middle.
+ function strongpoint(){
+  const {x,z}=fort,s=sculpt(63),g=site(0,0),cloth=[0xb39a6b,0xa88f61,0xbca476],wire=0x6f6a58;
+  onGround(()=>{dc.fillStyle='#7d6a4a66';dc.fillRect(x-11.5,z-8.4,23,16.8);for(let i=0;i<900;i++){dc.fillStyle=i%2?'#e2cb9d33':'#4a392833';dc.fillRect(x+(rand()-.5)*22.6,z+(rand()-.5)*16.4,.3,.12)}});
+  // One block for each run of baskets, from a to b along one side.
+  const baskets=(a,b,c,across)=>{
+   const l=b-a,n=Math.max(1,Math.round(l/1.25)),k=l/n;blocks.push(across?{x:(a+b)/2,z:c,w:l,d:1.2,h:1.75}:{x:c,z:(a+b)/2,w:1.2,d:l,h:1.75});
+   for(let i=0;i<n;i++){
+    const o=a+(i+.5)*k,p=across?o:c,q=across?c:o,w=across?k:1.2,d=across?1.2:k;
+    s.box(p,.84,q,w-.05,1.68,d-.05,cloth[Math.abs(i+Math.round(c))%3]);s.geo(sceneryBall,p,1.66,q,w*.48,.15,d*.48,0x8d7248);
+    for(const y of [.06,.58,1.12,1.66])for(const f of [-1,1])across?s.box(p,y,q+f*.59,w,.03,.03,wire):s.box(p+f*.59,y,q,.03,.03,d,wire);
+    for(let j=0;j<4;j++)for(const f of [-1,1]){const v=(j/3-.5)*(k-.04);across?s.box(p+v,.86,q+f*.59,.028,1.64,.03,wire):s.box(p+f*.59,.86,q+v,.03,1.64,.028,wire)}
+   }
+  };
+  const W=x-11.4,E=x+11.4,N=z-8.2,S=z+8.2;
+  baskets(W,E,N,true);baskets(N+.6,S-.6,W,false);
+  // Two gun gaps to the south. The gate to the east is wide enough for a truck, or for a Norther.
+  baskets(W,W+6.4,S,true);baskets(W+9.6,W+13.8,S,true);baskets(W+17,E,S,true);
+  baskets(N+.6,z-3.4,E,false);baskets(z+3.4,S-.6,E,false);
+  chainlink([[E+4.6,N],[E+4.6,z-2.2]]);chainlink([[E+4.6,z+2.2],[E+4.6,S+.4]]);
+  // The jammer: a trailer with a cabinet, and a mast whose head turns while it works.
+  const a=x-1.6,b=z,olive=0x56624a,dark=0x2b3032,low=shadeHex(olive,.8);blocks.push({x:a,z:b,w:2.2,d:3.6,h:2.6});
+  s.box(a,.55,b,1.9,.18,3.6,dark);for(const q of [-1,1])for(const o of [-.75,.75]){s.rod(a+q*.98,.42,b+o,.8,.26,0x1d2021,0,0,Math.PI/2);s.rod(a+q*1.06,.42,b+o,.34,.14,0x6a7468,0,0,Math.PI/2)}
+  s.box(a,1.55,b-.2,1.9,1.8,2.7,olive);s.box(a,2.5,b-.2,2.02,.12,2.84,low);s.box(a,.95,b+1.45,1.5,.7,.6,0x6a7468);s.rod(a+.5,1.6,b+1.5,.1,.7,dark);
+  for(let i=0;i<7;i++)s.box(a-.96,1+i*.17,b-.6,.03,.08,1.2,dark);for(let i=0;i<5;i++)s.box(a,.8+i*.1,b+1.76,1.2,.05,.03,dark);
+  s.box(a+.97,1.55,b-.1,.06,1.2,1.7,dark);s.box(a+1.01,1.75,b-.45,.03,.5,.62,0x4cc4e4);for(let i=0;i<6;i++)s.box(a+1.01,1.9-(i%3)*.16,b+.15+(i>2)*.22,.03,.09,.14,[0xe0b13a,ivory,0xb3392a][i%3]);
+  for(const [p,q] of [[-1.5,-1.9],[1.5,-1.9],[-1.5,1.9],[1.5,1.9]]){s.bar([a+p*.6,.6,b+q*.8],[a+p,.1,b+q],.1,low);s.box(a+p,.05,b+q,.4,.1,.4,dark)}
+  for(const [p,q] of [[-.3,-.3],[.3,-.3],[0,.32]])s.bar([a+p,2.5,b-.6+q],[a+p*.5,7.6,b-.6+q*.5],.07,0xc9c2b0);
+  for(let i=0;i<8;i++){const y=2.6+i*.62,k=1-.06*i,c=[[-.3,-.3],[.3,-.3],[0,.32]];for(let j=0;j<3;j++){const [p,q]=c[j],[m,o]=c[(j+1)%3];s.bar([a+p*k,y,b-.6+q*k],[a+m*k,y+.5,b-.6+o*k],.035,i%2?0xc75a38:0xf0e6c8)}}
+  for(const [p,q] of [[-6,-4.6],[6.4,-4.8],[-4.6,5.4]])s.bar([a,7,b-.6],[a+p,.05,b+q],.025,dark);
+  const head=new T.Group(),h=sculpt(64);head.name='Jammer head';head.position.set(a,7.6,b-.6);g.add(head);h.rod(0,.1,0,.34,.24,dark);h.rod(0,.7,0,.09,1.1,0xc9c2b0);
+  for(let i=0;i<4;i++){const t=i*Math.PI/2,c=Math.cos(t),n=Math.sin(t);h.bar([0,.5,0],[n*.9,.5,c*.9],.06,dark);h.box(n*.95,.5,c*.95,.62,1.1,.09,i%2?0xd9cdb0:0xc75a38,0,t);for(let j=0;j<3;j++)h.box(n*1.01,.16+j*.34,c*1.01,.5,.05,.05,dark,0,t)}
+  h.mesh(head);
+  // Cable drums, ammunition and a fuel point nobody should stand beside.
+  for(const [p,q] of [[x+5,z-5.6],[x+6.2,z-5.9]]){for(const y of [.06,.74])s.rod(p,y,q,1,.1,0x86683f);s.rod(p,.4,q,.6,.6,0x24282a);blocks.push({x:p,z:q,w:.9,d:.9,h:.8})}
+  s.mesh(g);
+  for(const [t,p,q,v] of [['crate',x-8.6,z-6],['crate',x-7.2,z-6.2],['crate',x+9,z+6.4],['fuel',x-8.8,z+5.6],['fuel',x-8,z+6],['sand',x+6.6,z+3.6,1],['sand',x+6.4,z-3.2,1],['sand',x-5.8,z+2.4]])fieldProp(t,p,q,v);
+  jam=Object.assign(holdSite(a+2.3,b,2.1,'Shut down the jammer',false,'shut down the jammer'),{dock:V(a+1.62,b),yaw:-Math.PI/2,head});jam.circle.visible=false;jam.prompt='Send a soldier to shut down the jammer.';
+  jam.grip=prop(a+1.1,b+.1,1.22,.1,.1,.16,red);jam.lamp=prop(a,b-.6,8.95,.24,.24,.26,ivory,ball);jam.lamp.material=new T.MeshBasicMaterial({color:0xff4f20})
+ }
+ // Gunners hold the gaps and the gate. Riflemen stand behind the baskets. One rocket takes a quarter of
+ // the Norther, so only Hard has a launcher, and it waits at the back.
+ function garrison(){
+  const {x,z}=fort;
+  dugIn(x+8.4,z+1.6,Math.PI/2);dugIn(x-3.4,z+7.1,0);if(difficulty){dugIn(x+8.4,z-1.6,Math.PI/2);dugIn(x+4,z+7.1,0)}
+  sentries([[x+9.6,z+4.2],[x+9.4,z-5],[x+1,z+4.4],[x-7,z+3.4],[x+3,z-4],[x-5.6,z-4.4],...[[x+3.2,z+1.4],[x-6,z-1.5,'bazooka']].slice(0,difficulty)])
+ }
  // Air Control's field set: a transmitter on a trestle with a whip aerial.
  function transmitter(){
   const g=site(-7,-38.3,1.5,.6,1.1),s=sculpt(19),olive=0x4d5a3c,dark=0x23292a;
@@ -411,16 +458,16 @@ function radarMission(){
  function restore(d){
   d.lamp.material.color.setHex(0x5aff9a);
   if(dishes.every(e=>e.target.done)){
-   uplink.circle.visible=true;
+   jam.circle.visible=!jam.done;bay.locked=false;
    raidFrom(-8,-58,[[-4,-38,'gunner'],[-9,-35],[1,-36]]);
-   speak(ridge.hero,'Both radars back under Texan control. Get our Engineer to the radio at Air Control!',4)
+   speak(ridge.hero,'Both radars are ours, but a jammer northwest of Air Control is drowning us out. There is a top secret prototype in Hangar 1, the Norther. It is still in testing, but the SSF attacked first. Put somebody in it and flatten that strongpoint!',9)
   }else{
    raidFrom(-16,-42,[[d.target.x+(d.side<0?7:-7),8],[d.target.x*.5,5,'gunner'],[d.target.x+(d.side<0?8:-8),-4]]);
    speak(ridge.hero,d.name+' back online! Patrol incoming from the north.',4)
   }
  }
  return {
-  title:'Dead Air',brief:'The SSF hacked our coastal radar. Send an engineer inside LARK and KITE to lock them out. Keep the red drums intact to avoid alerting armor. Then have an engineer radio the all-clear from Air Control.',
+  title:'Dead Air',brief:'The SSF hacked our coastal radar. Send an engineer inside LARK and KITE to lock them out. Keep the red drums intact to avoid alerting armor. That opens Hangar 1, where the Norther, a top secret mech still in testing, is waiting. Walk it into the strongpoint to the northwest and shut down the jammer, then have an engineer radio the all-clear from Air Control.',
   ground:0xbb966b,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,paved:(x,z)=>x>18&&x<33&&z>-50&&z<-32||x>29&&x<43&&z<-46||x<-43.4&&x>-61&&z>-32.6&&z<7.2,work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),
   repairAt(p){return dishes.find(d=>!d.target.done&&D(p,d.target)<=d.target.r)?.target},
   build(){
@@ -470,7 +517,12 @@ function radarMission(){
     for(const x of [-1.1,.9]){for(const q of [-1,1])s.bar([x,.12,-.4+q*.62],[x,.95,-.4+q*.36],.09,0xd6a63d);s.bar([x,.14,-1.05],[x,.14,.25],.1,0xd6a63d)}for(const q of [-.62,.62])s.bar([-1.5,.14,-.4+q],[1.4,.14,-.4+q],.08,0xd6a63d);
     L.solid(-.1,-.4,3.8,1.4,1.8);
     line(2,[['bench',2.4],['chest'],['rack'],['lockers',3]]);line(1,[['shelf',1.8,1.8],['tires',5],['barrels',2]]);line(3,[['shelf',2,1.8],['crates',5]])});
-   hangar(22,-35.4,9,9,1,'HANGAR 1',undefined,({line,park})=>{park({span:7.6,color:0x5f6b45,trim:0x4b5637,mark:0x2f5f8a},0,.3);line(2,[['bench',1.8],['chest',0x5b6a4a]]);line(1,[['barrels',3,0x5b6a4a]]);line(3,[['crates',4,0x6a6a4a],['cabinet']])});
+   // Raised and lengthened for the Norther, which stands on the marked square facing the doors.
+   bay=hangar(22,-35.4,9.6,11,1,'HANGAR 1',undefined,({L,line,keep,t})=>{
+    for(const [side,text,x,z,y,w] of [['R','RESTRICTED',5.62,3.85,2.2,1.5],['L','TOP SECRET  •  PROTOTYPE',-5.2,0,3.3,3.6]])signBoard(L.groups[side],text,x,z,y,w,'#8c2f27').rotation.y=Math.PI/2;
+    for(const q of [-1,1]){t.box(q*2.2,.045,-.5,.12,.02,4.4,0xd6a63d);t.box(0,.045,-.5+q*2.2,4.4,.02,.12,0xd6a63d)}keep(-2.3,2.3,-2.8,4);
+    line(2,[['bench',1.8],['chest',0x5b6a4a],['rack']]);line(1,[['barrels',3,0x5b6a4a],['cabinet']]);line(3,[['crates',4,0x6a6a4a],['cabinet']])},5.2).doors[0];
+   bay.locked='Top secret. Hangar 1 stays locked until both radars are ours.';strongpoint();
    // Air Control clears the road. A second tower watches the runway.
    cabin(-8.6,-42.4,6.9,4,0xc9bd9e,'AIR CONTROL',0x384b51);
    const main=controlTower(.4,-43.6,'AIR CONTROL'),east=controlTower(24.6,-57.2,'NORTH TOWER');for(const c of [main,east])c.beacon.material=new T.MeshBasicMaterial({color:0xffb44a});
@@ -503,8 +555,8 @@ function radarMission(){
     ['crate',27,-4.6],['crate',-23,6],['crate',-21.4,5],['crate',30.6,-30.6],['crate',29,-41],['crate',-59.6,-20.4],['crate',-48.6,-15.4],
     ['drum',31.4,-39],['drum',31.4,-40],['drum',-44.3,5.8],['drum',19.6,-29.4],
     ['suv',6.6,26],['wreck',-8,17.6],['pickup',-55.7,3.9,1],['sedan',-51,14.6],['van',18.8,-52.8],['pickup',19.6,18.6],['suv',-58.7,3.9,1],['van',-22,-28.6],
-    ['tree',-28,24],['tree',-42,22],['tree',-56,20],['tree',-50,34],['tree',-34,40],['tree',-18,46],['tree',-26,-42],['tree',-20,-52],['tree',-38,-50],['tree',-52,-40],['tree',12,30],['tree',14,50],['tree',30,52],['tree',10,-36],['tree',12,-55],['tree',-58,50],['tree',58,8],['tree',59.4,-44],['tree',58.4,40],['tree',-6,-56],['tree',18,29],
-    ['rock',-16,27],['rock',-23,36],['rock',9,38],['rock',-44,46],['rock',6,-50],['rock',-32,-46],['rock',58,24],['rock',-14,-27],['cactus',-19,22],['cactus',-37,31],['cactus',18,46],['cactus',-9,40],['cactus',-46,-56],['cactus',7.4,33],['cactus',57,-6],['cactus',-12,53]
+    ['tree',-28,24],['tree',-42,22],['tree',-56,20],['tree',-50,34],['tree',-34,40],['tree',-18,46],['tree',-15,-52],['tree',-52,-40],['tree',12,30],['tree',14,50],['tree',30,52],['tree',10,-36],['tree',12,-55],['tree',-58,50],['tree',58,8],['tree',59.4,-44],['tree',58.4,40],['tree',-6,-56],['tree',18,29],
+    ['rock',-16,27],['rock',-23,36],['rock',9,38],['rock',-44,46],['rock',6,-50],['rock',58,24],['rock',-14,-27],['cactus',-19,22],['cactus',-37,31],['cactus',18,46],['cactus',-9,40],['cactus',-50,-57],['cactus',7.4,33],['cactus',57,-6],['cactus',-12,53]
    ])fieldProp(type,x,z,q);
    outcrop(-46,54,9,5,3.2,0xa9693f);outcrop(-58,-37,4,5,3,0xa9693f);outcrop(-28,53,5,4,2.4,0xa9693f);outcrop(20,56.6,7,4,2.6,0xa9693f);outcrop(-58,31,4,5,2.6,0xa9693f);
    uplink=Object.assign(holdSite(-7,-37,2.3,'Transmit • Engineer',false,'radio the all-clear'),{dock:V(-7,-37.42),yaw:Math.PI,seconds:7,pose:transmit,who:u=>u.role==='engineer',need:'an engineer'});uplink.circle.visible=false;uplink.prompt='Send an engineer to transmit the all-clear.';transmitter()
@@ -513,8 +565,10 @@ function radarMission(){
    fieldSquad(0,46,['commander','rifle','medic','engineer','scout','gunner','rifle','bazooka']);
    fieldUnit('tank',-6,43);
    for(const x of [42,44])patrolUnit(fieldUnit('rifle',x,34,true),[[x,36],[x,-22]],true,true);
-   dugIn(3.6,1);
-   sentries([[-22,8],[-30,12.4],[17,9],[28.6,3.6],[-20.6,-1.6],[16,-6.6],[-1,-36,'gunner'],[-9,-34],[-3,-29],[-46,-12.6],[27,-32],
+   dugIn(3.6,1);garrison();
+   conceptTanks=makeConceptTanks();norther=conceptTanks.buildMech({...conceptTanks.mechs.find(k=>k.mech==='norther'&&k.enter),hp:600},21.5,-35.4);
+   norther.dummy=true;norther.root.rotation.y=norther.was.yaw=Math.PI/2;
+   sentries([[-22,8],[-30,12.4],[17,9],[28.6,3.6],[-20.6,-1.6],[16,-6.6],[-1,-36,'gunner'],[-9,-34],[-3,-29],[-46,-12.6],[29.4,-33],
     [-7,-2,'rifle',[[7,-2],[-7,-2]]],[7,-14,'rifle',[[-14,-16],[7,-14]]],[33.6,-20,'rifle',[[33.6,-34],[33.6,4]]],
     // The quarters hold one man on Easy, two on Medium and three on Hard.
     ...[[-51.4,-25.4],[-57,-10],[-46,2.6]].slice(0,difficulty+1)])
@@ -533,7 +587,8 @@ function radarMission(){
   life(dt){for(const d of dishes)d.rotor.rotation.y=clock*.39+d.side;flyJets(dt,ended)},
   tick(dt){
    for(const cache of caches)cache();
-   if(!uplink.done&&!team().some(u=>u.role==='engineer'))return fieldLoss(dishes.every(d=>d.target.done)?'Engineer lost. Nobody can send the all-clear.':'Engineer lost. Radar control cannot be restored.');
+   conceptTanks.live(dt);taken||=!norther.dummy;
+   if(!uplink.done&&!team().some(u=>u.role==='engineer')&&norther.driver?.role!=='engineer')return fieldLoss(dishes.every(d=>d.target.done)?'Engineer lost. Nobody can send the all-clear.':'Engineer lost. Radar control cannot be restored.');
    for(const d of dishes){
     d.rotor.rotation.y=clock*.39+d.side;
     if(d.target.done)continue;
@@ -544,6 +599,11 @@ function radarMission(){
     d.target.grip.position.z=-1+.05*Math.sin(80*d.target.elapsed);
     if(operatePanel(d.target,dt,true))restore(d)
    }
+   if(!jam.done){
+    jam.head.rotation.y=clock*2.2;jam.lamp.material.color.setHex(clock%.8<.3?0xff9462:0xe34012);
+    jam.grip.position.y=1.22-.16*smooth(jam.elapsed);
+    if(jam.circle.visible&&operatePanel(jam,dt)){jam.lamp.material.color.setHex(0x2b3032);uplink.circle.visible=true;speak(ridge.hero,'The channel is clear. Get our Engineer to the radio at Air Control!',5)}
+   }
    if(!uplink.circle.visible)return;
    const before=uplink.elapsed,sent=operatePanel(uplink,dt,true),passed=t=>before<t&&uplink.elapsed>=t;
    uplink.lamp.material.color.setHex(uplink.elapsed>.33?clock%.4<.2?0x8dffa0:0x2f8a4a:0xff5a2a);
@@ -551,13 +611,13 @@ function radarMission(){
    if(passed(.36)){report('signal',uplink.dock,'',.8);speak(uplink.worker,'All stations, this is Air Control. The sky belongs to Texas.',4)}
    if(sent)flyover()
   },
-  markers(){return uplink.circle.visible?[uplink.marker()]:dishes.filter(d=>!d.target.done).map(d=>d.target.marker())},
+  markers(){return uplink.circle.visible?[uplink.marker()]:jam.circle.visible?[...taken||norther.hp<=0?[]:[[norther.p.x,norther.p.z,'Norther • Any soldier']],jam.marker()]:dishes.filter(d=>!d.target.done).map(d=>d.target.marker())},
   objectives(){
    const restored=dishes.every(d=>d.target.done);
-   return {main:[...dishes.map(d=>['Engineer • Reclaim '+d.name+' · 4 s',d.target.done]),restored&&['Engineer • Radio the all-clear at Air Control',uplink.done]],
+   return {main:[...dishes.map(d=>['Engineer • Reclaim '+d.name+' · 4 s',d.target.done]),restored&&['Any soldier • Take the Norther from Hangar 1',taken||jam.done],restored&&['Any soldier • Shut down the jammer in the strongpoint',jam.done],jam.done&&['Engineer • Radio the all-clear at Air Control',uplink.done]],
     optional:[['Reclaim both radars without detonating nearby fuel drums',restored&&!alarm,alarm]]}
   },
-  goal(){return uplink.done?'Air corridor open.':uplink.circle.visible?'Engineer • Radio the all-clear at Air Control.':'Engineer • Use each radar terminal (4 s). '+(alarm?'Alarm raised.':'Fuel blasts alert armor.')}
+  goal(){return uplink.done?'Air corridor open.':uplink.circle.visible?'Engineer • Radio the all-clear at Air Control.':jam.circle.visible?(taken||norther.hp<=0?'':'Any soldier • Open Hangar 1 and take the Norther. ')+'Clear the strongpoint and shut down the jammer.':'Engineer • Use each radar terminal (4 s). '+(alarm?'Alarm raised.':'Fuel blasts alert armor.')}
  }
 }
 

@@ -1,7 +1,7 @@
 'use strict';
-// ---- TEMPORARY with the Tank Test map: eleven concept walking mechs, each in a self-driven and a crewed version.
-// Models and poses only. tanktest.js makes them into units. To remove them, delete this file, its script tag in
-// tools/mission-shell.html, its name in tools/sim.cjs, and the lines in tanktest.js that say mech.
+// ---- Eleven concept walking mechs for the Tank Test map, which is temporary. Dead Air uses the Norther, so that one stays.
+// Each has a self-driven and a crewed version, except the Norther, which is crewed only.
+// Models and poses only. tanktest.js makes them into units.
 // Metres, +y up, front is +z, the machine's left is +x. The colours and helpers below are its own on purpose:
 // several share a name with something in the game.
 function makeMechs(){

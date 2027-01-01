@@ -1,7 +1,6 @@
 'use strict';
-// ---- TEMPORARY: the Tank Test map (?mission=tanks) and every concept tank on it.
-// To remove it, delete this file, its script tag in tools/mission-shell.html, its name in tools/sim.cjs,
-// the menu link, and the lines marked "Tank Test" (search for tankTest and .kind). Nothing else uses it.
+// ---- The Tank Test map (?mission=tanks), which is temporary, and every concept tank on it.
+// Dead Air also builds its Norther here (buildMech, live, orderAt, actions, hint), so keep those if the map goes.
 const tankTest=new URLSearchParams(window.location?.search).get('mission')==='tanks';
 let conceptTanks;
 function makeConceptTanks(){
@@ -1072,7 +1071,8 @@ function board(e,u){
 }
 function orderAt(x,y){
  const u=emptyAt(x,y);if(!u)return false;
- const e=chosen().filter(e=>!e.tank&&(u.mech||e.role==='engineer')).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
+ // A mission can need its Engineer and Commander on foot, so they pilot only when nobody else is sent.
+ const spare=e=>+/engineer|commander/.test(e.role||''),e=chosen().filter(e=>!e.tank&&(u.mech||e.role==='engineer')).sort((a,b)=>spare(a)-spare(b)||D(a.p,u.p)-D(b.p,u.p))[0];
  if(!e)say(u.mech?u.kind.name+' needs a pilot. Select any soldier, then right-click it.':'Tank '+u.kind.id+' needs a driver. Select an Engineer, then right-click it.');
  else if(board(e,u))sound(480,.03,.09);else say('He cannot reach it.');
  return true
@@ -1088,6 +1088,16 @@ function climbIn(e,u){
  e.boarding=null;e.path=[];units.splice(units.indexOf(e),1);e.selected=false;e.circle.visible=false;
  e.carbine.visible=!!u.mech?.info.board;
  u.driver=e;riders.push({e,u,t:0,from:e.p.clone(),yaw:e.root.rotation.y,way:1})
+}
+// Set back on his feet at p, from the seat or from a ladder.
+function stand(u,e,p,yaw){
+ if(u.mech?.info.board)stowWeapon(e,0);u.driver=u.controls=null;scene.attach(e.root);const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
+ e.seat=null;e.carbine.visible=e.root.visible=true;e.model.position.y=0;e.p.copy(p);e.root.rotation.set(0,yaw,0);e.path=[];e.pace=0;units.push(e)
+}
+// A mech that is destroyed throws its pilot clear, and hurts him.
+function bail(u){
+ const e=u.driver,i=riders.findIndex(r=>r.u===u);if(i>=0)riders.splice(i,1);
+ stand(u,e,doors(u)[0]||groundV(u.p.x,u.p.z),u.root.rotation.y);damage(e,45+Math.round(rand()*30),u.p.clone(),true)
 }
 function climbOut(u){
  const e=u.driver;if(!e||u.charge||riders.some(r=>r.u===u))return;
@@ -1171,8 +1181,7 @@ function ride(dt){
   if(r.way>0){
    (u.mech?u.mech.torso:u.kind.id==='20B'?u.body:u.turret).attach(e.root);u.shut=true;u.dummy=false;u.cd=.5;u.bearing=undefined;select([u]);sound(300,.04,.12)
   }else{
-   if(u.mech?.info.board)stowWeapon(e,0);u.driver=null;u.controls=null;const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
-   e.seat=null;e.carbine.visible=true;e.model.position.y=0;e.p.copy(r.from);e.root.rotation.set(0,r.yaw,0);e.path=[];e.pace=0;units.push(e);select([e])
+   stand(u,e,r.from,r.yaw);select([e])
   }
  }
 }
@@ -1232,8 +1241,8 @@ function deploy(){
  select([]);
  focus.set(0,0,20);goalAngle=angle=0
 }
-let mend=0;
-function tick(dt){
+// Everything a mech or a tank needs each frame, on any map that has one.
+function live(dt){
  for(let i=later.length-1;i>=0;i--)if(later[i].at<=clock)later.splice(i,1)[0].fn();
  for(const e of units){
   const u=e.boarding;if(!u)continue;
@@ -1241,8 +1250,9 @@ function tick(dt){
   if(!e.path.length){if(D(e.p,u.p)<3.6)climbIn(e,u);else e.boarding=null;break}
  }
  ride(dt);flingTick(dt);
- for(const u of units){
+ for(const u of [...units]){
   if(!u.kind||u.crew)continue; // vehicles.js looks after the Humvee.
+  if(u.hp<=0&&u.driver)bail(u);
   chargeTick(u,dt);if(u.mech)mechPose(u,dt);
   park(u,!u.selected&&!u.path.length&&!u.charge&&u.hp>0);
   if(!u.lids?.length||!u.kind.enter)continue;
@@ -1250,9 +1260,18 @@ function tick(dt){
   const goal=u.dummy?1:0;if(u.ajar!==goal)setLids(u,clamp(u.ajar+Math.sign(goal-u.ajar)*dt*1.7,0,1));
   if(u.driver&&!u.dummy){u.driver.root.visible=u.kind.open||u.ajar>.12;work(u,dt)}
  }
+}
+let mend=0;
+function tick(dt){
+ live(dt);
  targets.forEach((v,i)=>{if(v.hp>0)return;v.resetAt??=clock+(v.tank?14:7);if(clock>=v.resetAt){clearTarget(v);putTarget(i)}});
  // Shot-up scenery comes back once nobody is near it. Flattened fences stay down until a restart.
  if(clock>mend){mend=clock+1;for(const b of scenery)if(!b.destroyed)b.gone=0;else if(!b.crush&&(b.gone||=clock+25)<clock&&!units.some(u=>D(u.p,b)<7))setBroken(b,false)}
+}
+// Says what a right-click on an empty mech does.
+function hint(x,y){
+ const u=emptyAt(x,y);if(!u?.mech||!chosen().some(e=>!e.tank))return false;
+ pin(u.p.clone().add(V(0,0,4.6)),(leftOrders?'Click':'Right-click')+' to pilot the '+u.kind.name);canvas.style.cursor='pointer';return true
 }
 function brief(){
  const u=chosen().find(u=>u.kind);
@@ -1266,5 +1285,5 @@ function actions(button){
  if(u)button('Climb out',()=>climbOut(u)).title='He gets out and it waits here for a driver';
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }
-return {list,OLD,mechs:MECHS,charge,build,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,shoot,climbOut,targets,riders}
+return {list,OLD,mechs:MECHS,charge,build,buildMech,live,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,shoot,climbOut,targets,riders}
 }

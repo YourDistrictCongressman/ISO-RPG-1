@@ -219,8 +219,9 @@ function lightPlane(g,{span=8,low=false,color=0xe9dfc8,trim=0xb53125,mark,bare=f
 }
 // Arched hangar with four sliding leaves and a button beside them. Face 0 opens south, 1 east, 2 north, 3 west.
 // inside(L,t,F,P) furnishes it, where t draws and F places things as seen from outside, looking in at the back wall.
-function hangar(x,z,w,d,face,label,color=0x8d9a91,inside){
- const turn=face*Math.PI/2,c=Math.round(Math.cos(turn)),n=Math.round(Math.sin(turn)),to=(u,o)=>[u*c+o*n,o*c-u*n],q=face%2,dark=0x39464a,lite=shadeHex(color,1.12),eave=2.6,rise=2.5,tall=3.3,gap=w/2-1.9,m=16;
+// tall is the height of the doors. The eaves and the roof go up with them.
+function hangar(x,z,w,d,face,label,color=0x8d9a91,inside,tall=3.3){
+ const turn=face*Math.PI/2,c=Math.round(Math.cos(turn)),n=Math.round(Math.sin(turn)),to=(u,o)=>[u*c+o*n,o*c-u*n],q=face%2,dark=0x39464a,lite=shadeHex(color,1.12),eave=tall-.7,rise=2.5,gap=w/2-1.9,m=16;
  const side=k=>'FRBL'[(face+k)%4],front=side(0),back=side(2),H=openHouse(label,x,z,q?d:w,q?w:d,[eave]),L=H.levels[0],P=([u,y],o)=>{const [a,b]=to(u,o);return new T.Vector3(a,y,b)};
  L.shell(color,shadeHex(color,1.06),{[front]:[{c:0,w:gap*2,top:eave}]});H.h=eave+rise;
  for(const k of [1,2,3]){const long=k===2?w:d,N=Math.round(long/.5);for(let i=0;i<=N;i++)L.clad(side(k),(i/N-.5)*(long-.2),.09,.28,eave,.02,.05,i%2?lite:shadeHex(color,.94));L.clad(side(k),0,long+.1,0,.28,.03,.07,0x8a8272)}
@@ -239,7 +240,7 @@ function hangar(x,z,w,d,face,label,color=0x8d9a91,inside){
  }
  const s=pieceTool(L.s[front],0,0,turn),low=pieceTool(L.s.base,0,0,turn),top=pieceTool(r,0,0,turn);
  for(const e of [-1,1]){s.box(e*(gap+.08),tall/2+.5,d/2-.06,.16,tall-1,.26,dark);low.box(e*(gap+.08),.5,d/2-.06,.16,1,.26,dark)}
- s.box(0,tall+.08,d/2-.02,w*.86,.16,.26,dark);s.box(0,4.62,d/2+.06,.34,.3,.16,dark);s.box(0,4.57,d/2+.16,.26,.2,.03,0xffe3a0);
+ s.box(0,tall+.08,d/2-.02,w*.86,.16,.26,dark);s.box(0,tall+1.32,d/2+.06,.34,.3,.16,dark);s.box(0,tall+1.27,d/2+.16,.26,.2,.03,0xffe3a0);
  for(const v of [-.28,0,.28]){const [a,b]=to(0,v*d);roofVent(r,a,eave+rise-.02,b,1.3)}
  low.box(0,.012,d/2+.6,gap*2,.02,1.1,0x8a8474);
  const X=H.w/2-wallThick,Z=H.d/2-wallThick;L.floor([0x918b7c,0x8a8475],-X,X,-Z,Z,2.2,2.2,.03);
@@ -257,7 +258,8 @@ function hangar(x,z,w,d,face,label,color=0x8d9a91,inside){
  const at=(u,b,y=0)=>{const [i,j]=to(u,b);return V(x+i,z+j,y)},u=gap+1.05,g=new T.Group(),grip=new T.Object3D();g.position.set(x,0,z);g.rotation.y=turn;scene.add(g);
  const buttons=[[u,d/2,0],[w/2-wallThick,d/2-1.6,-Math.PI/2]].map(([a,b,yaw],i)=>{const h=new T.Group();h.position.set(a,1.35,b);h.rotation.y=yaw;g.add(h);prop(0,.1,0,.46,.18,.62,0x4b5559,box,h);prop(0,.2,.36,.54,.32,.05,0x30373a,box,h);const m=prop(0,.22,0,.3,.3,.11,0xe84621,pole,h);m.rotation.x=Math.PI/2;m.material=m.material.clone();return m});
  scene.add(grip);o.spots=[at(u,d/2+.95),at(w/2-1.15,d/2-1.6)];o.button=at(u,d/2+.1,1.35);
- o.hand=handyman(o.spots,p=>{const m=buttons[+(p===o.spots[1])];m.getWorldPosition(grip.position);return Math.atan2(grip.position.x-p.x,grip.position.z-p.z)},.45,()=>{o.held=!o.open;moveDoor(o,!o.open,o.hand.spot())},grip);
+ // A locked door says why, once somebody has walked up and tried it.
+ o.hand=handyman(o.spots,p=>{const m=buttons[+(p===o.spots[1])];m.getWorldPosition(grip.position);return Math.atan2(grip.position.x-p.x,grip.position.z-p.z)},.45,()=>{if(o.locked)return say(o.locked);o.held=!o.open;moveDoor(o,!o.open,o.hand.spot())},grip);
  H.tick=()=>{if(o.lit!==o.open){o.lit=o.open;for(const {material:m} of buttons){m.color.setHex(o.open?0x75ff68:0xe84621);m.emissive.setHex(o.open?0x217622:0x991600)}}};
  // Work lamps under the ribs, then whatever this one is used for.
  for(const v of [-.22,.22]){top.rod(0,eave+rise-.55,v*d,.5,.12,0x2f4d45);top.ball(0,eave+rise-.64,v*d,.22,.12,.22,0xffe9b0)}
@@ -267,7 +269,7 @@ function hangar(x,z,w,d,face,label,color=0x8d9a91,inside){
  const park=(o,a=0,b=0,yaw=0)=>{const h=new T.Group();[h.position.x,h.position.z]=to(a,b);h.rotation.y=turn+yaw;L.groups.in.add(h);lightPlane(h,o);solid(a,b-.55,1.1,6.5,1.9);for(const e of [-1,1])solid(a+e*.85,b+1.2,.5,.9,.7);if(o.low)for(const e of [-1,1]){const l=o.span*.4-.55;solid(a+e*(.55+l/2),b+.35,l,1.1,1.1);keep(...[l+.5,l+1.45].map(v=>a+e*v).sort((m,n)=>m-n),b-.6,b+1.3)}solid(a,b-3.3,2.8,.9,1.4)};
  keep(-gap,gap,d/2-1.5,d/2);keep(w/2-1.4,w/2,d/2-2.2,d/2);
  const t=pieceTool(L.s.in,0,0,turn);inside?.({L,t,line,spot,keep,solid,park,room});
- signBoard(L.groups[front],label,...to(0,d/2+.12),4.05,Math.min(w*.46,4.2),'#2a4149').rotation.y=turn;
+ signBoard(L.groups[front],label,...to(0,d/2+.12),tall+.75,Math.min(w*.46,4.2),'#2a4149').rotation.y=turn;
  return finishHouse(H)
 }
 // Holding office with a barred cell. The south door is open and the roof fades once the squad can see in.

@@ -15,12 +15,46 @@ function check(){
   for(const v of team())v.p.copy(V(0,40));step(120);see=0;roof.traverse(m=>{if(m.material?.transparent&&m.material.opacity>.9)see++});if(!see)throw Error('Roof never comes back');
   return console.log('hangar opens, egg found, roof clears and returns')
  }
+ // Hangar 1 stays shut until both radars are back. Then a soldier opens it, the Norther walks out to the
+ // strongpoint, and somebody on foot shuts the jammer down. --foot tries the strongpoint without it.
+ if(process.argv.includes('--fort')){
+  const run=(secs,until)=>{for(let i=0;i<secs*30&&!ended;i++){update(1/30);if(until?.())return true}return false},assert=(v,m)=>{if(!v)throw Error(m)};
+  const walker=units.find(u=>u.mech),bay=houseDoors.find(o=>o.H.name==='HANGAR 1'),held=units.filter(u=>u.enemy&&u.p.x<-21&&u.p.z<-41),by=role=>team().find(u=>u.role===role);
+  for(let i=units.length;i--;)if(units[i].enemy&&!held.includes(units[i])){scene.remove(units[i].root);units.splice(i,1)}
+  assert(walker?.dummy&&held.length>6,'Norther or garrison missing '+held.length);
+  const size=new T.Box3().setFromObject(walker.root).getSize(V(0,0));console.log('Norther',size.toArray().map(n=>n.toFixed(2)).join(' x '),'garrison',held.length);
+  for(const [i,u] of team().entries())u.p.copy(groundV(33+i%3*1.5,-30-Math.floor(i/3)*1.5));
+  const pilot=by('rifle'),engineer=by('engineer');
+  select([pilot]);workDoor(bay);run(12);assert(!bay.open,'Hangar 1 opens too early');
+  for(const [x,z] of [[-37,-1],[23,-7]]){engineer.p.copy(groundV(x,z));engineer.path=[];assert(run(12,()=>!operation.markers().some(m=>m[0]===x)),'Radar not reclaimed')}
+  for(let i=units.length;i--;)if(units[i].enemy&&!held.includes(units[i])){scene.remove(units[i].root);units.splice(i,1)}
+  const alone=process.argv.includes('--foot');
+  if(!alone){
+   select([pilot]);workDoor(bay);assert(run(15,()=>bay.k>=1),'Hangar 1 stays shut');
+   select(team().filter(u=>!u.tank));assert(conceptTanks.orderAt(...at(walker.p,2.2)),'No order on the Norther');assert(run(25,()=>!walker.dummy),'Nobody climbs in');
+   assert(!/engineer|commander/.test(walker.driver.role),'The '+walker.driver.role+' took the Norther');
+   select([walker]);order(V(10,-52),null,false);assert(run(40,()=>!walker.path.length)&&D(walker.p,V(10,-52))<2,'Norther stuck at '+walker.p.toArray());
+   if(process.argv.includes('--wreck')){const e=walker.driver;damage(walker,9999,V(0,0),true);run(6);assert(units.includes(e)&&D(e.p,walker.p)<6&&!walker.driver,'Pilot lost with his mech');return console.log('pilot thrown clear with',Math.round(e.hp),'HP')}
+  }else scene.remove(walker.root);
+  const squad=team().filter(u=>!u.tank&&u!==engineer),tank=team().find(u=>u.tank&&!u.mech);tank.p.copy(groundV(40,40));
+  squad.forEach((u,i)=>{u.p.copy(groundV(3+i%3*1.4,-50-Math.floor(i/3)*1.4));u.path=[]});engineer.p.copy(groundV(3,-38));const from=clock,hp=u=>Math.round(u.hp);
+  const left=()=>held.filter(alive).length;
+  // It leads from stand-off range, a few steps at a time, and the squad keeps ten metres behind it.
+  for(const x of [-2,-10,-17,-25]){
+   if(!alone&&alive(walker)){select([walker]);order(V(x,-50.6),null,false);run(6)}
+   select(squad.filter(alive));order(V(x+(alone?0:10),-50.6),null,false);run(14,()=>!left())
+  }
+  console.log('after',Math.round(clock-from),'s: garrison',left(),'squad',squad.filter(alive).length+'/'+squad.length,squad.map(hp).join(' '),'Norther',hp(walker));
+  for(const u of held)if(alive(u))damage(u,999,u.p.clone());
+  const last=squad.find(alive);if(!last)return;select([last]);order(V(-32.8,-50.6),null,false);assert(run(40,()=>operation.markers()[0]?.[2].startsWith('Transmit')),'Jammer not shut down, '+last.p.toArray()+' '+operation.goal());
+  return console.log(operation.goal())
+ }
  // A job never holds on to somebody with new orders, the man at a button turns at full speed,
  // and a control room shuts behind whoever walked in.
  if(process.argv.includes('--doors')){
   const step=n=>{for(let i=0;i<n;i++)update(1/30)},clean=keep=>{for(let i=units.length;i--;)if(units[i].enemy&&units[i]!==keep){scene.remove(units[i].root);units.splice(i,1)}};
   const e=team().find(u=>u.role==='engineer'),r=team().find(u=>u.role==='rifle'),foe=units.find(u=>u.enemy&&!u.tank);clean(foe);foe.p.copy(V(50,-50));foe.cd=1e9;foe.post=true;
-  const roof=()=>scene.getObjectByName('LARK roof').children[0].material.opacity,doors=blocks.filter(b=>b.door),shut=()=>doors.every(b=>!b.destroyed);
+  const roof=()=>scene.getObjectByName('LARK roof').children[0].material.opacity,doors=blocks.filter(b=>b.door&&!b.house),shut=()=>doors.every(b=>!b.destroyed);
   if(doors.length!==4||!shut())throw Error('Doors should start shut');
   for(const u of team())if(u!==e)u.p.copy(V(50,40));
   const go=(u,x,z)=>{select([u]);order(V(x,z),null,false)};
@@ -67,7 +101,7 @@ function check(){
   // Somebody asleep on his feet in the road, and a friend standing further on.
   foe.p.copy(V(0,20));foe.path=[];foe.watch=true;foe.hp=foe.max=100;pal.p.copy(V(.2,12));pal.path=[];pal.slot=null;
   let near=9;const real=D;tank.cd=1e9;tank.p.copy(V(0,28));tank.root.rotation.y=tank.lastYaw=Math.PI;tank.path=route(tank.p,V(0,4),tk(1.18));
-  for(let i=0;i<240;i++){tank.cd=1e9;update(1/30);near=Math.min(near,real(pal.p,tank.p))}
+  for(let i=0;i<240;i++){tank.cd=1e9;if(alive(foe)){foe.p.copy(V(0,20));foe.path=[]}update(1/30);near=Math.min(near,real(pal.p,tank.p))}
   if(alive(foe))throw Error('Enemy not run over '+foe.p.toArray()+' tank '+tank.p.toArray()+' '+tank.path.length);if(!alive(pal)||near<1.05)throw Error('Friend does not step aside '+near);
   // Under the hull a man is knocked down whole, carried along and flattened. At its very edge he rolls clear, on either side.
   for(const u of team())if(u!==tank)u.p.copy(V(50,40));
@@ -96,11 +130,11 @@ function check(){
   select(list);order(V(x,z),null,false);
   for(let i=0;i<secs*30&&!ended;i++){
    update(1/30);
-   for(const u of team())if(u.stationJob&&u.stationJob.elapsed>.5&&!u.stationJob.label.startsWith('Transmit')){
+   for(const u of team())if(u.stationJob&&u.stationJob.elapsed>.5&&/Engineer$/.test(u.stationJob.label)&&!u.stationJob.label.startsWith('Transmit')){
     const roof=scene.getObjectByName((u.p.x<0?'LARK':'KITE')+' roof');
     if(roof.children.some(m=>m.material.opacity>.15))throw Error('Roof obscures console')
    }
-   if(team().some(u=>u.stationJob&&u.role!=='engineer'))throw Error('Unauthorized radar operator')
+   if(team().some(u=>u.stationJob&&u.role!=='engineer'&&!u.stationJob.label.startsWith('Shut')))throw Error('Unauthorized radar operator')
   }
   console.log(operation.goal(),Math.round(clock),team().map(u=>u.role[0]+Math.round(u.hp)).join(' '),units.filter(u=>u.enemy&&alive(u)).length,operation.markers().map(m=>m[2]).join(' '),ridge.hero.p.toArray().map(Math.round))
  }
@@ -111,8 +145,18 @@ function check(){
  move(team(),0,9,18);
  reclaim(-s);
  move(team(),0,6,16);
+ // Somebody takes the Norther out of Hangar 1 and leads the way through the strongpoint. The Engineer waits behind.
+ const walker=units.find(u=>u.mech),bay=houseDoors.find(o=>o.H.name==='HANGAR 1'),pilot=()=>team().find(u=>u.role==='rifle'),foot=()=>team().filter(u=>u.role!=='engineer'&&!u.mech);
  move(team().filter(u=>u.tank),-1,-24,15);
  move(team(),0,-18,14);
+ move([pilot()],30,-32,22);select([pilot()]);workDoor(bay);for(let i=0;i<1800&&bay.k<1;i++)update(1/30);
+ select([pilot()]);if(!conceptTanks.orderAt(...at(walker.p,2.2)))throw Error('No order on the Norther');for(let i=0;i<600&&walker.dummy;i++)update(1/30);
+ if(walker.dummy)throw Error('Nobody in the Norther '+[ended,operation.result,bay.open,pilot()?.p.toArray().map(n=>n.toFixed(1)),pilot()?.path.length,walker.p.toArray()]);
+ move([walker],0,-51,24);
+ for(const x of [-10,-17,-25]){move([walker],x,-50.6,6);move(foot(),x+9,-50.6,14)}
+ move(foot(),-27,-50.6,22);
+ const last=foot().find(u=>!u.tank);move([last],-32.8,-50.6,24);
+ if(!operation.markers()[0]?.[2].startsWith('Transmit'))throw Error('Jammer still on');
  move(team(),-7,-37,24);
  if(!ended)move(team().filter(u=>u.role==='engineer'),-7,-37,14);
  if(operation.result!=='Air corridor open')throw Error('Failed transmission')
