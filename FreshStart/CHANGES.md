@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2026-12-31 17:38 -08:00 | Claude | 0.98.88: the cargo truck, school bus, cooler and diesel tank rebuilt
+- Files: game.js, base.js, falls.js, ranch.js, missions.js, menu.js, README.md, CHANGES.md
+- What and why: the rest of Matt's low-quality list. The cargo truck (Dry Creekbed, Ambush, Night Training's ride out) has a tapered hood, fenders, a real cab and paired rear tires, and its covered version is now third of four in the Fort Switchback convoy. The bus has a ribbed roof, lamps, mirrors, a stop arm and lettering. The fishing cooler at Twin Falls stands open, and the salmon lands on the ice and stays there. The ranch's diesel tank has domed ends, a ladder, fittings and a proper pump. The cutter was left alone, as Matt asked.
+- Tested: ranch 43 (plain, --paths), dry 43, base 43, locks 43, ambush 45, bigfoot 43 --order=camp,hill, menu-check; every model, the convoy and a whole catch watched in Chrome.
+- Good to know: `cargoTruck` always sets userData.wheels (they turn about x). `signBoard` takes an ink color, which also drops the border. `jerrycan` in ranch.js can be reused. The convoy's vehicles are 8.8 m apart instead of 8.4. Collision is unchanged.
+
 ### 2026-12-31 17:30 -08:00 | Claude | 0.98.87: the crudest scenery models rebuilt
 - Files: game.js, hunt.js, ambush.js, locks.js, radar.js, menu.js, README.md, CHANGES.md
 - What and why: Matt asked for a scan for low-quality models and picked these from the list. Oil and fuel drums have rolled hoops, a sunken lid and bungs. Night Training's tents have sagging canvas, ropes and a bedroll, and its campfires and signal pyre have real stones, split logs and ash. The Ambush camp shelters sag and are roped down. Dead Air's floodlights stand on bolted poles with a fuse box. The Twin Falls bridge weights are concrete slabs in a steel cradle.

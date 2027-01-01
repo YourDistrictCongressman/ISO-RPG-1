@@ -483,12 +483,12 @@ function baseMission(){
  function roll(){
   const t=clock-departed;let gone=true;
   for(const [i,car] of convoy.children.entries()){
-   const x=t*9-23-i*8.4;car.visible=x<112;if(!car.visible)continue;gone=false;
+   const x=t*9-23-i*8.8;car.visible=x<112;if(!car.visible)continue;gone=false;
    const h=x=>horizon.outside(x,convoyLine(x))>0?horizon.surface(x,convoyLine(x))+.04:0;
    car.position.set(x,h(x),convoyLine(x));car.rotation.order='YZX';
    car.rotation.y=-Math.atan2(convoyLine(x+1)-convoyLine(x-1),2);car.rotation.z=Math.atan2(h(x+1.6)-h(x-1.6),3.2)+.008*Math.sin(t*7+i*2);car.rotation.x=.011*Math.sin(t*5.3+i)
   }
-  if(!gone)for(const w of wheels)w.rotation.z=-t*9/.564
+  if(!gone)for(const w of wheels)w.rotation[w.userData.axis||'z']=-t*9/.564
  }
  // The dish keeps turning and whatever lives in the timber goes about its night.
  function life(dt){dish.rotation.y=departed?0:Math.sin(clock*.83)*1.17;hermit.update(dt,ended||operation.cinematic?[]:team())}
@@ -550,9 +550,11 @@ function baseMission(){
     operation.cinematic=true;departed=clock;
     rangeView(V(0,20,1.25),15,-.37,44);
     convoy=site(0,0);wheels.length=0;
-    for(let i=0;i<3;i++){
-     const car=new T.Group();convoy.add(car);car.position.set(-23-i*8.4,0,convoyLine(-23-i*8.4));
-     humvee(car,i===1?'cargo':'slant',[0x566443,0x5b6847,0x52603f][i]);wheels.push(...car.userData.wheels)
+    for(let i=0;i<4;i++){
+     const car=new T.Group();convoy.add(car);car.position.set(-23-i*8.8,0,convoyLine(-23-i*8.8));
+     // The third is the big cargo truck. It is built facing -z, and its axles turn about x.
+     if(i===2){const turn=new T.Group(),truck=cargoTruck(true,true);turn.rotation.y=-Math.PI/2;turn.add(truck);car.add(turn);for(const w of truck.userData.wheels){w.userData.axis='x';wheels.push(w)}continue}
+     humvee(car,i===1?'cargo':'slant',[0x566443,0x5b6847,,0x52603f][i]);wheels.push(...car.userData.wheels)
     }
    }
   }else signal=0

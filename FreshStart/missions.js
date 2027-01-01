@@ -15,13 +15,13 @@ function road(x,z,width,length,horizontal=false,gravel=false){
   for(const side of [-1,1])paint(width*.28*side,t,.13,1.98,gravel?0x92633e:0x524e4a,.027)
  }
 }
-function signBoard(root,text,x,z,y,w,c='#304d50'){
+function signBoard(root,text,x,z,y,w,c='#304d50',ink=''){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;
  const ctx=canvas.getContext('2d');
- ctx.fillStyle=c;ctx.fillRect(0,0,512,96);ctx.strokeStyle='#ffeec6';ctx.lineWidth=5;ctx.strokeRect(6,6,500,84);
- ctx.font='bold 60px Arial';ctx.fillStyle='#ffeec6';ctx.textAlign='center';ctx.fillText(text,256,69,476);
+ ctx.fillStyle=c;ctx.fillRect(0,0,512,96);ctx.strokeStyle='#ffeec6';ctx.lineWidth=5;if(!ink)ctx.strokeRect(6,6,500,84);
+ ctx.font='bold 60px Arial';ctx.fillStyle=ink||'#ffeec6';ctx.textAlign='center';ctx.fillText(text,256,69,476);
  const map=new T.CanvasTexture(canvas);map.encoding=T.sRGBEncoding;
- const m=new T.Mesh(new T.PlaneGeometry(w,w*96/512),new T.MeshStandardMaterial({map,roughness:.85}));
+ const m=new T.Mesh(new T.PlaneGeometry(w,w*96/512),new T.MeshStandardMaterial({map,roughness:.85,transparent:c==='transparent'}));
  m.position.set(x,y,z);root.add(m);return m
 }
 // Styles: house (boards and shingles), metal (ribbed shed) or office (flat roof).

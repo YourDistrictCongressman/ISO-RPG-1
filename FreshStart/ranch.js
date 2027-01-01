@@ -712,20 +712,45 @@ function ranchMission(){
   for(const w of workers)Object.assign(w,{civilian:true,hp:100,max:100,p:w.root.position,model:w.root});
   batchParts(land);makeBus();bird=ptarmigan(-30,-29);glints=[glint(-30,.8,-29,6),glint(circle.x,1,circle.z,7)]
  }
+ // A pressed steel jerrycan: an X in each face, three handles and a clamped spout.
+ function jerrycan(s,x,y,z,color,turn=0){
+  const dark=shadeHex(color,.74),lite=shadeHex(color,1.15),at=(a,b,c)=>[x+a*Math.cos(turn)+c*Math.sin(turn),y+b,z-a*Math.sin(turn)+c*Math.cos(turn)],slab=(a,b,c,w,h,d,t)=>{const p=at(a,b,c);s.box(...p,w,h,d,t,0,turn)},rail=(p,q,w,t)=>s.bar(at(...p),at(...q),w,t);
+  slab(0,.23,0,.36,.42,.17,color);slab(0,.23,0,.33,.46,.15,color);slab(0,.23,0,.375,.4,.02,dark);
+  for(const f of [-1,1]){rail([-.13,.08,f*.088],[.13,.38,f*.088],.025,lite);rail([.13,.08,f*.088],[-.13,.38,f*.088],.025,lite)}
+  for(const c of [-.055,0,.055]){rail([-.13,.52,c],[.06,.52,c],.022,dark);rail([-.13,.45,c],[-.13,.52,c],.022,dark);rail([.06,.45,c],[.06,.52,c],.022,dark)}
+  rail([.11,.44,0],[.17,.53,0],.075,dark);rail([.165,.52,0],[.185,.55,0],.09,0x2b2f30)
+ }
  // Overhead diesel tank with a hand pump, north of the farmhouse.
  function fuelStop(x,z){
   const g=site(x,z,2.6,1.6,3.4),s=sculpt(27),steel=0x4b5559,red=0xb0392a;
-  for(const a of [-.9,.9])for(const b of [-.45,.45]){s.bar([a,0,b],[a*.86,1.75,b*.86],.09,steel);s.box(a,.05,b,.3,.1,.3,0x9d9585)}
-  for(const a of [-.9,.9]){s.bar([a,.3,-.45],[a*.88,1.5,.4],.05,steel);s.bar([a,.3,.45],[a*.88,1.5,-.4],.05,steel);s.box(a*.86,1.8,0,.12,.1,1.1,steel)}
-  s.bar([-1.25,2.3,0],[1.25,2.3,0],1.12,0xd8d3c2);for(const a of [-1.25,1.25]){s.geo(ball,a,2.3,0,.3,1.1,1.1,0xd8d3c2);s.bar([a*.9-.03,2.3,0],[a*.9+.03,2.3,0],1.16,red)}
-  s.rod(.3,2.93,0,.26,.14,steel);s.bar([-.6,2.8,0],[-.6,3.15,0],.07,steel);
-  s.bar([-.65,1.8,.3],[-.65,1.05,.85],.07,0x2b2f30);s.rod(-.65,.5,.95,.16,1,steel);s.box(-.65,1.1,.98,.34,.42,.3,red);s.rod(-.65,1.1,1.15,.24,.04,0xeee3c9,Math.PI/2);
-  s.bar([-.86,1.1,1],[-1.1,.7,1.1],.05,0x1d2021);s.bar([-1.1,.7,1.1],[-.95,.42,1.25],.05,0x1d2021);
-  for(let i=0;i<3;i++)s.box(1.05+i*.04,.24+(i>1?.5:0),1.05+(i%2)*.36,.3,.46,.22,[0x47533e,red,0x47533e][i]);
+  const V3=(x,y,z)=>new T.Vector3(x,y,z),white=0xd8d3c2,black=0x26292a,chrome=0xa9aca6,brass=0xb98d3c,rust=0x8a5a36;
+  // Angle-iron legs on bolted feet, cross-braced, with saddles the tank rests in.
+  for(const a of [-.9,.9])for(const b of [-.45,.45]){s.bar([a,.1,b],[a*.93,1.78,b*.9],.1,steel);s.box(a,.06,b,.36,.12,.36,0x9d9585);s.box(a,.13,b,.24,.03,.24,steel);for(const u of [-.08,.08])for(const v of [-.08,.08])s.rod(a+u,.16,b+v,.03,.04,chrome)}
+  for(const a of [-.9,.9]){for(const q of [-1,1])s.bar([a,.3,q*.45],[a*.95,1.6,-q*.42],.045,steel);s.box(a*.97,.95,0,.07,.07,.1,steel);s.box(a*.93,1.74,0,.16,.1,1.06,steel);for(const q of [-1,1])s.box(a*.93,1.86,q*.42,.16,.22,.1,steel,q*.5)}
+  for(const q of [-1,1]){s.bar([-.9,1.55,q*.43],[.9,1.55,q*.43],.05,steel);s.bar([-.88,.35,q*.45],[.84,1.5,q*.42],.035,steel)}
+  // The tank: domed ends, weld seams, steel straps, a faded red band and some rust under the fittings.
+  const rows=[[-1.47,.001],[-1.46,.16],[-1.42,.32],[-1.34,.46],[-1.25,.54],[-1.2,.56],[-1.06,.56],[-1.06,.575],[-.98,.575],[-.98,.56],[-.42,.56],[-.41,.568],[-.38,.568],[-.37,.56],[.37,.56],[.38,.568],[.41,.568],[.42,.56],[.98,.56],[.98,.575],[1.06,.575],[1.06,.56],[1.2,.56],[1.25,.54],[1.34,.46],[1.42,.32],[1.46,.16],[1.47,.001]],n=24;
+  s.loft(rows.map(([x,r])=>Array.from({length:n},(_,j)=>{const a=j*2*Math.PI/n;return V3(x,2.3+r*Math.cos(a),r*Math.sin(a))})),(i,j)=>[7,8,19,20].includes(i)?red:i===11||i===12||i===15||i===16?0xb9b4a4:j>8&&j<15?0xc2bba6:white,false);
+  for(const a of [-.84,.84]){for(let j=0;j<n;j++){const p=k=>[a,2.3+.57*Math.cos(k*2*Math.PI/n),.57*Math.sin(k*2*Math.PI/n)];s.bar(p(j),p(j+1),.045,steel)}}
+  for(const [x,a,w,h] of [[.3,.5,.05,.24],[-.6,.55,.04,.3],[.62,-.6,.05,.2],[-.95,2.0,.16,.05],[1.12,1.9,.1,.06]])s.box(x,2.3+.562*Math.cos(a),.562*Math.sin(a),w,.008,h,rust,a);
+  // Fill neck with a locking lid, a mushroom vent, a level gauge and a lifting eye.
+  s.turned(.3,0,[[2.84,.19],[2.88,.19],[2.89,.13],[2.99,.13],[3.0,.16],[3.05,.16],[3.06,.001]],steel,14);for(let i=0;i<8;i++)s.rod(.3+.165*Math.sin(i*.785),2.895,.165*Math.cos(i*.785),.025,.03,chrome);s.bar([.2,3.08,0],[.4,3.08,0],.03,black);
+  s.turned(-.6,0,[[2.84,.05],[3.2,.04],[3.2,.1],[3.26,.09],[3.3,.001]],steel,10);s.turned(.72,0,[[2.84,.06],[2.95,.06],[2.96,.09],[3.03,.09],[3.04,.001]],brass,10);for(const x of [-.2,1.0])s.bar([x,2.84,0],[x,2.94,0],.05,chrome);
+  // A ladder hooked over the far end.
+  for(const q of [-.16,.16])s.bar([1.62,0,q],[1.3,2.72,q],.045,steel);for(let i=0;i<9;i++)s.bar([1.59-i*.034,.28+i*.29,-.16],[1.59-i*.034,.28+i*.29,.16],.032,steel);
+  // Outlet, filter and a valve with a red wheel, and the pipe down to the pump.
+  s.bar([-.65,1.76,0],[-.65,1.62,.0],.09,black);s.bar([-.65,1.62,0],[-.65,1.62,.42],.07,black);s.rod(-.65,1.62,.24,.14,.2,0x6a7468);s.bar([-.65,1.62,.42],[-.65,1.36,.86],.07,black);s.geo(carWheel,-.65,1.72,.42,.5,.5,.5,red,Math.PI/2);s.bar([-.65,1.62,.42],[-.65,1.73,.42],.03,chrome);
+  // The pump: a post on a plinth, a cast body, a faced dial, and a hose hung back to its nozzle.
+  s.box(-.65,.05,.95,.46,.1,.46,0x9d9585);s.rod(-.65,.5,.95,.15,.84,steel);s.box(-.65,.9,.95,.26,.05,.26,black);s.box(-.65,1.12,.98,.34,.42,.3,red);s.box(-.65,1.345,.98,.38,.05,.34,shadeHex(red,.8));s.box(-.65,.925,.98,.36,.03,.32,shadeHex(red,.8));
+  s.geo(sceneryRod,-.65,1.1,1.14,.27,.03,.27,chrome,Math.PI/2);s.geo(sceneryRod,-.65,1.1,1.152,.23,.03,.23,0xeee3c9,Math.PI/2);for(let i=0;i<8;i++){const a=i*.785;s.box(-.65+.09*Math.sin(a),1.1+.09*Math.cos(a),1.17,.012,.03,.004,black,0,0,-a)}
+  {const line=[[-.83,1.02,.98],[-.96,1.0,1.02],[-1.08,.8,1.06],[-1.1,.5,1.1],[-1.02,.3,1.13],[-.93,.34,1.13],[-.88,.6,1.1],[-.86,.86,1.06]];for(let i=1;i<line.length;i++)s.bar(line[i-1],line[i],.05,0x1d2021);s.bar([-.86,.86,1.06],[-.84,1.06,1.04],.06,chrome);s.bar([-.84,1.06,1.04],[-.9,1.2,1.1],.035,chrome);s.box(-.84,.98,1.1,.04,.14,.05,black)}
+  // A warning plate, a drip tray, and jerrycans waiting their turn.
+  s.box(.5,1.28,.47,.4,.28,.02,0xe0b13a);s.box(.5,1.28,.482,.34,.22,.01,black);s.box(.5,1.28,.488,.26,.06,.01,0xe0b13a);s.box(-.95,.02,1.3,.5,.03,.34,0x3a3f40);s.box(-.95,.038,1.3,.42,.008,.27,0x1a1712);
+  for(const [x,z,c,t] of [[1.02,1.05,0x47533e,.1],[1.1,1.42,red,-.15],[1.44,1.18,0x47533e,.3]])jerrycan(s,x,0,z,c,t);
   s.mesh(g);signBoard(g,'DIESEL',0,.59,2.3,1.3,'#7c2a20');
   const crank=new T.Group();g.add(crank);crank.position.set(-.65,1.12,1.18);prop(.12,.05,0,.3,.04,.05,0x2b2f30,box,crank);
   pump.crank=prop(.26,.1,0,.05,.05,.13,0xe5b04c,pole,crank);pump.crank.rotation.x=Math.PI/2;pump.arm=crank;
-  can=new T.Group();can.name='Fuel can';scene.add(can);const c=sculpt(6);c.box(0,.24,0,.36,.46,.19,red);c.box(0,.24,.1,.24,.3,.01,0x8a2a1f);for(const a of [-1,0,1])c.bar([-.1,.52,a*.05],[.1,.52,a*.05],.025,0x8a2a1f);c.bar([.15,.44,0],[.22,.54,0],.06,0x2b2f30);c.mesh(can);can.position.set(x-1.35,0,z+1.35)
+  can=new T.Group();can.name='Fuel can';scene.add(can);const c=sculpt(6);jerrycan(c,0,0,0,red);c.mesh(can);can.position.set(x-1.35,0,z+1.35)
  }
  function carry(dt,hostile,squad){
   if(fueled)return;
@@ -812,6 +837,60 @@ function ranchMission(){
   s.mesh(g)
  }
 
+ // The bus's bodywork: a ribbed, crowned roof, a tapered hood between flat fenders, lamps, mirrors, the stop
+ // arm, rivets, lettering and everything that hangs underneath. The front is +z and the door is on -x.
+ function dressBus(root,paint){
+  const s=sculpt(77),V3=(x,y,z)=>new T.Vector3(x,y,z),lite=shadeHex(paint,1.12),low=shadeHex(paint,.84),black=0x232325,chrome=0xbfc2bd,roof=0xffecc7,seam=0xd9ccac,lens=0xfff2c8,redLens=0xc92d1a,amberLens=0xf08a24;
+  const crown=[[-1.24,2.8],[-1.26,2.88],[-1.17,2.97],[-.85,3.05],[-.4,3.09],[.4,3.09],[.85,3.05],[1.17,2.97],[1.26,2.88],[1.24,2.8]],at=(z,k=1,lift=0)=>crown.map(([x,y])=>V3(x*(.96+.04*k),2.8+(y-2.8)*k+lift,z));
+  s.loft([at(-3.76,.35),at(-3.7,.8),at(-3.5),at(2.3),at(2.56,.85),at(2.64,.4)],(i,j)=>j===9?ink:j===0||j===8?seam:roof);
+  for(let i=0;i<8;i++){const z=-3.3+i*.79;for(let j=1;j<8;j++)s.bar([crown[j][0],crown[j][1]+.006,z],[crown[j+1][0],crown[j+1][1]+.006,z],.035,seam)}
+  for(const q of [-1,1])s.bar([q*1.27,2.83,-3.66],[q*1.27,2.83,2.5],.05,ink);
+  // Two roof hatches with hinges and handles, and a strobe toward the back.
+  for(const z of [-2.1,.66]){s.box(0,3.11,z,.86,.05,.66,ink);s.box(0,3.15,z,.8,.06,.6,0xeee0bd);s.box(0,3.185,z,.6,.02,.4,roof);for(const q of [-.25,.25])s.box(q,3.17,z-.32,.12,.04,.06,chrome);s.bar([-.1,3.2,z+.24],[.1,3.2,z+.24],.025,black)}
+  s.rod(0,3.11,-3.06,.16,.06,black);s.geo(sceneryBall,0,3.17,-3.06,.07,.08,.07,0xeaf6f7);
+  // Warning lamps in hooded black pods and a row of markers above each end.
+  for(const [z,f] of [[2.54,1],[-3.68,-1]]){
+   s.box(0,2.72,z-.03*f,2.3,.24,.07,paint);
+   for(const q of [-1,1])for(const [x,c] of [[.98,redLens],[.73,amberLens]]){s.box(q*x,2.72,z+.01*f,.22,.22,.04,black);s.geo(sceneryRod,q*x,2.72,z+.04*f,.17,.03,.17,c,Math.PI/2);s.box(q*x,2.83,z+.07*f,.2,.018,.1,black)}
+   for(const x of [-.24,0,.24])s.box(x,2.9,z+.02*f,.1,.04,.05,f>0?amberLens:redLens)
+  }
+  // Hood: tapered, with a raised center, side louvres, latches and a handle.
+  s.loft([[2.4,1.0,1.6],[2.55,.98,1.58],[3.35,.84,1.47],[3.56,.8,1.4],[3.62,.78,1.3]].map(([z,w,y])=>[[-w,.72],[-w,y-.16],[-w+.07,y-.04],[-w+.24,y],[w-.24,y],[w-.07,y-.04],[w,y-.16],[w,.72]].map(([x,h])=>V3(x,h,z))),(i,j)=>j===3?lite:j===7?black:j===2||j===4?lite:paint);
+  s.loft([[2.5,.34,1.61],[3.3,.27,1.505],[3.5,.24,1.45]].map(([z,w,y])=>[[-w,y-.05],[-w+.04,y+.015],[w-.04,y+.015],[w,y-.05]].map(([x,h])=>V3(x,h,z))),paint);s.box(0,1.47,3.52,.2,.03,.05,chrome);
+  s.box(0,1.63,2.42,2.16,.05,.1,ink);
+  for(const q of [-1,1]){
+   for(let j=0;j<6;j++)s.box(q*(.985-j*.011),1.26,2.56+j*.1,.03,.2,.05,low,0,-q*.3);s.box(q*.9,1.34,3.16,.06,.13,.06,black);
+   // Flat-topped fender rolled over the wheel, with an indicator and a round mirror for the crosswalk.
+   const line=[[2.34,.86],[2.42,1.1],[2.6,1.2],[3.36,1.2],[3.52,1.14],[3.62,.98],[3.63,.72]];
+   s.loft(line.map(([z,y])=>[[.74,y],[1.2,y],[1.25,y-.06],[1.22,y-.07],[.74,y-.05]].map(([x,h])=>V3(q*x,h,z))),(i,j)=>j===0?lite:j<3?paint:black);
+   s.box(q*1.08,1.24,3.42,.1,.06,.16,black);s.box(q*1.08,1.24,3.5,.09,.05,.02,amberLens);
+   s.bar([q*1.02,1.2,3.3],[q*1.16,1.62,3.5],.028,black);s.bar([q*.82,1.4,3.0],[q*1.16,1.62,3.5],.024,black);s.geo(sceneryBall,q*1.17,1.68,3.52,.12,.13,.07,black);s.geo(sceneryBall,q*1.17,1.68,3.55,.1,.11,.06,0xa9bfc4);
+   // Headlamp in a bright bezel with its park lamp under it.
+   s.box(q*.98,.98,3.64,.36,.34,.04,chrome);s.geo(sceneryRod,q*.98,1.0,3.665,.27,.04,.27,black,Math.PI/2);s.geo(sceneryRod,q*.98,1.0,3.68,.23,.04,.23,lens,Math.PI/2);s.box(q*.98,.81,3.67,.26,.05,.03,amberLens);
+   // Wiper, and the upper body's front corner.
+   s.bar([q*.18,1.63,2.5],[q*.62,1.98,2.52],.022,black);s.bar([q*.42,1.72,2.53],[q*.78,2.18,2.53],.018,black);
+   // Rivets along the roof line and rub rails, reflectors, skirt seams and a mud flap.
+   for(let i=0;i<20;i++){const z=-3.5+i*.3;if(q<0&&z>1.45)continue;s.box(q*1.205,2.76,z,.012,.025,.025,low);if(z<1.5)s.box(q*1.23,1.46,z,.012,.022,.022,0x4a4645)}
+   for(const z of [-3.45,1.3])s.box(q*1.212,1.2,z,.015,.1,.1,z<0?redLens:amberLens);for(const z of [-1.62,-.8,.05,.9])s.box(q*1.203,1.18,z,.008,.5,.016,low);
+   s.box(q*1.0,.42,-3.06,.44,.44,.025,black);s.box(q*1.0,.42,2.3,.4,.3,.025,black);
+   // Under the floor: skirts, a battery box or the fuel tank in its cage.
+   s.box(q*1.16,.68,-.5,.05,.2,2.1,low);s.box(q*.86,.44,-.35,.46,.3,q>0?1.25:.7,q>0?0x35383a:0x4a4540);for(const z of q>0?[-.8,-.35,.1]:[-.55,-.15])s.box(q*.86,.44,z,.5,.34,.05,black);
+   s.box(q*.4,.5,-.1,.1,.18,6.6,0x2c2a29);s.box(q*1.24,.59,3.5,.1,.2,.3,0xb7b5a8);s.box(q*1.24,.59,-3.52,.1,.2,.3,0xb7b5a8);s.bar([q*.5,.5,3.78],[q*.5,.62,3.86],.05,black);
+   s.box(q*.9,-3.67+4.79,-3.67,.2,.1,.05,amberLens);s.box(q*.9,1.27,-3.67,.18,.1,.05,0xe9e6dc)
+  }
+  for(const z of [-2.39,2.98])s.bar([-.95,.52,z],[.95,.52,z],.13,0x2c2a29);s.geo(sceneryBall,0,.52,-2.39,.2,.2,.22,0x2c2a29);s.bar([0,.55,-2.3],[0,.6,1.9],.09,0x6e6b66);
+  s.bar([.3,.4,1.4],[.3,.4,-1.6],.1,0x77706a);s.bar([.3,.4,-1.6],[.55,.42,-3.82],.09,0x77706a);
+  // Grille: bright frame, bars, an emblem; plates front and back, and a push bar on the bumper.
+  s.box(0,1.03,3.62,1.5,.56,.05,black);for(const y of [.76,1.3])s.box(0,y,3.65,1.54,.05,.05,chrome);for(const q of [-1,1])s.box(q*.75,1.03,3.65,.05,.58,.05,chrome);for(let j=0;j<6;j++)s.box(0,.83+j*.08,3.655,1.44,.028,.035,j%2?chrome:seam);s.box(0,1.03,3.68,.22,.14,.02,redLens);
+  s.box(0,.59,3.77,.4,.17,.02,0xf3ead0);s.box(0,.59,3.785,.28,.06,.01,0x27415a);s.box(-.62,1.2,-3.665,.36,.17,.02,0xf3ead0);s.box(-.62,1.2,-3.68,.24,.06,.01,0x27415a);
+  // The stop arm folds flat behind the driver's window, on two hinges.
+  const oct=(x,r,c)=>s.loft([[x,r],[x+.016,r]].map(([v,k])=>Array.from({length:8},(_,j)=>{const a=(j+.5)*Math.PI/4;return V3(v,1.19+k*Math.cos(a),1.94+k*Math.sin(a))})),c);
+  s.box(1.235,1.19,1.56,.05,.3,.07,black);s.bar([1.26,1.19,1.56],[1.27,1.19,1.94],.04,chrome);oct(1.27,.26,0xf3ead6);oct(1.284,.235,0xb5281c);
+  s.mesh(root).name='Bus bodywork';
+  const sign=(text,x,y,z,turn,w,c='#f3ab29',k='#231f20')=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=turn;root.add(g);signBoard(g,text,0,0,0,w,c,k)};
+  sign('SCHOOL BUS',0,2.73,2.553,0,1.16);sign('SCHOOL BUS',0,2.73,-3.693,Math.PI,1.16);
+  sign('COUNTY SCHOOLS',1.212,1.18,.1,Math.PI/2,1.5);sign('COUNTY SCHOOLS',-1.212,1.18,.5,-Math.PI/2,1.5);sign('STOP',1.304,1.19,1.94,Math.PI/2,1.1,'transparent','#fff6e6')
+ }
  function makeBus(display=false){
   bus=new T.Group();bus.name='County bus';scene.add(bus);bus.position.set(0,0,6);
   busBlock={x:0,z:6,w:2.5,d:7.4,h:2.89};if(!display)blocks.push(busBlock);
@@ -824,7 +903,6 @@ function ranchMission(){
    put(.82*s,-3.59,1.94,.75,.11,1.88,amber);
    put(.43*s,-3.61,1.93,.055,.14,1.86,ink);
    if(s>0)for(const y of [1.18,2.43])put(.44,-3.66,y,.08,.08,.19,ink,pole);
-   put(.87*s,-3.665,2.67,.16,.08,.16,0xb53220,ball)
   }
   put(0,-3.6,1.37,.82,.13,.73,amber);
   put(0,-3.6,2.73,.82,.13,.27,amber);
@@ -844,11 +922,8 @@ function ranchMission(){
     put(s*.71,z-.315,2.05,.8,.13,.05,cream)
    }
   }
-  put(0,3,1.06,2.21,1.23,.91,amber);put(0,3.63,1.13,1.44,.06,.69,ink);
-  for(let j=0;j<5;j++)put(0,3.68,.93+j*.106,1.26,.04,.024,cream);
+  dressBus(bus,amber);
   vehicleGlass(put(0,2.45,2.07,2.24,.045,.96,0x345465));put(0,2.53,2.11,.045,.07,1,ink);
-  put(0,-.58,2.91,2.5,6.32,.15,cream);put(0,2.47,2.7,1.09,.08,.17,ink);
-  for(let j=0;j<3;j++)put(0,-2.8+j*2.1,3.03,1,.7,.11,0xe5dbbc);
   put(.56,1.54,1.59,.68,.16,1.04,ink);
   put(.56,1.82,1.35,.68,.56,.14,ink);
   put(.56,2.24,1.62,.74,.38,.22,ink);
@@ -863,8 +938,6 @@ function ranchMission(){
   }
   for(const s of [-1,1]){
    put(0,3.65*s,.59,2.5,.21,.22,0xb7b5a8);
-   put(.94*s,3.61,1.27,.29,.14,.29,cream,ball);
-   put(.94*s,2.49,2.7,.18,.1,.18,0xe63313,ball);
    put(.9*s,-3.67,.96,.28,.12,.27,0xc7371f);
    for(const y of [.89,1.46,2.55])put(1.2*s,-1.07,y,.054,5.12,.076,ink);
    for(let j=0;j<6;j++){

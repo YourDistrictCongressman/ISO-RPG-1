@@ -394,7 +394,18 @@ function twinFallsWater(bend,exits){
   for(const q of [-1,1]){s.bar([q*.3,0,-.3],[q*.3,.44,.28],.035,pale);s.bar([q*.3,0,.3],[q*.3,.44,-.26],.035,pale);s.bar([q*.3,.42,-.24],[q*.3,1.02,-.5],.035,pale);s.bar([q*.34,.66,-.34],[q*.34,.66,.24],.045,0xb98a5b);s.bar([q*.34,.44,.24],[q*.34,.66,.24],.03,pale)}
   for(let i=0;i<6;i++){s.box(0,.43,-.22+i*.095,.6,.018,.075,i%2?0xf2ead2:0x2f8f7a);s.box(0,.5+i*.095,-.275-i*.041,.6,.075,.018,i%2?0x2f8f7a:0xf2ead2,-.42)}
   s.mesh(g);
-  const c=site(x-1.45,z-.2),b=sculpt(9);b.box(0,.2,0,.62,.4,.42,0xc8412f);b.box(0,.43,0,.66,.08,.46,0xf3ead6);b.bar([-.3,.3,.24],[.3,.3,.24],.03,0xf3ead6);b.box(.5,.06,.1,.22,.12,.3,0x4f7f4a);b.mesh(c);
+  const c=site(x-1.6,z-.2),b=sculpt(9),shell=0xc8412f,liner=0xf3ead6,trim=0x9d2f21,steel=0xb9bdb8;
+  // The cooler stands open for the catch: thick walls, a pale liner, ice and two bottles, the lid tipped back on its hinges.
+  b.box(0,.05,0,.84,.06,.46,shell);for(const q of [-1,1]){b.box(0,.23,q*.225,.88,.38,.05,shell);b.box(q*.415,.23,0,.05,.38,.5,shell);b.box(0,.24,q*.19,.78,.37,.025,liner);b.box(q*.38,.24,0,.025,.37,.4,liner);b.box(0,.43,q*.215,.9,.03,.07,liner);b.box(q*.41,.43,0,.07,.03,.5,liner);
+   b.box(0,.12,q*.253,.86,.025,.01,trim);for(const a of [-1,1])b.box(a*.37,.02,q*.17,.09,.04,.09,0x2a2c2c);
+   b.box(q*.447,.33,0,.02,.07,.2,steel);b.bar([q*.47,.33,-.08],[q*.47,.33,.08],.025,0x2a2c2c);b.box(q*.25,.44,-.25,.1,.05,.03,steel)}
+  b.box(0,.24,.256,.34,.13,.008,liner);b.box(0,.24,.262,.26,.05,.006,0x2f6f80);b.box(0,.39,.262,.09,.07,.02,steel);b.bar([.36,.08,.25],[.36,.08,.29],.05,liner);
+  b.box(0,.25,0,.74,.05,.36,0xbfdde0);for(let i=0;i<34;i++)b.box((b.roll()-.5)*.68,.28+.05*b.roll(),(b.roll()-.5)*.3,.07,.06,.07,[0xe6f4f4,0xcfe8ea,0xf6fbfa][i%3],b.roll()*3,b.roll()*3,b.roll());
+  for(const [x,z,k] of [[.3,-.1,.3],[.31,.07,-.25]]){b.bar([x,.27,z],[x+.05*k,.43,z],.07,0x6a4320);b.bar([x+.05*k,.43,z],[x+.08*k,.5,z],.032,0x6a4320);b.bar([x+.08*k,.5,z],[x+.085*k,.52,z],.04,0xe0b13a)}
+  {const a=-.32,at=(y,z)=>[.46+y*Math.cos(a)-z*Math.sin(a),-.27+y*Math.sin(a)+z*Math.cos(a)],slab=(x,y,z,w,h,d,t)=>{const [v,k]=at(y,z);b.box(x,v,k,w,h,d,t,a)};
+   slab(0,.25,-.03,.9,.5,.05,liner);slab(0,.25,.002,.76,.38,.02,0xfffaf0);slab(0,.25,-.06,.8,.4,.015,0xe3d9c2);slab(0,.47,-.03,.2,.04,.07,trim)}
+  // A tackle box beside it.
+  b.box(.72,.09,.06,.3,.16,.2,0x4f7f4a);b.box(.72,.185,.06,.32,.035,.22,0x3e6a3b);b.bar([.63,.235,.06],[.81,.235,.06],.022,0x26292a);for(const q of [-.09,.09])b.bar([.72+q,.2,.06],[.72+q,.235,.06],.02,0x26292a);b.box(.72,.16,.168,.05,.05,.012,steel);b.mesh(c);
   for(const q of [-.13,.13]){const f=sculpt(3);f.bar([q,0,0],[q*.1,.5,0],.035,0x6b4f36);f.bar([q*.1,.5,0],[q*.9,.62,0],.03,0x6b4f36);f.mesh(site(x+.28,shore-.42))}
   // The rod is a chain, so it can bow under load.
   const rod=new T.Group(),links=[];scene.add(rod);rod.name='Fishing rod';
@@ -405,6 +416,8 @@ function twinFallsWater(bend,exits){
   const line=prop(0,0,0,.013,.013,1,0xf4f6f2);line.castShadow=false;
   const bob=new T.Group();scene.add(bob);prop(0,0,.05,.13,.13,.1,0xd8392b,sceneryBall,bob);prop(0,0,0,.12,.12,.08,0xf5f1e4,sceneryBall,bob);
   const fish=salmonModel();fish.scale.setScalar(.88);scene.add(fish);fish.visible=false;
+  // What was landed stays on the ice, its tail over the rim.
+  const kept=salmonModel();kept.scale.setScalar(.8);kept.position.set(-.06,.4,0);kept.rotation.set(-.1,Math.PI/2+.12,1.35,'YXZ');kept.visible=false;c.add(kept);
   const rings=[ripple(),ripple(),ripple()],spray=Array.from({length:14},()=>{const m=prop(0,0,-1,.07,.07,.07,0xdff4ee,sceneryBall);m.visible=false;m.castShadow=false;return m});
   const spark=glint(x+.3,1.5,z+.3,8),rest={p:V(x+.28,shore-.95,.42),yaw:-.75,tilt:-.5},cast=V(x-1.75,shore+2.2,.06);
   // Pick up, wait, strike, three pumps of the rod, lift the fish clear, unhook it,
@@ -449,6 +462,7 @@ function twinFallsWater(bend,exits){
     for(let i=0;i<3;i++)if(past(beat.fight+(i+.46)*pump))report('reel',u.p);
     if(past(beat.lift)){report('splash',u.p);reeled=true}
     if(past(beat.free+.1)){u.hp=Math.min(u.max,u.hp+30);sound(780,.05,.3);say(job.found?'Another salmon • +30 HP':'Easter egg found: gone fishing • Salmon for lunch, +30 HP');if(!job.found){job.found=true;spark.visible=false;speak(u,'Look at the size of that!',2)}refresh()}
+    if(past(beat.rest-.03))kept.visible=true;
     if(t>=beat.end){drop();job.time=0;job.again=clock+20;fish.visible=false}
    }
    const t=job.time,held=u&&t>0?ease(.2,.9,t)*(1-ease(beat.rest,beat.end-.15,t)):0,{pull,wind,on,gain=0}=work(t);
@@ -476,7 +490,7 @@ function twinFallsWater(bend,exits){
     fish.quaternion.copy(hang).slerp(flat,show);
     fish.position.copy(mouth).sub(new T.Vector3(0,0,.42).applyQuaternion(fish.quaternion));
     if(u&&show)fish.position.lerp(turned(u,.06,.4,1.3),show);
-    const go=ease(beat.toss,beat.rest,t);if(go){fish.position.lerp(V(x-1.45,z-.2,.5),go);fish.position.y+=.7*Math.sin(Math.PI*go);fish.rotateX(go*5)}
+    const go=ease(beat.toss,beat.rest,t);if(go){fish.position.lerp(V(x-1.6,z-.2,.34),go);fish.position.y+=.7*Math.sin(Math.PI*go);fish.rotateX(go*5)}
     fish.visible=t<beat.rest-.03;fish.userData.flex(clock,.25+.75*thrash);
     hook=mouth.clone();if(away){const dangle=end.clone();dangle.y-=.55;hook.lerp(dangle,away)}
    }else if(!u||t<beat.lift)fish.visible=false;
