@@ -1,5 +1,5 @@
 'use strict';
-// ---- TEMPORARY with the Tank Test map: eight concept walking mechs, each in a self-driven and a crewed version.
+// ---- TEMPORARY with the Tank Test map: twelve concept walking mechs, each in a self-driven and a crewed version.
 // Models and poses only. tanktest.js makes them into units. To remove them, delete this file, its script tag in
 // tools/mission-shell.html, its name in tools/sim.cjs, and the lines in tanktest.js that say mech.
 // Metres, +y up, front is +z, the machine's left is +x. The colours and helpers below are its own on purpose:
@@ -51,7 +51,8 @@ const lamp=(parent,x,y,z,r,c=0xfff0c0,sq)=>{const o=new T.Mesh(sq?new T.BoxGeome
 // The moving frame every mech shares: legs that plant their feet, arms that recoil, rams that follow.
 function frame(o){
  const root=new T.Group(),torso=G(root),M={root,torso,o,legs:[],arms:[],rams:[],hatches:[],spins:[],crouch:0,aim:0,lift:0,open:0};
- M.leg=(f)=>{for(const q of [1,-1]){const L={q,x:q*o.stance},g=L.g=[G(root),G(root),G(root),G(root)];['thigh','shin','hock','foot'].forEach((n,i)=>part(g[i],7+i+q,f[n],q));M.legs.push(L)}};
+ // o.pair: a second pair of legs, half that length behind and ahead of the middle. They walk in diagonal pairs.
+ M.leg=(f)=>{for(const z of o.pair?[o.pair/2,-o.pair/2]:[0])for(const q of [1,-1]){const L={q,x:q*o.stance,z,dir:z<0?-o.dir:o.dir},g=L.g=[G(root),G(root),G(root),G(root)];['thigh','shin','hock','foot'].forEach((n,i)=>part(g[i],7+i+q,f[n],q));M.legs.push(L)}};
  M.arm=(f)=>{for(const q of [1,-1]){const [x,y,z]=f.at,[ex,ey,ez]=f.elbow,up=G(torso,q*x,y,z),fore=G(up,q*ex,ey,ez),gun=G(fore);part(up,21+q,f.upper,q);part(fore,23+q,f.mount,q);part(gun,25+q,f.gun,q);const A={q,up,fore,gun,kick:0,muzzles:f.muzzles,flash:[]};
    if(f.spin){A.spin=G(gun,...f.spin.at);part(A.spin,27,f.spin.build,q);A.turn=0}
    for(const m of f.muzzles){const p=G(gun,m[0]*q,m[1],m[2]);const c=new T.Mesh(new T.ConeGeometry(.17,.75,7),glow(0xffb43a));c.rotation.x=Q;c.position.z=.36;const h=new T.Mesh(new T.IcosahedronGeometry(.16,0),glow(0xfff1b8));p.add(c,h);p.visible=false;A.flash.push(p)}
@@ -60,14 +61,14 @@ function frame(o){
  const w1=V3(),w2=V3(),up=V3(0,1,0);
  // Two-bone reach from hip to hock in the side plane. dir 1 bends the knee forward, -1 back.
  function plant(L,hy,hz,fy,fz,pitch){
-  const [a,b,c]=o.bones,t=o.tilt+pitch*.5,ky=fy+c*Math.cos(t),kz=fz-c*Math.sin(t),dy=ky-hy,dz=kz-hz,d=clamp(Math.hypot(dy,dz),Math.abs(a-b)+.02,a+b-.005),base=Math.atan2(-dz,-dy),k=Math.acos(clamp((a*a+d*d-b*b)/(2*a*d),-1,1)),r=base-o.dir*k;
+  const [a,b,c]=o.bones,t=o.tilt+pitch*.5,ky=fy+c*Math.cos(t),kz=fz-c*Math.sin(t),dy=ky-hy,dz=kz-hz,d=clamp(Math.hypot(dy,dz),Math.abs(a-b)+.02,a+b-.005),base=Math.atan2(-dz,-dy),k=Math.acos(clamp((a*a+d*d-b*b)/(2*a*d),-1,1)),r=base-L.dir*k;
   const ny=hy-a*Math.cos(r),nz=hz-a*Math.sin(r),r2=Math.atan2(-(kz-nz),-(ky-ny));
   const [g,h,i,f]=L.g;g.position.set(L.x,hy,hz);g.rotation.x=r;h.position.set(L.x,ny,nz);h.rotation.x=r2;i.position.set(L.x,ky,kz);i.rotation.x=-t;f.position.set(L.x,fy,fz);f.rotation.x=pitch}
  // phase in steps, go 0..1 how much of a walk, t seconds
  M.pose=(phase,go,t)=>{
   const S=o.stride,hip=mix(o.hip,o.low,ease(M.crouch)),bob=go*o.bob*Math.cos(phase*4*PI)+(1-go)*.008*Math.sin(t*1.7),hy=hip+bob;
-  for(const L of M.legs){const p=(phase+(L.q>0?0:.5))%1,st=.6;let z,y=0,r=0;if(p<st){z=S/2-S*p/st;if(p>.48)r=(p-.48)/.12*.35;}else{const k=(p-st)/(1-st);z=-S/2+S*ease(k);y=o.lift*Math.sin(PI*k);r=.35*(1-k)*(1-k)-.22*Math.sin(PI*k)*k}
-   plant(L,hy,o.hipz||0,o.ankle+go*(y+(r>0?r*.12:0)),(o.footz||0)+go*z+(1-go)*L.q*.08,go*r)}
+  for(const L of M.legs){const p=(phase+(L.q>0?0:.5)+(L.z<0?.5:0))%1,st=.6;let z,y=0,r=0;if(p<st){z=S/2-S*p/st;if(p>.48)r=(p-.48)/.12*.35;}else{const k=(p-st)/(1-st);z=-S/2+S*ease(k);y=o.lift*Math.sin(PI*k);r=.35*(1-k)*(1-k)-.22*Math.sin(PI*k)*k}
+   plant(L,hy,(o.hipz||0)+L.z,o.ankle+go*(y+(r>0?r*.12:0)),(o.footz||0)*(L.z<0?-1:1)+L.z+go*z+(1-go)*L.q*.08,go*r)}
   torso.position.set(go*.05*Math.sin(phase*2*PI),hy+o.waist,o.hipz||0);torso.rotation.set(go*(.03+.02*Math.cos(phase*4*PI+.6)),go*.05*Math.sin(phase*2*PI),go*-.028*Math.sin(phase*2*PI));
   for(const A of M.arms){A.up.rotation.x=go*A.q*.07*Math.sin(phase*2*PI);const raise=(o.raiseBoth||A.q>0)?ease(M.lift)*o.raise:0;A.fore.rotation.x=-raise+(1-M.aim)*(1-ease(M.lift))*(o.droop??.22)+.02*Math.sin(t*1.3+A.q);A.gun.position.z=-A.kick*o.recoil;if(A.spin)A.spin.rotation.z=A.turn}
   for(const h of M.hatches)h.g.rotation[h.ax]=h.by*ease((M.open-(h.from||0))/(1-(h.from||0)));
@@ -264,6 +265,135 @@ function roughneck(crew){
  M.info={seatY:.3-.34,seatZ:.36,path:[[2.9,.9],[1.5,.36]],yaw:-Q,climb:[[1.45,0,.36],[1.24,'T-.1',.36],[.62,'T.3',.36]]};return M}
 
 Object.assign(made,{maverick,gunslinger,roughneck,ranger})
+})();
+// Four more.
+(()=>{
+// ---- MUSTANG: the light scout. Reverse knees, a caged cockpit, and a lightweight autocannon on each arm.
+function mustang(crew){
+ const M=frame({stance:.42,hip:1.66,low:.86,waist:.12,bones:[.78,.94,.2],tilt:0,dir:-1,hipz:-.06,footz:.04,ankle:.11,stride:1.5,lift:.36,bob:.06,raise:0,recoil:.16,cadence:.95,droop:.12,gun:{n:10,wait:.11}}),{torso}=M;
+ M.leg({
+  thigh(s,q){joint(s,q,.19,.3);s.side([[-.14,.02],[.13,.06],[.15,-.2],[.05,-.78],[-.07,-.78],[-.16,-.4]],-.1,.1,TAN,SHADE);s.side([[.09,.06],[.19,0],[.19,-.2],[.1,-.56],[.06,-.5]],-.14,.14,LITE,TAN);s.box(q*.115,-.3,0,.03,.34,.15,RED);s.bolts('x',[[q*.135,-.17,0],[q*.135,-.43,0]],.018);s.tube([[-q*.11,-.06,-.1],[-q*.15,-.36,-.15],[-q*.12,-.7,-.06]],.018,BLACK,7)},
+  shin(s,q){joint(s,q,.15,.3);s.side([[-.09,-.02],[.09,0],[.08,-.5],[.05,-.9],[-.05,-.9],[-.1,-.5]],-.075,.075,TAN,SHADE);s.side([[.06,-.1],[.13,-.16],[.12,-.56],[.06,-.64]],-.105,.105,LITE,TAN);s.lathe('y',0,-.94,0,[[0,.07],[.1,.07],[.1,.095],[.15,.095]],CHROME,12);s.bar([q*.1,-.1,-.05],[q*.1,-.84,-.03],.024,BLACK);
+   // Leaf springs down the back of the shin soak up a run.
+   for(let i=0;i<3;i++)s.box(0,-.44-.02*i,-.125-.022*i,.11,.66-.16*i,.016,METAL,.05)},
+  hock(s){s.drum('x',0,0,0,.085,.19,DARK,14);s.lathe('y',0,-.22,0,[[0,.065],[.2,.065],[.22,.05]],METAL,12)},
+  foot(s){s.ball(0,.03,0,.1,METAL,.09);s.cast([[-.11,.15,-.15,.17,.05,RUBBER],[-.06,.15,-.15,.17,.05,DARK],[.02,.1,-.1,.1,.04,TAN]]);for(const a of [-1,1]){s.side([[.1,-.11],[.1,.02],[.28,-.01],[.44,-.07],[.46,-.11]],a*.03,a*.15,TAN,LITE);s.box(a*.09,-.1,.3,.13,.024,.3,RUBBER)}s.side([[-.14,-.11],[-.14,0],[-.3,-.05],[-.34,-.11]],-.07,.07,TAN,LITE)}});
+ for(const L of M.legs)for(const a of [-1,1])M.ram(L.g[0],[a*.07,-.1,-.13],L.g[1],[a*.06,-.22,-.1],.032);
+ const nose=slope(.16,.58,.5,.74),win=slope(.52,.72,1.3,.28);
+ part(torso,2,s=>{hullPelvis(s,.38);
+  // A shallow tub: armour to the elbows, and steel tube above it.
+  s.cast([[.04,.3,-.4,.4,.1,SHADE],[.16,.42,-.5,.58,.12,TAN],[.5,.5,-.54,.74,.14,TAN],[.58,.46,-.5,.68,.12,LITE]],true);if(crew)seat(s,.08,-.1);else s.box(0,.55,.06,.84,.05,1.0,SHADE);
+  tile(s,nose,.5,0,.56,.26,.05,LITE);s.star(-.3,.38,.73,.09,BONE);stencil(s,'88',.3,.38,.735,.13);
+  for(const q of [-1,1]){sidePlate(s,q,.49,.36,.08,.3,.62,LITE,.045);stencil(s,'88',q*.545,.37,.08,.16,q);s.tube([[q*.24,.14,.58],[q*.24,.1,.66],[q*.24,.2,.69],[q*.24,.24,.62]],.02,METAL,7);
+   // Cage: front posts, roof rails and rear hoop.
+   s.tube([[q*.45,.56,.64],[q*.4,1.28,.26],[q*.4,1.4,.12],[q*.4,1.42,-.4],[q*.43,1.1,-.52],[q*.45,.56,-.52]],.034,DARK,9);s.bar([q*.42,1.05,.38],[q*.44,1.05,-.5],.032,DARK)}
+  for(const z of [[1.3,.24],[1.42,-.1],[1.42,-.42]])s.bar([-.4,z[0],z[1]],[.4,z[0],z[1]],.046,DARK);
+  // Roof plate against shrapnel, with the lamp bar on its front edge.
+  s.cast([[1.43,.43,-.5,.12,.1,SHADE],[1.48,.42,-.49,.1,.1,TAN]]);
+  // Engine pack low on the back, twin intakes, one big exhaust.
+  s.cast([[.18,.34,-.98,-.5,.08,SHADE],[.28,.4,-1.04,-.5,.1,TAN],[.82,.4,-1.02,-.5,.1,TAN],[.94,.3,-.92,-.52,.08,LITE]]);louvre(s,0,.56,-1.04,.52,.36,6,'z');for(const q of [-1,1]){s.lathe('z',q*.3,.98,-.9,[[0,0],[0,.1],[.03,.115],[.34,.115],[.38,.09],[.38,0]],METAL,14);s.box(q*.41,.56,-.77,.02,.3,.3,RED)}stack(s,0,.94,-.84,.5);aerial(s,.3,1.48,-.4,1.1)});
+ if(crew){pane(torso,[-.43,.6,.7],[.43,.6,.7],[.39,1.28,.3],[-.39,1.28,.3]);
+  // The side bar and its light door swing down as one step.
+  const d=G(torso,.5,.52,.1);part(d,5,s=>{s.box(.02,.24,0,.05,.42,.84,LITE);s.box(.05,.24,0,.02,.3,.66,TAN);s.bar([.02,.47,-.44],[.02,.47,.44],.04,DARK);for(const z of [-.3,.3])s.drum('z',0,.01,z,.04,.14,METAL,10);for(let i=0;i<2;i++)s.box(-.02,.14+i*.2,0,.04,.035,.6,METAL)});M.hatches.push({g:d,ax:'z',by:-2.4})}
+ else{sensor(M,0,.62,.14);part(torso,7,s=>{s.box(0,.76,-.3,.6,.34,.34,DARK);for(let i=0;i<3;i++)s.box(0,.68+i*.09,-.12,.5,.03,.02,BRASS)})}
+ part(torso,9,s=>{for(const q of [-1,1]){guardLamp(s,M,q*.3,1.5,.16);guardLamp(s,M,q*.34,.5,.78)}});
+ M.arm({at:[.56,.74,-.08],elbow:[.24,-.16,.06],muzzles:[[0,0,1.62]],
+  upper(s,q){s.drum('x',q*.04,0,0,.14,.2,DARK,16);s.box(q*.14,-.04,0,.1,.24,.22,TAN);s.side([[-.22,.06],[-.18,.17],[.2,.17],[.3,.05],[-.22,.03]],q*.04,q*.34,LITE,TAN);s.box(q*.345,.1,0,.03,.1,.34,RED)},
+  mount(s,q){s.drum('x',0,0,0,.12,.32,DARK,16);s.cast([[-.12,.09,-.36,.32,.03,SHADE],[-.08,.12,-.4,.36,.03,TAN],[.08,.12,-.4,.36,.03,TAN],[.13,.08,-.34,.3,.03,LITE]]);
+   // Pan magazine on top, sight beside it.
+   s.lathe('y',0,.13,-.08,[[0,0],[0,.19],[.03,.21],[.12,.21],[.15,.19],[.15,0]],SHADE,18);for(let i=0;i<8;i++){const a=i*PI/4;s.box(.14*Math.sin(a),.287,-.08+.14*Math.cos(a),.03,.012,.1,METAL,0,a)}s.box(q*.15,.05,.18,.07,.09,.2,DARK);s.box(q*.15,.05,.285,.05,.05,.01,0x7fc0d0);buffer(s,0,-.15,-.1,.6,.04)},
+  gun(s){s.lathe('z',0,0,.34,[[0,.07],[.2,.07],[.22,.048],[1.02,.042],[1.02,.07],[1.26,.07],[1.26,.038,BLACK],[1.0,.034,BLACK],[1.0,0,BLACK]],0x44474b,12);for(let i=0;i<6;i++)s.lathe('z',0,0,.6+i*.07,[[0,.045],[0,.064],[.03,.064],[.03,.045]],DARK,12);for(const a of [-1,1])for(let i=0;i<3;i++)s.box(a*.066,0,1.41+i*.06,.02,.07,.03,BLACK)}});
+ M.extra=(p,g,t)=>{if(M.scan)M.scan.rotation.y=.8*Math.sin(t*1.1)};
+ M.info={seatY:.08-.34,seatZ:-.1,path:[[2.7,.5],[1.45,.1]],yaw:-Q,climb:[[1.4,0,.1],[1.05,'T-.35',.1],[.6,'T.1',.05]]};return M}
+
+// ---- LAWMAN: the breacher. A curved shield on each forearm, short guns behind them, and a star on the chest.
+function lawman(crew){
+ const M=frame({stance:.64,hip:1.56,low:.94,waist:.14,bones:[.76,.74,.48],tilt:.42,dir:1,hipz:-.08,footz:.0,ankle:.13,stride:1.15,lift:.28,bob:.04,raise:0,recoil:.3,cadence:.66,droop:.06,gun:{n:4,wait:.5}}),{torso}=M,lo=slope(.2,.58,.66,.78),mid=slope(.66,.78,1.16,.7),hi=slope(1.16,.7,1.5,.4);
+ M.leg(heavyLeg(TAN,LITE,{w:1.1}));legRams(M,1.1);
+ const rows=[[.04,.46,-.5,.44,.12,SHADE],[.2,.68,-.7,.58,.15,TAN],[.66,.78,-.8,.78,.17,TAN],[1.16,.76,-.8,.7,.17,TAN],[1.5,.56,-.66,.4,.13,LITE]];
+ part(torso,2,s=>{hullPelvis(s,.56);
+  s.loft(rows.map(([y,w,r,f,k])=>[[-w,r+k],[-w,f-k],[-w+k,f],[w-k,f],[w,f-k],[w,r+k],[w-k,r],[-w+k,r]].map(([x,z])=>V3(x,y,z))),(i,j,cap)=>cap?(i===1?SHADE:LITE):crew&&j===6&&i<4?null:rows[i][5]);if(crew)seat(s,.1,-.12);
+  // Dozer lip, chest plate with the star, and a hooded slit across the brow.
+  tile(s,lo,.5,0,.96,.34,.06,SHADE);tile(s,mid,.46,0,1.06,.42,.07,LITE);const [sy,sz]=mid.at(.46,.085);s.star(0,sy,sz,.19,0xd7b04a,'z',.02);s.lathe('z',0,sy,sz-.015,[[0,.25],[.02,.25],[.02,.21],[0,.21]],0xd7b04a,24);
+  tile(s,hi,.36,0,1.06,.17,.06,DARK,false);if(crew)vision(s,hi,.38,[-.36,-.12,.12,.36],.15);s.side([[.36,1.48],[.36,1.52],[.84,1.36],[.84,1.32]],-.6,.6,TAN,LITE);for(const q of [-1,1])s.side([[.36,1.48],[.84,1.32],[.66,1.2],[.5,1.3]],q*.56,q*.6,TAN,SHADE);
+  for(const q of [-1,1]){sidePlate(s,q,.76,.68,.24,.52,.56,LITE,.06);sidePlate(s,q,.76,.68,-.4,.52,.5,LITE,.06);stencil(s,'36',q*.83,.7,-.4,.2,q);smoke(s,q,.6,1.42,-.1);s.box(q*.5,.52,-.83,.3,.34,.1,DARK);louvre(s,q*.5,.9,-.81,.28,.3,5,'z');stack(s,q*.5,1.3,-.6,.5);
+   s.tube([[q*.34,.22,.6],[q*.34,.18,.68],[q*.34,.28,.7],[q*.34,.32,.64]],.024,METAL,7)}
+  // Loudhailer and lamp bar on the roof.
+  s.box(0,1.54,-.2,1.0,.06,.2,DARK);for(const q of [-1,1])s.lathe('z',q*.16,1.63,-.3,[[0,.04],[.14,.05],[.34,.12],[.34,.1],[.16,.03]],METAL,14)});
+ for(const q of [-1,1])for(let i=0;i<2;i++)lamp(torso,q*(.3+i*.15),1.54,-.09,.045,i?0xff3b22:0xffc04a);
+ const door=G(torso,0,.14,-.74);part(door,6,s=>{s.box(0,.48,-.03,.68,.96,.08,LITE);s.box(0,.48,-.08,.54,.8,.03,TAN);for(const y of [.12,.84])for(const a of [-1,1])s.bolts('z',[[a*.28,y,-.09]],.022);s.box(0,.72,-.1,.34,.08,.02,DARK);if(crew){for(let i=0;i<4;i++)s.box(0,.14+i*.22,.02,.52,.035,.05,METAL);s.bar([-.15,.4,-.13],[.15,.4,-.13],.03,METAL)}else{s.box(0,.3,-.15,.46,.32,.14,DARK);s.box(0,.3,-.225,.38,.04,.02,BRASS)}for(const a of [-1,1])s.drum('x',a*.26,0,-.03,.045,.14,METAL,10)});
+ if(crew){M.hatches.push({g:door,ax:'x',by:-2.1});const lid=G(torso,0,1.5,.1);part(lid,7,s=>{s.cast([[.0,.4,-.72,-.02,.09,SHADE],[.07,.37,-.68,-.05,.09,LITE]]);s.bar([-.1,.13,-.36],[.1,.13,-.36],.03,METAL)});M.hatches.push({g:lid,ax:'x',by:.9})}
+ else{sensor(M,0,1.54,.06)}
+ part(torso,9,s=>{aerial(s,-.62,1.36,-.5,1.15);for(const q of [-1,1])guardLamp(s,M,q*.56,1.08,.8)});
+ M.arm({at:[.84,1.06,.0],elbow:[.4,-.3,.1],muzzles:[[0,0,1.3]],
+  upper(s,q){s.drum('x',q*.06,0,0,.21,.3,DARK,18);s.box(q*.2,-.08,0,.15,.44,.36,TAN);s.side([[-.34,.1],[-.28,.27],[.28,.27],[.4,.1],[.4,.04],[-.34,.04]],q*.07,q*.54,LITE,TAN);s.box(q*.55,.14,0,.04,.2,.6,RED);s.bolts('x',[[q*.575,.18,-.22],[q*.575,.18,.22]],.02)},
+  mount(s,q){cradle(s,q,TAN,.4);for(const a of [-1,1])buffer(s,a*.12,.2,.05,.5,.055);
+   // The shield: three plates wrapped round the gun, a sight slot, and push rams behind it.
+   const c=[[-.56,.5],[-.34,.66],[.34,.66],[.56,.5]];for(let i=0;i<3;i++){const [x0,z0]=c[i],[x1,z1]=c[i+1],P=(x,y,z)=>V3(q*.05+x,y,z+.1),mid=i===1,col=mid?LITE:TAN;
+    for(const [a,b] of mid?[[-.72,-.2],[.2,.56]]:[[-.64,.48]]){const A=[P(x0,a,z0),P(x1,a,z1),P(x1,b,z1),P(x0,b,z0)],B=A.map(v=>v.clone().add(V3(0,0,-.07)));s.quad(A[0],A[1],A[2],A[3],col);s.quad(B[1],B[0],B[3],B[2],SHADE);for(let k=0;k<4;k++){const n=(k+1)%4;s.quad(A[k],B[k],B[n],A[n],METAL)}}
+    if(mid)for(const a of [-1,1])for(const [y0,y1] of [[-.2,.2]]){const A=[P(a*.34,y0,.66),P(a*.18,y0,.66),P(a*.18,y1,.66),P(a*.34,y1,.66)];s.quad(...A,col);s.quad(...A.map(v=>v.clone().add(V3(0,0,-.06))).reverse(),SHADE)}}
+   for(const a of [-1,1]){for(const y of [-.62,-.3,.3,.48])s.bolts('z',[[q*.05+a*.28,y,.77]],.024);s.bar([a*.16,-.16,.1],[q*.05+a*.26,-.4,.68],.06,METAL);s.bar([a*.14,.2,.1],[q*.05+a*.26,.36,.68],.05,METAL);s.box(q*.05+a*.27,.0,.762,.1,.05,.012,0x7fc0d0)}
+   // Chevrons along the foot of the shield.
+   for(let i=-2;i<=2;i++)s.front([[q*.05+i*.13-.05,-.7],[q*.05+i*.13+.01,-.7],[q*.05+i*.13+.07,-.56],[q*.05+i*.13+.01,-.56]],.762,.772,RED)},
+  gun(s){s.lathe('z',0,0,.5,[[0,.13],[.3,.125],[.32,.16],[.38,.16],[.4,.14],[.5,.14],[.52,.175],[.78,.175],[.8,.16],[.8,.1,BLACK],[.45,.095,BLACK],[.45,0,BLACK]],METAL,18);for(const a of [-1,1])for(let i=0;i<2;i++)s.box(a*.166,0,1.08+i*.09,.05,.13,.045,BLACK)}});
+ M.extra=(p,g,t)=>{if(M.scan)M.scan.rotation.y=.6*Math.sin(t*.8)};
+ M.info={seatY:.1-.34,seatZ:-.12,path:[[0,-3.1],[0,-1.95]],yaw:0,climb:[[0,0,-1.95],[0,'T-.3',-1.5],[0,'T.08',-1.05],[0,'T.12',-.62]]};return M}
+
+// ---- DIAMONDBACK: the siege gun. Four legs, a low armoured back, and the longest barrels of any of them.
+function diamondback(crew){
+ const M=frame({stance:.94,pair:1.5,hip:1.2,low:.74,waist:.1,bones:[.68,.72,.14],tilt:0,dir:1,hipz:0,footz:.2,ankle:.13,stride:.86,lift:.22,bob:.02,raise:0,recoil:.5,cadence:.62,droop:.02,gun:{n:2,wait:.9}}),{torso}=M,nose=slope(.14,1.12,.46,1.4),brow=slope(.46,1.4,.86,.86);
+ const foot=s=>{s.ball(0,.05,0,.13,METAL,.11);s.lathe('y',0,-.13,0,[[0,0],[0,.3],[.05,.31],[.09,.25],[.15,.14],[.15,0]],DARK,12);for(let i=0;i<4;i++){const a=PI/4+i*Q;s.side([[.12,-.1],[.12,.0],[.3,-.05],[.36,-.13]],-.06,.06,TAN);s.box(.3*Math.sin(a),-.1,.3*Math.cos(a),.11,.05,.16,METAL,0,a)}};
+ M.leg(heavyLeg(TAN,LITE,{w:.9,foot}));for(const L of M.legs)for(const a of [-1,1])M.ram(L.g[0],[a*.08,-.14,L.z<0?.2:-.2],L.g[1],[a*.08,-.32,L.z<0?.14:-.14],.04);
+ part(torso,2,s=>{
+  // One long low casting, with the hips hung from two cross beams.
+  for(const z of [-.75,.75]){s.box(0,-.08,z,1.6,.24,.34,DARK);for(const q of [-1,1]){s.box(q*.66,-.08,z,.12,.34,.44,METAL);s.bolts('x',[[q*.73,.02,z-.14],[q*.73,.02,z+.14]],.024)}}
+  s.cast([[-.36,.4,-.5,.9,.1,DARK],[.0,.5,-1.3,1.02,.14,SHADE],[.14,.66,-1.5,1.12,.18,TAN],[.46,.74,-1.56,1.4,.22,TAN],[.86,.56,-1.36,.86,.2,TAN],[.96,.48,-1.26,.74,.18,LITE]],crew);if(crew)seat(s,-.34,.12);
+  tile(s,nose,.5,0,.8,.3,.06,SHADE);for(const q of [-1,1])tile(s,brow,.34,q*.3,.5,.34,.06,LITE);tile(s,brow,.76,0,.92,.14,.05,DARK,false);if(crew)vision(s,brow,.77,[-.3,-.1,.1,.3],.14);
+  // Diamond armour tiles down each flank.
+  for(const q of [-1,1]){for(let i=0;i<5;i++){const z=-1.14+i*.46,d=.21,at=(a,b)=>V3(q*(.665+.08*(b/.3+.5)+.0),.31+b,z+a),n=V3(q*.05,0,0),P=[at(0,-.15),at(d,0),at(0,.15),at(-d,0)];for(const k of [0,1]){const A=P.map(v=>v.clone().addScaledVector(n,k));s.quad(...A,i%2?RED:LITE)}P.forEach((v,k)=>{const w=P[(k+1)%4];s.quad(v,w,w.clone().add(n),v.clone().add(n),SHADE)});s.bolts('x',[[q*.765,.31,z]],.026)}
+   smoke(s,q,.5,.98,.5);s.tube([[q*.36,.12,1.1],[q*.36,.06,1.2],[q*.36,.18,1.26],[q*.36,.24,1.2]],.026,METAL,7)}
+  // Powerpack and louvres aft, with the ready rounds in a segmented tail locker that carries its own counterweight.
+  louvre(s,0,.3,-1.55,.7,.3,5,'z');for(const q of [-1,1])stack(s,q*.34,.92,-1.1,.5);
+  for(let i=0;i<5;i++){const w=.34-i*.03,z=-1.6-i*.15,y=.5+i*i*.018;s.cast([[y-.16+i*.012,w-.05,z-.08,z+.08,.04,SHADE],[y-.1,w,z-.085,z+.085,.05,i%2?SHADE:TAN],[y+.1,w,z-.085,z+.085,.05,i%2?SHADE:TAN],[y+.16-i*.012,w-.05,z-.08,z+.08,.04,LITE]])}s.tube([[0,.44,-1.5],[0,.46,-1.8],[0,.6,-2.05],[0,.78,-2.22]],[.16,.13,.1,.06],DARK,10);aerial(s,-.4,.96,-.6,1.2)});
+ if(crew){const lid=G(torso,0,.96,-.42);part(lid,7,s=>{s.cast([[0,.46,.02,1.12,.14,SHADE],[.07,.42,.05,1.06,.14,LITE]]);for(const a of [-1,1])s.drum('x',a*.28,.03,0,.05,.2,METAL,10);s.box(.2,.14,.84,.15,.14,.13,DARK);s.box(.2,.15,.91,.11,.07,.012,0x7fc0d0);s.bar([-.24,.13,.5],[-.24,.13,.74],.03,METAL)});M.hatches.push({g:lid,ax:'x',by:-1.35});part(torso,8,s=>{s.cast([[.96,.46,-1.24,-.42,.14,TAN],[1.03,.42,-1.2,-.44,.12,LITE]]);rungs(s,1,-.06,-.02,3,.3,.0)})}
+ else{part(torso,8,s=>{s.cast([[.96,.46,-1.24,.72,.16,TAN],[1.03,.42,-1.2,.66,.14,LITE]])});sensor(M,0,1.08,.3)}
+ part(torso,9,s=>{for(const q of [-1,1])guardLamp(s,M,q*.5,.5,1.37)});
+ M.arm({at:[.7,.84,.1],elbow:[.36,.12,.1],muzzles:[[0,0,2.74]],
+  upper(s,q){s.drum('x',q*.06,0,0,.2,.3,DARK,18);s.side([[-.3,-.1],[-.24,.16],[.2,.28],[.34,.16],[.34,-.06],[.1,-.16]],q*.08,q*.2,TAN,SHADE);s.bolts('x',[[q*.21,.02,-.1],[q*.21,.1,.14]],.026)},
+  mount(s,q){s.drum('x',0,0,0,.18,.44,DARK,18);s.cast([[-.22,.16,-.72,.5,.05,SHADE],[-.15,.21,-.8,.56,.06,TAN],[.15,.21,-.8,.56,.06,TAN],[.23,.15,-.7,.46,.05,LITE]]);s.box(q*.225,0,-.16,.035,.22,.66,RED);s.bolts('x',[[q*.248,.07,-.42],[q*.248,-.07,-.42],[q*.248,.07,.1],[q*.248,-.07,.1]],.02);s.box(0,0,-.84,.28,.24,.1,METAL);for(const a of [-1,1])buffer(s,a*.11,.27,-.2,1.2,.06);s.box(q*.02,.33,-.42,.13,.1,.28,DARK);s.box(q*.02,.34,-.275,.08,.05,.01,0x7fc0d0);s.lathe('z',0,0,.54,[[0,.18],[.08,.19],[.3,.19],[.34,.15]],DARK,18);s.box(0,-.3,-.34,.3,.16,.4,SHADE)},
+  gun(s){s.lathe('z',0,0,.6,[[0,.13],[.5,.12],[.52,.1],[1.0,.095],[1.02,.13],[1.3,.13],[1.32,.09],[1.78,.082],[1.8,.145],[2.12,.145],[2.14,.12],[2.14,.075,BLACK],[1.7,.07,BLACK],[1.7,0,BLACK]],METAL,18);for(const a of [-1,1])for(let i=0;i<3;i++)s.box(a*.135,0,2.47+i*.09,.05,.13,.045,BLACK);for(let i=0;i<4;i++)s.lathe('z',0,0,1.68+i*.055,[[0,.13],[0,.14],[.02,.14],[.02,.13]],i%2?RED:BONE,16)}});
+ M.extra=(p,g,t)=>{if(M.scan)M.scan.rotation.y=.5*Math.sin(t*.6)};
+ M.info={seatY:-.34-.34,seatZ:.12,path:[[2.9,-.5],[1.62,-.02]],yaw:-Q,climb:[[1.5,0,-.02],[1.14,'T.0',-.02],[.84,'T.5',-.02],[.5,'T.94',.05]]};return M}
+
+// ---- NORTHER: the anti-air walker. Four long barrels an arm, a search radar behind, and a glazed bubble to see the sky.
+function norther(crew){
+ const M=frame({stance:.54,hip:1.62,low:.94,waist:.14,bones:[.8,.78,.46],tilt:.42,dir:1,hipz:-.1,footz:.0,ankle:.13,stride:1.2,lift:.28,bob:.045,raise:0,recoil:.2,cadence:.68,droop:-.5,gun:{n:14,wait:.09}}),{torso}=M,lo=slope(.2,.56,.6,.82);
+ M.leg(heavyLeg(TAN,LITE,{w:.95}));legRams(M,.95);
+ part(torso,2,s=>{hullPelvis(s,.48);
+  // Splinter-proof tub, open at the top for the bubble, and a taller electronics block behind.
+  s.cast([[.04,.4,-.46,.42,.11,SHADE],[.2,.58,-.66,.56,.14,TAN],[.6,.68,-.74,.82,.17,TAN],[.82,.62,-.72,.74,.16,LITE]],true);if(crew)seat(s,.1,.06);else s.box(0,.8,.1,1.1,.05,1.1,SHADE);
+  tile(s,lo,.5,0,.8,.3,.06,LITE);s.star(-.26,.42,.77,.1,BONE);stencil(s,'50',.26,.42,.775,.14);
+  for(const q of [-1,1]){sidePlate(s,q,.66,.52,.22,.38,.6,LITE,.05);s.box(q*.72,.52,.22,.02,.1,.44,RED);louvre(s,q*.67,.52,-.4,.36,.3,5,q);s.tube([[q*.28,.22,.6],[q*.28,.18,.68],[q*.28,.28,.7],[q*.28,.32,.64]],.022,METAL,7);smoke(s,q,.6,.86,-.1)}
+  s.cast([[.3,.5,-1.06,-.5,.1,SHADE],[.42,.56,-1.12,-.46,.12,TAN],[1.3,.54,-1.08,-.42,.12,TAN],[1.46,.42,-.98,-.48,.1,LITE]]);louvre(s,0,.72,-1.12,.7,.44,7,'z');s.box(0,1.14,-1.11,.5,.22,.04,DARK);for(let i=0;i<4;i++)s.box(-.18+i*.12,1.14,-1.135,.07,.12,.01,i===1?RED:BRASS);for(const q of [-1,1])stack(s,q*.34,1.4,-.86,.34);aerial(s,-.46,1.36,-.6,1.3);aerial(s,.46,1.36,-.6,1.0);
+  s.lathe('y',0,1.44,-.72,[[0,.16],[.08,.16],[.08,.1],[.3,.09],[.3,0]],METAL,16)});
+ // Search radar: a mesh paddle that turns all the time.
+ const dish=G(torso,0,1.74,-.72);M.dish=dish;part(dish,11,s=>{s.drum('y',0,.03,0,.13,.1,DARK,16);s.bar([0,.04,0],[0,.26,-.06],.07,METAL);for(let i=0;i<7;i++){const x=-.72+i*.24,z=.22-.34*(1-(x/.72)**2)*.5;s.bar([x,.1,z],[x,.58,z],.026,LITE)}for(let j=0;j<5;j++)for(let i=0;i<6;i++){const f=x=>.22-.34*(1-(x/.72)**2)*.5,x0=-.72+i*.24,x1=x0+.24,y=.1+j*.12;s.bar([x0,y,f(x0)],[x1,y,f(x1)],j%4?.016:.03,j%4?TAN:LITE)}s.bar([0,.1,.05],[0,.22,.42],.03,METAL);s.box(0,.25,.45,.14,.1,.1,RED)});
+ if(crew){// The bubble hinges at the back.
+  const c=G(torso,0,.84,-.44),P=[[0,1.12,.56],[.34,.9,.5],[.56,.52,.4],[.58,.14,.3]];part(c,7,s=>{for(const q of [-1,1]){s.tube(P.map(([y,z,x])=>[q*x,y,z]),.03,DARK,8);s.bar([q*.56,0,.04],[q*.56,0,1.1],.045,DARK);s.bar([q*.5,.34,.9],[q*.32,.58,.14],.026,DARK)}for(const [y,z,x] of P)s.bar([-x,y,z],[x,y,z],.034,DARK);for(const a of [-1,1])s.drum('x',a*.3,.58,.06,.045,.2,METAL,10);s.lathe('z',0,.6,.66,[[0,.09],[.02,.09],[.02,.075],[0,.075]],METAL,16)});
+  for(let i=1;i<P.length;i++){const [a,b,w]=P[i-1],[d,e,x]=P[i];pane(c,[-w,a,b],[w,a,b],[x,d,e],[-x,d,e])}for(const q of [-1,1])pane(c,[q*.56,0,1.12],[q*.5,.34,.9],[q*.4,.56,.52],[q*.3,.58,.14],[q*.56,0,.1]);M.hatches.push({g:c,ax:'x',by:-1.1})}
+ else{part(torso,7,s=>{s.cast([[.82,.5,-.44,.62,.14,DARK],[1.02,.44,-.44,.5,.13,TAN],[1.1,.36,-.4,.38,.1,LITE]])});sensor(M,0,1.14,.1)}
+ part(torso,9,s=>{for(const q of [-1,1])guardLamp(s,M,q*.5,.72,.84)});
+ M.arm({at:[.74,.98,-.3],elbow:[.36,.02,.16],muzzles:[[.1,.1,1.86],[-.1,-.1,1.86],[-.1,.1,1.86],[.1,-.1,1.86]],
+  upper(s,q){s.drum('x',q*.04,0,0,.22,.3,DARK,18);s.box(q*.17,0,0,.14,.36,.34,TAN);s.bolts('x',[[q*.245,.12,.1],[q*.245,-.12,.1],[q*.245,.12,-.1],[q*.245,-.12,-.1]],.024);s.drum('x',q*.1,0,0,.26,.05,LITE,20)},
+  mount(s,q){s.drum('x',0,0,0,.2,.5,DARK,18);s.cast([[-.26,.18,-.46,.42,.05,SHADE],[-.19,.24,-.52,.46,.06,TAN],[.19,.24,-.52,.46,.06,TAN],[.27,.18,-.46,.42,.05,LITE]]);s.box(q*.255,.02,-.04,.035,.22,.56,RED);s.bolts('x',[[q*.278,.09,-.26],[q*.278,-.05,-.26],[q*.278,.09,.18],[q*.278,-.05,.18]],.02);
+   // Ready drums: one each side of the breeches.
+   for(const a of [-1,1]){s.lathe('x',a*.12,-.06,-.56,a>0?[[0,0],[0,.19],[.14,.19],[.16,.15],[.16,0]]:[[0,0],[0,.19],[-.14,.19],[-.16,.15],[-.16,0]],SHADE,18)}
+   s.box(0,.34,.0,.14,.12,.3,DARK);s.lathe('z',0,.35,.15,[[0,.06],[.06,.06],[.06,.045],[.04,.045]],METAL,14);s.box(0,0,.48,.42,.42,.06,DARK)},
+  gun(s){for(const a of [-1,1])for(const b of [-1,1])s.lathe('z',a*.1,b*.1,.46,[[0,.06],[.5,.055],[.52,.036],[1.18,.032],[1.2,.05],[1.28,.066],[1.4,.07],[1.4,.04,BLACK],[1.2,.03,BLACK],[1.2,0,BLACK]],0x45484b,10);for(const z of [.82,1.22])s.cast([[-.16,.16,z,z+.05,.01,DARK],[.16,.16,z,z+.05,.01,DARK]])}});
+ M.extra=(p,g,t)=>{dish.rotation.y=t*1.4;if(M.scan)M.scan.rotation.y=.7*Math.sin(t*.9)};
+ M.info={seatY:.1-.34,seatZ:.06,path:[[0,3],[0,1.6]],yaw:PI,climb:[[0,0,1.6],[0,'T-.1',1.35],[0,'T.5',1.12],[0,'T.62',.7]]};return M}
+
+Object.assign(made,{mustang,lawman,diamondback,norther})
 })();
 // The first four designs.
 (()=>{

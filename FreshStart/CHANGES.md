@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 2026-12-31 19:44 -08:00 | Claude | 0.98.91: four new mechs in Tank Test, ten tanks out
+- Files: mechs.js, tanktest.js, tools/tanks.js, menu.js, README.md, CHANGES.md
+- What and why: Matt asked for the Mustang, Lawman, Diamondback and Norther in Tank Test, self-driven and crewed, each crewed one with a pilot. He also asked for the Skunk, Mudbug, Roadrunner, Longhorn, Mud Dauber, Buzzard, Thunderhead, Snapper, Armadillo and Mule to go. Their drawings, stats and the two weapons only they used (arc and stink) are deleted. None was used outside Tank Test. The longhorn cattle in animals.js are untouched, and the vehicle name Longhorn is free.
+- Also: pilots in every mech now sit upright at the controls (`sit` in tanktest.js); they were slumped too low to see.
+- Tested: tanks 43 (--mechs, --tanks, --charge, and --mechs --kids), range 43 --vehicles, combat 43, menu-check, full build; the new mechs boarded, walking and firing in Chrome.
+- Good to know: the tanks that stay keep their numbers, so there are gaps. A 0 in LIGHT or FRESH holds each place. The four-legged Diamondback turns its whole body to aim (`arc`), and `o.pair` in mechs.js gives a mech its second pair of legs.
+
 ### 2026-12-31 18:10 -08:00 | Claude | 0.98.90: choose who drives, guns and rides, and the Humvee in Tank Test
 - Files: vehicles.js, tanktest.js, tools/vehicle-test.js, tools/tanks.js, menu.js, README.md, CHANGES.md
 - What and why: Matt wants the Humvee in Tank Test, room for four people and a gunner, and a clear way to load each role. Selected soldiers get Load driver, Load gunner and Load passengers buttons. With the Humvee selected, Driver and Gunner show who sits there and swap in the next man. It stands east of the mechs with five soldiers. A Humvee that is told to move with nobody driving says so.

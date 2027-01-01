@@ -2,7 +2,7 @@
 function check(){
  const assert=(v,msg)=>{if(!v)throw Error(msg)},run=(s,f)=>{for(let i=0;i<s*30;i++){update(1/30);if(f?.())return true}return false};
  const all=units.filter(u=>u.kind&&!u.crew),manned=all.filter(u=>u.kind.enter);
- assert(all.length===61&&manned.length===23,'Tanks '+all.length+' '+manned.length);
+ assert(all.length===51&&manned.length===19,'Tanks '+all.length+' '+manned.length);
  run(.3);
  const lane=V(0,8),foe=()=>units.find(u=>u.rangeBlue&&u.tank&&alive(u));
  // --mechs or --tanks checks half of them, so the two can run side by side.
@@ -24,7 +24,7 @@ function check(){
   for(const heavy of [true,false]){
    const v=units.find(v=>v.rangeBlue&&!!v.tank===heavy&&alive(v)&&v.p.z<0&&Math.abs(v.p.x)<40);v.hp=v.max=1e4;
    const gap=Math.min(unitRange(u)-1.5,12);u.p.copy(groundV(v.p.x+gap*.6,v.p.z+gap*.8));u.path=[];u.focus=v;u.cd=0;
-   const hurt=run(16,()=>v.hp<1e4);if(u.kind.gun!=='stink')assert(hurt,name+': no hit on '+(heavy?'tank':'man'));u.focus=null;v.hp=v.max=heavy?350:100
+   const hurt=run(16,()=>v.hp<1e4);assert(hurt,name+': no hit on '+(heavy?'tank':'man'));u.focus=null;v.hp=v.max=heavy?350:100
   }
   assert(u.hp===u.max,name+': hurt itself');
   u.p.copy(from);u.path=[];

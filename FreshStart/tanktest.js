@@ -47,6 +47,7 @@ function kit(){
 }
 const gunTip=(k,r,z,c=DK)=>{k.b(c,0,0,z,r*3.4,r*2.8,r*5);k.cy(BK,0,0,z+r*2.52,r*.8,.02,Q)};
 
+// A 0 keeps the place of a concept Matt dropped, so the rest keep their numbers.
 const LIGHT=[
 ['Jackrabbit','Scout. Fastest thing on tracks, thin skin, rapid light cannon',k=>{
  k.track(.68,.28,[[.85,.42,.3],[.3,.3,.28],[-.3,.3,.28],[-.85,.4,.3]]);
@@ -66,16 +67,7 @@ const LIGHT=[
   k.gun(0,.24,.7,()=>{k.cy(OL,0,0,.25,.12,.4,Q);k.cy(ME,0,0,.55,.09,.5,Q);gunTip(k,.085,.88,DK)});
   k.b(DK,0,.25,-.8,.8,.3,.3);k.hatch(-.22,.48,-.1,.2);k.slit(.24,.5,.2);k.ant(.4,.4,-.75)});
 }],
-['Armadillo','Moving wall. Heavy banded front, machine gun only, squad shelters behind',k=>{
- k.track(.88,.34,[[1.15,.44,.3],[.57,.32,.29],[0,.32,.29],[-.57,.32,.29],[-1.15,.42,.3]]);
- k.cast([[.3,.66,-1.35,1.35,.08,SH],[.6,.7,-1.4,1.62,.1,OL],[.8,.7,-1.38,1.1,.1,SH]]);
- for(let i=0;i<7;i++){const z=1.12-i*.37,h=.32+.36*Math.sin(Math.min(1,(i+1)/4)*Q);
-  k.cast([[.72,1.06,z-.24,z+.2,.04,i%2?OL:ED],[.72+h*.55,.98,z-.24,z+.15,.04,i%2?OL:ED],[.72+h,.62,z-.24,z+.08,.04,i%2?OL:ED]]);
-  for(const s of [-1,1])k.cy(BO,s*1.03,.84,z,.022,.05,0,Q)}
- k.b(RED,0,.76,1.42,1.5,.09,.32,.5);k.grille(.62,-1.42,1,.24,8);
- k.turret(0,1.38,-.2,()=>{k.cy(SH,0,.02,0,.44,.08);k.add(SPH,OL,0,.05,0,.4,.34,.4);k.b(RED,0,.31,-.06,.14,.12,.4);k.b(DK,0,.18,.36,.22,.18,.16);
-  k.gun(0,.18,.4,()=>{k.cy(ME,0,0,.3,.05,.45,Q);for(let i=0;i<4;i++)k.cy(DK,0,0,.16+i*.09,.062,.03,Q);k.cy(DK,0,0,.6,.03,.25,Q)})});
-}],
+0,
 ['Yellowjacket','Infantry shredder. Rotary gun pins squads, useless against heavy armor',k=>{
  k.track(.74,.3,[[1.02,.44,.32],[.36,.33,.31],[-.36,.33,.31],[-1.02,.42,.32]]);
  k.cast([[.3,.56,-1.2,1.2,.07,SH],[.58,.58,-1.3,1.4,.07,OL],[.9,.58,-1.26,.75,.07,OL],[.95,.56,-1.24,.7,.07,ED]]);
@@ -128,17 +120,7 @@ const LIGHT=[
   k.gun(0,.52,0,()=>{k.b(OL,0,0,0,.92,.58,1.15);k.b(RED,0,0,-.2,.95,.61,.16);k.b(ED,0,0,.56,.97,.63,.06);k.b(DK,0,0,.585,.88,.54,.03);
    for(let i=0;i<4;i++)for(let j=0;j<3;j++){const x=(i-1.5)*.21,y=(j-1)*.17;k.cy(ME,x,y,.6,.078,.05,Q);k.cy(BK,x,y,.61,.064,.05,Q);k.add(CONE,i+j===4?BK:RED,x,y,.63,.05,.14,.05,Q,0,0)}},-.42)});
 }],
-['Mule','Battle taxi. Half-track: carries four and restocks grenades, light gun up front',k=>{
- k.track(.76,.32,[[.1,.38,.28],[-.35,.3,.27],[-.8,.3,.27],[-1.28,.4,.28]]);
- k.wheel(.76,.36,1.15,.36,.26);
- k.cast([[.32,.52,-1.5,1.5,.06,SH],[.6,.56,-1.6,1.6,.08,OL],[.7,.56,-1.6,1.55,.08,SH]]);
- k.cast([[.7,.5,.75,1.58,.08,OL],[.98,.44,.75,1.5,.1,ED]]);k.b(ME,0,.72,1.6,.7,.26,.04);for(let i=0;i<6;i++)k.b(BK,(i-2.5)*.11,.72,1.62,.05,.2,.03);
- k.fender(.76,.8,1.15,.34,.85,RED,.05);k.cast([[.7,.82,.05,.82,.06,OL],[1.2,.74,.08,.7,.08,ED]]);k.slit(-.3,1.06,.77,.3);k.slit(.3,1.06,.77,.3);
- k.b(DK,0,.73,-.8,1.5,.05,1.6);
- for(const s of [-1,1]){k.b(OL,s*.86,.98,-.8,.06,.5,1.62);k.b(ED,s*.86,1.24,-.8,.09,.04,1.62);k.b(CR,s*.66,.92,-.8,.3,.06,1.4);k.b(RED,s*.9,1.0,-.8,.03,.24,.5);k.bolts(s*.9,1.16,-1.45,6,.26)}
- k.b(OL,0,.92,-1.62,1.7,.36,.05);k.b(CR,0,.88,-.35,.5,.28,.4);k.b(ED,0,.88,-.35,.52,.05,.42);
- k.turret(0,1.22,.38,()=>{k.cy(SH,0,.02,0,.38,.06);k.cast([[.03,.34,-.32,.32,.14,OL],[.27,.26,-.26,.24,.12,ED]]);k.b(DK,0,.14,.32,.2,.16,.12);k.gun(0,.14,.35,()=>{k.cy(ME,0,0,.3,.035,.6,Q);k.cy(DK,0,0,.58,.05,.12,Q)})});
-}],
+0,
 ['Badger','Breacher. Dozer blade clears wrecks and digs cover, short demolition gun',k=>{
  k.track(.86,.38,[[1.02,.44,.33],[.5,.32,.3],[0,.32,.3],[-.5,.32,.3],[-1.02,.44,.33]]);
  k.cast([[.3,.64,-1.25,1.2,.08,SH],[.6,.67,-1.35,1.35,.08,OL],[.95,.67,-1.3,.9,.08,OL],[1.0,.64,-1.28,.85,.08,ED]]);
@@ -204,67 +186,13 @@ Badger:k=>{
 };
 
 const FRESH=[
-['Mudbug','Claw brawler. Two armored claws shield the front and drag wrecks into cover','Driver drops in through a rear roof hatch',k=>{
- chassis(k,{w:.6,t:.8,tw:.34,l:1.05,h:.9,n:2});
- for(const s of [-1,1])k.at(s*.86,.62,1.02,()=>{k.b(ME,0,0,.12,.2,.2,.5);k.cy(ED,0,0,.4,.16,.3);
-  k.at(0,0,.42,()=>{k.cast([[-.26,.24,0,.62,.1,SH],[.2,.27,-.04,.7,.12,RED],[.3,.2,.02,.6,.1,RED]]);k.at(-s*.12,0,.62,()=>{k.b(OL,0,0,.16,.14,.34,.42);k.add(CONE,ED,0,0,.44,.11,.24,.16,Q)},0,s*.1);k.at(s*.16,0,.6,()=>{k.b(OL,0,0,.12,.12,.3,.36);k.add(CONE,ED,0,0,.36,.1,.24,.14,Q)},0,-s*.12)},0,-s*.35)});
- k.turret(0,.91,-.2,()=>{tub(k,.56,-.6,.5,.48);seatback(k,-.4);k.hinge(0,.5,-.56,()=>k.at(0,0,.36,()=>lid(k,.76,.7)),[-1.9,0,0]);k.b(OL,0,.47,.34,.8,.06,.24,.2);k.b(DK,0,.22,.54,.3,.26,.16);k.gun(0,.22,.56,()=>{k.cy(ME,0,0,.35,.055,.7,Q);gunTip(k,.045,.7)});
-  for(const s of [-1,1])k.ant(s*.3,.46,.36,1.1,.5)});
- return {seat:[0,.28,-.42],tz:-.2,arc:50}}],
-['Roadrunner','Open racer. Quickest of the lot, heavy machine gun, driver exposed to snipers','Driver vaults the side, fastest in and out',k=>{
- k.track(.66,.26,[[1.05,.36,.24],[.4,.29,.25],[-.3,.31,.27],[-1.0,.47,.36]]);
- k.cast([[.26,.46,-1.2,1.15,.06,SH],[.44,.5,-1.25,1.55,.1,OL],[.66,.5,-1.22,.75,.1,OL],[.7,.47,-1.2,.7,.1,ED]]);k.fender(.66,.66,1.06,.3,.42,RED,.2);k.fender(.66,.9,-1.0,.32,.5,RED,-.12);
- k.cy(BK,0,.71,-.35,.42,.02);k.turret(0,.7,-.35,()=>{k.cast([[0,.44,-.5,.44,.14,OL],[.26,.42,-.52,.36,.12,ED]],true);k.b(GL,0,.42,.4,.62,.26,.03,-.45);k.b(ME,0,.3,.42,.7,.04,.05);seatback(k,-.42);
-  k.b(DK,0,.12,.52,.22,.2,.2);k.gun(0,.14,.6,()=>{k.cy(DK,0,0,.2,.06,.4,Q);k.cy(ME,0,0,.55,.035,.5,Q);for(let i=0;i<4;i++)k.cy(BK,0,0,.1+i*.09,.07,.03,Q)})});
- for(const s of [-1,1]){k.b(ME,s*.36,1.12,-1.16,.05,.7,.05,-.25);k.cy(ME,s*.42,.78,-1.05,.06,.5,Q);k.cy(BK,s*.42,.78,-1.31,.045,.02,Q)}k.b(RED,0,1.46,-1.25,1.15,.05,.34,-.2);
- return {seat:[0,.12,-.45],tz:-.35,arc:50}}],
-['Snapper','Living bunker. Drops onto its belly and the shell skirts guard the tracks, but it cannot move','Whole shell tips back so the driver steps in',k=>{
- k.track(.84,.34,[[.95,.4,.3],[.3,.3,.28],[-.35,.3,.28],[-.98,.4,.3]]);k.cast([[.22,.62,-1.2,1.2,.1,SH],[.6,.66,-1.28,1.35,.14,OL],[.74,.66,-1.24,1.0,.14,OL]]);
- for(const s of [-1,1])k.b(CR,s*.32,.8,.5,.3,.06,.4);k.cy(BK,0,.75,-.1,.5,.02);k.at(0,.72,-.15,()=>seatback(k,-.42));
- k.turret(0,.74,0,()=>{k.b(BK,0,.01,-.1,.9,.02,.9);k.hinge(0,0,-1.2,()=>k.at(0,0,1.2,()=>{k.cast([[-.3,1.1,-1.25,1.1,.4,SH],[.06,1.13,-1.28,1.14,.42,RED],[.12,1.08,-1.22,1.1,.42,OL],[.5,.8,-.9,.76,.34,OL],[.72,.42,-.5,.38,.18,ED]],true);
-  for(const s of [-1,1])for(const z of [-.62,0,.55])k.add(CONE,ED,s*.72,.6,z,.12,.26,.16,0,0,-s*.7);k.b(OL,0,.72,-.05,.7,.05,.8);
-  k.b(DK,0,.24,1.04,.62,.3,.16);k.gun(0,.24,1.06,()=>{k.cy(OL,0,0,.18,.12,.35,Q);k.cy(ME,0,0,.4,.09,.4,Q);k.cy(DK,0,0,.6,.12,.12,Q);k.cy(BK,0,0,.665,.08,.02,Q)})}),[-.62,0,0])});
- return {seat:[0,.2,-.45],tz:0,arc:35}}],
-['Longhorn','Shotgun charger. Horned ram bowls over fences, wide canister blast up close','Side door, step up on the track guard',k=>{
- chassis(k,{w:.62,t:.84,tw:.36,l:1.12,h:.96,n:3,r:.35});
- k.b(ME,0,.55,1.52,1.0,.34,.16);k.b(RED,0,.55,1.61,.5,.2,.03);for(const s of [-1,1]){k.at(s*.42,.62,1.52,()=>{k.cy(ED,s*.14,0,0,.12,.3,0,Q);k.cy(WH,s*.4,.05,.05,.09,.36,0,s*-1.2);k.add(CONE,WH,s*.64,.24,.16,.08,.5,.08,.45,0,-s*.45)})}step(k,-1.05,.6,-.1);
- k.turret(0,.97,-.15,()=>{k.cast([[0,.6,-.62,.6,.14,SH],[.08,.66,-.66,.64,.14,OL],[.42,.64,-.62,.56,.14,OL],[.62,.5,-.5,.36,.12,ED]],true);k.b(OL,.16,.61,-.06,.7,.05,.86);k.b(BK,-.655,.27,-.1,.03,.42,.62);seatback(k,-.42);
-  k.hinge(-.67,.28,.22,()=>k.at(0,0,-.32,()=>{k.b(OL,0,0,0,.05,.44,.62);k.b(RED,-.03,0,0,.02,.24,.4)}),[0,1.75,0]);k.b(RED,.66,.25,-.05,.04,.22,.6);
-  k.b(DK,0,.26,.66,.72,.34,.16);k.gun(0,.26,.7,()=>{for(const s of [-.13,.13]){k.cy(ME,s,0,.3,.115,.6,Q);k.cy(DK,s,0,.58,.14,.1,Q);k.cy(BK,s,0,.635,.1,.02,Q)}})});
- return {seat:[0,.28,-.42],tz:-.15,arc:55}}],
-['Mud Dauber','Wall builder. Drops ready-made sandbag walls behind it, small gun for self-defense','Driver climbs in over the front, away from the bags',k=>{
- chassis(k,{w:.62,t:.84,tw:.36,l:1.18,h:.86,n:3});
- for(const s of [-1,1])k.b(OL,s*.62,1.12,-.85,.06,.52,1.05);k.b(ME,0,.9,-.9,1.2,.05,1.2,.0);
- const bag=(x,y,z,q)=>k.add(SPH,q?0xb79b63:0xa58a55,x,y,z,.24,.13,.15);for(let j=0;j<3;j++)for(let i=0;i<3;i++)for(let z=0;z<3;z++)bag(-.4+i*.4,.93+j*.14,-.55-z*.3,(i+j+z)%2);
- k.b(ME,0,.6,-1.62,1.2,.05,.75,-.75);for(let j=0;j<3;j++)for(let i=0;i<4-j%2;i++)bag(-.66+j%2*.22+i*.44,.05+j*.16,-2.18,(i+j)%2);
- k.turret(0,.87,.2,()=>{k.cast([[0,.5,-.42,.5,.14,SH],[.07,.55,-.44,.55,.14,OL],[.5,.5,-.4,.36,.12,ED]],true);seatback(k,-.3);k.hinge(0,.54,-.42,()=>k.at(0,0,.36,()=>lid(k,.78,.68,RED)),[-1.75,0,0]);k.b(DK,.3,.26,.52,.2,.2,.16);k.gun(.3,.26,.54,()=>{k.cy(ME,0,0,.3,.04,.55,Q);k.cy(DK,0,0,.55,.055,.1,Q)});k.b(GL,-.16,.36,.49,.36,.12,.03,-.3)});
- return {seat:[0,.22,.0],tz:.2,arc:50}}],
+0,0,0,0,0,
 ['Bullfrog','Mortar. Lobs one fat shell over walls and rocks, cannot hit anything close','Rear step and open back, no lid at all',k=>{
  chassis(k,{w:.64,t:.86,tw:.38,l:1.02,h:.86,n:2,r:.34});for(const s of [-1,1]){k.add(SPH,OL,s*.42,.84,.92,.2,.24,.2);k.cy(GL,s*.42,.98,1.08,.1,.05,1.1);k.b(ME,s*1.0,.3,-1.25,.12,.5,.12,-.4);k.cy(ME,s*1.0,.05,-1.38,.17,.05)}
  k.turret(0,.87,-.1,()=>{k.cy(BK,0,.012,-.05,.52,.02);for(const s of [-1,1]){k.b(OL,s*.6,.28,.02,.07,.54,1.0);k.b(RED,s*.645,.3,-.05,.03,.24,.55)}k.b(OL,-.4,.28,.5,.36,.54,.07);k.b(OL,.4,.28,.5,.36,.54,.07);seatback(k,-.46);
   k.gun(0,.24,.42,()=>{k.b(ME,0,0,0,.44,.3,.34);k.cy(OL,0,0,.36,.24,.6,Q);k.cy(ED,0,0,.5,.255,.07,Q);k.cy(ME,0,0,.82,.21,.5,Q);k.cy(DK,0,0,1.05,.245,.12,Q);k.cy(BK,0,0,1.115,.18,.02,Q)},-.95)});
  return {seat:[0,.2,-.42],tz:-.1,arc:40}}],
-['Buzzard','Salvager. Crane hauls wrecked tanks off the field and gets them running, light gun','Glass cab door, open on the left',k=>{
- chassis(k,{w:.62,t:.84,tw:.36,l:1.2,h:.88,n:3});
- k.cy(ME,0,.95,-.75,.4,.14);k.at(0,1.0,-.75,()=>{k.b(OL,0,.18,0,.46,.36,.5);k.at(0,.35,0,()=>{for(const s of [-1,1])k.b(YE,s*.13,0,.75,.07,.13,1.6);for(let i=0;i<5;i++)k.b(DK,0,0,.15+i*.3,.24,.06,.07);k.cy(ME,0,0,1.52,.12,.3,0,Q)},-.35)},0,PI*.86);
- k.at(0,1.0,-.75,()=>{k.cy(BK,0,.55,1.43,.012,.6);k.b(RED,0,.2,1.43,.14,.16,.14);k.add(CONE,ME,0,.06,1.45,.06,.2,.06,PI)},0,PI*.86);
- k.at(0,.88,.35,()=>{k.cast([[0,.5,-.5,.55,.1,SH],[.07,.54,-.52,.6,.1,OL],[.3,.54,-.52,.6,.1,OL]],true);seatback(k,-.36);for(const x of [-.5,.5])for(const z of [-.46,.5])k.b(OL,x,.52,z,.06,.46,.06);k.b(RED,0,.77,0,1.12,.06,1.14);k.b(GL,0,.53,.53,.9,.38,.02);k.b(GL,.5,.53,.02,.02,.38,.86);
-  k.hinge(-.54,.36,.5,()=>k.at(0,0,-.46,()=>{k.b(OL,0,-.16,0,.05,.32,.88);k.b(ME,0,.2,.42,.04,.4,.04);k.b(ME,0,.2,-.42,.04,.4,.04);k.b(ME,0,.4,0,.04,.04,.88)}),[0,2.9,0]);
-  k.turret(.3,.8,.1,()=>{k.cy(ME,0,.04,0,.12,.08);k.gun(0,.14,.1,()=>{k.b(DK,0,0,0,.12,.12,.4);k.cy(ME,0,0,.42,.03,.5,Q)})})});step(k,-1.05,.55,.4);
- return {seat:[0,.26,.12],tz:.35,arc:60}}],
-['Thunderhead','Arc coil. Lightning jumps between bunched-up soldiers, short range, slow charge','Hatch behind the coil, power cuts when he climbs out',k=>{
- chassis(k,{w:.62,t:.84,tw:.36,l:1.12,h:.92,n:3});for(const s of [-1,1])for(let i=0;i<3;i++){k.b(ME,s*.84,.98,.42-i*.42,.32,.18,.34);k.b(YE,s*.84,1.08,.42-i*.42,.2,.02,.1)}
- k.turret(0,.93,-.2,()=>{tub(k,.6,-.66,.6,.46);seatback(k,-.46);k.hinge(0,.48,-.62,()=>k.at(0,0,.33,()=>lid(k,.8,.62,RED)),[-1.9,0,0]);k.b(OL,0,.46,.34,.86,.06,.4);
-  k.gun(0,.48,.36,()=>{k.cy(DK,0,.06,0,.24,.12);k.cy(CR,0,.35,0,.11,.55);for(let i=0;i<5;i++)k.cy(i%2?ED:0xc46a2c,0,.16+i*.1,0,.2-i*.02,.055);k.add(new T.SphereGeometry(1,12,8),0x8fe8ff,0,.78,0,.19,.19,.19);k.cy(ME,0,.6,0,.15,.04);
-   for(const s of [-1,1]){k.cy(ME,s*.16,.5,.3,.03,.62,1.05);k.add(new T.SphereGeometry(1,8,6),0x8fe8ff,s*.16,.66,.58,.06,.06,.06)}},.18)});
- return {seat:[0,.28,-.46],tz:-.2,arc:50}}],
-['Skunk','Stink sprayer. Gas cloud flushes squads out of cover without killing, then others shoot','Rear roof hatch, tail stack swings aside',k=>{
- chassis(k,{w:.58,t:.77,tw:.32,l:1.08,h:.9,n:2,c:0x3a3b38,fend:RED});for(const s of [-1,1])k.b(WH,s*.13,.905,.45,.14,.02,.55);for(const s of [-1,1])k.b(WH,s*.13,.755,1.03,.14,.03,.72,.52);
- k.turret(0,.91,-.15,()=>{tub(k,.57,-.6,.54,.48,0x3a3b38);seatback(k,-.42);k.b(0x3a3b38,0,.47,.36,.84,.06,.28);for(const s of [-1,1])k.b(WH,s*.13,.51,.36,.14,.02,.28);k.hinge(0,.5,-.56,()=>k.at(0,0,.33,()=>lid(k,.76,.64,0x3a3b38)),[-2,0,0]);
-  k.b(DK,0,.22,.58,.5,.28,.16);k.gun(0,.22,.6,()=>{for(const s of [-.14,.14]){k.cy(ME,s,0,.25,.06,.5,Q);k.cy(0x9dbb3a,s,0,.38,.075,.06,Q);k.cy(DK,s,0,.54,.11,.14,Q);k.cy(BK,s,0,.615,.08,.02,Q)}})});
- for(const s of [-1,1]){k.cy(0x9dbb3a,s*.77,1.08,-.5,.17,.7,Q);k.cy(ED,s*.77,1.08,-.3,.178,.05,Q);k.cy(ED,s*.77,1.08,-.7,.178,.05,Q)}
- k.at(.36,.9,-1.2,()=>{for(let i=0;i<5;i++){const a=i*.28;k.b(i%2?WH:INK,0,.12+i*.2,-.16*Math.sin(a*1.6),.22+.05*i,.22,.22+.04*i,-.2+a*.4)}});
- return {seat:[0,.27,-.42],tz:-.15,arc:55}}],
+0,0,0,
 ['Fiddler','Lopsided gun. One oversized cannon beside the driver, huge hit, slow to swing','Bubble hatch over the driver on the left',k=>{
  chassis(k,{w:.66,t:.88,tw:.36,l:1.2,h:.9,n:3,r:.34});
  k.at(-.42,.9,-.1,()=>{k.cast([[0,.4,-.5,.5,.12,SH],[.07,.43,-.52,.54,.12,OL],[.36,.38,-.46,.42,.12,ED]],true);k.cy(BK,0,.012,0,.36,.02);seatback(k,-.42);k.hinge(0,.38,-.46,()=>k.at(0,0,.4,()=>{k.b(OL,0,.02,0,.7,.05,.8);k.b(GL,0,.05,.2,.5,.03,.3)}),[-1.75,0,0])});
@@ -318,35 +246,25 @@ const LIMB=PI/180;
 const STATS={
  Jackrabbit:{speed:9,turn:3.4,swing:2.4,range:13,wait:.9,hit:.2,reach:1.3,hp:140,loud:.4,flash:.45},
  Javelina:{speed:6,turn:2.6,swing:1.7,range:14,wait:2.6,hit:.65,reach:2.4,hp:260,loud:.7,flash:.75},
- Armadillo:{speed:3.8,turn:1.9,swing:1.6,range:13,gun:'mg',wait:.11,hp:620,flash:.3},
  Yellowjacket:{speed:6.8,turn:2.8,swing:2,range:13,gun:'rotary',wait:.05,hp:200,flash:.4},
  Scorpion:{speed:5.6,turn:2.4,swing:1.5,range:15,wait:3,hit:.6,reach:2.2,hp:180,over:true,loud:.6,flash:.6},
  'Horned Toad':{speed:5.6,turn:2.5,swing:1.8,range:5.4,gun:'flame',wait:.06,hp:300},
  Coyote:{speed:6.4,turn:2.2,swing:1,range:21,wait:5,hit:2.2,reach:1.6,hp:150,loud:.9,flash:.9},
  Firecracker:{speed:5.2,turn:2.2,swing:.9,range:21,gun:'rockets',wait:11,hp:160,over:true,near:8},
- Mule:{speed:7.4,turn:2.1,swing:2,range:12,gun:'mg',wait:.13,hp:240,flash:.3},
  Badger:{speed:4.8,turn:2.2,swing:1.2,range:10,wait:4.6,hit:1.7,reach:3.8,hp:380,loud:1,flash:.9},
- Mudbug:{speed:5.4,turn:2.4,swing:1.6,range:13,wait:2,hit:.45,reach:2,hp:380,loud:.6,flash:.6},
- Roadrunner:{speed:9.6,turn:3.6,swing:2.2,range:13,gun:'mg',wait:.1,hp:110,flash:.35},
- Snapper:{speed:3.6,turn:1.7,swing:.6,range:15,wait:3.4,hit:.8,reach:2.6,hp:560,loud:.8,flash:.8},
- Longhorn:{speed:7,turn:2.6,swing:1.7,range:6.5,gun:'canister',wait:2.2,hp:320},
- 'Mud Dauber':{speed:5.4,turn:2.4,swing:1.8,range:12,wait:1.5,hit:.25,reach:1.4,hp:280,loud:.4,flash:.45},
  Bullfrog:{speed:5,turn:2.2,swing:1.1,range:20,gun:'mortar',wait:5,hp:240,over:true,near:7},
- Buzzard:{speed:5.6,turn:2.3,swing:2,range:12,gun:'mg',wait:.13,hp:260,flash:.3},
- Thunderhead:{speed:5.4,turn:2.4,swing:1.6,range:8,gun:'arc',wait:3,hp:240},
- Skunk:{speed:6.6,turn:2.7,swing:1.8,range:7,gun:'stink',wait:4,hp:200},
  Fiddler:{speed:5,turn:1.9,swing:.8,range:18,wait:6.5,hit:2,reach:3.2,hp:260,loud:1,flash:1},
  'Prairie Dog':{speed:6.2,turn:3,swing:2.1,range:11,wait:1.7,hit:.55,reach:2.6,hp:280,loud:.75,flash:.8},
  Pronghorn:{speed:8.6,turn:3.2,swing:2.2,range:15,wait:2.4,hit:.6,reach:1.8,hp:170,loud:.65,flash:.6}
 };
 // Fixed layouts: these guns cannot swing all the way round whoever is inside.
-const FIXED={Snapper:12,Fiddler:30},OPEN=['Roadrunner','Bullfrog'];
+const FIXED={Fiddler:30},OPEN=['Bullfrog'];
 const list=[];
-LIGHT.forEach(([name,note,draw],i)=>list.push({id:String(i+1),name,note,draw}));
-[...FRESH,...PAIR].forEach(([name,note,entry,draw],i)=>list.push({id:String(i+11),name,note,draw}));
+LIGHT.forEach((k,i)=>{if(k){const [name,note,draw]=k;list.push({id:String(i+1),name,note,draw})}});
+[...FRESH,...PAIR].forEach((k,i)=>{if(k){const [name,note,entry,draw]=k;list.push({id:String(i+11),name,note,draw})}});
 for(const [name,entry] of [['Javelina','Rear turret door, he climbs in from behind'],['Yellowjacket','Two roof wings, he drops in between them'],['Badger','The whole gunhouse tips forward']])
  list.push({id:list.find(k=>k.name===name).id+'B',name,note:list.find(k=>k.name===name).note,entry,draw:KEEP[name],enter:true});
-[...FRESH,...PAIR].forEach(([name,note,entry,draw],i)=>list.push({id:i+11+'B',name,note,entry,draw,enter:true}));
+[...FRESH,...PAIR].forEach((k,i)=>{if(k){const [name,note,entry,draw]=k;list.push({id:i+11+'B',name,note,entry,draw,enter:true})}});
 for(const k of list){
  const s=STATS[k.name],info=k.draw(kit())||{};
  Object.assign(k,s,{seat:info.seat,open:OPEN.includes(k.name)});
@@ -406,13 +324,18 @@ const mechs=makeMechs(),MECHS=[
  ['Maverick','maverick','The Brahma redesigned. Howitzers and long horns to charge with','Two roof hatches, he climbs the rear rungs',{speed:3.4,turn:2,swing:1.5,range:13,wait:3.2,hit:.8,reach:3,hp:680,loud:.9,flash:.9,charge:true}],
  ['Gunslinger II','gunslinger','The Gunslinger redesigned. Revolver cannon','The overhead plate tips back and the chest drops',{speed:4.8,turn:2.8,swing:2.3,range:16,wait:.55,hit:.25,reach:1.4,hp:320,turns:true,loud:.5,flash:.5}],
  ['Roughneck II','roughneck','The Roughneck redesigned. Long-recoil siege cannon','The near gun lifts, he takes the side door',{speed:3,turn:1.8,swing:1.2,range:18,wait:2,hit:.9,reach:2.6,hp:520,turns:true,loud:.9,flash:.9,open:true}],
- ['Ranger','ranger','In place of the Half-Ton. Two rotary cannon','The back door drops into a ramp',{speed:5.2,turn:2.6,swing:2,range:13,gun:'rotary',wait:.04,hp:380,turns:true,flash:.4}]
+ ['Ranger','ranger','In place of the Half-Ton. Two rotary cannon','The back door drops into a ramp',{speed:5.2,turn:2.6,swing:2,range:13,gun:'rotary',wait:.04,hp:380,turns:true,flash:.4}],
+ ['Mustang','mustang','Light scout, the fastest mech. Two autocannon','The side plate drops as a step, he climbs in under the roll bars',{speed:7.5,turn:3.4,swing:2.6,range:14,gun:'mg',wait:.08,hp:200,turns:true,open:true,flash:.35}],
+ ['Lawman','lawman','Breacher. A shield on each arm and short guns, for soldiers to follow','The back door drops into a ramp',{speed:3.4,turn:2,swing:1.6,range:10,wait:.9,hit:.55,reach:1.8,hp:860,turns:true,loud:.7,flash:.7}],
+ // Its back is fixed to its four hips, so it turns its whole body to aim.
+ ['Diamondback','diamondback','Four-legged siege gun. The longest reach and the hardest hit','It kneels, the long hatch lifts, he climbs over the side',{speed:2.8,turn:1.3,swing:.8,arc:.14,range:21,wait:4.5,hit:1.3,reach:2.8,hp:560,loud:1,flash:1,tall:1.5}],
+ ['Norther','norther','Anti-air. Four barrels an arm, good against infantry until there are aircraft','The glass bubble tips back, he climbs in over the nose',{speed:4.4,turn:2.4,swing:2.2,range:15,gun:'rotary',wait:.03,hp:340,turns:true,open:true,flash:.45}]
 ].flatMap(([name,mech,note,entry,stats],i)=>[false,true].map(enter=>({id:'M'+(i+1)+(enter?'B':''),name,note,mech,tag:'MECH',tall:2.2,dip:.5,...stats,...(enter?{enter,entry}:{})})));
 function buildMech(k,x,z){
  const M=mechs[k.mech](!!k.enter),root=new T.Group(),model=new T.Group(),body=new T.Group(),turret=new T.Group(),cradle=new T.Group(),{hip,waist,stance}=M.o;
  // Rounds are tested against plain boxes: one leg each side, the hips and the hull.
  const block=(w,h,d,y)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d).translate(0,y,0),MAT);m.visible=false;return m};
- root.add(model);model.add(block(stance*2,.5,.6,hip),M.root,body);body.add(block(.6,.4,.6,hip+waist),turret);turret.add(block(1.5,1.4,1.5,hip+waist+.8),M.torso,cradle);scene.add(root);
+ root.add(model);model.add(block(stance*2,.5,.6,hip),M.root,body);body.add(block(.6,.4,.6,hip+waist),turret);turret.add(block(1.5,M.o.pair?1:1.4,1.5+(M.o.pair||0),hip+waist+(M.o.pair?.45:.8)),M.torso,cradle);scene.add(root);
  const tracks=[-1,1].map(sign=>{const t=block(.5,hip,.6,hip/2);t.position.x=sign*stance;model.add(t);return Object.assign(t,{distance:0,unit:1,roll(){}})});
  const tips=M.arms.map(A=>{const slide=new T.Group(),tip=new T.Object3D(),[x,y,z]=A.muzzles[0];slide.position.z=-.09;tip.position.set(x*A.q,y,z+.09);slide.add(tip);A.fore.add(slide);return tip});
  M.pose(0,0,0);cradle.position.y=turret.worldToLocal(tips[0].getWorldPosition(V(0,0))).y;
@@ -1097,7 +1020,7 @@ const OLD=[
 ].map(([id,name,note,make])=>({id,name,note,make,old:true}));
 
 // ---- Weapons other than a plain cannon.
-const later=[],glows=[];
+const later=[];
 const wait=(s,fn)=>later.push({at:clock+s,fn});
 const height=t=>t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0));
 function round(u,t,spread,hit,ap,reach){
@@ -1128,33 +1051,8 @@ const WEAPONS={
   for(let i=0;i<2;i++){const w=v.clone().multiplyScalar(14*far*(.08+.95*Math.random()));w.x+=(Math.random()-.5)*16;w.z+=(Math.random()-.5)*16;billow(a,w,'flame',.9+Math.random()*.9,.45+Math.random()*.2,.85,u.station,0,true)}
   for(const o of foes(u.p,far)){const w=o.p.clone().sub(a);w.y=0;if(w.normalize().dot(v)>.93&&clear(u.p,o.p,0,true))damage(o,o.tank?1:5,u.p,true)}
   sound(70+Math.random()*50,.03,.1)
- },
- arc(u,t){
-  let from=u.guns[0].getWorldPosition(V(0,0)),power=95;const hit=new Set();
-  if(t.ground)bolt(from,t.p.clone());
-  for(let v=t.ground?null:t;v&&hit.size<6;){
-   const to=v.p.clone().addScaledVector(Y,height(v));bolt(from,to);hit.add(v);damage(v,Math.round(v.tank?55:power),u.p,true);power*=.82;from=to;
-   v=foes(v.p,4.2).filter(o=>!hit.has(o)).sort((a,b)=>D(a.p,from)-D(b.p,from))[0]
-  }
-  illuminate(u.guns[0].getWorldPosition(V(0,0)),0x7fe6ff,6,7,.2);report('surge',u.p)
- },
- stink(u,t){
-  for(let i=0;i<14;i++)wait(i*.05,()=>{
-   const m=new T.Mesh(ball,new T.MeshBasicMaterial({color:0x9dbb3a,transparent:true,opacity:0,depthWrite:false})),from=u.guns[0].getWorldPosition(V(0,0)),to=t.p.clone().add(V((Math.random()-.5)*4,(Math.random()-.5)*4,.5+Math.random()));
-   scene.add(m);glows.push({m,from:clock,until:clock+6,step(k){const g=smooth(Math.min(1,k*5));m.position.lerpVectors(from,to,g);m.scale.setScalar(.4+2.2*g+k);m.material.opacity=.2*(1-smooth((k-.6)/.4))}})
-  });
-  report('grenade',u.p,'',.4)
  }
 };
-function bolt(a,b){
- const g=new T.Group(),n=8;let p=a;scene.add(g);
- for(let i=1;i<=n;i++){
-  const q=a.clone().lerp(b,i/n);if(i<n)q.add(new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.7));
-  const m=new T.Mesh(box,zap);m.position.copy(p).lerp(q,.5);m.scale.set(.055,.055,p.distanceTo(q));g.add(m);m.lookAt(q);p=q
- }
- glows.push({m:g,from:clock,until:clock+.2,step(){}})
-}
-const zap=new T.MeshBasicMaterial({color:0xaef4ff});
 // Ready to fire at t. A cannon is left to tankPose, which gets false.
 function shoot(u,t){
  const k=u.kind,gun=WEAPONS[k.gun];if(k.turns)u.guns=[u.tips[+(u.guns[0]===u.tips[0])]];if(!gun)return false;
@@ -1178,8 +1076,8 @@ function orderAt(x,y){
  else if(board(e,u))sound(480,.03,.09);else say('He cannot reach it.');
  return true
 }
-function sit(e,k,dt){
- e.moving=false;e.seat={...e.seat,k,drop:.51};pose(e,null,false,dt);
+function sit(e,k,dt,upright){
+ e.moving=false;e.seat={...e.seat,k,drop:.51};pose(e,null,false,dt);if(upright)return;
  // Legs straight out in front. These cabs are short.
  const x=X.clone().applyQuaternion(e.root.getWorldQuaternion(new T.Quaternion())),bend=(n,a)=>swivel(e.bones[n],new T.Quaternion().setFromAxisAngle(x,a*k));
  e.root.updateMatrixWorld(true);for(const s of ['L','R']){bend('shin.'+s,-1);bend('thigh.'+s,-.08)}e.model.position.y-=.3*k
@@ -1205,11 +1103,11 @@ function climbMech(r,dt){
  r.t=Math.min(1,r.t+dt/2.6);const n=way.length-1,k=(r.way>0?r.t:1-r.t)*n,i=Math.min(n-1,Math.floor(k)),f=k-i,sits=i===n-1?smooth(f):0;
  const was=e.root.position.clone();e.root.position.lerpVectors(way[i],way[i+1],smooth(f));
  const yaw=u.root.rotation.y+info.yaw*(1-sits);e.root.rotation.y=r.yaw+wrap(yaw-r.yaw)*smooth(k);
- if(sits)sit(e,sits,dt);else{e.step=(e.step+was.distanceTo(e.root.position)/1.3)%1;if(e.seat)e.seat.k=0;e.moving=true;pose(e,null,true,dt)}
+ if(sits)sit(e,sits,dt,true);else{e.step=(e.step+was.distanceTo(e.root.position)/1.3)%1;if(e.seat)e.seat.k=0;e.moving=true;pose(e,null,true,dt)}
 }
 function ride(dt){
  for(let i=riders.length-1;i>=0;i--){
-  const r=riders[i],{e,u}=r,seat=u.mech?null:place(u),turn=u.root.rotation.y+(u.kind.id==='17B'||u.kind.id==='20B'?0:u.turret.rotation.y);
+  const r=riders[i],{e,u}=r,seat=u.mech?null:place(u),turn=u.root.rotation.y+(u.kind.id==='20B'?0:u.turret.rotation.y);
   // Out: wait for the lid first.
   if(r.way<0&&u.ajar<.75)continue;
   if(u.mech){if(Math.abs(wrap(u.turret.rotation.y))>.08||u.ajar<.95&&r.way<0)continue;climbMech(r,dt)}else{
@@ -1219,7 +1117,7 @@ function ride(dt){
   if(r.t<1)continue;
   riders.splice(i,1);
   if(r.way>0){
-   (u.mech?u.mech.torso:['17B','20B'].includes(u.kind.id)?u.body:u.turret).attach(e.root);u.shut=true;u.dummy=false;u.cd=.5;u.bearing=undefined;select([u]);sound(300,.04,.12)
+   (u.mech?u.mech.torso:u.kind.id==='20B'?u.body:u.turret).attach(e.root);u.shut=true;u.dummy=false;u.cd=.5;u.bearing=undefined;select([u]);sound(300,.04,.12)
   }else{
    u.driver=null;const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
    e.seat=null;e.carbine.visible=true;e.model.position.y=0;e.p.copy(r.from);e.root.rotation.set(0,r.yaw,0);e.path=[];e.pace=0;units.push(e);select([e])
@@ -1252,7 +1150,7 @@ const PROPS=[
  {type:'sedan',x:-34,z:-13,turn:1},{type:'suv',x:-38,z:-16,turn:0},{type:'truck',x:36,z:-24,turn:1},{type:'container',x:-14,z:-34,turn:1},{type:'container',x:-22,z:-38,turn:0},
  {type:'rock',x:4,z:-44,turn:0},{type:'rock',x:7,z:-42,turn:0},{type:'rock',x:-36,z:-34,turn:0},{type:'rock',x:33,z:-40,turn:0}
 ];
-const CREW=[[-6,46.8],[-2,46.8],[2,46.8],[6,46.8]],mechX=i=>(i-3.5)*6.6,PILOTS=MECHS.filter(k=>k.enter).map((k,i)=>[mechX(i)-2.5,26.6]);
+const CREW=[[-6,46.8],[-2,46.8],[2,46.8],[6,46.8]],mechX=i=>(i-6.4)*6.4,PILOTS=MECHS.filter(k=>k.enter).map((k,i)=>[mechX(i)-2.5,26.6]);
 const HMV=[38,20],SQUAD=['rifle','gunner','medic','scout','rifle'].map((type,i)=>({type,x:42.5,z:16.5+i*1.8,turn:2}));
 function sign(k,x,z){
  const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
@@ -1269,7 +1167,7 @@ function park(u,on){
  else{for(const l of cells.values()){const i=l.indexOf(u.block);if(i>=0)l.splice(i,1)}u.block=null}
 }
 function deploy(){
- const plain=list.filter(k=>!k.enter),manned=list.filter(k=>k.enter),rows=[plain.slice(0,11),plain.slice(11),manned.slice(0,11),[...manned.slice(11),...OLD]];
+ const plain=list.filter(k=>!k.enter),manned=list.filter(k=>k.enter),rows=[plain,manned,OLD];
  rows.forEach((row,j)=>row.forEach((k,i)=>{
   const x=(i-(row.length-1)/2)*5.5,z=36+j*7.2,u=k.make?enlist(k,k.make(x,z),x,z):build(k,x,z);
   if(k.enter)u.dummy=true;park(u,true);sign(k,x,z+3.1)
@@ -1285,7 +1183,6 @@ function deploy(){
 let mend=0;
 function tick(dt){
  for(let i=later.length-1;i>=0;i--)if(later[i].at<=clock)later.splice(i,1)[0].fn();
- for(let i=glows.length-1;i>=0;i--){const g=glows[i],k=(clock-g.from)/(g.until-g.from);if(k>=1){scene.remove(g.m);if(g.m.material)g.m.material.dispose();glows.splice(i,1)}else g.step(k)}
  for(const e of units){
   const u=e.boarding;if(!u)continue;
   if(!u.dummy||u.driver||u.hp<=0||e.hp<=0){e.boarding=null;continue}
