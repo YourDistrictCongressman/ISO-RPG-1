@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 0.99.29: Engineer's grip and welder (Claude)
+- **Files:** `game.js`, `ambush.js`, `tools/tanks.js`, `menu.js`, `README.md`.
+- **What and why:** Matt: "The Texans' engineer's forward hand does not touch the front of his shotgun when moving." The running pose held the gun up to 16 cm past his left arm's reach. The gun now comes back until the hand closes on the fore-end (`aimPose`). The SSF sapper had the same gap and is fixed too.
+- Matt: "let's give him a compact welder for repairs; smaller repairs he uses the wrench, larger repairs he uses the wrench and torch". The welder hangs on the left of his pack. A vehicle under 70% armor when he starts gets the wrench in his right hand and the lit welder in his left. Anything less gets the wrench alone, as before.
+- **Tested:** in a cloud copy: the hand measured on the fore-end while walking, running and firing on the move; both repairs by eye; `tanks 43 --tanks` now checks the welder comes out, lights and goes back.
+- Also `bigbattle`, `base`, `rail`, `range`, `ranch --kids`, `locks --scenes`, `tanks --mechs`, Quality and menu checks.
+- **Good to know:** repair speed and amount did not change. The SSF sapper has no welder.
+
 ### 0.99.28: Bullet holes, and cover that breaks (Claude)
 - **Files:** `effects.js`, `interaction.js`, `game.js`, `gun.js`, `quality.js`, `radar.js`, `tools/reaction-test.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt asked for bullet holes on everything that doesn't bleed, and for cover that breaks more easily. Driving the Norther on Dead Air, sandbags took too long and metal drums could not be broken at all, because bullets only ever wore down sandbags.

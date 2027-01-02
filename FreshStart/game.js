@@ -2519,7 +2519,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
  if(u.hp<=0){if(u.role==='bazooka'&&u.mag)u.mag.visible=false;u.reload=null;u.selected=false;u.circle.visible=false;u.path=[];u.fall=0;u.slot=null;
   if((operation||ambush)&&u===ridge.hero)u.defeatAt=clock+1;
   if(u.enemy)operation?.drop?.(u.p);
-  leaveTruck(u);dropFrag(u);clearHandset(u);u.impact=snapshot(u);if(u.toss)endThrow(u);
+  leaveTruck(u);cancelAid(u);dropFrag(u);clearHandset(u);u.impact=snapshot(u);if(u.toss)endThrow(u);
   if(burst){u.settled=true;blastWork(()=>{if(u.root.parent&&!u.shattered)breakApart(u,false,false,u.rent)});refresh();return}
   if(!kids&&detachHelmets&&!fixedHelmet(u))breakApart(u,true);
   clearHandset(u);fogObject(u.root);u.death=chooseFall(u);u.walls=fallWalls(u);restore(u);cigarette(u,false);refresh()}
@@ -2823,7 +2823,10 @@ function aimPose(u,t,moving,dt){
    const hip=worldPos(hand).addScaledVector(Y,-.115);
    reachLeft(u,remember,hip,1,V(-.8,0,-1),'R')
   }
-  reachLeft(u,remember,localPoint(u.foreEnd,V(.051,-.052,-.012)),1)
+  // When the fore-end is past the left arm's reach, the gun comes back to it.
+  const fore=()=>localPoint(u.foreEnd,V(.051,-.052,-.012)),[s,j,w]=['upper_arm.L','forearm.L','hand.L'].map(n=>worldPos(bones[n])),way=s.clone().sub(fore()),over=way.length()-.98*(s.distanceTo(j)+j.distanceTo(w));
+  if(over>0)reachLeft(u,remember,worldPos(hand).addScaledVector(way.normalize(),over),1,V(-.8,0,-1),'R');
+  reachLeft(u,remember,fore(),1)
  }
  // His arms are shorter than the clip's, so a hand that should be on the fore-end is brought to it.
  if(u.federation&&!u.reload&&/rifle|gun/.test(u.carbine.name)&&!u.foreEnd){const fore=localPoint(u.carbine,V(.064,.217,-.03));reachLeft(u,remember,fore,1-smooth((fore.distanceTo(worldPos(bones['hand.L']))-.16)/.1))}

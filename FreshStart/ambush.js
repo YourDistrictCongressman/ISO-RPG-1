@@ -926,6 +926,7 @@ function deployBags(){
 }
 // A player order owns its route. Drop temporary destinations before queuing.
 function cancelAid(u){
+ if(u.welder)u.welder.flame.visible=false;
  if(u.aid?.route===u.path)u.path=[];
  u.aid=null
 }
@@ -1040,7 +1041,9 @@ function support(u,dt){
  }
  if(a.route===u.path)u.path=[];
  if(Math.abs(wrap(a.yaw-u.root.rotation.y))>.29)return;
- if(wrench&&!a.elapsed)operation?.repairing?.(u,v);
+ // Under 70% armor the job needs the welder as well as the wrench.
+ if(wrench&&!a.elapsed){a.weld=v.hp<.7*v.max;operation?.repairing?.(u,v)}
+ if(u.welder?.flame.visible&&!(clock<u.spark)){u.spark=clock+.09;sparks(worldPos(u.welder.flame),1,0xffe2a0)}
  a.elapsed+=dt;
  if(a.elapsed+1e-7<duration||clock+1e-7<u.nextAid)return;
  if(wrench){
@@ -1057,13 +1060,23 @@ function support(u,dt){
  for(const [w,h] of [[.42,.126],[.126,.42]])prop(0,0,0,w,.075,h,0x4dff99,box,mark);
  effects.push({m:mark,ttl:.84,aid:true,station:u.station});refresh()
 }
-// A real wrench rides on the bag. fieldPose puts it in his hand for work on armor.
+// A real wrench and a compact welder ride on the bag. fieldPose puts them in his hands for work on armor.
 function giveWrench(u){
  const w=sculpt(16),steel=0xb4bcc0,g=u.wrench=new T.Group();g.name='Wrench';
  w.box(0,0,0,.034,.3,.018,steel);w.box(0,-.09,0,.042,.13,.026,0xc1361f);
  w.box(0,.165,0,.092,.05,.026,steel);for(const s of [-1,1])w.box(s*.034,.205,0,.024,.06,.026,steel);
- w.mesh(g);g.scale.setScalar(1.2);stowWrench(u)
+ w.mesh(g);g.scale.setScalar(1.2);stowWrench(u);
+ if(u.enemy)return;
+ // A hand torch on its own small gas bottle. The flame leaves the nozzle along +Y.
+ const s=sculpt(17),brass=0xc79a45,k=u.welder=new T.Group();k.name='Welder';
+ s.rod(0,-.05,0,.088,.2,0x2f6f9c);s.rod(0,-.15,0,.094,.02,0x23282a);s.rod(0,.02,0,.091,.022,0xe8e0c8);s.rod(0,.063,0,.056,.03,0x23282a);
+ s.rod(0,.1,0,.034,.05,brass);s.box(.03,.1,0,.03,.026,.026,0xc1361f);s.bar([0,.12,0],[0,.24,0],.02,brass);s.rod(0,.255,0,.034,.04,steel);
+ s.mesh(k);
+ const f=k.flame=new T.Group();f.position.y=.275;f.visible=false;k.add(f);
+ for(const [w,h,c] of [[.05,.15,0x4aa8ff],[.026,.08,0xf4fbff]]){const m=new T.Mesh(giveWrench.cone??=new T.ConeGeometry(.5,1,8),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false}));m.scale.set(w,h,w);m.position.y=h/2;f.add(m)}
+ stowWelder(u)
 }
+function stowWelder(u){if(!u.welder)return;u.welder.flame.visible=false;u.bones.chest.add(u.welder);u.welder.position.set(.235,.06,-.3);u.welder.rotation.set(0,0,-.1)}
 function stowWrench(u){u.bones.chest.add(u.wrench);u.wrench.position.set(-.21,.14,-.27);u.wrench.rotation.set(0,Math.PI/2,.12)}
 // How far from its middle an engineer stands to work. A mech is narrower than a tank.
 const besideHull=v=>v.mech?1.95:tkEnd(1.86);
@@ -1078,19 +1091,26 @@ function fieldPose(u,remember){
   u.carbine.visible=k<.5;swivel(remember(u.bones.chest),new T.Quaternion().setFromAxisAngle(axis,.34*k));
   // Back to the bag for the wrench, then forward to a bolt on the hull.
   u.wrenching||=clock;
-  const t=clock-u.wrenching,out=smooth((t-.4)/.4),bag=worldPos(u.wrench.parent===u.bones.chest?u.wrench:u.bones.chest),hand=u.bones['hand.R'];
+  const t=clock-u.wrenching,out=smooth((t-.4)/.4),bag=worldPos(u.wrench.parent===u.bones.chest?u.wrench:u.bones.chest);
   const grip=p.clone().addScaledVector(side,-.12+turn*.4).add(V(0,0,.34+turn*.5)).add(u.p.clone().sub(a.patient.p).setY(0).setLength(.1));
   reachLeft(u,remember,bag.lerp(grip,out),smooth(t/.3),V(-.8,0,-1),'R');
-  reachLeft(u,remember,p.clone().addScaledVector(side,.16),k);
-  if(t>.4){
-   const w=u.wrench,palm=worldPos(hand).lerp(worldPos(u.bones['forearm.R']),-.35),bolt=p.clone().addScaledVector(side,-.12).add(a.patient.p.clone().sub(u.p).setY(0).setLength(.3)).setY(p.y+.24),way=bolt.sub(palm).normalize();
+  const hull=a.patient.p.clone().sub(u.p).setY(0).setLength(.3),hold=(w,s,at)=>{
+   const hand=u.bones['hand.'+s],palm=worldPos(hand).lerp(worldPos(u.bones['forearm.'+s]),-.35),way=at.sub(palm).normalize();
    if(w.parent!==hand)hand.add(w);
    w.position.copy(hand.worldToLocal(palm.addScaledVector(way,.09)));
    w.quaternion.copy(hand.getWorldQuaternion(new T.Quaternion()).invert().multiply(new T.Quaternion().setFromUnitVectors(Y,way)))
+  };
+  // On a bigger job the left hand brings the welder round and runs it along a seam. Otherwise it steadies him.
+  const weld=a.weld&&u.welder,seam=p.clone().addScaledVector(side,.2+.05*Math.sin(clock*1.7));
+  if(weld)reachLeft(u,remember,worldPos(weld.parent===u.bones.chest?weld:u.bones.chest).lerp(seam.clone().addScaledVector(hull,-.5),out),smooth(t/.3));
+  else{reachLeft(u,remember,p.clone().addScaledVector(side,.16),k);if(u.welder?.parent===u.bones['hand.L'])stowWelder(u)}
+  if(t>.4){
+   hold(u.wrench,'R',p.clone().addScaledVector(side,-.12).add(hull).setY(p.y+.24));
+   if(weld){hold(weld,'L',seam.add(hull).setY(p.y+.05));weld.flame.visible=t>.85;weld.flame.scale.setScalar(.85+.25*Math.sin(clock*61))}
   }
   return
  }
- if(u.wrenching){u.wrenching=0;u.carbine.visible=true;stowWrench(u)}
+ if(u.wrenching){u.wrenching=0;u.carbine.visible=true;stowWrench(u);stowWelder(u)}
  if(u.aid?.elapsed){
   const a=u.aid,k=smooth(a.elapsed/.26)*smooth((.95-a.elapsed)/.24);
   const axis=X.clone().applyQuaternion(u.root.quaternion);

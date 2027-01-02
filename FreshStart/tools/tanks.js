@@ -36,7 +36,8 @@ function check(){
  // An Engineer repairs what is parked: one click on an empty one mends it, and does not put him in the seat.
  if(!process.argv.includes('--charge'))for(const u of all.filter(u=>half(u)&&(u.mech?u.kind.mech==='norther':u.kind.id==='2B'||u.kind.id==='F'))){
   const e=units.find(v=>v.role==='engineer');u.hp=Math.round(u.max*.6);select([e]);e.p.copy(groundV(u.p.x+1,u.p.z+6));e.path=[];run(.3);
-  orderAt(...at(u.p,u.kind.tall||.95),false);assert(run(15,()=>u.hp>=u.max)&&units.includes(e),'Engineer does not repair the '+u.kind.name+' '+[u.hp,D(e.p,u.p).toFixed(2),units.includes(e)])
+  orderAt(...at(u.p,u.kind.tall||.95),false);let lit=false;assert(run(15,()=>{lit||=e.welder.flame.visible&&e.welder.parent===e.bones['hand.L'];return u.hp>=u.max})&&units.includes(e),'Engineer does not repair the '+u.kind.name+' '+[u.hp,D(e.p,u.p).toFixed(2),units.includes(e)]);
+  run(.2);assert(lit&&!e.welder.flame.visible&&e.welder.parent===e.bones.chest,'welder '+lit)
  }
  // Driven by hand: W walks it, the guns tilt onto what the mouse is on, and the shot lands far past its normal range.
  if(half({mech:true})&&!process.argv.includes('--charge'))for(const mode of ['twin','shoulder']){
