@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 0.99.26: SSF faces and drum magazines (Claude)
+- **Files:** `models/npcs.js`, `gun.js`, `menu.js`, `README.md`.
+- **What and why:** Matt: "The SSF Machine Gunner has a horribly modeled rat-like face". From the game's high camera a narrow jaw under a long nose looked like a snout. All seven SSF heads now have a broader jaw and a flatter face, most of all the gunner, and his moustache sits against it. His ear flaps are darker, to match the hat.
+- Matt: "round drum magazines that are rotated 90*". The round drums on the SSF machine gun and the sapper's shotgun now face along the barrel. A dropped drum still lands flat. No other gun has a round drum.
+- **Tested:** in a cloud copy: every face from the game's camera, the gunner's whole reload by eye, `bigbattle`, `base`, `range`, `ranch --kids`.
+- **Good to know:** looks only. Health, weapons and ammunition did not change.
+- **Known issue:** `bigbattle 43 --war` still stops with "Base lost", as it did before this change.
+
 ### 0.99.25: Faster MCV, two queues and more income (Claude)
 - **Files:** `bigbattle.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt: "for MCV build, buildings are created 50% faster. Increase income from all sources by +25%. Let's be able to queue up defensive builds AND building builds at the same time. Let's have the queue get up to 10 units deep."

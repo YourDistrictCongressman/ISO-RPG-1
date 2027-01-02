@@ -306,11 +306,11 @@ function equipment(type){
   block(black,0,.13,.66,.014,.05,.024);block(edge,0,.156,.66,.034,.01,.014);
   for(const s of [-1,1]){part(tube,edge,.046*s,.05,.6,.018,.014,.018,0,0,Math.PI/2);block(steel,.046*s,.036,.5,.014,.018,.2,-.14);block(black,.046*s,.018,.39,.022,.024,.04,-.14)}
  }else if(type==='SSF drum'){
-  // A flat drum on its side, ribs pressed into both faces.
-  part(tube,0x3b3d3d,0,0,0,.19,.07,.19,0,0,Math.PI/2);part(tube,black,0,0,0,.2,.018,.2,0,0,Math.PI/2);
+  // A round drum that faces along the barrel, ribs pressed into both faces.
+  barrel(0x3b3d3d,0,0,.19,.07);barrel(black,0,0,.2,.018);
   for(const s of [-1,1]){
-   part(tube,0x55595a,.036*s,0,0,.16,.006,.16,0,0,Math.PI/2);part(tube,0x2c2e2e,.039*s,0,0,.12,.005,.12,0,0,Math.PI/2);part(tube,brass,.043*s,0,0,.034,.008,.034,0,0,Math.PI/2);
-   for(let i=0;i<8;i++){const a=i*Math.PI/4;block(0x6b7071,.04*s,.066*Math.sin(a),.066*Math.cos(a),.006,.01,.03,Math.PI/2-a)}
+   barrel(0x55595a,0,.036*s,.16,.006);barrel(0x2c2e2e,0,.039*s,.12,.005);barrel(brass,0,.043*s,.034,.008);
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;block(0x6b7071,.066*Math.cos(a),.066*Math.sin(a),.04*s,.03,.01,.006,0,0,a)}
   }
   block(black,0,.088,0,.05,.05,.07)
  }else if(type==='SSF sniper rifle'){
@@ -335,7 +335,7 @@ function equipment(type){
    soft(wood,0,.0,-.17,.05,.1,.22,.018,-.16);block(black,0,-.02,-.286,.056,.12,.02,-.16);soft(wood,0,-.045,-.018,.042,.11,.05,.014,.3);
    block(steel,0,.064,.11,.06,.084,.26);block(black,0,.112,.11,.046,.016,.26);block(edge,0,.024,.11,.064,.008,.25);
    block(black,0,-.03,.06,.014,.007,.082);block(black,0,-.006,.1,.014,.05,.007);block(edge,0,.002,.055,.009,.032,.008,.25);
-   part(tube,0x3b3d3d,0,-.05,.17,.15,.07,.15,0,0,Math.PI/2);part(tube,black,0,-.05,.17,.158,.016,.158,0,0,Math.PI/2);for(const s of [-1,1]){part(tube,0x55595a,.037*s,-.05,.17,.12,.006,.12,0,0,Math.PI/2);part(tube,brass,.041*s,-.05,.17,.03,.008,.03,0,0,Math.PI/2)}
+   barrel(0x3b3d3d,-.05,.17,.15,.07);barrel(black,-.05,.17,.158,.016);for(const s of [-1,1]){barrel(0x55595a,-.05,.17+.037*s,.12,.006);barrel(brass,-.05,.17+.041*s,.03,.008)}
    barrel(steel,.091,.45,.042,.48);barrel(black,.044,.42,.032,.4);barrel(black,.091,.676,.056,.05);block(steel,0,.07,.62,.05,.07,.03);block(edge,0,.125,.66,.01,.022,.014)
   }
  }else if(type==='SSF launcher'){
@@ -1314,7 +1314,7 @@ function fallMagazine(e,dt){
  m.position.addScaledVector(e.v,dt);e.v.y-=10*dt;m.rotateX(dt*7);
  const floor=heightAt(m.position.x,m.position.z)+e.h;
  if(m.position.y<=floor){
-  m.position.y=floor;m.rotation.set(0,e.yaw,Math.PI/2,'YXZ');
+  m.position.y=floor;if(e.drum)m.rotation.set(Math.PI/2,e.yaw,0,'YXZ');else m.rotation.set(0,e.yaw,Math.PI/2,'YXZ');
   e.v.multiplyScalar(.29);e.v.y*=-1;e.rest=e.v.y<.5
  }
 }
@@ -1442,7 +1442,8 @@ function reloadPose(u,remember){
  const mag=u.mag,slot=u.socketPos;
  if(t>=.18&&!r.out){
   const m=mag.clone();scene.add(m);m.position.copy(worldPos(mag));mag.getWorldQuaternion(m.quaternion);mag.getWorldScale(m.scale);
-  effects.push({m,mag:true,station:u.station,ttl:12,yaw:u.root.rotation.y+.57,h:machineGun(u)?.069:sidearm(u)?.027:.021,v:V(.37,.14,-.52).applyQuaternion(u.root.quaternion)});
+  const drum=gun.name==='SSF machine gun';
+  effects.push({m,mag:true,drum,station:u.station,ttl:12,yaw:u.root.rotation.y+.57,h:drum?.047:machineGun(u)?.069:sidearm(u)?.027:.021,v:V(.37,.14,-.52).applyQuaternion(u.root.quaternion)});
   if(!r.partial&&!machineGun(u)&&!sidearm(u))report('release',u.p,'rifle');
   r.out=true
  }
