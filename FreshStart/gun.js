@@ -35,7 +35,7 @@ function hitMultiplier(u,p,velocity){
 function machineGun(u){return u.role==='gunner'||u.role==='commander'}
 function reloadTime(u){return u.role==='engineer'?.52+.76*(capacity(u)-u.ammo):u.role==='bazooka'?3.6:u.role==='commander'?weapons.commanderReload:u.role==='gunner'?weapons.gunnerReload:weapons.reload}
 // Whoever carries the 1911.
-const sidearm=u=>u.role==='medic'||u.role==='pilot';
+const sidearm=u=>u.role==='medic'||u.role==='pilot'||u.role==='officer';
 function infantryHP(role){
  return role==='commander'?180:role==='gunner'?140:role==='scout'?85:100
 }
@@ -290,6 +290,67 @@ function equipment(type){
   block(black,0,.066,.447,.034,.058,.034);
   block(black,0,.085,.55,.02,.066,.022);block(edge,0,.122,.55,.03,.016,.018);
   barrel(black,.049,.603,.034,.052);block(edge,0,.05,.632,.026,.026,.008,.5)
+ }else if(type==='SSF machine gun'){
+  // A slotted jacket over the barrel, a stamped receiver and a wooden stock.
+  const wood=0x8a4620,dark=0x5d2c12;
+  soft(wood,0,.006,-.19,.056,.1,.24,.02,-.12);block(dark,0,.046,-.15,.04,.014,.13,-.12);block(black,0,-.012,-.313,.062,.136,.02,-.12);
+  soft(wood,0,-.047,-.021,.042,.112,.052,.014,.3);
+  block(black,0,-.03,.06,.014,.007,.084);block(black,0,-.005,.1,.014,.05,.007);block(edge,0,.003,.05,.009,.032,.008,.25);
+  block(steel,0,.058,.07,.072,.084,.29);block(black,0,.106,.08,.06,.02,.27);block(edge,0,.02,.07,.076,.01,.29);
+  for(const s of [-1,1]){block(edge,.038*s,.066,.07,.004,.02,.22);for(const z of [-.04,.06,.18])part(tube,edge,.038*s,.036,z,.012,.007,.012,0,0,Math.PI/2)}
+  block(black,0,.13,-.02,.03,.034,.03);block(steel,0,.126,.17,.05,.014,.05);
+  soft(wood,0,.032,.29,.062,.06,.19,.016);block(dark,0,.03,.29,.066,.008,.15);
+  barrel(steel,.081,.43,.07,.44);barrel(edge,.081,.215,.078,.02);barrel(edge,.081,.645,.078,.02);
+  for(let i=0;i<7;i++)for(let j=0;j<6;j++){const a=j*Math.PI/3+(i%2?.52:0);if(Math.sin(a)>-.9)part(cube,black,.034*Math.cos(a),.081+.034*Math.sin(a),.25+i*.055,.016,.016,.026,0,0,a)}
+  barrel(black,.081,.7,.034,.1);barrel(steel,.081,.765,.056,.06);barrel(black,.081,.796,.04,.008);
+  block(black,0,.13,.66,.014,.05,.024);block(edge,0,.156,.66,.034,.01,.014);
+  for(const s of [-1,1]){part(tube,edge,.046*s,.05,.6,.018,.014,.018,0,0,Math.PI/2);block(steel,.046*s,.036,.5,.014,.018,.2,-.14);block(black,.046*s,.018,.39,.022,.024,.04,-.14)}
+ }else if(type==='SSF drum'){
+  // A flat drum on its side, ribs pressed into both faces.
+  part(tube,0x3b3d3d,0,0,0,.19,.07,.19,0,0,Math.PI/2);part(tube,black,0,0,0,.2,.018,.2,0,0,Math.PI/2);
+  for(const s of [-1,1]){
+   part(tube,0x55595a,.036*s,0,0,.16,.006,.16,0,0,Math.PI/2);part(tube,0x2c2e2e,.039*s,0,0,.12,.005,.12,0,0,Math.PI/2);part(tube,brass,.043*s,0,0,.034,.008,.034,0,0,Math.PI/2);
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;block(0x6b7071,.04*s,.066*Math.sin(a),.066*Math.cos(a),.006,.01,.03,Math.PI/2-a)}
+  }
+  block(black,0,.088,0,.05,.05,.07)
+ }else if(type==='SSF sniper rifle'){
+  // Long and thin: a cut-out stock, a slim fore-end and a long scope.
+  const wood=0x9c4f1f,pale=0xc4702f,dark=0x6b3213;
+  block(wood,0,.046,-.17,.036,.034,.24,-.05);block(wood,0,-.05,-.19,.036,.03,.2,-.34);block(wood,0,-.012,-.285,.04,.15,.036,-.08);block(black,0,-.012,-.309,.044,.16,.014,-.08);block(pale,0,.066,-.17,.03,.012,.17,-.05);
+  soft(wood,0,-.045,-.03,.038,.12,.052,.014,.3);block(dark,0,-.1,-.048,.041,.014,.05,.3);
+  block(steel,0,.05,.08,.048,.06,.25);block(black,0,.084,.08,.036,.014,.25);
+  block(black,0,-.022,.05,.012,.006,.078);block(black,0,-.001,.09,.012,.048,.006);block(edge,0,.002,.045,.008,.03,.007,.25);
+  soft(wood,0,.036,.3,.05,.052,.25,.015);soft(pale,0,.072,.3,.04,.026,.24,.01);for(let i=0;i<3;i++)for(const s of [-1,1])block(black,.0225*s,.07,.24+i*.06,.006,.014,.036);
+  for(const z of [.178,.428])block(steel,0,.05,z,.05,.064,.014);
+  barrel(steel,.056,.66,.024,.48);barrel(black,.056,.915,.036,.08);barrel(edge,.056,.957,.022,.006);
+  block(black,0,.088,.83,.016,.05,.022);block(edge,0,.113,.83,.026,.01,.014);
+  for(const z of [.03,.15])block(black,0,.112,z,.026,.05,.022);
+  barrel(black,.15,.09,.04,.28);barrel(black,.15,.25,.062,.07);barrel(edge,.15,.287,.056,.006);barrel(0x1f4f66,.15,.291,.048,.004);barrel(black,.15,-.065,.054,.05);barrel(0x1f4f66,.15,-.091,.038,.004);
+  part(tube,black,0,.182,.1,.032,.03,.032);part(tube,edge,0,.198,.1,.034,.006,.034);part(tube,black,.032,.15,.1,.03,.024,.03,0,0,Math.PI/2);
+  block(steel,0,.006,.175,.034,.05,.07)
+ }else if(type==='SSF shotgun'||type==='SSF fore-end'){
+  const wood=0x8a4620,dark=0x5d2c12;
+  if(type==='SSF fore-end'){soft(wood,0,.042,0,.064,.066,.19,.02);for(let i=-4;i<=4;i++)block(dark,0,.03,i*.019,.068,.03,.005)}
+  else{
+   soft(wood,0,.0,-.17,.05,.1,.22,.018,-.16);block(black,0,-.02,-.286,.056,.12,.02,-.16);soft(wood,0,-.045,-.018,.042,.11,.05,.014,.3);
+   block(steel,0,.064,.11,.06,.084,.26);block(black,0,.112,.11,.046,.016,.26);block(edge,0,.024,.11,.064,.008,.25);
+   block(black,0,-.03,.06,.014,.007,.082);block(black,0,-.006,.1,.014,.05,.007);block(edge,0,.002,.055,.009,.032,.008,.25);
+   part(tube,0x3b3d3d,0,-.05,.17,.15,.07,.15,0,0,Math.PI/2);part(tube,black,0,-.05,.17,.158,.016,.158,0,0,Math.PI/2);for(const s of [-1,1]){part(tube,0x55595a,.037*s,-.05,.17,.12,.006,.12,0,0,Math.PI/2);part(tube,brass,.041*s,-.05,.17,.03,.008,.03,0,0,Math.PI/2)}
+   barrel(steel,.091,.45,.042,.48);barrel(black,.044,.42,.032,.4);barrel(black,.091,.676,.056,.05);block(steel,0,.07,.62,.05,.07,.03);block(edge,0,.125,.66,.01,.022,.014)
+  }
+ }else if(type==='SSF launcher'){
+  // The firing tube, a wooden heat guard, two grips, a flared tail and an optic on the left.
+  const wood=0x8a4620,green=0x5c6138,pale=0x737848;
+  barrel(green,0,.1,.088,1.1);barrel(wood,0,-.05,.106,.28);for(let i=0;i<5;i++)barrel(0x5d2c12,0,-.15+i*.05,.109,.007);
+  for(const z of [.24,.64])barrel(pale,0,z,.1,.03);
+  {const g=new T.CylinderGeometry(.074,.046,.17,12);part(g,green,0,0,-.52,1,1,1,-Math.PI/2);g.dispose();barrel(0x191a16,0,-.606,.13,.006)}
+  soft(wood,0,-.1,-.01+.28,.04,.12,.05,.014,.2);block(steel,0,-.05,.27,.05,.03,.12);soft(wood,0,-.1,.47,.042,.12,.05,.014,0);block(steel,0,-.05,.47,.05,.03,.07);
+  block(black,.07,.03,.2,.05,.04,.06);barrel(black,.07,.22,.05,.2,.085);barrel(0x1f4f66,.07,.322,.04,.004,.085);block(black,0,.07,.56,.014,.05,.014)
+ }else if(type==='SSF rocket'){
+  // Nose toward +Z: a pointed warhead, its collar and the motor.
+  const cone=new T.CylinderGeometry(.006,.085,.25,12),tail=new T.CylinderGeometry(.085,.036,.1,12),green=0x6a6f3c;
+  part(cone,green,0,0,.19,1,1,1,Math.PI/2);part(tail,0x565b30,0,0,.015,1,1,1,Math.PI/2);barrel(brass,0,.066,.174,.014);barrel(0x8b8f58,0,-.1,.066,.15);barrel(steel,0,-.18,.05,.03);barrel(edge,0,.316,.016,.02);
+  cone.dispose();tail.dispose()
  }else if(type==='SSF magazine'){
   // Short steps of one curve, with pressed ribs.
   for(const [y,z,a] of [[-.008,.003,.06],[-.037,.008,-.1],[-.066,.016,-.24],[-.094,.027,-.38],[-.12,.041,-.5]]){
@@ -793,6 +854,7 @@ function bazookaPose(u,remember){
  const align=ease(.26,.48),seat=ease(.51,.72);
  const lift=.052*Math.sin(align*Math.PI);
  round.visible=t>=.235&&t<.725;
+ if(u.loaded)u.loaded.visible=u.ammo>0||t>=.725;
  if(round.visible){
   const center=outside.clone().lerp(localPoint(gun,V(0,-.54+.379*seat)),align);
   center.y+=lift;
@@ -1029,13 +1091,14 @@ function pistolToLeft(gun){
  gun.position.set(-x,y,z).multiplyScalar(-.001*gun.scale.x).applyQuaternion(gun.quaternion)
 }
 const bareHands=new WeakMap();
+const armoryTips={'SSF rifle':[.049,.638],'SSF machine gun':[.081,.81],'SSF sniper rifle':[.056,.965]};
 function equipWeapon(u,type){
  const old=u.carbine,gun=equipment(type);
  gun.position.copy(old.position);gun.quaternion.copy(old.quaternion);
  old.parent.add(gun);old.parent.remove(old);
  const tip=new T.Object3D();tip.name='Muzzle';
  if(type==='M249')tip.position.set(0,.081,.808);
- else if(type==='SSF rifle')tip.position.set(0,.049,.638);
+ else if(armoryTips[type])tip.position.set(0,...armoryTips[type]);
  else {tip.position.set(0,.071,.202);gun.scale.setScalar(.89)}
  // Bring the pistol forward and across, so the forearm runs straight in behind the grip.
  if(type==='M1911')gun.position.add(new T.Vector3(-.063,-.056,-.054).sub(new T.Vector3(...pistolWrists.R).multiplyScalar(.001)).multiplyScalar(.89).applyQuaternion(gun.quaternion));
@@ -1197,7 +1260,7 @@ function commanderKit(u){
 const stripped=new WeakMap();
 const pumpRest=.26;
 function fitMagazine(u){
- const g=u.carbine,mg=g.name==='M249',pistol=g.name==='M1911';
+ const g=u.carbine,drum=g.name==='SSF machine gun',mg=drum||g.name==='M249',pistol=g.name==='M1911';
  if(g.name==='Water blaster'){
   u.pump=equipment('Blue pump');u.pump.position.z=pumpRest;g.add(u.pump);
   return
@@ -1215,7 +1278,7 @@ function fitMagazine(u){
   }
   g.geometry=stripped.get(geo)
  }
- const ak=g.name==='SSF rifle',m=u.mag=mg?equipment('Feed box'):ak?equipment('SSF magazine'):new T.Group();
+ const ak=g.name==='SSF rifle',m=u.mag=drum?equipment('SSF drum'):mg?equipment('Feed box'):ak?equipment('SSF magazine'):new T.Group();
  if(!mg&&!ak){
   prop(0,0,0,.039,.062,.147,0x343836,box,m);
   prop(0,0,-.071,.053,.074,.019,0x1a1c1d,box,m);
@@ -1225,7 +1288,7 @@ function fitMagazine(u){
   if(!pistol)m.scale.set(.79,.51,.73);
   weld(m)
  }
- u.socketPos=mg?V(.045,.141,-.066):pistol?V(0,-.034,-.055):ak?V(0,.146,.008):V(0,.178,-.018);
+ u.socketPos=drum?V(0,.15,-.085):mg?V(.045,.141,-.066):pistol?V(0,-.034,-.055):ak?V(0,.146,.008):V(0,.178,-.018);
  g.add(m);m.position.copy(u.socketPos);
  if(pistol){u.bolt=equipment("M1911 slide");g.add(u.bolt)}
  else if(!mg){
@@ -1380,7 +1443,7 @@ function reloadPose(u,remember){
  const grip=center.clone().lerp(belt,ease(.18,.4)).lerp(lower,ease(.43,.6)).lerp(center,ease(.6,.71));
  mag.visible=t<.18||t>=.4;
  mag.position.copy(gun.worldToLocal(grip.clone()));
- const charge=!r.partial&&['Carbine','Scout DMR','SSF rifle'].includes(gun.name);
+ const charge=!r.partial&&['Carbine','Scout DMR','SSF rifle','SSF sniper rifle'].includes(gun.name);
  if(!r.partial&&!charge){
   const pull=ease(.78,.85)-ease(.85,.91);
   u.bolt.position.z=sidearm(u)?-.052*pull:.064-.082*pull;
@@ -1411,7 +1474,7 @@ function reloadPose(u,remember){
 // joints, so every soldier pose, reach and fall still works. `armed` leaves his hands to the weapon's.
 function castBody(u,model,name,armed){
  const own=castModel({model}),J=own.joints,b=u.bones,V3=(x,y,z=0)=>new T.Vector3(x,y,z);
- for(const name of ['Field harness','Rifle harness','Canvas roll']){const o=b.chest.getObjectByName(name);if(o)b.chest.remove(o)}
+ for(const name of ['Field harness','Rifle harness','Gunner harness','Canvas roll']){const o=b.chest.getObjectByName(name);if(o)b.chest.remove(o)}
  removeHelmet(u);
  const worn=[];u.model.traverse(m=>{if(m.isSkinnedMesh)worn.push(m)});
  // The clip would put the soldier's limb lengths back. Only the hips may slide.
@@ -1469,21 +1532,46 @@ function castBody(u,model,name,armed){
  u.neutral=u.neutral.map(([o])=>[o,o.quaternion.clone()]);u.hipY=b.pelvis.position.y;u.ankleHeight=undefined;u.square=null;
  u.mixer.setTime(.2)
 }
-// The Federation's rifleman: his own body and rifle, and the soldier's hands already curled around it.
-const heldHands=new WeakMap();
+// The Federation's soldiers: their own bodies and weapons, with the soldier's hands already curled around them.
+const federationModels={rifle:'ssfrifle',gunner:'ssfgunner',bazooka:'ssfrocket',medic:'ssfmedic',scout:'ssfsniper',engineer:'ssfsapper',officer:'ssfofficer'};
+const federationGuns={rifle:'SSF rifle',gunner:'SSF machine gun',medic:'M1911',scout:'SSF sniper rifle',officer:'M1911'};
+const inFederation=(u,role)=>u.enemy&&!kids&&!!castModel({model:federationModels[role]});
+const heldHands=new WeakMap(),gloved=new Set(['bazooka','scout']);
 function federationKit(u){
- equipWeapon(u,'SSF rifle');
- const mesh=u.model.getObjectByName('Infantry_1'),src=mesh.geometry;let g=heldHands.get(src);
- if(!g){
-  const {uv}=src.attributes,ids=src.index.array,keep=[],bone=k=>mesh.skeleton.bones.indexOf(u.bones['hand.'+k]),[R,L]=['R','L'].map(bone),x=src.attributes.position;
-  g=src.clone();
-  for(let i=0;i<ids.length;i+=3)if([0,1,2].every(j=>handPatch(uv.getX(ids[i+j])*1024,uv.getY(ids[i+j])*1024)))keep.push(ids[i],ids[i+1],ids[i+2]);
-  // His forearms are another length, so the wrists ride on the hands alone.
-  for(const i of new Set(keep)){g.attributes.skinIndex.setXYZW(i,x.getX(i)<0?R:L,0,0,0);g.attributes.skinWeight.setXYZW(i,1,0,0,0)}
-  g.setIndex(keep);heldHands.set(src,g)
+ const {role}=u,gun=federationGuns[role],pistol=gun==='M1911',mesh=u.model.getObjectByName('Infantry_1'),tint=c=>gloved.has(role)?c.setRGB(.2,.17,.16):c.setRGB(.84,.92,1.12);
+ if(role==='bazooka')launcherKit(u);else if(role==='engineer')drumGunKit(u);else equipWeapon(u,gun);
+ if(pistol){
+  pistolHolster(u);const skin=kit.pilotHands||=u.skin.clone();tint(skin.color);
+  u.model.traverse(m=>{if(m.material===u.skin)m.material=skin});u.skin=skin
+ }else{
+  const src=mesh.geometry;let g=heldHands.get(src);
+  if(!g){
+   const {uv}=src.attributes,ids=src.index.array,keep=[],bone=k=>mesh.skeleton.bones.indexOf(u.bones['hand.'+k]),[R,L]=['R','L'].map(bone),x=src.attributes.position;
+   g=src.clone();
+   for(let i=0;i<ids.length;i+=3)if([0,1,2].every(j=>handPatch(uv.getX(ids[i+j])*1024,uv.getY(ids[i+j])*1024)))keep.push(ids[i],ids[i+1],ids[i+2]);
+   // Their forearms are another length, so the wrists ride on the hands alone.
+   for(const i of new Set(keep)){g.attributes.skinIndex.setXYZW(i,x.getX(i)<0?R:L,0,0,0);g.attributes.skinWeight.setXYZW(i,1,0,0,0)}
+   g.setIndex(keep);heldHands.set(src,g)
+  }
+  mesh.geometry=g;tint(mesh.material.color);mesh.userData.hands=true
  }
- mesh.geometry=g;mesh.material.color.setRGB(.84,.92,1.12);mesh.userData.hands=true;
- castBody(u,'ssfrifle','SSF rifleman',true);u.federation=true
+ castBody(u,federationModels[role],'SSF '+role,true);u.federation=true;
+ if(role==='gunner')u.watch=u.post=true
+}
+function heldGun(u,type,tip){
+ const old=u.carbine,g=equipment(type);g.position.copy(old.position);g.quaternion.copy(old.quaternion);old.parent.add(g);old.parent.remove(old);u.carbine=g;
+ u.muzzle=new T.Object3D();u.muzzle.position.set(...tip);g.add(u.muzzle);return g
+}
+// It fires and loads like the Engineer's shotgun.
+function drumGunKit(u){
+ const g=heldGun(u,'SSF shotgun',[0,.091,.71]);u.foreEnd=new T.Group();u.foreEnd.position.z=.365;u.foreEnd.add(equipment('SSF fore-end'));g.add(u.foreEnd);
+ u.mag=new T.Object3D();u.mag.position.set(0,.136,-.02);g.add(u.mag)
+}
+// It rides on the shoulder like the bazooka. `loaded` is the warhead showing at the muzzle.
+function launcherKit(u){
+ const g=heldGun(u,'SSF launcher',[0,0,1]);u.bones.chest.add(g);g.position.set(-.266,.367,0);g.rotation.set(.24,.59,0,'YXZ');
+ u.loaded=equipment('SSF rocket');u.loaded.position.z=.72;g.add(u.loaded);
+ u.mag=equipment('SSF rocket');u.mag.visible=false;u.mag.scale.setScalar(.8);g.add(u.mag)
 }
 function butlerKit(u){
  castBody(u,'bell','Mr. Bell');u.carbine.visible=false;
@@ -1868,7 +1956,7 @@ function clearHandset(u){
  u.handset.call(0,b=>b);u.callTime=0;u.returnCall=false
 }
 function radioIdle(u,remember,dt,idle){
- if(kids||u.lost||u.actor||u.hp<=0)return false;
+ if(kids||u.federation||u.lost||u.actor||u.hp<=0)return false;
  u.nextCall??=clock+30+u.seed*7%45;
  if(!u.handset){u.handset=fieldHandset(u);u.handset.call(0,b=>b)}
  if(!u.callTime){

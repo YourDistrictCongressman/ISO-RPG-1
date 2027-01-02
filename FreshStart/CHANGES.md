@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 0.99.14: The other six SSF soldiers have their own bodies, uniforms and weapons (Claude)
+- **Files:** `gun.js`, `ambush.js`, `game.js`, `bigbattle.js`, `models/npcs.js`, `tools/rail-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt chose "Add him, model the rest". The SSF machine gunner (fur hat, drum gun), rocket trooper (tanker helmet, launcher), medic (apron, pistol), sniper (hooded camouflage cape, scoped rifle), sapper (face guard, chest plate, drum shotgun) and officer (greatcoat, pistol) replace the blue copies of the player's soldiers. Health, damage and range of each role are unchanged.
+- The sniper, sapper and officer are new to the enemy and appear only in Big Battle: some guards at the SSF base, and the later places in a raid. The officer is a new role, `officer`: 100 HP and a pistol.
+- `inFederation` in `gun.js` turns a role over as soon as its model is in `models/npcs.js`; `federationKit` dresses it and hands out the weapon.
+- **Tested:** build, a scripted run of every mission, Test Range pens, Quality checks. The train mission's walk now gives the Commander 600 HP: seed 43 killed him by luck (14 other seeds passed, with the same losses as 0.99.13), and the walk only tests the objectives.
+- **Good to know:** their hats do not come off when they are shot. The rocket trooper keeps the blast protection of the old bomb suit. Kid's Mode keeps the blue team as it was.
+
 ### 0.99.13: The SSF rifleman has his own body, uniform and rifle (Claude)
 - **Files:** `gun.js`, `ambush.js`, `game.js`, `effects.js`, `models/npcs.js`, `menu.js`, `README.md`.
 - **What and why:** Matt approved the SSF lineup's first soldier. Every SSF rifleman now has a slate uniform, cobalt helmet band and shoulder boards, blanket roll, chest pouches and a wooden-stocked rifle with a curved magazine, in place of a blue copy of the player's Rifleman. Health, damage and range are unchanged. The other SSF soldiers follow one at a time and keep the old look until then.

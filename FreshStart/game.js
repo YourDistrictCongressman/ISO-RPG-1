@@ -1814,7 +1814,7 @@ function fitUniformMesh(g){
 }
 let rifleModel;
 // Soldiers on the Rifleman's body. The rest keep the older shared one.
-const bodyRoles=new Set(['rifle','gunner','medic','scout','engineer','commander','bazooka','pilot']);
+const bodyRoles=new Set(['rifle','gunner','medic','scout','engineer','commander','bazooka','pilot','officer']);
 // These keep their original head on it.
 const oldHeads=new Set(['scout','commander','engineer','bazooka']);
 function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
@@ -2824,7 +2824,7 @@ function aimPose(u,t,moving,dt){
   reachLeft(u,remember,localPoint(u.foreEnd,V(.051,-.052,-.012)),1)
  }
  // His arms are shorter than the clip's, so a hand that should be on the fore-end is brought to it.
- if(u.federation&&!u.reload){const fore=localPoint(u.carbine,V(.064,.217,-.03));reachLeft(u,remember,fore,1-smooth((fore.distanceTo(worldPos(bones['hand.L']))-.16)/.1))}
+ if(u.federation&&!u.reload&&/rifle|gun/.test(u.carbine.name)&&!u.foreEnd){const fore=localPoint(u.carbine,V(.064,.217,-.03));reachLeft(u,remember,fore,1-smooth((fore.distanceTo(worldPos(bones['hand.L']))-.16)/.1))}
  if(u.reload){reloadPose(u,remember);return}
  if(u.recovery)cigarPose(u,remember);
  const target=t?V(sight(t).x,sight(t).z,t.p.y+(t.aimHeight??(1.22+t.model.position.y+.35*(t.kneel||0)-.52*(t.flat||0)))):null;
@@ -4913,7 +4913,7 @@ function drawChart(steps){
 function chip(x,y,w,h,fill,r=4){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
 // Role letters sit on the health bar. Crowded tags step up out of the way.
 function unitTag(u,x,y,col,tags){
- const role=u.healed>clock?'+':({commander:'CO',scout:'SC',bazooka:'AT',engineer:'EN',tank:u.crew?'H':'B',medic:'+',gunner:'MG',pilot:'PL'})[u.role],badge=u.role&&(operation||ambush||u.station||['bazooka','medic','engineer','scout','pilot'].includes(u.role))?role:'';
+ const role=u.healed>clock?'+':({commander:'CO',scout:'SC',bazooka:'AT',engineer:'EN',tank:u.crew?'H':'B',medic:'+',gunner:'MG',pilot:'PL',officer:'OF'})[u.role],badge=u.role&&(operation||ambush||u.station||['bazooka','medic','engineer','scout','pilot'].includes(u.role))?role:'';
  const w=badge?46:30,h=badge?13:6;
  for(let i=0;i<4&&tags.some(t=>Math.abs(t[0]-x)<(t[2]+w)/2-5&&Math.abs(t[1]-y)<(t[3]+h)/2);i++)y-=7;
  tags.push([x,y,w,h]);

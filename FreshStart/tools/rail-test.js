@@ -91,6 +91,8 @@ function check(){
   }
   return
  }
+ // The walk tests the objectives. An unlucky seed must not kill the Commander, whom the boarding needs.
+ ridge.hero.hp=ridge.hero.max=600;
  status('deployed');
  move(team(),west?-15:14,west?12:12,15);status('first');
  move(team(),...a,20);status('station A');

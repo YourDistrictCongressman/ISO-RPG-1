@@ -556,6 +556,7 @@ function secretBigfoot(){
 // Role attachments share the rifleman's hands, shoulders and animation rig.
 function kit(u,role){
  u.role=role;u.frags=fragLimit(u);u.ammo=capacity(u);
+ if(inFederation(u,role)){federationKit(u);return u}
  if(role!=='rifle'&&faceCuts[role])(u.body?fitRole:fitSleeves)(u,role);
  if(role==='scout')replacePack(u,'Trail pack');
  if(role==='commander')replacePack(u,'Dispatch case');
@@ -575,7 +576,6 @@ function kit(u,role){
   }
   castBody(u,'pilot','Mech pilot',!kids)
  }
- if(role==='rifle'&&u.enemy&&!kids)federationKit(u);
  if(role==='medic'){
   replacePack(u,'Field pack');
   const pack=u.bones.chest.getObjectByName('Field pack');
