@@ -1,7 +1,7 @@
 'use strict';
 // The Federation's own armor. behemoth() builds an enemy tank from these parts in place of its own, in
 // the same units and on the same treads, so size, clearances, wrecks and crushing work as on a Behemoth.
-const FED={steel:0x62616a,lite:0x77757c,low:0x45444b,worn:0x86705a,dark:0x2b2a2e,black:0x141417,cobalt:0x1f46c8,gold:0xe9ad35,canvas:0x6b6443,strap:0x6a4326,log:0x8a5a30,glass:0xffdf9a};
+const FED={steel:0x57525a,lite:0x6a656a,low:0x3c393f,worn:0x8a6a4c,dark:0x2b2a2e,black:0x141417,cobalt:0x1f46c8,gold:0xe9ad35,canvas:0x6b6443,strap:0x6a4326,log:0x8a5a30,glass:0xffdf9a};
 // Scuffed plate: short streaks and flecks worked out from where a spot lies on the part, so no picture is needed.
 let ssfPaint;
 function ssfSteel(){
@@ -205,7 +205,7 @@ function carrierArmor(){
  for(const g of [-1,1]){
   const on=(z,y,up=0)=>{const k=(y-1.26)/.76;return s.P(g*(1.27-.45*k+up),y+up*.55,z)},quad=(z0,z1,y0,y1,c,up)=>{const q=[on(z1,y0,up),on(z0,y0,up),on(z0,y1,up),on(z1,y1,up)];g>0?s.quad(...q,c):s.quad(...q.reverse(),c)};
   const line=(p,q,w,c=C.worn)=>s.bar([p.x,p.y,p.z],[q.x,q.y,q.z],w,c);
-  quad(-.78,.22,1.3,1.98,C.cobalt,.012);s.badge((u,v,up)=>on(-.28-g*u,1.65+v*.86,up+.016),.27);for(const z of [-.78,.22])line(on(z,1.3,.01),on(z,1.98,.01),.035);
+  quad(-.78,.22,1.3,2.02,C.cobalt,.012);{const q=[[.22,.825],[-.78,.825],[-.78,.5],[.22,.5]].map(([z,x])=>s.P(g*x,2.034,z));g>0?s.quad(...q,C.cobalt):s.quad(...q.reverse(),C.cobalt)}s.badge((u,v,up)=>on(-.28-g*u,1.65+v*.86,up+.016),.27);for(const z of [-.78,.22])line(on(z,1.3,.01),on(z,1.98,.01),.035);
   for(const z of [.66,-1.34]){
    quad(z-.36,z+.36,1.36,1.88,C.black,.012);
    s.box(g*1.1,1.45,z,.16,.12,.64,0x6f3f24);s.box(g*.98,1.62,z,.08,.24,.64,0x5b321d);
@@ -219,7 +219,7 @@ function carrierArmor(){
  // Roof: hatches, a railed rack with its bundle, and the aerial.
  s.box(-.4,2.05,-.25,.5,.05,.5,C.steel);s.box(.4,2.05,-.25,.5,.05,.5,C.steel);for(const g of [-1,1])s.box(g*.4,2.09,-.25,.22,.03,.05,C.worn);
  for(const g of [-1,1]){s.bar([g*.7,2.26,-.85],[g*.7,2.26,-2.1],.04,C.worn);for(const z of [-.85,-1.47,-2.1])s.bar([g*.7,2,z],[g*.7,2.26,z],.035,C.worn)}for(const z of [-.85,-2.1])s.bar([-.7,2.26,z],[.7,2.26,z],.04,C.worn);
- s.geo(new T.IcosahedronGeometry(1,1),0,2.2,-1.48,.6,.24,.56,C.canvas,0,0,0,.1);for(const z of [-1.7,-1.25])s.box(0,2.2,z,.74,.5,.06,C.strap);
+ s.box(0,2.2,-1.48,1.16,.3,1,C.canvas);s.box(0,2.37,-1.48,1,.1,.84,C.canvas);for(const z of [-1.75,-1.2]){s.box(0,2.2,z,1.19,.33,.08,C.strap);s.box(0,2.385,z,1.03,.11,.08,C.strap)}
  s.rod(-.62,2.1,-.62,.1,.2,C.low);s.rod(-.62,2.75,-.62,.024,1.2,C.dark);
  const hull=s.done('Carrier hull');
  // One wheel, turned about for the other side: a fat ribbed tire and a dished hub.
@@ -228,8 +228,8 @@ function carrierArmor(){
  for(const e of [-1,1]){ring(.29,.03,e*.175,C.worn);ring(.25,.03,e*.185,C.low);ring(.13,.1,e*.19,C.steel);ring(.06,.1,e*.22,C.worn);for(let i=0;i<6;i++){const a=i*Q*2/3;s.rod(e*.205,.19*Math.cos(a),.19*Math.sin(a),.045,.03,C.worn,0,0,Q)}}
  const wheel=s.done('Carrier wheel');
  s=ssfKit(83);
- s.turned(0,0,[[0,.62],[.1,.62],[.12,.6,C.worn],[.46,.36],[.5,.33,C.worn],[.52,0,C.steel]],C.steel,16);s.turned(-.02,-.05,[[.5,.16],[.58,.16],[.6,.13,C.worn],[.62,0,C.steel]],C.steel,12);
- for(let i=0;i<10;i++){const a=i*Q*.4+.3;s.box(.55*Math.sin(a),.2,.55*Math.cos(a),.16,.08,.05,C.black,0,a)}
+ s.turned(0,0,[[0,.68],[.16,.68],[.18,.65,C.worn],[.5,.38],[.54,.35,C.worn],[.56,0,C.steel]],C.steel,16);s.turned(-.02,-.05,[[.54,.17],[.62,.17],[.64,.14,C.worn],[.66,0,C.steel]],C.steel,12);
+ for(let i=0;i<10;i++){const a=i*Q*.4+.3;s.box(.66*Math.sin(a),.09,.66*Math.cos(a),.2,.07,.06,C.black,0,a)}
  const turret=s.done('Carrier turret');
  s=ssfKit(84);s.box(0,0,.02,.22,.24,.34,C.low);s.box(0,.13,.02,.24,.03,.36,C.worn);
  s.pipe(0,0,.18,[[0,.085],[.1,.085],[.12,.07,C.worn],[.14,.06],[.62,.06],[.64,.045],[.92,.045],[.94,.065,C.worn],[1.06,.065],[1.07,.03,C.black],[1,0,C.black]],C.low,10);for(let i=0;i<5;i++)for(let j=0;j<5;j++){const a=j*Q*.8+i*.5;s.box(.06*Math.sin(a),.06*Math.cos(a),.4+i*.09,.03,.03,.045,C.black,0,0,-a)}

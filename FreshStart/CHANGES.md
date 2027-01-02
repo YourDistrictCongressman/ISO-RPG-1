@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 0.99.21: Detail pass on the SSF forces (Claude)
+- **Files:** `models/npcs.js`, `ssf-armor.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt asked for another detail pass. Each model was compared with the concept drawings and the biggest differences fixed.
+  - Soldiers: all seven wear the long coat of the drawing, with pocket flaps, and it moves with their legs. The machine gunner has a thicker quilted jacket and ear flaps, the medic an apron to the knee and a bag with a blue cross in front, the sniper a ragged cape to the knee, the sapper plates on his coat, the officer a longer coat and a gold belt plate.
+  - Vehicles: darker, warmer steel with bronze edges on all four. The carrier has a taller cone turret, its blue panel runs over the edge of the roof, and its bundle is square.
+- **Tested:** in a cloud copy: all poses by eye (standing, aiming, running, kneeling, lying), `bigbattle --war`, `base`, `ranch --kids`, Quality checks.
+- **Good to know:** looks only. Health, weapons and hit areas did not change. When the gunner or sniper lies down, the back of the coat stands up a little.
+- **Open:** the Big Battle war check still fails on some seeds (44 and 46) with "The Mech Yard never went up". Seed 44 does the same in 0.99.20. On seed 44 the yard is placed but engineers stay near the barracks and never build it.
+
 ### 0.99.20: The Mech Yard, and a reworked Sentry Gun (Claude)
 - **Files:** `battle-kit.js`, `bigbattle.js`, `tanktest.js`, `game.js`, `base.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt asked for both.

@@ -82,7 +82,7 @@ function check(){
   select([m]);conceptTanks.takeOver('twin');need(!conceptTanks.grip,'Driven by hand without a Mech Yard');
   t.grant(1000);if(mcv){t.enqueue('yard');need(run(60,()=>t.queue[0]?.t===1),'The Mech Yard never came out of the queue')}
   const q=spot('yard',base.x+2,base.z-34);t.place('yard',q);need(run(mcv?5:120,()=>t.ready('yard').length),'The Mech Yard never went up');
-  const y=t.ready('yard')[0],bay=t.bay(y),tank=team().find(u=>u.tank&&!u.kind);need(!hit(bay.x,bay.z,girth(tank))&&hit(y.x+4,y.z),'The bay is not open');need(!t.fits('sentry',t.snap('sentry',bay)),'A gun fits into the bay');
+  const y=t.ready('yard')[0],bay=t.bay(y),tank=team().find(u=>u.tank&&!u.kind)||operation.make('tank',base.x+14,base.z-12,false);need(!hit(bay.x,bay.z,girth(tank))&&hit(y.x+4,y.z),'The bay is not open');need(!t.fits('sentry',t.snap('sentry',bay)),'A gun fits into the bay');
   quiet();for(const [u,dx] of [[m,-4],[tank,3]]){u.p.copy(V(bay.x+dx,y.z+14));u.path=[];u.hp=u.max*.4}
   select([m,tank]);order(bay,null,false);need(y.line.length===2,'Nobody is sent to the yard');const first=y.line[0],second=y.line[1];
   need(run(40,()=>first.hp>first.max*.6)&&D(first.p,bay)<2.6&&D(second.p,bay)>3,'The first is not repaired in the bay');need(run(70,()=>first.hp===first.max&&second.hp===second.max),'Not both repaired: '+[m.hp,tank.hp,D(m.p,bay),D(tank.p,bay)].map(n=>n.toFixed(1)));need(run(20,()=>D(first.p,bay)>6&&D(second.p,bay)>6),'The bay is not cleared');
