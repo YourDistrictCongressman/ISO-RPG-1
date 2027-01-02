@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 0.99.10: Only the mech pilot and the Commander drive the Norther by hand (Claude)
+- **Files:** `tanktest.js`, `tools/tanks.js`, `menu.js`, `README.md`.
+- **What and why:** Matt wants hand control to belong to a mech pilot or the Commander. Assuming Control and Twin Stick appear only with one of those two in the seat. Any other soldier still uses the Norther under normal orders.
+- In a group, a mech pilot is now the first one sent to climb in.
+- **Tested:** tanks 43, where `tools/tanks.js` now tries a Rifleman, the Commander and the pilot at the controls; the menu check and the full build.
+
 ### 0.99.9: Big battles: smoke, dropped gear and the fallen cost less to draw (Claude)
 - **Files:** `quality.js`, `effects.js`, `vision.js`, `menu.js`, `README.md`.
 - **What and why:** 0.99.8 was faster on average but hitched when zoomed out. On Matt's PC the processor is the limit, so this cuts separate draws again. Puffs of smoke, dust and flame that share a picture are one draw (`fillPuffs`). Dropped weapons join the batches. Knocked-off helmets and straps now share one shape each (`stiffPiece`), so they do too.

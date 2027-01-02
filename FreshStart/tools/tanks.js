@@ -41,6 +41,8 @@ function check(){
  // Driven by hand: W walks it, the guns tilt onto what the mouse is on, and the shot lands far past its normal range.
  if(half({mech:true})&&!process.argv.includes('--charge'))for(const mode of ['twin','shoulder']){
   const u=all.find(u=>u.kind.mech==='norther'&&u.kind.enter),e=units.find(v=>v.role==='pilot'),normal=unitRange(u),from=u.p.clone(),v=foe();conceptTanks.seatPilot(e,u);select([u]);run(.1);
+  // Only the mech pilot and the Commander can.
+  for(const r of ['rifle','commander','pilot']){e.role=r;conceptTanks.takeOver(mode);assert(!!conceptTanks.grip===(r!=='rifle'),r+' at the controls');if(conceptTanks.grip)conceptTanks.takeOver(mode)}
   assert(conceptTanks.takeOver(mode)&&u.byHand,'No '+mode);const g=conceptTanks.grip,drive=(s,end=()=>false)=>run(s,()=>{conceptTanks.steer();conceptTanks.follow();camera();return end()});
   g.held.w=true;drive(1);assert(D(u.p,from)>1.5,mode+': W does not walk');g.held={};
   // A clear line to a target well past its normal range.

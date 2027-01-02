@@ -1082,7 +1082,7 @@ function board(e,u){
 function orderAt(x,y){
  const u=emptyAt(x,y);if(!u)return false;
  // A mission can need its Engineer and Commander on foot, so they pilot only when nobody else is sent.
- const spare=e=>+/engineer|commander/.test(e.role||''),e=chosen().filter(e=>!e.tank&&(u.mech||e.role==='engineer')).sort((a,b)=>spare(a)-spare(b)||D(a.p,u.p)-D(b.p,u.p))[0];
+ const spare=e=>/engineer|commander/.test(e.role||'')-/pilot/.test(e.role||''),e=chosen().filter(e=>!e.tank&&(u.mech||e.role==='engineer')).sort((a,b)=>spare(a)-spare(b)||D(a.p,u.p)-D(b.p,u.p))[0];
  if(!e)say(u.mech?u.kind.name+' needs a pilot. Select any soldier, then right-click it.':'Tank '+u.kind.id+' needs a driver. Select an Engineer, then right-click it.');
  else if(board(e,u))sound(480,.03,.09);else say('He cannot reach it.');
  return true
@@ -1316,10 +1316,12 @@ function tick(dt){
 // ---- Driving the Norther by hand. J: from over its shoulder. M: from above, as a twin-stick shooter. WASD walks, the mouse
 // aims and the left button fires. The same key gives it back. The camera and the range belong to it only meanwhile.
 let grip=null,freed=-1e9;
-const northers=()=>onPhone?[]:chosen().filter(u=>u.kind?.mech==='norther'&&u.driver&&!u.dummy),eyeHeight=3.9;
+// Only the mech pilot and the Commander know how. Anyone else drives it under normal orders.
+const knows=u=>/^(pilot|commander)$/.test(u.driver.role),northers=()=>onPhone?[]:chosen().filter(u=>u.kind?.mech==='norther'&&u.driver&&!u.dummy),eyeHeight=3.9;
 function takeOver(mode){
  if(grip&&(grip.mode===mode||paused)){letGo();return true}
- const u=grip?.u||northers()[0];if(!u||tutorial||paused||ended)return false;
+ const own=northers(),u=grip?.u||own.find(knows);if(!own.length||tutorial||paused||ended)return false;
+ if(!u){say('Only a mech pilot or the Commander can do that.');return true}
  const fresh=!grip;if(grip)unlock();
  if(fresh){
   if(grenading)cancelThrow();drag=drawn=grab=null;select([u]);viewMove=viewBack=null;turnClock=turnDuration;
@@ -1473,7 +1475,7 @@ function brief(){
 function actions(button){
  const u=chosen().find(u=>u.driver&&!u.dummy);
  if(u)button('Climb out',()=>climbOut(u)).title='He gets out and it waits here for a driver';
- if(northers().length)for(const [mode,label,about] of [['shoulder','J  Assuming Control','Drive it yourself from over its shoulder'],['twin','M  Twin Stick','Drive it yourself from above']]){
+ if(northers().some(knows))for(const [mode,label,about] of [['shoulder','J  Assuming Control','Drive it yourself from over its shoulder'],['twin','M  Twin Stick','Drive it yourself from above']]){
   const b=button(label,()=>{takeOver(mode);document.activeElement?.blur?.()},grip?.mode===mode);if(b)b.title='Experimental. '+about+'. WASD walks, the mouse aims, the left button fires, with no limit on range. The same key gives it back.'
  }
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
