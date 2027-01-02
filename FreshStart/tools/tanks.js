@@ -2,7 +2,7 @@
 function check(){
  const assert=(v,msg)=>{if(!v)throw Error(msg)},run=(s,f)=>{for(let i=0;i<s*30;i++){update(1/30);if(f?.())return true}return false};
  const all=units.filter(u=>u.kind&&!u.crew),manned=all.filter(u=>u.kind.enter);
- assert(all.length===48&&manned.length===18,'Tanks '+all.length+' '+manned.length);
+ assert(all.length===49&&manned.length===18,'Tanks '+all.length+' '+manned.length);
  run(.3);
  const lane=V(0,8),foe=()=>units.find(u=>u.rangeBlue&&u.tank&&alive(u));
  // --mechs or --tanks checks half of them, so the two can run side by side.
@@ -64,6 +64,13 @@ function check(){
   assert(skins.every(([m,was])=>!m.material.isMeshStandardMaterial||m.material.map===was.map&&!!m.material.skinning===!!was.skinning),'Pilot burned black');
   run(4,()=>{top=Math.max(top,e.p.y);return !e.dodge});assert(!e.dodge&&top>1&&D(spot,e.p)>1.5&&Math.abs(e.p.y)<.01&&!e.climbSeat&&!hit(e.p.x,e.p.z,.28),'Pilot landed badly '+[top,D(spot,e.p),e.p.y]);
   run(1);assert(e.kneel<.01&&!e.prone,'Pilot stayed down');assert(muzzlePool.every(m=>m.material.isMeshBasicMaterial),'A black muzzle flash')
+ }
+ // The Tin Star's rocket follows a tank that drives off, hurts it badly, and has to be reloaded.
+ if(half({mech:true})&&!process.argv.includes('--charge')){
+  const u=all.find(u=>u.kind.rocket),from=u.p.clone(),v=foe(),home=v.p.clone();v.hp=v.max=1e4;u.p.copy(groundV(v.p.x+6,v.p.z+14));u.path=[];select([u]);u.focus=v;u.cd=99;fireRocket();
+  assert(u.rocketAt>clock&&!hit(v.p.x+4,v.p.z,1),'Rocket did not start');run(.5,()=>{u.cd=99;v.p.x+=.12});assert(!u.mech.rocket.visible,'Rocket still on its back');
+  assert(run(5,()=>{u.cd=99;return v.hp<1e4})&&v.hp<9800,'Rocket missed '+v.hp);console.log('Rocket took '+(1e4-v.hp));const hp=v.hp;fireRocket();run(3,()=>{u.cd=99});assert(v.hp===hp,'Rocket has no cooldown');
+  v.p.copy(home);v.hp=v.max=350;u.p.copy(from);u.focus=null;select([]);run(.2)
  }
  // The charge kills a man, hurts a tank, breaks a wall, stops, and then has to wait.
  for(const u of all.filter(u=>half(u)&&u.kind.charge&&!u.kind.enter)){

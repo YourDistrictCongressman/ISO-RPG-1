@@ -220,7 +220,7 @@ if(net.on)(()=>{
  }
  net.ask=(what,...args)=>{if(!net.guest||fixing)return false;if(!inTick)post({run:what,ids:list(),args:args.map(a=>enc(a))});return true};
  // These also play on seat 2's screen as they happen, whoever did them.
- const echoes=new Set(['deployBags','popSmoke','useCigar','serviceTeam','reloadSelected']);
+ const echoes=new Set(['deployBags','popSmoke','fireRocket','useCigar','serviceTeam','reloadSelected']);
  function perform(what,idList,args){const was=acting,me=view;acting=idList.map(i=>ids.get(i)).filter(Boolean);if(net.duel&&acting[0])setView(acting[0].side);try{fixed(()=>raw[what]?.(...args.map(dec)))}catch(e){console.warn(e)}finally{acting=was;setView(me)}}
 
  let rawSay,rawFinish,rawPause,rawBroken,rawDown,rawAboard,rawRefresh;const raw={};
@@ -229,7 +229,7 @@ if(net.on)(()=>{
  net.wire=()=>{
   if(net.duel){const push=units.push;units.push=function(...l){for(const u of l)net.take(u);return push.apply(this,l)}}
   // What a player may order. Anything to do with the mouse or the camera stays on his own side.
-  const orders={order,assignMedic,forceOrder,sendAboard,climbDown,giveSeat,toggleSpread,toggleProne,overwatch,toggleAutoWatch,toggleReturnFire,toggleSquad,setSquad,deployBags,popSmoke,useCigar,serviceTeam,reloadSelected,keepBack,
+  const orders={order,assignMedic,forceOrder,sendAboard,climbDown,giveSeat,toggleSpread,toggleProne,overwatch,toggleAutoWatch,toggleReturnFire,toggleSquad,setSquad,deployBags,popSmoke,fireRocket,useCigar,serviceTeam,reloadSelected,keepBack,
    board(e,u){if(mayRun(e))conceptTanks.board(e,u)},leave(u){if(mayRun(u))conceptTanks.climbOut(u)},
    throwAt(u,p){if(mayRun(u)&&u.frags)aside(()=>{const was=acting;acting=[u];equipThrow(u);order(p,null,false);if(grenading)cancelThrow();acting=was})}};
   Object.assign(raw,orders);
@@ -252,7 +252,7 @@ if(net.on)(()=>{
    post({run:'throwAt',ids:[idOf(u)],args:[enc(u),enc(p)]});grenading=false;const t=u.toss;setTimeout(()=>{if(u.toss===t&&t&&!t.goal)cancelThrow(u)},1500)
   };
   assignMedic=mine('assignMedic');forceOrder=mine('forceOrder');sendAboard=mine('sendAboard');climbDown=mine('climbDown');giveSeat=mine('giveSeat');toggleSpread=mine('toggleSpread');toggleProne=mine('toggleProne');overwatch=mine('overwatch');
-  toggleAutoWatch=mine('toggleAutoWatch');toggleReturnFire=mine('toggleReturnFire');toggleSquad=mine('toggleSquad');setSquad=mine('setSquad');deployBags=mine('deployBags');popSmoke=mine('popSmoke');useCigar=mine('useCigar');serviceTeam=mine('serviceTeam');reloadSelected=mine('reloadSelected');keepBack=mine('keepBack');
+  toggleAutoWatch=mine('toggleAutoWatch');toggleReturnFire=mine('toggleReturnFire');toggleSquad=mine('toggleSquad');setSquad=mine('setSquad');deployBags=mine('deployBags');popSmoke=mine('popSmoke');fireRocket=mine('fireRocket');useCigar=mine('useCigar');serviceTeam=mine('serviceTeam');reloadSelected=mine('reloadSelected');keepBack=mine('keepBack');
   rawDown=raw.climbDown;rawAboard=climbAboard;if(net.guest)climbAboard=(e,u,want)=>{if(fixing)rawAboard(e,u,want)};
 
   // Words and panels belong to one player. Those of the other side are passed on.

@@ -37,6 +37,8 @@ function check(){
  for(const u of team()){const b=hit(u.p.x,u.p.z,.1);need(!b,(u.kind?.id||u.role)+' is standing in '+JSON.stringify(b)+' '+u.p.x.toFixed(1)+','+u.p.z.toFixed(1)+' path '+u.path.length+' aid '+!!u.aid)};log.push('army '+team().length);
  // A Norther comes with its pilot in the seat, and he can get out.
  t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='norther'));let m;need(run(40,()=>m=team().find(u=>u.kind?.mech==='norther'))&&m.driver,'No Norther with a pilot');{const f=t.ready('factory')[0];need(D(m.p,t.from(f,0,9))<7,'The Norther did not come out of the turned door')}
+ // A Tin Star comes out with nobody in it, and obeys.
+ {t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='tinstar'));let s;need(run(40,()=>s=team().find(u=>u.kind?.mech==='tinstar'))&&!s.driver&&!s.dummy,'No Tin Star');run(3);select([s]);const was=s.p.clone();order(V(s.p.x-6,s.p.z+6),null,false);run(4);need(D(s.p,was)>3,'The Tin Star does not walk')}
  run(3);select([m]);order(V(m.p.x+6,m.p.z+6),null,false);const from=m.p.clone();run(4);need(D(m.p,from)>3,'The Norther does not walk');m.path=[];const crew=m.driver;run(1);conceptTanks.climbOut(m);need(run(15,()=>units.includes(crew))&&m.dummy,'The pilot cannot climb out');select([crew]);conceptTanks.board(crew,m);need(run(25,()=>!m.dummy),'The pilot cannot climb back in');
  // A wreck on the doorstep of the Armor Works does not stop the next one, and nor does one on a soldier's spot.
  {const door=t.ready('factory')[0],{p}=m;p.copy(t.from(door,0,9.1));for(let i=0;i<9;i++){const q=V(p.x+(i%3-1)*2.2,p.z+Math.floor(i/3)*2.2);if(!hit(q.x,q.z))blocks.push({x:q.x,z:q.z,w:2.1,d:2.1,h:2})}

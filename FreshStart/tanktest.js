@@ -3,6 +3,19 @@
 // Dead Air also builds its Norther here (buildMech, live, orderAt, actions, hint), so keep those if the map goes.
 const tankTest=new URLSearchParams(window.location?.search).get('mission')==='tanks';
 let conceptTanks;
+// ---- The Rocket button, for every Tin Star picked. net.js wraps it as it does Smoke.
+const rocketWait=30,hasRocket=u=>u.kind?.rocket===true&&!u.dummy,rocketLeft=list=>Math.max(0,Math.ceil(Math.min(...list.map(u=>u.rocketAt||0))-clock));
+function rocketButton(){
+ const b=$('rocket'),list=b&&chosen().filter(hasRocket);if(!list?.length)return;
+ const left=rocketLeft(list),label='Rocket'+(left?'  '+left+'s':'');if(b.textContent!==label)b.textContent=label;b.disabled=!!left&&!planning()
+}
+function fireRocket(){
+ const list=chosen().filter(hasRocket);if(!list.length||paused||ended)return;
+ if(planAbility('Rocket',list,fireRocket,1.5))return;
+ const loaded=list.filter(u=>!(u.rocketAt>clock));
+ if(!loaded.length)return say('Rocket ready in '+rocketLeft(list)+'s');
+ if(!loaded.filter(conceptTanks.rocketOff).length)say('No enemy in sight within reach of the rocket.');else rocketButton()
+}
 function makeConceptTanks(){
 const OL=0x8b743f,ED=0xc4a365,SH=0x594c31,ME=0x4a4944,DK=0x28282a,BK=0x15191b,BO=0xd8bf85,RED=0xe53426,GL=0x9edfe9,YE=0xf2b632,CR=0x9a6a3a,WH=0xe9e2cf,INK=0x20211f;
 const PI=Math.PI,Q=PI/2,CUBE=new T.BoxGeometry(),RND=new T.CylinderGeometry(1,1,1,14),CONE=new T.CylinderGeometry(0,1,1,6),SPH=new T.SphereGeometry(1,12,6,0,7,0,Q),BALL=new T.SphereGeometry(1,12,8);
@@ -328,9 +341,10 @@ const mechs=makeMechs(),MECHS=[
  0, // The Lawman, cut by Matt. The 0 keeps the others' numbers.
  // Its back is fixed to its four hips, so it turns its whole body to aim.
  ['Diamondback','diamondback','Four-legged siege gun. The longest reach and the hardest hit','It kneels, the long hatch lifts, he climbs over the side',{speed:2.8,turn:1.3,swing:.8,arc:.14,range:21,wait:4.5,hit:1.3,reach:2.8,hp:560,loud:1,flash:1,tall:1.5}],
- ['Norther','norther','Anti-air, with the Ranger\'s two rotary cannon. Good against infantry until there are aircraft','The glass bubble lifts, he climbs in over the nose',{crewOnly:true,speed:4.4,turn:2.4,swing:2.2,range:15,gun:'rotary',wait:.04,hp:340,turns:true,open:true,flash:.45}]
-// crewOnly leaves out the self-driven version.
-].flatMap((m,i)=>{if(!m)return [];const [name,mech,note,entry,stats]=m;return (stats.crewOnly?[true]:[false,true]).map(enter=>({id:'M'+(i+1)+(enter?'B':''),name,note,mech,tag:'MECH',tall:2.2,dip:.5,...stats,...(enter?{enter,entry}:{})}))});
+ ['Norther','norther','Anti-air, with the Ranger\'s two rotary cannon. Good against infantry until there are aircraft','The glass bubble lifts, he climbs in over the nose',{crewOnly:true,speed:4.4,turn:2.4,swing:2.2,range:15,gun:'rotary',wait:.04,hp:340,turns:true,open:true,flash:.45}],
+ ['Tin Star','tinstar','A parade robot from 1953 that nobody has to drive. A rotary gun in its belly, and one big homing rocket every '+rocketWait+' seconds','',{selfOnly:true,speed:4,turn:2.2,swing:2,range:14,gun:'rotary',wait:.04,hp:480,flash:.45,tall:2.6,rocket:true}]
+// crewOnly leaves out the self-driven version, selfOnly the crewed one.
+].flatMap((m,i)=>{if(!m)return [];const [name,mech,note,entry,stats]=m;return (stats.crewOnly?[true]:stats.selfOnly?[false]:[false,true]).map(enter=>({id:'M'+(i+1)+(enter?'B':''),name,note,mech,tag:'MECH',tall:2.2,dip:.5,...stats,...(enter?{enter,entry}:{})}))});
 function buildMech(k,x,z){
  const M=mechs[k.mech](!!k.enter),root=new T.Group(),model=new T.Group(),body=new T.Group(),turret=new T.Group(),cradle=new T.Group(),{hip,waist,stance}=M.o;
  // Rounds are tested against plain boxes: one leg each side, the hips and the hull.
@@ -349,6 +363,7 @@ function mechPose(u,dt){
  u.back=!!u.byHand&&(u.p.x-u.was.p.x)*Math.sin(yaw)+(u.p.z-u.was.p.z)*Math.cos(yaw)<0;
  u.was.p.copy(u.p);u.was.yaw=yaw;
  if(!dt)return;
+ if(M.rocket)M.rocket.visible=!(u.rocketAt>clock+1);
  // Nobody aims an empty one, so it faces front by itself for whoever climbs in or out.
  if(u.dummy){const r=u.turret.rotation;r.y=wrap(r.y);r.y-=clamp(r.y,-dt*2,dt*2);u.bearing=undefined}
  const dead=u.hp<=0,fast=far/dt,want=dead?0:fast>.15?1:spin/dt>.15?.45:0;
@@ -369,6 +384,20 @@ function mechPose(u,dt){
  M.pose(u.phase,u.go,clock+u.phase);M.torso.rotation.x+=u.lean;for(const A of M.arms)A.fore.rotation.x+=M.aim*(u.cradle.rotation.x-u.lean);
  // Dust under each foot as it comes down.
  M.legs.forEach((L,i)=>{const up=L.g[3].position.y>M.o.ankle+.04;if(!up&&L.up&&u.go>.6){const p=L.g[3].getWorldPosition(V(0,0));p.y=u.p.y+.1;billow(p,V(0,0,.3),'dust',c?1.5:.8,.7,.4)}L.up=up})
+}
+// ---- The Tin Star's rocket. It goes straight up, tips over and follows its target down.
+const rocketReach=30;
+function rocketOff(u){
+ const near=t=>D(t.p,u.p)<rocketReach,t=[u.forced,u.focus].find(t=>t&&(t.ground||t.hp>0)&&near(t))||foes(u.p,rocketReach).filter(o=>near(o)&&sightline(sight(u),sight(o),0)).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
+ if(!t)return false;
+ const R=u.mech.rocket,start=R.getWorldPosition(V(0,0)),m=R.clone(),end=V(0,0),time=1.3+D(u.p,t.p)/26,high=7+D(u.p,t.p)*.12;scene.add(m);
+ const position=k=>{if(k<.9&&(t.ground||alive(t)))end.copy(t.p).setY(t.p.y+(t.tank?.8:.3));const p=start.clone().lerp(end,k**1.7);p.y=start.y+(end.y-start.y)*k+4*high*k*(1-k);return p};
+ position(0);m.position.copy(start);
+ shots.push({u,m,bomb:true,shell:true,volley:{target:t,hits:new Map(),power:4,reach:4.5},origin:start,ttl:time,arc:{time,position(k){
+  const p=position(k),way=position(k+.02).sub(p).normalize();m.quaternion.setFromUnitVectors(Y,way);billow(p.clone().addScaledVector(way,-.3),way.multiplyScalar(-2),'dust',.9,.8,.6);
+  if(k>=1)for(let i=0;i<22;i++){const a=i*.9,cap=i>7,r=cap?1.1+.5*(i%3):.3;billow(p.clone().add(V(r*Math.sin(a),r*Math.cos(a),cap?3.4+.4*(i%2):i*.45)),V(.5*Math.sin(a),.5*Math.cos(a),1.1),'dust',cap?2.6:1.7,1.9,.75)}
+  return p}}});
+ u.rocketAt=clock+rocketWait;u.spring-=1.2;for(let i=0;i<8;i++)billow(start,V(Math.sin(i)*2,Math.cos(i)*2,.3),'dust',1.5,.9,.6);report('grenade',u.p,'',1.3);hearNoise(u.p,23.5,u);return true
 }
 // ---- The charge: it turns to the target, drops its head, and runs straight. Men are thrown, cover goes down,
 // a tank stops it, and so does anything it cannot break.
@@ -1294,7 +1323,7 @@ function live(dt){
   if(!u.dummy||u.driver||u.hp<=0||e.hp<=0){e.boarding=null;continue}
   if(!e.path.length){if(D(e.p,u.p)<3.6)climbIn(e,u);else e.boarding=null;break}
  }
- ride(dt);flingTick(dt);
+ ride(dt);flingTick(dt);rocketButton();
  for(const u of [...units]){
   if(!u.kind||u.crew||u.kind.own)continue; // vehicles.js looks after the Humvee, and a mission after its own.
   if(u.hp<=0&&u.driver)bail(u);
@@ -1488,7 +1517,8 @@ function actions(button){
   const b=button(label,()=>{takeOver(mode);document.activeElement?.blur?.()},grip?.mode===mode);if(b)b.title='Experimental. '+about+'. WASD walks, the mouse aims, the left button fires, with no limit on range. The same key gives it back.'
   const no=b&&operation?.noDriving?.();if(no){b.style.opacity=.45;b.title=no}
  }
+ if(chosen().some(hasRocket)){const b=button('',fireRocket);if(b){b.id='rocket';rocketButton();b.title='At the target it was given, or the nearest enemy it can see within '+rocketReach+' m. It follows its target. '+rocketWait+' second cooldown.'}}
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }
-return {climbing:()=>riders.map(r=>r.u).filter(alive),takeOver,steer,follow,reticle,driving,get grip(){return grip},list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,climbIn,seatPilot,shoot,climbOut,targets,riders}
+return {climbing:()=>riders.map(r=>r.u).filter(alive),takeOver,steer,follow,reticle,driving,get grip(){return grip},list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,rocketOff,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,climbIn,seatPilot,shoot,climbOut,targets,riders}
 }

@@ -11,7 +11,7 @@ let start=homes[1];
 const PLANS={
  core:{name:byHand?'Field HQ':'Mobile base',hp:2400,store:1000},
  barracks:{name:'Barracks',cost:300,time:14,hp:1100,needs:'core',note:'Trains infantry'},
- factory:{name:'Armor Works',cost:500,time:22,hp:1500,needs:'core',note:'Builds Behemoths, Northers and Roughneck harvesters'},
+ factory:{name:'Armor Works',cost:500,time:22,hp:1500,needs:'core',note:'Builds Behemoths, Northers, Tin Stars and Roughneck harvesters'},
  yard:{name:'Mech Yard',cost:400,time:18,hp:1300,needs:'factory',note:'Trains Mech Pilots and repairs mechs and armor in its bay. Its radar and satellite uplink let a pilot use Assuming Control and Twin Stick'},
  depot:{name:'Oil Depot',cost:250,time:12,hp:900,needs:'core',store:1000,note:'Lets you hold $1,000 more, and harvesters sell their oil here. The first one comes with a Roughneck.'},
  sentry:{name:'Sentry Gun',cost:100,time:6,hp:260,needs:'core',note:'A prototype from the eighties: a machine gun, a camera and a steel box. It fires by itself. Lighter than the Gun Nest'},
@@ -25,7 +25,7 @@ const LINES={sand:{name:'Sandbags',cost:10,time:1.2,h:.94,note:'Low cover. Soldi
 const GUNS={nest:{armed:true,gun:'mg',wait:.11,range:15,swing:3,dip:.5,fixed:true,seats:[{at:[0,-.8,-.14],on:'turret',gun:true}],doors:[[0,-3.4],[3.4,0],[-3.4,0],[0,3.4]],grip:[.12,.04,-.34]},sentry:{armed:true,gun:'mg',wait:.16,range:13,swing:2.2,dip:.5},turret:{armed:true,wait:3.2,hit:.9,reach:2.6,range:19,swing:1.3,dip:.3}};
 const TABS=[['base','Base'],['infantry','Infantry'],['armor','Armor'],['defense','Defense']],HOME={core:'base',barracks:'infantry',factory:'armor',yard:'armor',nest:'defense',sentry:'defense',turret:'defense'};
 const TROOPS=[['rifle','Rifleman',40,4],['gunner','Machine gunner',80,6],['medic','Medic',70,6],['engineer','Engineer',60,5],['bazooka','Demolitions',110,7],['scout','Scout',60,5]];
-const ARMOR=[['tank','Behemoth',450,16,'Main battle tank'],['norther','Norther',400,15,'Two rotary cannons. Comes with a pilot inside, who can climb out'],['harvester','Roughneck',250,12,'Pumps raw oil from the black pools and carries it to a depot. One light machine gun']];
+const ARMOR=[['tank','Behemoth',450,16,'Main battle tank'],['norther','Norther',400,15,'Two rotary cannons. Comes with a pilot inside, who can climb out'],['tinstar','Tin Star',600,22,'A robot from 1953. It needs no pilot. A rotary gun, and a homing rocket every 30 seconds'],['harvester','Roughneck',250,12,'Pumps raw oil from the black pools and carries it to a depot. One light machine gun']];
 const PILOTS=[['pilot','Mech Pilot',90,7,'Climbs into any empty mech. Only he and the Commander can drive one by hand']],GOODS={barracks:TROOPS,factory:ARMOR,yard:PILOTS};
 const WELLS=[[-36,72],[-76,16],[0,2],[74,-16],[28,-76]],SEEPS=[[-72,0],[-36,4],[14,36],[38,-10],[-42,-38]];
 const armyCap=45,derrickRate=2,tankful=100;
@@ -319,8 +319,8 @@ function produce(dt){
  for(const b of ready()){
   const item=b.queue[0];if(!item)continue;
   b.made+=dt/item[3];if(b.made<1)continue;
-  b.made=0;b.queue.shift();const [role,name]=item,armor=['tank','norther','harvester'].includes(role),p=outside(b,armor?1.5:.3);let u;
-  if(role==='harvester')u=roughneckHarvester(p.x,p.z);else{u=role==='norther'?crewedNorther(p):fieldUnit(role,p.x,p.z,false,0);fogObject(u.root);b.count=(b.count||0)+1;u.owner=item.owner;u.path=route(u.p,from({x:p.x,z:p.z,turn:b.turn},b.count%5*1.3-2.6,5+(b.count%3)*1.2),armor?girth(u):.29)}
+  b.made=0;b.queue.shift();const [role,name]=item,armor=['tank','norther','tinstar','harvester'].includes(role),p=outside(b,armor?1.5:.3);let u;
+  if(role==='harvester')u=roughneckHarvester(p.x,p.z);else{u=role==='norther'?crewedNorther(p):role==='tinstar'?tinStar(p):fieldUnit(role,p.x,p.z,false,0);fogObject(u.root);b.count=(b.count||0)+1;u.owner=item.owner;u.path=route(u.p,from({x:p.x,z:p.z,turn:b.turn},b.count%5*1.3-2.6,5+(b.count%3)*1.2),armor?girth(u):.29)}
   report(armor?'gate':'click',u.p);say(name+' ready.');refresh()
  }
 }
@@ -354,6 +354,7 @@ function mend(dt){
  }
 }
 
+function tinStar(p){const u=shop.buildMech({...shop.mechs.find(k=>k.mech==='tinstar'),tag:'TIN'},p.x,p.z);u.root.rotation.y=u.was.yaw=u.lastYaw=0;return u}
 // Any soldier can pilot it, and its own pilot is already in the seat.
 function crewedNorther(p,pilot){
  const u=shop.buildMech({...shop.mechs.find(k=>k.mech==='norther'&&k.enter),tag:'NOR'},p.x,p.z),e=pilot||fieldUnit('pilot',p.x,p.z,false,0);
@@ -655,6 +656,7 @@ function portraits(){
  }
  shots.push(headshot('pilot',spare(fieldUnit('pilot',0,0))));model('tank',spare(behemoth(0,0,false)),6.2,1);
  model('norther',spare(shop.buildMech(shop.mechs.find(k=>k.mech==='norther'),0,0)),5.4,2.2);
+ model('tinstar',spare(tinStar(V(0,0))),6.4,2.4);
  {const was=harvesters.length,u=roughneckHarvester(0,0);harvesters.length=was;model('harvester',spare(u),5,2)}
  faces=photograph(shots);refresh()
 }
@@ -734,7 +736,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
  // A unit the other player has never seen.
  make(kind,x,z,enemy,pilot){
   if(kind==='harvester')return roughneckHarvester(x,z);
-  const u=kind==='norther'?crewedNorther(V(x,z),pilot):kind==='heli'?gunship(x,z):fieldUnit(kind,x,z,enemy,0);fogObject(u.root);return u
+  const u=kind==='norther'?crewedNorther(V(x,z),pilot):kind==='tinstar'?tinStar(V(x,z)):kind==='heli'?gunship(x,z):fieldUnit(kind,x,z,enemy,0);fogObject(u.root);return u
  },
  parked(u){if(u.openAt!=null)return;u.path=[];u.dummy=u.actor=true;u.selected=u.circle.visible=false;u.openAt=clock;if(byHand)parkTruck(u)},
  hands(u,job){

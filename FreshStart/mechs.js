@@ -1,6 +1,7 @@
 'use strict';
-// ---- Eleven concept walking mechs for the Tank Test map, which is temporary. Dead Air uses the Norther, so that one stays.
-// Each has a self-driven and a crewed version, except the Norther, which is crewed only.
+// ---- Twelve concept walking mechs for the Tank Test map, which is temporary. Dead Air and Big Battle use the Norther, and
+// Big Battle the Tin Star, so those stay. Each has a self-driven and a crewed version, except the Norther, which is crewed only,
+// and the Tin Star, which drives itself.
 // Models and poses only. tanktest.js makes them into units.
 // Metres, +y up, front is +z, the machine's left is +x. The colours and helpers below are its own on purpose:
 // several share a name with something in the game.
@@ -674,6 +675,67 @@ function roughneck(crew){
  M.info={seatY:.32-.34,seatZ:.36,path:[[2.7,.9],[1.42,.38]],yaw:-Q,climb:[[1.4,0,.38],[1.12,'T-.1',.38],[.62,'T.32',.38]],turn:true};return M}
 
 Object.assign(made,{firstBrahma:brahma,firstGunslinger:gunslinger,firstRoughneck:roughneck,firstHalfTon:halfton})
+})();
+(()=>{
+// ---- TIN STAR: a parade robot from 1953, back on duty. Nobody sits in it. A rotary gun in the belly, claws for
+// hands, and one fat rocket on its back (rocketOff in tanktest.js).
+const TIN=0xb4bab9,TINL=0xd6dad6,TIND=0x7d8585,NAVY=0x27477c;
+const oval=(y,w,d,z=0,n=20)=>Array.from({length:n},(_,i)=>{const a=(i+.5)*2*PI/n;return V3(w*Math.sin(a),y,z+d*Math.cos(a))});
+const ribs=(s,x,y,z,r,n,step)=>{for(let i=0;i<n;i++)s.lathe('y',x,y-i*step,z,[[0,r*.84],[-step*.25,r],[-step*.75,r],[-step,r*.84]],i%2?METAL:DARK,14)};
+const rivets=(s,y,w,d,n,r=.026)=>{for(let i=0;i<n;i++){const a=(i+.5)*2*PI/n;s.geo(sceneryBall,w*Math.sin(a),y,d*Math.cos(a),r,r,r,TINL)}};
+// A hat brim that dips front and back and curls up at the sides.
+const brim=s=>{const ring=(r,h)=>Array.from({length:32},(_,i)=>{const a=i*PI/16,x=Math.sin(a),k=clamp((r-.45)/.3,0,1);return V3(x*r,h+k*(.17*Math.abs(x)**3-.05*Math.cos(a)**2),Math.cos(a)*r*1.02)});
+ s.loft([ring(.42,.36),ring(.62,.36),ring(.76,.37),ring(.78,.395),ring(.75,.415),ring(.6,.4),ring(.45,.4)],i=>i<3?TIND:i===4?BRASS:TINL,false)};
+function tinstar(){
+ const M=frame({stance:.56,hip:1.84,low:1.2,waist:.2,bones:[.84,.8,0],tilt:0,dir:1,hipz:-.04,footz:.02,ankle:.26,stride:1.45,lift:.32,bob:.06,raise:0,recoil:.04,cadence:.6,droop:0}),{torso}=M;
+ M.leg({
+  thigh(s,q){s.ball(0,0,0,.27,TIND);s.drum('x',q*.2,0,0,.19,.12,TINL,18);s.star(q*.27,0,0,.12,RED,'x');ribs(s,0,-.18,0,.17,5,.085);s.lathe('y',0,-.6,0,[[0,.19],[-.05,.22],[-.16,.22],[-.2,.17]],TIN,16)},
+  shin(s,q){s.ball(0,0,0,.22,TIND);s.drum('x',0,0,0,.17,.5,TINL,18);s.front([[-.14,.16],[.14,.16],[.18,0],[0,-.2],[-.18,0]],.17,.27,RED);
+   // Stovepipe boots: narrow under the knee, wide at the floor.
+   s.loft([oval(-.14,.18,.18),oval(-.24,.25,.26),oval(-.62,.34,.37,.01),oval(-.76,.35,.38,.01),oval(-.8,.3,.32,.01)],(i,j)=>i===1?TINL:i===3?TIND:(j<4||j>15)&&i===2?NAVY:TIN);rivets(s,-.27,.265,.275,12,.022);rivets(s,-.7,.352,.392,14,.024);s.star(0,-.48,.375,.1,BONE)},
+  hock(){},
+  foot(s){s.ball(0,.06,-.02,.2,METAL,.15);s.loft([[-.34,.24,-.02],[-.2,.3,.1],[.06,.33,.13],[.34,.34,.07],[.54,.29,-.03],[.64,.17,-.12]].map(([z,w,h])=>[[-w,-.25],[-w,h-.09],[-w*.6,h],[w*.6,h],[w,h-.09],[w,-.25]].map(([x,y])=>V3(x,y,z))),i=>i>3?TINL:i===1?TIND:TIN);s.box(0,-.235,.14,.72,.05,1.0,BLACK);for(const a of [-1,1])s.box(a*.15,-.2,.63,.2,.07,.06,METAL)}});
+ for(const L of M.legs)M.ram(L.g[0],[0,-.1,-.24],L.g[1],[0,-.28,-.24],.05);
+ part(torso,2,s=>{
+  s.box(0,-.2,0,.86,.3,.5,TIND);s.drum('x',0,-.2,0,.22,1.0,METAL,18);ribs(s,0,.3,0,.42,4,.09);
+  // A boiler of a chest, in riveted bands.
+  const B=[[.28,.5,.44,DARK],[.36,.66,.56,TIND],[.66,.94,.76,TIN],[.74,.97,.79,TINL],[1.3,1.02,.84,TIN],[1.38,1.02,.84,TINL],[1.72,.88,.72,TIN],[1.92,.56,.5,TINL],[1.98,.44,.42,DARK]];
+  s.loft(B.map(([y,w,d])=>oval(y,w,d,0,28)),i=>B[i][3]);rivets(s,.7,.965,.785,26);rivets(s,1.34,1.03,.85,26);
+  for(const q of [-1,1]){louvre(s,q*.97,1.04,-.12,.42,.34,5,q);s.lathe('y',q*.42,1.5,-.72,[[0,.1],[.5,.1],[.52,.13],[.62,.13],[.62,.08]],METAL,12);s.box(q*.42,1.44,-.68,.26,.3,.26,TIND)}
+  // The badge, a little proud of the chest.
+  s.drum('z',0,1.37,.84,.3,.12,BRASS,28);s.drum('z',0,1.37,.88,.25,.1,NAVY,28);s.star(0,1.37,.95,.235,BONE,'z',.02);
+  for(let i=0;i<5;i++){const a=i*2*PI/5;s.geo(sceneryBall,.232*Math.sin(a),1.37+.232*Math.cos(a),.95,.034,.034,.034,BONE)}
+  stencil(s,'53',.56,1.06,.73,.17,'z',NAVY);
+  s.drum('z',0,.82,.72,.29,.22,TIND,22);s.lathe('z',0,.82,.82,[[0,.3],[.05,.3],[.05,.21]],BRASS,22);
+  // Rocket rack.
+  for(const y of [.72,1.34])s.box(0,y,-.86,.5,.1,.34,DARK);for(const q of [-1,1])s.box(q*.2,1.05,-.98,.06,1.0,.1,TIND)});
+ // The belly gun stands in for a pair of arms: it tilts and kicks as theirs do.
+ {const up=G(torso,0,.82,.74),fore=G(up),gun=G(fore),spin=G(gun,0,0,.1);part(fore,23,s=>{s.ball(0,0,0,.2,METAL)});
+  part(spin,27,s=>{for(let i=0;i<6;i++){const a=i*PI/3,x=.095*Math.sin(a),y=.095*Math.cos(a);s.lathe('z',x,y,0,[[0,.036],[.72,.032],[.72,.02,BLACK],[.6,.018,BLACK]],0x45484b,8)}for(const z of [.1,.5])s.lathe('z',0,0,z,[[0,0],[0,.145],[.05,.145],[.05,0]],BRASS,16)});
+  M.arms.push({q:1,up,fore,gun,spin,kick:0,turn:0,muzzles:[[0,0,.86]],flash:[]})}
+ // Arms and claws.
+ const limbs=[-1,1].map(q=>{const up=G(torso,q*1.13,1.5,0),fore=G(up,q*.1,-.82,0),hand=G(fore,0,-.86,0);
+  part(up,21,s=>{s.ball(0,0,0,.28,TIND);s.loft([oval(-.08,.37,.4),oval(.04,.4,.43),oval(.22,.32,.34),oval(.34,.14,.15)].map(r=>r.map(p=>p.add(V3(q*.06,0,0)))),i=>i===1?TINL:q>0?NAVY:RED);s.star(q*.455,.0,0,.13,BONE,'x',.03);ribs(s,q*.1,-.24,0,.15,5,.085);s.drum('x',q*.1,-.82,0,.2,.42,TINL,18)});
+  part(fore,23,s=>{s.loft([oval(-.1,.17,.17),oval(-.2,.25,.26),oval(-.66,.31,.33),oval(-.76,.31,.33),oval(-.82,.2,.2)],i=>i===1?TINL:i===3?TIND:TIN);rivets(s,-.24,.265,.275,12,.022);rivets(s,-.71,.32,.34,14,.022);s.box(q*.3,-.44,0,.05,.34,.3,q>0?NAVY:RED);s.drum('y',0,-.84,0,.16,.1,DARK,16)});
+  // Three jaws round a palm, like a drill chuck.
+  const jaws=[0,1,2].map(i=>{const t=G(hand);t.rotation.y=q*Q+i*2*PI/3;const j=G(t,0,-.02,.13);part(j,31+i,s=>{s.drum('x',0,0,0,.07,.17,METAL,12);s.side([[-.04,0],[.06,.04],[.2,-.2],[.13,-.26],[.05,-.14]],-.065,.065,TINL,TIN);s.side([[.13,-.2],[.2,-.2],[.1,-.5],[.0,-.58],[.04,-.44]],-.05,.05,TIND,METAL)});return j});
+  part(hand,35,s=>{s.ball(0,-.02,0,.13,METAL)});return {q,up,fore,jaws}});
+ // Head: a dome under a flat steel brim, with one eye that runs along a slot.
+ const head=G(torso,0,2.0,0);M.scan=head;
+ part(head,5,s=>{s.lathe('y',0,-.04,0,[[0,.4],[.1,.4],[.12,.34]],DARK,24);s.lathe('y',0,.06,0,[[0,.36],[.0,.44],[.08,.46,TIND],[.24,.46,BLACK],[.3,.46,TIND]],TIN,28);
+  s.lathe('y',0,.36,0,[[0,.42],[.02,.45]],TIND,32);brim(s);s.lathe('y',0,.42,0,[[0,.45],[.1,.44,RED],[.24,.38],[.36,.27],[.43,.14],[.45,0]],TIN,28);  for(const a of [-1,1]){s.box(a*.3,.2,.36,.05,.18,.06,TIND,0,a*.7);s.drum('x',a*.46,.2,0,.15,.1,BRASS,16);s.bar([a*.5,.2,0],[a*.5,.92,-.02],.035,METAL);for(let i=0;i<3;i++)s.drum('y',a*.5,.56+i*.09,-.01,.07,.03,0x8a4b2c,12);s.ball(a*.5,.96,-.02,.065,BRASS)}});
+ M.eye=lamp(head,0,.2,.45,.07,0xff3b22);
+ const spark=new T.InstancedMesh(new T.BoxGeometry(.026,.026,1),glow(0xa6ecff),9),jag=Array.from({length:10},()=>V3(0,0,0)),link=new T.Object3D();spark.frustumCulled=false;head.add(spark);
+ const R=M.rocket=G(torso,0,.42,-1.16);part(R,41,s=>{s.lathe('y',0,0,0,[[0,.0],[0,.14,BLACK],[.1,.17,METAL],[.22,.2],[.34,.27],[1.16,.27],[1.2,.275,BRASS],[1.28,.27,BRASS],[1.5,.22],[1.68,.12],[1.78,0]],RED,20);s.lathe('y',0,.62,0,[[0,.274],[.2,.274]],BONE,20);for(let i=0;i<4;i++){const a=PI/4+i*Q,c=Math.cos(a),n=Math.sin(a),p=(r,y,o)=>V3(n*r+c*o,y,c*r-n*o);s.cut([[.2,.5],[.27,.52],[.5,.16],[.5,-.1],[.16,.1]].map(([r,y])=>[p(r,y,-.018),p(r,y,.018)]),NAVY,BONE)}});
+ let arc=-1;
+ M.extra=(p,g,t)=>{const c=Math.cos(p*2*PI),snap=Math.pow(Math.max(0,Math.sin(t*.55)),24)*Math.abs(Math.sin(t*9));
+  for(const L of limbs){L.up.rotation.set(g*L.q*.42*c-.06,0,L.q*(.1+.04*Math.sin(t*1.1)));L.fore.rotation.x=-.34-g*.2+g*L.q*.14*c;for(const j of L.jaws)j.rotation.x=-.12-.5*snap+.06*Math.sin(t*1.4+L.q)}
+  const a=.62*Math.sin(t*1.3);M.eye.position.set(.465*Math.sin(a),.2,.465*Math.cos(a));M.eye.rotation.set(Q,0,-a,'XYZ');head.rotation.y=.22*Math.sin(t*.6);
+  // The spark climbs the two rods, and jumps sixteen times a second.
+  const n=Math.floor(t*16);spark.visible=!M.crouch;if(n!==arc){arc=n;const h=.6+.34*(t*.9%1);jag.forEach((v,i)=>{const k=i/9,w=Math.sin(PI*k);v.set(-.5+k,h+w*(.24+.3*(Math.random()-.5)),w*.2*(Math.random()-.5))});
+   for(let i=0;i<9;i++){const a=jag[i],b=jag[i+1];link.position.copy(a).add(b).multiplyScalar(.5);link.scale.z=a.distanceTo(b);link.lookAt(b);link.updateMatrix();spark.setMatrixAt(i,link.matrix)}spark.instanceMatrix.needsUpdate=true}};
+ M.info={};return M}
+Object.assign(made,{tinstar})
 })();
 return made
 }

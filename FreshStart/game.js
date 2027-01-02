@@ -4920,7 +4920,7 @@ function drawChart(steps){
 function chip(x,y,w,h,fill,r=4){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
 // Role letters sit on the health bar. Crowded tags step up out of the way.
 function unitTag(u,x,y,col,tags){
- const role=u.healed>clock?'+':({commander:'CO',scout:'SC',bazooka:'AT',engineer:'EN',tank:u.crew?'H':'B',medic:'+',gunner:'MG',pilot:'PL',officer:'OF'})[u.role],badge=u.role&&(operation||ambush||u.station||['bazooka','medic','engineer','scout','pilot'].includes(u.role))?role:'';
+ const role=u.healed>clock?'+':({commander:'CO',scout:'SC',bazooka:'AT',engineer:'EN',tank:u.crew?'H':u.mech?'M':'B',medic:'+',gunner:'MG',pilot:'PL',officer:'OF'})[u.role],badge=u.role&&(operation||ambush||u.station||['bazooka','medic','engineer','scout','pilot'].includes(u.role))?role:'';
  const w=badge?46:30,h=badge?13:6;
  for(let i=0;i<4&&tags.some(t=>Math.abs(t[0]-x)<(t[2]+w)/2-5&&Math.abs(t[1]-y)<(t[3]+h)/2);i++)y-=7;
  tags.push([x,y,w,h]);

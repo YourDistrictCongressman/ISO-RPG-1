@@ -24,6 +24,16 @@ None.
 
 Newest first.
 
+### 0.99.22: The Tin Star, a robot mech that drives itself (Claude)
+- **Files:** `mechs.js`, `tanktest.js`, `bigbattle.js`, `net.js`, `game.js`, `tools/tanks.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt asked for another mech, self controlled, inspired by an old monster game's army robot. The design, name and markings are our own. A riveted parade robot from 1953, about 5 m tall: a rotary gun in the belly, claws, and one rocket on its back.
+  - It has no pilot and takes normal orders. 480 HP, speed 4. On Tank Test as M13, and in the Armor Works on Big Battle Test for $600.
+  - **Rocket** button (`fireRocket`): goes up, then follows its target. 320 damage to a tank, a 4.5 m blast, 30 seconds to reload.
+  - The belly gun stands in `M.arms` as one arm, so it tilts and kicks as the others do. The claws are posed in `M.extra` and do no damage.
+  - Mechs are marked M over their heads and no longer B.
+- **Tested:** in a cloud copy: `tanks`, `bigbattle` with both bases, the build with its route checks, in a real browser on both maps, and two browsers in co-op and in a duel (the rocket shows on both screens and hits once).
+- **Good to know:** `selfOnly` in `MECHS` leaves out the crewed version, as `crewOnly` leaves out the self-driven one.
+
 ### 0.99.21: Detail pass on the SSF forces (Claude)
 - **Files:** `models/npcs.js`, `ssf-armor.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt asked for another detail pass. Each model was compared with the concept drawings and the biggest differences fixed.
