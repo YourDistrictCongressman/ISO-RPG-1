@@ -421,8 +421,10 @@ function driveTank(u,dt,travel){
  const pitch=u.body.rotation.x;
  u.spring+=(-85*pitch-10*u.spring-1.24*accel)*dt;
  // The painted model's fenders sit close over the treads, so it rocks a little less.
- const give=u.tracks[0]?.body?.7:1;
+ const give=u.lurch?.5:u.tracks[0]?.body?.7:1;
  u.body.rotation.x=clamp(pitch+dt*u.spring,-.065*give,.075*give);
+ // A hard stop in a scene tips the whole tank onto the end of its tracks. The hull rocks less, so the treads stay under the fenders.
+ if(u.lurch){const tip=u.lurch*u.body.rotation.x;u.model.rotation.x+=tip;u.model.position.y+=Math.abs(tip)*tk(1.5)}
  const bank=-clamp(delta/Math.max(dt,.0001)*v*.009,-.04,.04);
  u.rollKick+=(85*(bank-u.body.rotation.z)-10*u.rollKick)*dt;
  u.body.rotation.z=clamp(u.body.rotation.z+dt*u.rollKick,-.10*give,.10*give);

@@ -90,15 +90,30 @@ function scoutScene(done){
   view:t=>{const k=smooth((t-1.3)/.9);return {p:scout.p.clone().lerp(V(-1,14.6),k),size:15-8*k}},
   done(t){scout.prone=scout.watch=false;done(t)}})
 }
-// Fort Switchback. A damaged Blue tank rolls up while an AT soldier in the yard yells to get down.
-// Its one volley goes past a rifleman's shoulder and into the drum behind him, everyone else
-// drops flat, and the AT soldier finishes it. He stays with the squad.
+// Fort Switchback. A damaged Blue tank rolls up with its gun sweeping across the yard while an AT
+// soldier yells to get down. The squad runs for cover, and two of them change places ahead of the gun.
+// The tank brakes hard, rocks on its springs and fires as it settles. Its one volley goes past the
+// squad into the drum behind them, everyone else drops flat, and the AT soldier finishes it.
+// He stays with the squad.
 function armorScene(done){
  const squad=team(),tank=extra('tank',-10,-17.5,.15),at=fieldUnit('bazooka',-3.4,2.6,false,-2.7);
- tank.hp=.3*tank.max;tank.cd=99;tank.path=[V(...armorSpot)];
- const miss={ground:true,b:hit(6.7,12,0),p:V(6.7,12),aimHeight:.6};
+ const stopAt=V(...armorSpot),way=stopAt.clone().sub(tank.p).setY(0).normalize();
+ // The path runs on past the spot, so the tank is still at speed when the driver hits the brakes.
+ tank.hp=.3*tank.max;tank.cd=99;tank.path=[stopAt.clone().addScaledVector(way,5)];tank.bearing=-1;tank.lurch=2.2;
+ const miss={ground:true,b:hit(6.7,12,0),p:V(6.7,12),aimHeight:.6},sweep={ground:true,p:V(0,0),aimHeight:.6};
+ // For the Commander, the Rifleman, the Scout and the other Rifleman: a stroll, then cover, then other cover.
+ const moves=[[[-1.6,6.8],[0,5.44]],[[-2.5,4.2],[.4,2.03],[-5.22,5.65]],[[3.2,3],[1.9,2.03],[6.78,3.1]],[[3.8,6.6],[6.78,4.6]]];
+ const goes=[.1,1.3,2.5],step=new Map(squad.map(u=>[u,0]));
+ function shift(u,t){
+  const i=squad.indexOf(u),n=step.get(u),to=moves[i]?.[n];
+  if(!to||fired||t<goes[n]+.13*i)return;
+  step.set(u,n+1);
+  const spot=V(...to),s=n?slots.find(s=>!s.b.destroyed&&D(s.p,spot)<.2&&vacant(u,s)):null;
+  if(n&&!s)return;
+  u.patrol=n?null:{};u.slot=s;u.path=route(u.p,s?s.p.clone():spot)
+ }
  ridge.hero.line=null; // He says it again once the tank is dealt with.
- let puff=0,parked=0,fired=0,yelled=false,won=false;
+ let puff=0,brake=null,parked=0,fired=0,yelled=false,won=false;
  const cheer=()=>{if(!won){won=true;speak(at,'Enemy armor down!',3)}};
  stage({cast:[at,tank,...squad],limit:12,talk:true,view:()=>({p:V(-2,.6),size:27}),
   aim(u,t){
@@ -108,16 +123,25 @@ function armorScene(done){
     return fired&&clock>fired+1&&alive(tank)?tank:null
    }
    if(u!==tank){
+    shift(u,t);
     // Down as the gun goes off, a beat apart, and up again once the tank is burning.
     const down=fired&&clock>fired+.08*squad.indexOf(u)&&alive(tank);
     u.prone=!!down;u.hunker=down?clock+.1:0;return null
    }
    if(clock>=puff){puff=clock+.12;billow(localPoint(tank.body,V(.26,-1.65,1.48)),V(.4,.1,2),'soot',2.2,3.2,.85)}
-   if(tank.path.length)return null;
-   if(!parked){parked=clock;tank.cd=.7}
+   if(tank.path.length){
+    const left=stopAt.clone().sub(tank.p).dot(way);
+    if(!brake&&left<tank.pace**2/18)brake={t,pace:tank.pace};
+    if(brake)tank.pace=brake.pace-9*(t-brake.t);
+    if(brake&&tank.pace<=0){tank.path=[];tank.pace=0;tank.spring-=2.2;parked=clock;tank.cd=.5} // The hull rocks back.
+    // The gun comes round all the way in and is on the mark as the tank stops.
+    const end=Math.atan2(miss.p.x-tank.p.x,miss.p.z-tank.p.z),yaw=-1+(end+1)*smooth(1-(left-.6)/9);
+    sweep.p.set(tank.p.x+25*Math.sin(yaw),0,tank.p.z+25*Math.cos(yaw));
+    return sweep
+   }
    if(!fired&&tank.cd>1)fired=clock;
    return miss
   },
-  done(t){for(const u of squad){u.prone=false;u.hunker=0}cheer();done(t)}})
+  done(t){for(const u of squad){u.prone=false;u.hunker=0;u.patrol=null;u.path=[];if(u.slot&&D(u.slot.p,u.p)>.29)u.slot=null}cheer();done(t)}})
 }
 const armorSpot=[-8.5,-7.5]; // Open ground beside the north road, clear of every route.

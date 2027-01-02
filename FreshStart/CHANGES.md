@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 0.99.40: The tank on Fort Switchback fires off its brakes (Claude)
+- **Files:** `scenes.js`, `behemoth.js`, `tools/scenes-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt: "have the enemy tank moving and rotating it's turret at the same time, so it stops and fires immediately after it stops it's classic tank lurch/bounce. Have player units moving around a bit, seeking cover from it".
+- The gun used to wait until the tank had parked. It now sweeps across the yard all the way in. The tank brakes from full speed, noses down, rocks back and fires about half a second after it stops.
+- The squad strolls in the yard, runs for cover at the shout, and the Rifleman and the Scout change places ahead of the gun. They end the scene behind cover. Nobody is hurt.
+- **Tested:** the scene on seeds 43 and 44, 45 in Kid's Mode, 43 on Hard and skipped, the full mission on 43, the other unit scenes, and by eye in Chrome. The base scene check now covers the sweep, the lurch, the quick shot and the cover.
+- **Good to know:** `lurch` on a tank (`driveTank`) tips the whole tank. Only this scene sets it, so tanks in normal play did not change.
+
 ### 0.99.39: Ambush's opening no longer stalls (Claude)
 - **Files:** `ambush.js`, `tools/ambush.js`, `menu.js`, `README.md`.
 - **What and why:** Matt: "a long awkward moment with the Commander and final SSF unit before he finishes him. I think perhaps the destroyed tank is blocking the shot?" It was. Everyone in `opening` aimed at the nearest enemy, even one behind the wreck, and the Commander held fire on the last SSF soldier for up to 8 seconds.

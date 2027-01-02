@@ -30,10 +30,16 @@ function check(){
   assert(took&&said,'wrench '+took+' line '+said);tick(.2);assert(e.wrench.parent===e.bones.chest,'wrench back on the bag');console.log('locks repaired in '+s.toFixed(1)+' s:',e.line.text);
   assert(/bridge/.test(e.line.text),'line');return
  }
- tick(1,()=>insert);let low=0,said='';
+ tick(1,()=>insert);let low=0,said='';const drive={swing:0,dip:0,back:0,stop:0,shot:0,ran:0};
  if(process.argv[2]==='base'&&!skip){
-  const step=insert,mates=team();
-  insert=dt=>{step(dt);low=Math.max(low,mates.filter(u=>u.prone).length);for(const u of mates)if(u.line&&!said.includes(u.line.text))said+=u.line.text}
+  const step=insert,mates=team(),tank=units.find(u=>u.staged),shoot=muzzleFlash;
+  muzzleFlash=(u,...rest)=>{if(u===tank)drive.shot||=clock;shoot(u,...rest)};
+  insert=dt=>{
+   const was=tank.bearing,at=mates.map(u=>u.p.clone());step(dt);
+   if(tank.pace>.5)drive.swing+=Math.abs(tank.bearing-was);else if(drive.swing)drive.stop||=clock;
+   const nod=tank.body.rotation.x+tank.model.rotation.x;if(!drive.shot){drive.dip=Math.max(drive.dip,nod);if(drive.stop)drive.back=Math.min(drive.back,nod)}
+   mates.forEach((u,i)=>drive.ran+=D(u.p,at[i]));
+   low=Math.max(low,mates.filter(u=>u.prone).length);for(const u of mates)if(u.line&&!said.includes(u.line.text))said+=u.line.text}
  }
  const rounds=[],shoot=fire;if(process.argv[2]==='ranch')fire=(u,t,...rest)=>{rounds.push([u.role,t.hp,t.max]);shoot(u,t,...rest)};
  play();
@@ -41,5 +47,5 @@ function check(){
   // One round, at a man who has already lost enough HP for it to be true.
   assert(skip||rounds.length===1&&rounds[0][0]==='scout'&&rounds[0][1]<=bulletDamage(team().find(u=>u.role==='scout'),false)&&rounds[0][2]===infantryHP('rifle'),'rounds fired '+JSON.stringify(rounds));
   const s=team().find(u=>u.role==='scout');assert(!s.prone&&!s.watch,'back on his feet');tick(2);assert(!units.some(u=>u.calling),'radio man was alerted')}
- else assert(team().filter(u=>u.role==='bazooka').length===1&&clock<15,'AT joins'),assert(skip||low===4&&said.startsWith('Tank! Get down!Enemy armor down!'),low+' drop, lines: '+said),assert(!team().some(u=>u.prone),'everyone back up'),assert(skip||hit(6.7,12,0)===undefined||hit(6.7,12,0)===null,'the shell hit nothing')
+ else assert(team().filter(u=>u.role==='bazooka').length===1&&clock<15,'AT joins'),assert(skip||low===4&&said.startsWith('Tank! Get down!Enemy armor down!'),low+' drop, lines: '+said),assert(!team().some(u=>u.prone),'everyone back up'),assert(skip||drive.swing>1.2&&drive.dip>.08&&drive.back<-.04&&drive.shot-drive.stop<.8&&drive.ran>20,'drive, lurch, fire '+JSON.stringify(drive)),assert(team().every(u=>!hit(u.p.x,u.p.z,.2)&&!u.path.length&&!u.patrol&&(skip||u.slot||u.role==='bazooka')),'somebody is stuck or not in cover'),assert(skip||hit(6.7,12,0)===undefined||hit(6.7,12,0)===null,'the shell hit nothing')
 }

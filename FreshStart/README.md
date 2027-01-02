@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.99.39
+# Orange Alarm / Texans campaign v0.99.40
 
 ## Campaign route checks
 
@@ -311,7 +311,7 @@ Twin Falls reaches further south than its other sides (`fieldSouth` in `game.js`
 
 ## Unit introductions
 
-A new kind of soldier is shown at work on the mission where he first appears. `scenes.js` holds the scenes: the Machine Gunner on Ambush, the Scout on Last Bus and Demolitions on Fort Switchback. Each has a switch in `unitScenes` at the top of the file, so set one to `false` and rebuild to drop it. scenes=0 in a mission address turns them all off. During a scene only its cast moves, your units stop, nobody on your side can be hurt, and Space or a tap skips it. The attacks and the convoy on Fort Switchback wait for the scene. Its Demolitions soldier stays with the squad. The Machine Gunner on Ambush joins and says his line as soon as his scene ends. On Last Bus the Scout's target is already wounded (`injure`): he starts at 50 of 100 HP with dressings and a limp, because the Scout's 54 damage takes two hits on a fresh Rifleman.
+A new kind of soldier is shown at work on the mission where he first appears. `scenes.js` holds the scenes: the Machine Gunner on Ambush, the Scout on Last Bus and Demolitions on Fort Switchback. Each has a switch in `unitScenes` at the top of the file, so set one to `false` and rebuild to drop it. scenes=0 in a mission address turns them all off. During a scene only its cast moves, your units stop, nobody on your side can be hurt, and Space or a tap skips it. The attacks and the convoy on Fort Switchback wait for the scene. Its Demolitions soldier stays with the squad. There the tank turns its gun as it drives in, brakes hard, rocks (`lurch`) and fires, while your squad runs between cover (`moves` in `armorScene`). The Machine Gunner on Ambush joins and says his line as soon as his scene ends. On Last Bus the Scout's target is already wounded (`injure`): he starts at 50 of 100 HP with dressings and a limp, because the Scout's 54 damage takes two hits on a fresh Rifleman.
 
 On Twin Falls the Behemoth starts at 80% HP and the Engineer takes the wrench off his bag and repairs it. Every Engineer uses it on armor (`giveWrench`). On Ambush the Commander still lights his cigar only when you press C, and the button blinks until then or for 9 seconds.
 
