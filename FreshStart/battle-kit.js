@@ -5,6 +5,8 @@
 const KIT={TAN:0x9d8449,LITE:0xc4a365,SHADE:0x685a39,DEEP:0x4f452e,RED:0xd8392a,METAL:0x5a5850,DARK:0x2f2f2e,BLACK:0x17191a,BOLT:0xd8bf85,BONE:0xe9dfc6,YELLOW:0xe0a02c,RUST:0x7f4c2a,PAD:0xa09078,WOOD:0x8c6238,BLUE:0x2f5fb0};
 // The enemy's buildings are the same ones in cold grey.
 const SSF={...KIT,TAN:0x68727a,LITE:0x8d989e,SHADE:0x454e56,DEEP:0x343b42,RED:0x2f6fd0,YELLOW:0xb9c2c6,RUST:0x4d5a62};
+// And the second player's in two-player battles.
+const BLUE={...KIT,RED:0x2f6fd0};
 // A casting with its edges cut off, a darker foot and a lighter lid.
 function casting(s,x,y,z,w,h,d,c,lid=shadeHex(c,1.16),cut=.22){
  const k=Math.min(cut,w*.3,d*.3),ring=(o,v)=>{const a=w/2-o,b=d/2-o;return [[-a,-b+k],[-a,b-k],[-a+k,b],[a-k,b],[a,b-k],[a,-b+k],[a-k,-b],[-a+k,-b]].map(([p,q])=>new T.Vector3(x+p,v,z+q))};
@@ -30,7 +32,7 @@ function baseSlab(s,w,d,C){
 }
 // A model is {g, stages, tick}. Each stage is one mesh or group standing on the ground.
 function baseModel(type,enemy){
- const C=enemy?SSF:KIT,g=new T.Group(),stages=[],stage=(seed,f)=>{const s=sculpt(seed),root=new T.Group();f(s,root);if(s.count)s.mesh(root);g.add(root);stages.push(root);return root};
+ const blue=inBlue(enemy),sign=blue?'#26406b':'#7b2a1e',C=enemy&&!net.duel?SSF:blue?BLUE:KIT,g=new T.Group(),stages=[],stage=(seed,f)=>{const s=sculpt(seed),root=new T.Group();f(s,root);if(s.count)s.mesh(root);g.add(root);stages.push(root);return root};
  const flag=(s,x,z,h)=>{s.bar([x,0,z],[x,h,z],.09,C.METAL);s.box(x+.75,h-.5,z,1.4,.85,.04,C.RED);s.box(x+.45,h-.5,z,.3,.3,.06,C.BONE,0,0,.78)};
  const lamp=(s,x,y,z)=>{s.box(x,y,z,.3,.2,.22,C.DARK);s.box(x,y-.02,z+.12,.22,.13,.03,0xffe9a6)};
  const moving=[];let w=12,d=12,h=4;
@@ -42,7 +44,7 @@ function baseModel(type,enemy){
    // Armoured porch, blast door and slit windows.
    casting(s,0,.14,2.3,4.2,2.9,1.6,C.LITE);s.box(0,1.25,3.13,1.7,2.1,.1,C.DARK);for(const q of [-1,1]){s.box(q*.42,1.25,3.19,.74,1.9,.08,C.SHADE);s.box(q*.42,1.75,3.24,.44,.34,.03,0xffd98a)}hazard(s,0,2.52,3.14,2.4);
    for(const q of [-1,1]){plating(s,q*3.4,.14,-1.4,2.4,3.4,6.6,0,C.TAN,2,C);s.box(q*3.4,2.35,1.99,1.7,.34,.08,C.BLACK);s.box(q*3.4,2.35,2.03,1.5,.18,.04,0xffd98a);s.box(q*3.4,2.66,2.1,1.9,.09,.4,C.SHADE,.25);lamp(s,q*1.7,3.1,3.15)}
-   signBoard(root,enemy?'SSF COMMAND':'FIELD HQ',0,3.2,3.45,3.6,enemy?'#26406b':'#7b2a1e')
+   signBoard(root,enemy&&!net.duel?'SSF COMMAND':'FIELD HQ',0,3.2,3.45,3.6,sign)
   });
   stage(4,(s,root)=>{
    // Upper deck: operations room, generator stacks and a tank of its own.
@@ -63,7 +65,7 @@ function baseModel(type,enemy){
   stage(4,(s,root)=>{
    arch(s,2.2,2.5,3.52,C.LITE);casting(s,0,.14,2.9,3.2,2.7,1.5,C.LITE);s.box(0,1.2,3.68,1.3,2.05,.1,C.DARK);s.box(0,1.2,3.74,1.1,1.9,.06,C.RED);s.box(0,1.7,3.79,.5,.34,.03,0xffd98a);hazard(s,0,2.42,3.68,1.8);
    for(const q of [-1,1]){s.box(q*3.1,1.6,2.53,1.3,.9,.06,C.BLACK);s.box(q*3.1,1.6,2.57,1.1,.7,.04,0xffd98a);s.box(q*3.1,1.6,2.6,.07,.74,.04,C.SHADE);lamp(s,q*1.1,2.7,3.72)}
-   signBoard(root,enemy?'SSF BARRACKS':'BARRACKS',0,3.75,3.3,3.2,enemy?'#26406b':'#7b2a1e')});
+   signBoard(root,enemy&&!net.duel?'SSF BARRACKS':'BARRACKS',0,3.75,3.3,3.2,sign)});
   stage(5,s=>{flag(s,-5.3,3.7,5.6);for(const x of [-2.4,0,2.4])roofVent(s,x,x?2.86:3.4,-1,.8);for(let i=0;i<3;i++){s.box(4.7,.5+i*.02,2+i*.75,.9,.7,.62,i%2?0x6b6140:0x5a5334);s.box(4.7,.88,2+i*.75,.94,.06,.66,0x7d7350)}for(let i=0;i<4;i++)s.box(-4.6,.33+i*.28,3.4,1.5-.12*i,.26,.5,i%2?0xa98f5c:0x8f7849)})
  }else if(type==='factory'){
   w=15;h=6;
@@ -73,7 +75,7 @@ function baseModel(type,enemy){
   stage(4,(s,root)=>{
    // Saw-tooth roof with glass on the steep sides.
    for(let i=0;i<4;i++){const z=-5.2+i*2.45;const P=(x,y,o)=>new T.Vector3(x,y,z+o);for(const q of [-1,1])s.tri(P(q*7,4.7,0),P(q*7,4.7,2.45),P(q*7,6.1,2.2),C.SHADE);s.quad(P(-7,4.7,0),P(7,4.7,0),P(7,6.1,2.2),P(-7,6.1,2.2),i%2?C.LITE:shadeHex(C.LITE,.93));s.quad(P(-7,4.7,2.45),P(7,4.7,2.45),P(7,6.1,2.2),P(-7,6.1,2.2),0x6d98a2);for(let k=-3;k<=3;k++)s.box(k*2.2,5.4,z+2.36,.12,1.3,.1,C.SHADE,-.18)}
-   casting(s,0,4.1,4.5,14,1.5,.9,C.LITE);hazard(s,0,4.2,4.98,7);signBoard(root,enemy?'SSF ARMOR':'ARMOR WORKS',0,5.02,5.05,5,enemy?'#26406b':'#7b2a1e')});
+   casting(s,0,4.1,4.5,14,1.5,.9,C.LITE);hazard(s,0,4.2,4.98,7);signBoard(root,enemy&&!net.duel?'SSF ARMOR':'ARMOR WORKS',0,5.02,5.05,5,sign)});
   stage(5,(s,root)=>{
    for(const q of [-1,1]){casting(s,q*5.2,.14,4.5,3.4,4,.9,C.LITE);lamp(s,q*3.9,3.7,5);plating(s,q*5.2,.14,4.5,3.4,4,.9,0,C.LITE,3,C)}
    s.turned(5.6,-3.6,[[4.8,.7],[9.4,.5],[9.5,.66],[9.9,.66],[9.9,.4]],C.RUST,14);s.turned(5.6,-3.6,[[8.4,.57],[8.9,.56]],C.BONE,14);s.turned(4,-4,[[4.8,.4],[7.8,.34],[7.9,.44],[8.1,.42]],C.RUST,12);
@@ -84,7 +86,7 @@ function baseModel(type,enemy){
   stage(1,s=>baseSlab(s,12,9,C));
   stage(2,s=>{for(const x of [-3.4,1.2])storageTank(s,x,-1.5,2.05,2.1,C.LITE,{band:C.RED,stair:x<0?2.6:3.6})});
   stage(3,s=>{s.turned(-3.4,-1.5,[[2.2,2.05],[4.1,2.05],[4.2,2.12],[4.35,2.0],[4.8,.9],[4.85,.001]],C.LITE,24);s.turned(1.2,-1.5,[[2.2,2.05],[4.1,2.05],[4.2,2.12],[4.35,2.0],[4.8,.9],[4.85,.001]],C.LITE,24);for(const x of [-3.4,1.2])s.turned(x,-1.5,[[2.9,2.07],[3.5,2.07]],C.RED,24)});
-  stage(4,(s,root)=>{pumpSet(s,-2.4,2.6,0,C.RED,.9);pipeRun(s,[[-1.7,1.5,2.6],[-1.7,1.5,1],[1.2,1.5,1],[1.2,1.5,.4]],.14,C.YELLOW);pipeRun(s,[[-3.4,.5,.6],[-3.4,.5,2.6]],.14,C.YELLOW);casting(s,4.6,.14,-2.4,2,2.6,3,C.TAN);s.box(4.6,1.2,-.86,.9,1.9,.08,C.DARK);signBoard(root,'OIL DEPOT',1.2,.62,2.3,2.6,enemy?'#26406b':'#7b2a1e')});
+  stage(4,(s,root)=>{pumpSet(s,-2.4,2.6,0,C.RED,.9);pipeRun(s,[[-1.7,1.5,2.6],[-1.7,1.5,1],[1.2,1.5,1],[1.2,1.5,.4]],.14,C.YELLOW);pipeRun(s,[[-3.4,.5,.6],[-3.4,.5,2.6]],.14,C.YELLOW);casting(s,4.6,.14,-2.4,2,2.6,3,C.TAN);s.box(4.6,1.2,-.86,.9,1.9,.08,C.DARK);signBoard(root,'OIL DEPOT',1.2,.62,2.3,2.6,sign)});
   // The arm the harvesters unload under.
   stage(5,s=>{for(const q of [-1,1])s.bar([3.6+q*.5,.1,2.2],[3.6,4.2,2.6],.16,C.YELLOW);s.bar([3.6,4.2,2.6],[3.6,4.2,4.3],.22,C.YELLOW);s.bar([3.6,4.2,2.9],[3.6,2.7,2.9],.06,C.BLACK);s.turned(3.6,4.1,[[2.5,.12],[2.8,.3],[4.1,.22]],C.DARK,10);flag(s,5.5,3.9,5)})
  }

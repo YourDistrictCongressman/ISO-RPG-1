@@ -219,9 +219,9 @@ function clearArmor(u,v){
 
 function behemoth(x,z,enemy,siege){
  const root=new T.Group(),model=new T.Group(),turret=new T.Group(),guns=[];
- const teamColor=enemy?0x2776e4:0xe53426;
+ const teamColor=inBlue(enemy)?0x2776e4:0xe53426;
  model.scale.set(tk(.76),tk(.663),tk(.76));
- const ssf=enemy&&!kids;
+ const ssf=enemy&&!net.duel&&!kids;
  if(newTank&&!ssf)return kitTank(x,z,enemy,root,model,turret,guns,teamColor);
  const own=makeArmor(teamColor,kids),parts=ssf?(siege?siegeArmor:domeArmor)(own.link):own,body=new T.Group(),tracks=[];
  root.add(model);const bogies=parts.bogies.clone(),upper=parts.hull.clone();

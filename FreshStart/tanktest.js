@@ -1084,7 +1084,7 @@ function orderAt(x,y){
  // A mission can need its Engineer and Commander on foot, so they pilot only when nobody else is sent.
  const spare=e=>/engineer|commander/.test(e.role||'')-/pilot/.test(e.role||''),e=chosen().filter(e=>!e.tank&&(u.mech||e.role==='engineer')).sort((a,b)=>spare(a)-spare(b)||D(a.p,u.p)-D(b.p,u.p))[0];
  if(!e)say(u.mech?u.kind.name+' needs a pilot. Select any soldier, then right-click it.':'Tank '+u.kind.id+' needs a driver. Select an Engineer, then right-click it.');
- else if(board(e,u))sound(480,.03,.09);else say('He cannot reach it.');
+ else if(net.ask('board',e,u)||board(e,u))sound(480,.03,.09);else say('He cannot reach it.');
  return true
 }
 function sit(e,k,dt,upright){
@@ -1319,6 +1319,7 @@ let grip=null,freed=-1e9;
 // Only the mech pilot and the Commander know how. Anyone else drives it under normal orders.
 const knows=u=>/^(pilot|commander)$/.test(u.driver.role),northers=()=>onPhone?[]:chosen().filter(u=>u.kind?.mech==='norther'&&u.driver&&!u.dummy),eyeHeight=3.9;
 function takeOver(mode){
+ if(net.on){if(!northers().length)return false;say('Driving by hand is not in two-player battles yet.');return true}
  if(grip&&(grip.mode===mode||paused)){letGo();return true}
  const own=northers(),u=grip?.u||own.find(knows);if(!own.length||tutorial||paused||ended)return false;
  if(!u){say('Only a mech pilot or the Commander can do that.');return true}
@@ -1480,11 +1481,11 @@ function brief(){
 }
 function actions(button){
  const u=chosen().find(u=>u.driver&&!u.dummy);
- if(u)button('Climb out',()=>climbOut(u)).title='He gets out and it waits here for a driver';
+ if(u)button('Climb out',()=>net.ask('leave',u)||climbOut(u)).title='He gets out and it waits here for a driver';
  if(northers().some(knows))for(const [mode,label,about] of [['shoulder','J  Assuming Control','Drive it yourself from over its shoulder'],['twin','M  Twin Stick','Drive it yourself from above']]){
   const b=button(label,()=>{takeOver(mode);document.activeElement?.blur?.()},grip?.mode===mode);if(b)b.title='Experimental. '+about+'. WASD walks, the mouse aims, the left button fires, with no limit on range. The same key gives it back.'
  }
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }
-return {climbing:()=>riders.map(r=>r.u).filter(alive),takeOver,steer,follow,reticle,driving,get grip(){return grip},list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,seatPilot,shoot,climbOut,targets,riders}
+return {climbing:()=>riders.map(r=>r.u).filter(alive),takeOver,steer,follow,reticle,driving,get grip(){return grip},list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,climbIn,seatPilot,shoot,climbOut,targets,riders}
 }

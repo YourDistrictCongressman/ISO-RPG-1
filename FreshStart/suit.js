@@ -295,7 +295,7 @@ function bombSuit(u){
  const meshes=[];u.model.traverse(m=>{if(m.isSkinnedMesh)meshes.push(m)});
  const {suit,kept}=cutSuit(meshes,u.body);
  meshes.forEach((m,i)=>m.geometry=kept[i]);
- const m=new T.SkinnedMesh(suit,suitMaterial(u.enemy));m.name='Bomb suit';m.castShadow=m.receiveShadow=true;m.frustumCulled=false;
+ const m=new T.SkinnedMesh(suit,suitMaterial(inBlue(u.enemy)));m.name='Bomb suit';m.castShadow=m.receiveShadow=true;m.frustumCulled=false;
  meshes[0].parent.add(m);m.bind(meshes[0].skeleton,meshes[0].bindMatrix);
  u.bones.head.add(visor());u.model.scale.set(1.05,1.03,1.05)
 }

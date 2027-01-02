@@ -1535,7 +1535,7 @@ function castBody(u,model,name,armed){
 // The Federation's soldiers: their own bodies and weapons, with the soldier's hands already curled around them.
 const federationModels={rifle:'ssfrifle',gunner:'ssfgunner',bazooka:'ssfrocket',medic:'ssfmedic',scout:'ssfsniper',engineer:'ssfsapper',officer:'ssfofficer'};
 const federationGuns={rifle:'SSF rifle',gunner:'SSF machine gun',medic:'M1911',scout:'SSF sniper rifle',officer:'M1911'};
-const inFederation=(u,role)=>u.enemy&&!kids&&!!castModel({model:federationModels[role]});
+const inFederation=(u,role)=>u.enemy&&!net.duel&&!kids&&!!castModel({model:federationModels[role]});
 const heldHands=new WeakMap(),gloved=new Set(['bazooka','scout']);
 function federationKit(u){
  const {role}=u,gun=federationGuns[role],pistol=gun==='M1911',mesh=u.model.getObjectByName('Infantry_1'),tint=c=>gloved.has(role)?c.setRGB(.2,.17,.16):c.setRGB(.84,.92,1.12);

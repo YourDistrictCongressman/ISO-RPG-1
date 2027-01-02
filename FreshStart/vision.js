@@ -39,7 +39,7 @@ function screenTick(){
 }
 function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&sightline(sight(u),p,.01)&&(!v||clearArmor(u,v))}
 // Someone climbing in or out is on nobody's list for a moment, so the vehicle looks out for him.
-const lookouts=()=>[...operation?.lookouts||[],...conceptTanks?.climbing()||[]];
+const lookouts=()=>[...operation?.lookouts||[],...(conceptTanks?.climbing()||[]).filter(u=>!u.enemy)];
 function inTeamSight(friends,p,v){return clearFog||friends.some(u=>canSee(u,p,v))||lookouts().some(u=>canSee(u,p,v))||toyTrain.out&&canSee(toyTrain,p,v)}
 // Every lit material dims with the sight map by default, so nothing spawned later
 // (rubble, torn sacks, cloned wreckage) can glow in the dark. A surface that lights

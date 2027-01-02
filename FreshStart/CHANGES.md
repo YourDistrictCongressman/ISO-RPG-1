@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 0.99.16: Two players on the Big Battle Test (Claude)
+- **Files:** `net.js` (new), `server/worker.js`, `server/wrangler.jsonc`, `server/local.cjs`, `tools/relay-check.cjs` (all new), `bigbattle.js`, `game.js`, `battle-kit.js`, `suit.js`, `behemoth.js`, `gun.js`, `tanktest.js`, `vision.js`, `tools/mission-shell.html`, `tools/sim.cjs`, `menu.js`, `README.md`.
+- **What and why:** Matt asked for multiplayer and chose both modes: co-op against the SSF, and red Texans against blue Texans. Two Players in the main menu makes an invite link. The first player's page runs the battle and a small relay passes the messages. How it works is in the README under Two players.
+- **Tested:** in a cloud copy: the full build with its route checks, and a scripted run of every mission, Test Range pens, tanks, houses, squads, queues and vehicles. `radar 43` fails the same way in 0.99.15 without this change. Two real browsers played both modes with both kinds of base: bases, training, wells, mech pilots, gun nests, a 60-unit fight, reloading either page, a third player refused and both endings. Not tried over the internet, on a phone, or outside Chrome.
+- **Good to know:** in a duel `enemy` depends on `view`, so colours must go through `inBlue`, and SSF-only looks need `!net.duel` (see `inFederation` in `gun.js`). It needs a server: opened from the folder, the menu explains how to start one. Not online yet.
+
 ### 0.99.15: The SSF has its own tanks (Claude)
 - **Files:** `ssf-armor.js` (new), `behemoth.js`, `ambush.js`, `game.js`, `editor.js`, `bigbattle.js`, `tools/mission-shell.html`, `tools/sim.cjs`, `menu.js`, `README.md`.
 - **What and why:** From the vehicle drawing Matt was shown with the SSF lineup. Every enemy Behemoth is now the SSF's dome-turret tank: low sloped hull, five big wheels a side, one long gun. Size, treads, health, range and damage are unchanged. Its one shell does to a tank what the Behemoth's two did (`volley.armor`).

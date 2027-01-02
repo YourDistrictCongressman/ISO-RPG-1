@@ -931,7 +931,7 @@ function cancelAid(u){
 function takeControl(u){
  interruptRun(u);
  if(u.patients)u.patients.length=0;
- if(u.toss?.approach)cancelThrow();
+ if(u.toss?.approach)cancelThrow(u);
  leaveTruck(u);
  if(u.toss)u.toss.retreatFrom=null;
  if(u.slot?.escort)releaseEscort(u);

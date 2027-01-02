@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.99.15
+# Orange Alarm / Texans campaign v0.99.16
 
 ## Campaign route checks
 
@@ -208,6 +208,16 @@ The two front rows are walking mechs (`mechs.js`): eleven designs, each in a sel
 
 ## Big Battle Test
 The first Campaign 2 test map, under Mission Select, Universal Maps. It is listed twice, once for each way to set up a base: `mission=bigbattle&base=trucks` and `&base=mcv`. The game is in `bigbattle.js` and the models are in `battle-kit.js`. Click a building to open its tab; the button pictures are taken from the models when play starts. Sandbags, fences and walls are dragged out in 3 m pieces. Defenses can also stand near an oil well you hold. The Gun Nest needs a soldier: it is a fixed vehicle with one seat (`vehicles.js`). While placing, R turns a building or turret a quarter (`facing`). `rigCarrier` in `battle-kit.js` is the MCV: `open(k)` plays its whole fold-out from 0 to 1, and every part slides, hinges or telescopes, so nothing may appear or grow. Oil is sold for dollars, and `FINDS` lists the supplies and intel on the map. Prices, build times and health are in `PLANS`, `GUNS` (defenses), `LINES` (sandbags, fence, wall), `TROOPS` and `ARMOR` at the top of `bigbattle.js`. Play the opening with `node tools/sim.cjs bigbattle 43`, add `--mcv` for the other base, and `--war` for four more minutes of raids.
+
+## Two players
+
+Two Players in the main menu plays the Big Battle Test with somebody else: co-op against the SSF, or red Texans against blue Texans. The first player gets a link to send. `net.js` holds the network part and does nothing in a single-player game.
+
+- **Who runs it:** the first player's page is the real battle. The second page runs the same game for drawing, sends its orders as messages, and is corrected ten times a second. If the second player reloads, they come back to the same battle. If the first player reloads, the battle starts again. Both must have the same version.
+- **Sides:** `side` is the real side of a unit, 1 or 2. In a duel `enemy` is answered for whoever `view` stands for at that moment, so the rest of the code still asks "is he my enemy?". Use `inBlue(u.enemy)` for colours and `setView(side)` around code that acts for one side. A new order function must be added to the lists in `net.js`, or the second player's clicks on it stay on their own screen.
+- **Co-op:** `owner` says whose soldier it is. Base, money, trucks and the Commander are shared.
+- **The relay:** it only passes messages between two seats. `server/worker.js` is the one for Cloudflare. To play on your own PC or home network, run `node server/local.cjs` here and open the address it prints. `node tools/relay-check.cjs` checks it.
+- Driving the Norther by hand, game speed, cheats and Kid's Mode are off with two players.
 
 ## Difficulty and enemy reactions
 The difficulty slider in Settings changes the HP of your squad: 20% more on Easy, 20% less on Hard. Enemies who are shot at always react. They kneel, go prone, run for cover, fall back, warn nearby soldiers or charge, depending on health, distance and cover. Once they are in contact, nearby enemies settle on one plan and one of them calls it out: get to cover, form up, push up, search, hold or fall back. A near miss from one bullet can take a moment to register. A second one always counts, and so does any blast nearby. Nobody stays standing in the open after a grenade. The code is in `reactions.js`. Run `node tools/sim.cjs ranch 43 --reactions` to check it on any mission, add `--blast` for grenades, and add `--easy` or `--hard` to change the difficulty of a run.

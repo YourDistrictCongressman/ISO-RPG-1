@@ -1834,7 +1834,7 @@ function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
  if(o.isSkinnedMesh){if(skeleton)o.skeleton=skeleton;else skeleton=o.skeleton}
  if(o.isSkinnedMesh){
   const shirt=fieldShirt(o.material.map,rifle);
-  o.material.map=enemy?factionSkin(shirt,'Blue',rifle):shirt
+  o.material.map=inBlue(enemy)?factionSkin(shirt,'Blue',rifle):shirt
  }
  });
  if(kids)carbine=waterBlaster(carbine);
@@ -1859,13 +1859,13 @@ function setAside(role,enemy=false){
  seed=dice;units.pop();u.root.visible=false;reserve.push({role,enemy,u})
 }
 function recruit(role,x,z,enemy=false,wardrobe=false){
- const i=wardrobe?-1:reserve.findIndex(r=>r.role===role&&r.enemy===enemy);
+ const i=wardrobe?-1:reserve.findIndex(r=>r.role===role&&r.enemy===enemy&&(!net.duel||r.u.side===(enemy?3-view:view)));
  if(i<0)return kit(spawn(soldierAsset.scene,soldierAsset.animations,x,z,enemy,false,wardrobe,role),role);
  const [{u}]=reserve.splice(i,1);units.push(u);scene.add(u.root);u.p.set(x,0,z);u.root.visible=true;return u
 }
 // A building that cannot shoot is everybody's last choice of target.
 const plainWalls=u=>u.kind?.structure&&!u.kind.armed?1000:0;
-const alive=u=>u.hp>0&&!u.lost,team=()=>units.filter(u=>alive(u)&&!u.enemy&&!u.dummy),chosen=()=>acting?acting.filter(alive):team().filter(u=>u.selected);
+const alive=u=>u.hp>0&&!u.lost,team=()=>units.filter(u=>alive(u)&&!u.enemy&&!u.dummy),chosen=()=>acting?acting.filter(alive):team().filter(u=>u.selected&&net.owns(u));
 // Frame numbers in the Blender timeline. Supply is spent at hand release.
 function fragLimit(u){
  return u.tank||u.dummy?0:u.role==='commander'?5:!u.role||u.role==='rifle'?2:0
@@ -2037,11 +2037,11 @@ function equipThrow(u){
  u.exposed=null;u.lean=0;u.aware=null;u.kick=0;
  animateThrow(u,0);refresh()
 }
-function cancelThrow(){
- if(!thrower)return;
- grenading=false;
- const a=thrower.toss;
- if(a.approach){thrower.path=[];a.approach=null}
+function cancelThrow(u=thrower){
+ if(!u?.toss)return;
+ if(u===thrower)grenading=false;
+ const a=u.toss;
+ if(a.approach){u.path=[];a.approach=null}
  if(!a.launched){a.cancel=true;a.goal=null}
  refresh()
 }
@@ -2095,7 +2095,7 @@ function advanceThrow(u){
   a.goal=a.approach;a.approach=null;u.path=[];return
  }
  if(D(u.p,a.last)>.23){a.last.copy(u.p);a.progress=clock}
- if(!u.path.length||clock-a.progress>3){cancelThrow();say('No clear throw from here.')}
+ if(!u.path.length||clock-a.progress>3){cancelThrow(u);say('No clear throw from here.')}
 }
 function animateThrow(u,dt){
  const a=u.toss;
@@ -2135,7 +2135,7 @@ function animateThrow(u,dt){
  cigarette(u,false);
  if(release){
   const start=a.m.getWorldPosition(new T.Vector3()),arc=pathOfThrow(start,a.goal);
-  if(D(u.p,a.goal)>throwRange(u)||arc.end<1||!clear(u.p,start,.02,true)){cancelThrow();return}
+  if(D(u.p,a.goal)>throwRange(u)||arc.end<1||!clear(u.p,start,.02,true)){cancelThrow(u);return}
   scene.attach(a.m);a.launched=true;
   const fruit=u===ridge.butler;if(!fruit)u.frags--;
   shots.push({m:a.m,bomb:true,fruit,arc,u,origin:u.p.clone(),ttl:arc.time});
@@ -3691,6 +3691,7 @@ function stepEffects(dt){
 function stepShots(dt){
  for(let i=shots.length-1;i>=0;i--){
   let s=shots[i],p=s.m.position;
+  if(net.duel)setView(s.u.side);
   if(s.bomb){
     const was=s.shell&&vats.length?p.clone():null;
     s.ttl-=dt;p.copy(s.arc.position(Math.min(1,1-s.ttl/s.arc.time)));
@@ -3737,6 +3738,7 @@ function stepShots(dt){
   }
   if(s.ttl<=0){if(!s.bomb&&!s.u.enemy)nearMiss(p,s.u.p);scene.remove(s.m);shots.splice(i,1)}
  }
+ setView(net.me)
 }
 // Everything that lives without orders: fire, smoke, brass, blood, birds and snakes.
 // It runs through scenes and on behind the report once a mission is over.
@@ -3779,13 +3781,13 @@ function update(dt){
  for(const u of units)if(u.wreckState)updateWreck(u);
  if(ended)return;
  vehicleTick(dt);
- let friends=team();
+ let friends=team(),rolls=net.duel&&net.rolls();
  queueTick();
  if(layout)for(const tick of layout.ticks)tick(dt,friends);
  // Keep the last casualty on screen until the fall has settled.
  litter(dt);collectFrags(friends);syncScenerySight(friends,dt);
  for(const u of units)if(!u.dummy&&u.hp<=0&&!u.settled){fall(u,dt);cigarette(u,false)}
- if(!friends.length&&!ridge.hero?.defeatAt){if(!tutorial&&!units.some(u=>!u.enemy&&!u.settled))finish(false);return}
+ if(!net.duel&&!friends.length&&!ridge.hero?.defeatAt){if(!tutorial&&!units.some(u=>!u.enemy&&!u.settled))finish(false);return}
  if(!ambush&&!phase&&friends.some(u=>D(u.p,rally)<5.75)){
   const medic=units.find(u=>u.lost&&u.role==='medic'),lead=units.find(u=>u.lost&&u.absorbed?.lead)||units.find(u=>u.lost);
   phase=1;for(let u of units)if(u.lost){u.lost=u.absorbed=null;u.selected=true}
@@ -3798,6 +3800,7 @@ function update(dt){
  flag.position.copy(checkpoints[phase]);flag.position.y=.04;
  for(const u of units)if(!u.enemy&&!u.dummy&&u.hp>0)toughen(u);
  for(let u of units){
+  if(rolls){setView(u.side);friends=rolls[view]}
   if(cargo.runner===u)continue;
   if(u.building){stackBags(u);if(u.building){u.moving=false;pose(u,null,false,dt);continue}}
   if(u.dummy||u.actor||ambush&&!phase)continue;
@@ -3805,6 +3808,7 @@ function update(dt){
   if(u.lost){if(u.triage&&u.aid)u.aid.elapsed=.45+.15*Math.sin(clock*4);u.root.visible=clearFog||!!((u.triage||u.absorbed)&&friends.some(v=>D(v.p,u.p)<(creek?17:12)&&canSee(v,u.p)));if(u.root.visible&&!u.tank)pose(u,null,false,dt);if(u.root.visible&&u.absorbed?.kind==='huddle')huddleTalk(u)}if(!alive(u))continue;
   if(u.rangeBlue){if(!u.tank)pose(u,null,false,dt);continue}
   u.root.visible=!!u.station||!u.enemy||inTeamSight(friends,sight(u),u);
+  if(rolls)net.spot(u,rolls);
   if(u.stationJob){(u.stationJob.own?workAtStation:operation.work)(u,dt);continue}
   if(u.repairing||u.openCase){
    const dock=u.openCase?.dock,p=dock||u.openCase?.g.position;
@@ -3907,7 +3911,7 @@ function update(dt){
   else if(!midFrame&&(!soldiersSmall()||(u.turn=!(u.turn??units.indexOf(u)%2))||u.unposed>.045)&&(!u.away&&(u.root.visible||!u.enemy)||t||u.aware||u.unposed>.2)){pose(u,t,u.moving||u.nudged>clock,u.unposed);u.unposed=0}
   u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy
  }
- crewPose(dt);towerTick(dt);toyTick(dt);if(creek)relayShow();
+ setView(net.me);crewPose(dt);towerTick(dt);toyTick(dt);if(creek)relayShow();
  operation?.afterMove?.();
  if(ended)return;
  stepShots(dt);
@@ -3938,6 +3942,7 @@ function update(dt){
   }
  }
 }
+function keepBack(){for(const u of chosen())if(u.role==='commander')u.keepBack=!u.keepBack;refresh()}
 function toggleSpread(){
  const group=chosen().filter(u=>!u.tank);
  if(!group.length)return;
@@ -4059,7 +4064,7 @@ function bringNear(p){
  if(!moved)return;
  viewBack=wheelGoal=null;viewMove={start:from,point:goal,from:zoom,size,tilt:viewMove?.tilt??cameraRise,fromTilt:cameraRise,time:0,span:.35}
 }
-function selectableUnits(){return practice?team().filter(u=>(u.station||null)===activeDrill):team()}
+function selectableUnits(){return practice?team().filter(u=>(u.station||null)===activeDrill):team().filter(net.owns)}
 function refresh(){
  if(acting)return; // One redraw follows once a queued step has been handed out.
  if(blasting){blasting.redraw=true;return} // And one once a blast has hurt everyone it reaches.
@@ -4108,7 +4113,7 @@ function refresh(){
   })
  }
  const commander=foot.find(u=>u.role==='commander');
- if(commander&&!practice)button('Stay back',()=>{commander.keepBack=!commander.keepBack;refresh()},commander.keepBack).title='Keep the Commander in the rear on future group moves';
+ if(commander&&!practice)button('Stay back',keepBack,commander.keepBack).title='Keep the Commander in the rear on future group moves';
  if(foot.length)button('X  Spread out',toggleSpread,foot.every(u=>u.spreadOut));
  if(foot.length)button('O  Overwatch',overwatch,foot.every(u=>u.watch&&!u.prone)).title='Crouch, hold this exact spot and react at once. He will not run to cover or step aside until you move him.';
  if(!tutorial){
@@ -4981,7 +4986,7 @@ function hud(){
   ctx.fillStyle='#10392c';ctx.fillRect(x-39,y-10,19,20);ctx.fillStyle='#90ffba';ctx.font='bold 15px Segoe UI';ctx.textAlign='center';ctx.fillText(n==null?'+':n+1,x-30,y+5);ctx.restore()
  }
  if(practice&&zoom>=38){
-  if(alive(u)){mini.fillStyle=u.enemy?'#52b6ff':'#ff7546';mini.fillRect(mx(u.p.x)-2,mz(u.p.z)-2,4,4)}
+  if(alive(u)){mini.fillStyle=inBlue(u.enemy)?'#52b6ff':'#ff7546';mini.fillRect(mx(u.p.x)-2,mz(u.p.z)-2,4,4)}
   continue
  }
  if(practice&&zoom<5&&u.selected)continue;
@@ -4995,7 +5000,7 @@ function hud(){
  if(kids&&u.settled&&u.root.visible)snooze(u);
  if(u.hp<=0||!u.root.visible||u.lost)continue;
  let [x,y]=at(u.p,(u.kind?.tall?2*u.kind.tall:u.role==="commander"?2.34:2.02)+u.model.position.y);
- let col=u.enemy?'#52b6ff':u.lost?'#ffdd65':'#ff7546';
+ let col=inBlue(u.enemy)?'#52b6ff':u.lost?'#ffdd65':net.owns(u)?'#ff7546':'#ffb347';
  mini.fillStyle='#1d1812';mini.fillRect(mx(u.p.x)-5,mz(u.p.z)-5,10,10);mini.fillStyle=col;mini.fillRect(mx(u.p.x)-3.5,mz(u.p.z)-3.5,7,7);
  y=unitTag(u,x,y,col,tags);
  if(u.selected&&fragLimit(u)&&!u.enemy&&zoom<42){
@@ -5130,7 +5135,7 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
  rifleModel.traverse(m=>{if(m.isSkinnedMesh)joinNeck(m.geometry)});
  fragModel=frag?.scene;soldierAsset=g;
 
- deploy(g.scene,g.animations);applyGraphics();
+ net.wire();deploy(g.scene,g.animations);applyGraphics();
  if(layout?.editing){openEditor();return}
  checkpoint(fieldId);
  trimShadows(scene);ready=true;speedUI();if(kids)$('brief').querySelector('small').textContent='SPLASH TEAM  /  01';refresh();let last=performance.now();
@@ -5174,6 +5179,7 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
   $('dialog').innerHTML='<small>'+(operation?.series||'TEXANS CAMPAIGN &nbsp; / &nbsp; '+String(ambush?2:creek?1:campaignIds.indexOf(fieldId)+1).padStart(2,'0'))+'</small><h2>'+title+'</h2>'+foeText(brief)+'<p>'+(creek?'Find the gold star. Right-click to move.':'Keep the Commander alive. Press C to heal.')+' Esc opens the field manual.</p><button id="resume" class="active">Begin mission</button>';
   $('resume').onclick=()=>pause(false)
  }
+ if(net.on)net.start();
  start();
  // Keep the snake turning until the first full frame has reached the screen.
  requestAnimationFrame(()=>$('loading')?.classList.add('done'))
