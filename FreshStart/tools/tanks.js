@@ -14,7 +14,7 @@ function check(){
   if(u.dummy){
    e=units.find(v=>(u.mech?/rifle|pilot/:/engineer/).test(v.role||'')&&!v.enemy&&alive(v));assert(e,'No driver for '+name);
    select([e]);e.p.copy(groundV(u.p.x+3.2,u.p.z+3.4));
-   conceptTanks.board(e,u);assert(run(14,()=>!u.dummy),name+': nobody got in');
+   conceptTanks.board(e,u);assert(run(14,()=>{assert(!u.dummy||units.includes(e)||conceptTanks.climbing().includes(u),name+': nobody keeps the fog away');return !u.dummy}),name+': nobody got in');
    assert(!units.includes(e)&&u.driver===e&&u.selected,name+': driver')
   }else select([u]);
   run(.1);assert(!u.block,name+': still parked');
@@ -51,6 +51,8 @@ function check(){
   const aim=()=>{if(mode==='twin'){const [x,y]=at(v.p,1);pointer={x,y}}else{g.yaw=Math.atan2(v.p.x-u.p.x,v.p.z-u.p.z);g.pitch=-.05}};
   aim();drive(1.5,()=>{aim()});const level=u.cradle.rotation.x;g.fire=true;assert(drive(5,()=>{aim();return v.hp<9999}),mode+': no hit at '+D(u.p,v.p).toFixed(0)+' m');g.fire=false;
   if(mode==='twin'){const near=groundV(u.p.x+2,u.p.z+3);pointer=(([x,y])=>({x,y}))(at(near,0));drive(1.5,()=>{pointer=(([x,y])=>({x,y}))(at(near,0))});assert(u.cradle.rotation.x>level+.2,'Guns do not tilt '+[level,u.cradle.rotation.x])}
+  // The view leans to the mouse, and he stays in it.
+  if(mode==='twin')for(const [x,y] of [[0,0],[1,0],[0,1],[1,1]]){pointer={x:x*width,y:y*height};conceptTanks.follow(9);camera();const [a,b]=at(u.p,1.5);assert(a>width*.1&&a<width*.9&&b>height*.05&&b<height*.95&&(a>width/2)!==!!x,'Out of view '+[x,y,a/width,b/height])}
   conceptTanks.takeOver(mode);assert(!u.byHand&&!conceptTanks.grip&&unitRange(u)===normal,mode+' does not end');v.p.copy(home);v.hp=v.max;u.p.copy(from);run(1);conceptTanks.climbOut(u);assert(run(9,()=>units.includes(e)),'Driver stayed in')
  }
  // A destroyed Norther throws its pilot clear. He gets up, and neither he nor a gun's flash burns black with it.

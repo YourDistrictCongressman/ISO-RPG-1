@@ -335,9 +335,11 @@ function fillBatches(){
    // A soldier's gear is in view when he is.
    if(u&&!u.tank){
     seen=near.get(u);if(seen===undefined){casterAt.setFromMatrixPosition((u.bones?.pelvis||u.root).matrixWorld);near.set(u,seen=reaches(2.6))}
-    if(b.skinned&&seen&&(seat=boneSeat(m.skeleton))<0){lying.delete(u);continue}
-   }else if(set)casterAt.setFromMatrixPosition(m.matrixWorld);
+   }else if(b.skinned){casterAt.setFromMatrixPosition(m.skeleton.bones[0].matrixWorld);seen=reaches(2.6)}
+   else if(set)casterAt.setFromMatrixPosition(m.matrixWorld);
    else casterAt.copy(center).applyMatrix4(m.matrixWorld);
+   // Someone in a seat counts as part of the vehicle, but is still posed by bones of his own.
+   if(b.skinned&&seen&&(seat=boneSeat(m.skeleton))<0){lying.delete(u);continue}
    if(set&&n+m.count>mesh.instanceMatrix.count){lying.delete(u);continue}
    hidden.push(m,m.layers.mask);batched.add(m);m.layers.mask=0;
    const r=b.skinned?2.6:radius*m.matrixWorld.getMaxScaleOnAxis();if(!(seen??reaches(set?spread(m,radius):r)))continue;

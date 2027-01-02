@@ -5083,7 +5083,7 @@ function frame(dt){
  else if(!paused){
  const byHand=conceptTanks?.steer();
  rotateCamera(dt);easeView(dt);
- if(byHand){conceptTanks.follow();camera()}else{
+ if(byHand){conceptTanks.follow(dt);camera()}else{
  let x=+!!(keys.d||keys.arrowright)-+!!(keys.a||keys.arrowleft),z=+!!(keys.s||keys.arrowdown)-+!!(keys.w||keys.arrowup);
  if(operation?.cinematic)x=z=0;
  if(x||z)viewMove=viewBack=null;

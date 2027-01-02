@@ -340,7 +340,7 @@ const CAB=0x56624f,CABL=0x7b8a6f,PAD=0x7b4526,STITCH=0x3b2010,cabLight=new T.Mes
 // It tips about its foot, and the boot goes with it. grip is where the wrist goes, turned as a hand
 // round the stick: its Y runs along the fingers and its X across the palm.
 function stick(parent,q){
- const foot=G(parent,q*.46,.57,.32),boot=G(foot),g=G(foot),HIDE=0x1c1a19,SEAM=0x4a4440;
+ const foot=G(parent,q*.28,.51,.37),boot=G(foot),g=G(foot),HIDE=0x1c1a19,SEAM=0x4a4440;
  const ring=(y,x,z,a,b,f=1)=>Array.from({length:16},(_,i)=>{const t=(i+.5)*PI/8,k=1/(Math.abs(Math.cos(t))**f+Math.abs(Math.sin(t))**f)**(1/f),w=1;return V3(x+a*k*w*Math.cos(t),y,z+b*k*w*Math.sin(t))});
  part(boot,51,s=>{s.loft([ring(0,0,0,.08,.095,6),ring(.018,0,0,.082,.097,6),ring(.03,0,0,.064,.074,4),ring(.05,0,0,.068,.078,3.4),ring(.066,0,0,.048,.055,3),ring(.09,0,0,.05,.055,2.6),ring(.105,0,0,.036,.038,2),ring(.15,0,0,.029,.031,2)],(i)=>i%2?HIDE:0x2b2826);
   for(const a of [-1,1])for(const b of [-1,1])s.bar([a*.066,.03,b*.074],[a*.026,.135,b*.028],.006,SEAM);s.lathe('y',0,.145,0,[[0,.033],[.014,.033],[.014,0]],BLACK,14)});
@@ -350,8 +350,8 @@ function stick(parent,q){
   // Trigger, pickle button, a hat switch and a knob.
   s.tube([[0,.315,.04],[0,.295,.056],[0,.27,.054],[0,.255,.064]],[.011,.011,.01,.006],RED,8);s.lathe('z',0,.215,.022,[[0,.011],[.02,.011],[.02,0]],RED,10);
   s.lathe('y',.012,.362,.042,[[0,.014],[.014,.014],[.018,.01],[.018,0]],RED,12);s.box(-.004,.37,.014,.022,.012,.018,0x8a8f94);s.lathe('y',0,.362,-.014,[[0,.01],[.012,.01],[.012,.017],[.024,.017],[.024,0]],0x8c98a6,12)});
- const grip=new T.Object3D(),f=V3(-q*.22,-.3,1).normalize(),x=V3(1,0,0).addScaledVector(f,q*.22*f.z).normalize();x.addScaledVector(f,-x.dot(f)).normalize();
- grip.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,f,x.clone().cross(f)));grip.position.set(q*.035,.27,-.01).addScaledVector(f,-.085);g.add(grip);return {q,foot,boot,g,grip}}
+ const grip=new T.Object3D(),f=V3(-q*.08,-.3,1).normalize(),x=V3(1,0,0).addScaledVector(f,q*.08*f.z).normalize();x.addScaledVector(f,-x.dot(f)).normalize();
+ grip.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,f,x.clone().cross(f)));grip.position.set(q*.008,.27,-.01).addScaledVector(f,-.085);g.add(grip);return {q,foot,boot,g,grip}}
 function northerCab(M){
  const {torso}=M,lit=sculpt(41),GREEN=0x7dff9a,AMBER=0xffb640,HOT=0xff4a32,ICE=0x8fe3ff;
  part(torso,14,s=>{
@@ -381,8 +381,9 @@ function northerCab(M){
  // Side consoles, each with a control stick at the front. Behind his left: switches and the throttle. His right: the radio.
  for(const q of [-1,1])part(G(torso,q*.46,0,.02),15+q,s=>{
   s.cast([[.14,.085,-.32,.44,.02,DARK],[.52,.085,-.32,.44,.02,CAB],[.56,.1,-.34,.46,.02,CABL]]);
-  // Bright frame round the boot.
-  for(const a of [-1,1]){s.box(a*.085,.567,.3,.014,.018,.2,CHROME);s.box(0,.567,.3+a*.1,.184,.018,.014,CHROME);for(const b of [-1,1])s.bolts('y',[[a*.085,.58,.3+b*.1]],.009,CHROME)}
+  // The stick stands on a shelf off the console, beside his knee. Bright frame round its boot.
+  const o=-q*.18;s.box(o+q*.03,.485,.35,.25,.04,.22,CAB);s.bar([o+q*.1,.36,.35],[o,.47,.35],.03,METAL);
+  for(const a of [-1,1]){s.box(o+a*.085,.507,.35,.014,.018,.2,CHROME);s.box(o,.507,.35+a*.1,.184,.018,.014,CHROME);for(const b of [-1,1])s.bolts('y',[[o+a*.085,.52,.35+b*.1]],.009,CHROME)}
   if(q>0){s.box(0,.572,.06,.15,.02,.2,DARK);s.box(0,.583,.06,.018,.006,.17,BLACK);s.bar([0,.58,.08],[0,.69,.11],.02,METAL);s.ball(0,.705,.115,.032,RED);
    for(let i=0;i<5;i++){s.box(-.04,.585,-.08-i*.05,.03,.03,.03,CHROME);s.bar([-.04,.59,-.08-i*.05],[-.04,.635,-.07-i*.05],.01,BONE);s.box(.04,.59,-.08-i*.05,.04,.035,.03,i%2?RED:OCHL,-.3)}}
   else{s.box(0,.64,-.19,.17,.16,.26,DARK);s.box(0,.725,-.19,.14,.012,.22,METAL);for(const z of [-.26,-.13])s.lathe('y',-.03,.73,z,[[0,.035],[.035,.03],[.035,0]],BONE,10);for(let i=0;i<4;i++)s.box(.045,.735,-.27+i*.05,.035,.012,.028,BLACK);

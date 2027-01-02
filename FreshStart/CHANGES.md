@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 0.99.11: Seated soldiers show again, the Norther's pilot sits naturally, no fog while climbing in, a Twin Stick view that leans ahead (Claude)
+- **Files:** `quality.js`, `vision.js`, `mechs.js`, `tanktest.js`, `game.js`, `tools/tanks.js`, `menu.js`, `README.md`.
+- **Seated soldiers:** since 0.99.8 anyone in a seat was drawn with the bones of another soldier, so he vanished from the cockpit and only his gear was left. `fillBatches` gives him his own bones now. This covers the mechs, the tanks and the Humvee. The batches are also sorted again the moment someone gets in or out.
+- **Pilot:** the Norther's two sticks stand on shelves beside his knees instead of out on the side consoles. His elbows hang at his sides and his knees no longer touch.
+- **Fog:** while someone climbs in or out, the mech or tank itself keeps its surroundings in view (`lookouts` in `vision.js`).
+- **Twin Stick:** the view leans up to 60% toward the mouse, so the ground ahead fills the screen and the Norther stays in frame.
+- `tools/tanks.js` checks that the fog has someone to hold it off during every climb, and that the Norther stays in view with the mouse in each corner.
+- **Tested:** tanks 43, Big Battle Test, radar, the menu check and the full build.
+
 ### 0.99.10: Only the mech pilot and the Commander drive the Norther by hand (Claude)
 - **Files:** `tanktest.js`, `tools/tanks.js`, `menu.js`, `README.md`.
 - **What and why:** Matt wants hand control to belong to a mech pilot or the Commander. Assuming Control and Twin Stick appear only with one of those two in the seat. Any other soldier still uses the Norther under normal orders.

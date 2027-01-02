@@ -1097,14 +1097,14 @@ const place=u=>{const s=u.kind.seat;u.body.updateMatrixWorld(true);return u.body
 function climbIn(e,u){
  e.boarding=null;e.path=[];units.splice(units.indexOf(e),1);e.selected=false;e.circle.visible=false;
  e.carbine.visible=!!u.mech?.info.board;
- u.driver=e;riders.push({e,u,t:0,from:e.p.clone(),yaw:e.root.rotation.y,way:1})
+ u.driver=e;batchNext=0;riders.push({e,u,t:0,from:e.p.clone(),yaw:e.root.rotation.y,way:1})
 }
 // Puts a pilot straight in the seat, for a mech that rolls out crewed.
 function seatPilot(e,u){u.dummy=true;climbIn(e,u);Object.assign(riders.at(-1),{t:1,quiet:true});u.root.updateMatrixWorld(true);ride(1/30)}
 // Set back on his feet at p, from the seat or from a ladder.
 function stand(u,e,p,yaw){
  if(u.mech?.info.board)stowWeapon(e,0);u.driver=u.controls=null;scene.attach(e.root);const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
- e.seat=null;e.carbine.visible=e.root.visible=true;e.model.position.y=0;e.p.copy(p);e.root.rotation.set(0,yaw,0);e.path=[];e.pace=0;units.push(e)
+ e.seat=null;e.carbine.visible=e.root.visible=true;e.model.position.y=0;e.p.copy(p);e.root.rotation.set(0,yaw,0);e.path=[];e.pace=0;units.push(e);batchNext=0
 }
 // A mech that is destroyed throws its pilot clear, and hurts him. He flies out of the cab, hits the ground rolling,
 // lies there a moment and gets up. flingTick carries him, so a man killed on the way still comes down.
@@ -1166,7 +1166,7 @@ const SIDES=['L','R'],worldTurn=o=>o.getWorldQuaternion(new T.Quaternion());
 // reachLeft solves any two-part limb. Legs bend forward at the knee, arms out and back at the elbow.
 function limb(e,side,leg,to,w=1,stick,hold=1){
  const b=e.bones,q=side==='L'?1:-1,root={quaternion:worldTurn(e.root)},names=leg?['thigh.','shin.','foot.']:['upper_arm.','forearm.','hand.'];
- const man={root,bones:Object.fromEntries(['upper_arm.','forearm.','hand.'].map((n,i)=>[n+side,b[names[i]+side]]))},keep=b=>{if(!e.rest.has(b))e.rest.set(b,b.quaternion.clone());return b},pole=leg?V(.12*q,1):V(.8*q,-.55,-.45);
+ const man={root,bones:Object.fromEntries(['upper_arm.','forearm.','hand.'].map((n,i)=>[n+side,b[names[i]+side]]))},keep=b=>{if(!e.rest.has(b))e.rest.set(b,b.quaternion.clone());return b},pole=leg?V(.27*q,1):stick?V(.3*q,-.5,-.8):V(.8*q,-.55,-.45);
  // On a stick the fist closes round the grip, thumb on top.
  if(stick)poseArm(man,keep,side,to,1,pole,worldTurn(b['hand.'+side]).slerp(worldTurn(stick.grip),hold));else reachLeft(man,keep,to,w,pole,side)
 }
@@ -1222,7 +1222,7 @@ function ride(dt){
   if(r.t<1)continue;
   riders.splice(i,1);
   if(r.way>0){
-   (u.mech?u.mech.torso:u.kind.id==='20B'?u.body:u.turret).attach(e.root);u.shut=true;u.dummy=false;u.cd=.5;u.bearing=undefined;if(!r.quiet){select([u]);sound(300,.04,.12)}
+   (u.mech?u.mech.torso:u.kind.id==='20B'?u.body:u.turret).attach(e.root);u.shut=true;u.dummy=false;batchNext=0;u.cd=.5;u.bearing=undefined;if(!r.quiet){select([u]);sound(300,.04,.12)}
   }else{
    stand(u,e,r.from,r.yaw);select([e])
   }
@@ -1328,7 +1328,7 @@ function takeOver(mode){
   u.path=[];u.focus=u.forced=null;u.byHand=dt=>drive(u,dt);
   grip={u,held:{},was:{zoom,angle:goalAngle,rise:cameraRise,sky:scene.background}}
  }
- Object.assign(grip,{mode,fire:false,yaw:u.root.rotation.y+u.turret.rotation.y,pitch:-.08,aim:null,foe:null});
+ Object.assign(grip,{mode,lean:null,fire:false,yaw:u.root.rotation.y+u.turret.rotation.y,pitch:-.08,aim:null,foe:null});
  if(mode==='shoulder'){handView=shoulder;if(scene.background?.getHex?.()===0x322b28)scene.background=new T.Color(0xf8ca8d);lock()}
  report('click');refresh();return true
 }
@@ -1342,7 +1342,7 @@ function unlock(){
 }
 function letGo(){
  if(!grip)return;
- const {u}=grip;unlock();grip=null;u.byHand=null;u.pace=0;u.holdBearingUntil=clock+1;focus.copy(u.p);if(practice)focus.y=1;canvas.style.cursor='';refresh()
+ const {u}=grip;unlock();if(grip.mode==='shoulder')focus.copy(u.p);grip=null;u.byHand=null;u.pace=0;u.holdBearingUntil=clock+1;if(practice)focus.y=1;canvas.style.cursor='';refresh()
 }
 // Once a frame, before anything moves. False when nobody is driven.
 function steer(){
@@ -1352,8 +1352,14 @@ function steer(){
  return true
 }
 const ahead=(yaw,pitch=0)=>new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
-function follow(){
+// From above, the view leans to where the mouse is, so the ground ahead fills the screen. He stays well inside it.
+const LEAN=.6;
+function follow(dt=0){
  const {u,mode,yaw}=grip;focus.copy(u.p);
+ if(mode==='twin'){
+  const a=angle+cameraOffset,x=pointer?clamp(pointer.x/innerWidth*2-1,-1,1)*LEAN*zoom*innerWidth/innerHeight/2:0,z=pointer?clamp(pointer.y/innerHeight*2-1,-1,1)*LEAN*zoom/2*Math.hypot(55,cameraRise)/cameraRise:0;
+  focus.add((grip.lean||=new T.Vector3()).lerp(new T.Vector3(x*Math.cos(a)+z*Math.sin(a),0,z*Math.cos(a)-x*Math.sin(a)),1-Math.exp(-6*dt)))
+ }
  // From behind, the light and the shadows are centered on what is ahead.
  if(mode==='shoulder'){focus.addScaledVector(ahead(yaw),12);zoom=14;wheelGoal=null;angle=goalAngle=yaw+PI-cameraOffset}
 }
@@ -1480,5 +1486,5 @@ function actions(button){
  }
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }
-return {takeOver,steer,follow,reticle,driving,get grip(){return grip},list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,seatPilot,shoot,climbOut,targets,riders}
+return {climbing:()=>riders.map(r=>r.u).filter(alive),takeOver,steer,follow,reticle,driving,get grip(){return grip},list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,seatPilot,shoot,climbOut,targets,riders}
 }
