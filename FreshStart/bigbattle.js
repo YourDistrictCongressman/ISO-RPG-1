@@ -2,7 +2,7 @@
 // Campaign 2, first test map: "Big Battle Test". battle-kit.js has the models.
 // The same map with two ways to get a base, so one of them can be cut:
 //  ?base=trucks  Two supply trucks park on their outriggers. Engineers get out and build everything by hand.
-//  ?base=mcv     An oil rig on wheels folds out into the base. Buildings are made in a queue and placed in one go.
+//  ?base=mcv     An oil rig on wheels folds out into the base. Buildings and defenses are made in two queues and placed in one go.
 // A building is a tank unit that never moves (actor), so everything that hunts, hits and wrecks armour works on it.
 function bigBattle(){
 const byHand=options.get('base')!=='mcv',TILE=3,enemyBase=V(64,-66),homes=[null,V(-62,66),V(62,-66)];
@@ -30,7 +30,9 @@ const ARMOR=[['tank','Behemoth',450,16,'Main battle tank'],['norther','Norther',
 const PILOTS=[['pilot','Mech Pilot',90,7,'Climbs into any empty mech. Only he and the Commander can drive one by hand']],SIGNALS=[['radio','Radio operator',90,7,'Calls an airstrike on anything he can see']],GOODS={barracks:TROOPS,factory:ARMOR,yard:PILOTS,radar:SIGNALS};
 const STRIKE={cost:200,wait:60,bombs:8};
 const WELLS=[[-36,72],[-76,16],[0,2],[74,-16],[28,-76]],SEEPS=[[-72,0],[-36,4],[14,36],[38,-10],[-42,-38]];
-const armyCap=45,derrickRate=2,tankful=100;
+const armyCap=45,derrickRate=2.5,tankful=100;
+// Each queue holds ten. The MCV makes its buildings half again as fast as PLANS says. A Roughneck's load sells for more than its weight.
+const queueMax=10,mcvSpeed=1.5,oilPrice=1.25;
 const routes=[routeLine([[-125,40],[-78,40],[-46,26],[-16,14],[10,-12],[40,-22],[60,-44],[62,-60]],6,'gravel'),routeLine([[-62,66],[-56,46],[-46,26]],5,'gravel'),routeLine([[-16,14],[-26,44],[-14,76],[-10,125]],4.4,'gravel'),routeLine([[40,-22],[80,8],[125,18]],4.4,'gravel')];
 let cash=700,income=0,placing=null,nextWave=170,wave=0,told='',lastUI='',carrier=null,trucks=[],seepList=[],uiAt=0,lastStep=0,watch=[],smokeAt=0,enemyCore;
 let queue=[],jobs=[];
@@ -306,20 +308,22 @@ function handPose(u,remember){
  j.tool.visible=!j.plan&&u.root.visible;j.tool.position.copy(p).addScaledVector(f,.05);j.tool.rotation.y=j.yaw;j.tip=p.clone().addScaledVector(f,.42)
 }
 
-// ---- The MCV's queue. One building at a time is made inside, then it is placed and stands at once.
-// One of each kind at a time, so a second click on the same picture can never order, and pay for, another by accident.
-function enqueue(type){
- const q=queue.find(q=>q.type===type);if(!q&&net.ask('enqueue',type))return;if(q)return q.t===1?beginPlacing(type,p=>place(type,p)):say('The '+PLANS[type].name+' is already on its way.');
- if(queue.length>4)return say('The queue is full.');if(!pay(PLANS[type].cost))return;queue.push({type,t:0});refresh()
+// ---- The MCV's queue. Buildings and defenses are two lines that run side by side. What is finished waits to be placed, and its line goes on.
+// Clicking a picture places the one that is ready. Until then every click orders, and pays for, one more.
+const lineOf=type=>queue.filter(q=>!GUNS[q.type]===!GUNS[type]),made=type=>queue.find(q=>q.t===1&&(!type||q.type===type));
+function enqueue(type,sent){
+ if(!sent&&made(type))return beginPlacing(type,p=>place(type,p));if(net.ask('enqueue',type))return;
+ if(lineOf(type).length>=queueMax)return say('That queue is full.');if(!pay(PLANS[type].cost))return;queue.push({type,t:0});refresh()
 }
 function construct(dt){
- const q=queue[0];if(carrier)carrier.rig.busy=q?.t<1;if(net.boss&&q&&q.t<1&&ready('core').length){q.t=Math.min(1,q.t+dt/PLANS[q.type].time);if(q.t===1){say(PLANS[q.type].name+' is ready. Click its picture to place it.');sound(740,.08,.3);refresh()}}
+ if(carrier)carrier.rig.busy=queue.some(q=>q.t<1);
+ if(net.boss&&ready('core').length)for(const line of ['barracks','sentry']){const q=lineOf(line).find(q=>q.t<1);if(!q)continue;q.t=Math.min(1,q.t+dt*mcvSpeed/PLANS[q.type].time);if(q.t===1){say(PLANS[q.type].name+' is ready. Click its picture to place it.');sound(740,.08,.3);refresh()}}
  for(const b of buildings)if(b.auto&&!b.built&&!b.enemy&&b.type!=='core'){if(net.boss)b.progress=Math.min(1,b.progress+dt/1.7);b.model.show(b.progress);if(Math.random()<dt*9)billow(V(b.x+(Math.random()-.5)*b.w,b.z+(Math.random()-.5)*b.d,.3),V(0,0,.8),'dust',1.2,1,.55);if(b.progress===1&&net.boss)finishBuilding(b)}
 }
 function place(type,p){
  if(net.ask('place',type,p,facing))return;
  if(net.on&&!fits(type,p))return say('Something is in the way there.');
- if(!byHand){if(net.on&&!(queue[0]?.type===type&&queue[0].t===1))return;queue.shift();const b=raise(type,p.x,p.z,false,undefined,facing);b.auto=true;report('smash',b.u.p,'',.8);refresh();return}
+ if(!byHand){const q=made(type);if(!q)return;queue.splice(queue.indexOf(q),1);const b=raise(type,p.x,p.z,false,undefined,facing);b.auto=true;report('smash',b.u.p,'',.8);refresh();return}
  if(!pay(PLANS[type].cost))return;
  const b=raise(type,p.x,p.z,false,undefined,facing);openSite(b);const picked=chosen().filter(u=>u.role==='engineer');for(const u of picked){release(u);u.manualUntil=0;u.path=[]}
  sendTo(b,picked.length?picked:units.filter(handy));if(!units.some(u=>u.errand?.b===b))say('The site is marked. Send an engineer to build it.');refresh()
@@ -330,7 +334,7 @@ const makers=type=>pickedBase?.type===type&&pickedBase.built?[pickedBase]:ready(
 function train(type,item){
  if(net.ask('train',type,item[0],pickedBase))return;
  const cost=item[2],b=makers(type).sort((a,b)=>a.queue.length-b.queue.length)[0];
- if(!b)return;if(b.queue.length>4)return say('That queue is full.');
+ if(!b)return;if(b.queue.length>=queueMax)return say('That queue is full.');
  if(team().length+mine().reduce((n,b)=>n+b.queue.length,0)>=armyCap)return say('The army is at its limit of '+armyCap+'.');
  if(!pay(cost))return;b.queue.push(net.coop?Object.assign([...item],{owner:net.who}):item);refresh()
 }
@@ -489,7 +493,7 @@ function harvest(dt){
    if(at(p,1.4)){u.path=[];const a=wrap(Math.atan2(u.seep.x-u.p.x,u.seep.z-u.p.z)-u.root.rotation.y);if(Math.abs(a)>.05)u.root.rotation.y+=clamp(a,-dt*1.6,dt*1.6);else u.job='pump'}else go(p)
   }else if(u.job==='pump'){u.load=Math.min(tankful,u.load+dt*7);if(u.load===tankful)u.job='haul'}
   else if(u.job==='haul'){if(!home)continue;const p=dropSpot(home);if(at(p,2.2)){u.path=[];u.job='drop'}else go(p)}
-  else if(u.job==='drop'){const n=Math.min(u.load,dt*34);u.load-=n;earn(n);if(u.load<=.01){u.load=0;u.job='go'}}
+  else if(u.job==='drop'){const n=Math.min(u.load,dt*34);u.load-=n;earn(n*oilPrice);if(u.load<=.01){u.load=0;u.job='go'}}
  }
 }
 function harvestPose(dt){
@@ -517,7 +521,7 @@ function shareWell(w){
 const OWN=[0xbbb29a,0xe5502f,0x3577dc];
 function take(w,owner){
  w.owner=owner;w.lost=0;w.model.own(OWN[w.side??owner]);w.site.done=owner===1;w.site.elapsed=0;w.site.circle.visible=owner!==1;
- if(owner===1)say('Oil well captured. It pays '+money(derrickRate)+' a second.');else if(owner===2&&clock>1)say((net.duel?'The enemy':'The SSF')+' has taken an oil well.')
+ if(owner===1)say('Oil well captured. It pays '+'$'+derrickRate.toFixed(2)+' a second.');else if(owner===2&&clock>1)say((net.duel?'The enemy':'The SSF')+' has taken an oil well.')
 }
 function pumpWells(dt){
  for(const w of wells){
@@ -587,7 +591,7 @@ function drive(){
 
 // ---- Things worth money, lying about the map: cases by the trucks and wrecks, and paper intel in the Field Office.
 // A soldier has to go there and take them. [x, z, dollars, what it is]
-const FINDS=[[-64,-10,500,'Intel'],[40,62,300,'Payroll'],[6,14,300,'Supplies'],[-60,-44,300,'Supplies'],[-30,8,150,'Supplies'],[66,10,150,'Supplies'],[-38,16,100,'Supplies'],[12,24,100,'Supplies'],[50,-14,100,'Supplies'],[-68,-8,100,'Supplies'],[-10,46,100,'Supplies'],[-14,-2,200,'Supplies'],[52,-28,200,'Supplies']],finds=[];
+const FINDS=[[-64,-10,625,'Intel'],[40,62,375,'Payroll'],[6,14,375,'Supplies'],[-60,-44,375,'Supplies'],[-30,8,190,'Supplies'],[66,10,190,'Supplies'],[-38,16,125,'Supplies'],[12,24,125,'Supplies'],[50,-14,125,'Supplies'],[-68,-8,125,'Supplies'],[-10,46,125,'Supplies'],[-14,-2,250,'Supplies'],[52,-28,250,'Supplies']],finds=[];
 function makeFinds(){
  const open=(x,z,r)=>blocks.every(b=>b.kind==='brush'||Math.abs(x-b.x)>b.w/2+r||Math.abs(z-b.z)>b.d/2+r);
  for(const [x,z,cash,label] of FINDS){
@@ -684,8 +688,8 @@ function sideTick(dt){
 // Live words on the buttons, without building the panel again.
 function bar(k){
  if(k==='oil')return money(cash)+' / '+money(store());
- if(k==='build'){const q=queue[0];return q?q.t<1?PLANS[q.type].name+' '+Math.floor(q.t*100)+'%'+(queue.length>1?' · '+(queue.length-1)+' waiting':''):'':''}
- if(k.startsWith('card:')){const t=k.slice(5),q=queue.find(q=>q.type===t);return !q?money(PLANS[t].cost):q.t===1?'Place it':q===queue[0]?Math.floor(q.t*100)+'%':'Waiting'}
+ if(k.startsWith('build:')){const l=lineOf(k.slice(6)).filter(q=>q.t<1),q=l[0];return q?PLANS[q.type].name+' '+Math.floor(q.t*100)+'%'+(l.length>1?' · '+(l.length-1)+' waiting':''):''}
+ if(k.startsWith('card:')){const t=k.slice(5),own=queue.filter(q=>q.type===t),q=made(t)||own[0],all=q?.t===1?own.filter(q=>q.t===1):own;return !q?money(PLANS[t].cost):(q.t===1?'Place it':q===lineOf(t).find(q=>q.t<1)?Math.floor(q.t*100)+'%':'Waiting')+(all.length>1?' ×'+all.length:'')}
  if(k==='air'){const b=ready('radar').sort((a,b)=>(a.rest||0)-(b.rest||0))[0],s=b?Math.ceil((b.rest||0)-clock):0;return s>0?'Airstrike in '+s+' s':'Airstrike '+money(STRIKE.cost)}
  const list=makers(k),n=list.reduce((n,b)=>n+b.queue.length,0),b=list.find(b=>b.queue.length);return b?b.queue[0][1]+' '+Math.floor(b.made*100)+'%'+(n>1?' · '+(n-1)+' waiting':''):''
 }
@@ -696,12 +700,12 @@ function actions(button){
  const picked=chosen();if(picked.length&&pickedBase)choose(null);
  const hands=picked.some(u=>u.role==='engineer'),head=!mine('core').length;
  if(head){const list=byHand?trucks:[carrier];if(list.some(u=>u?.goal))return;button(byHand?'Choose the base site':'Deploy the MCV',()=>beginPlacing('core',setOut),true).style.gridColumn='1/-1';return}
- span('oil','The oil is sold for you. Each well pays '+money(derrickRate)+' a second. An Oil Depot lets you hold $1,000 more.');
+ span('oil','The oil is sold for you. Each well pays '+'$'+derrickRate.toFixed(2)+' a second. An Oil Depot lets you hold $1,000 more.');
  if(picked.some(u=>u.kind?.harvester))button('Pump oil',pumpOil);
  if(ready('yard').length&&picked.some(u=>u.tank&&!u.dummy&&u.hp<u.max))button('Repair',()=>net.ask('mend')||service(null,chosen())).title='Sends the damaged ones to the Mech Yard. You can also right-click its bay.';
  if(picked.some(u=>u.role==='radio'))button('<span data-bar="air">'+bar('air')+'</span>',aimStrike).title='Two jets drop eight bombs in a row. The operator has to see the target. Your own men are not safe there either.';
  // A finished building waits for its picture to be clicked. Its tab, or the closed menu, says so.
- const waiting=!byHand&&queue[0]?.t===1&&queue[0].type,its=GUNS[waiting]?'defense':'base';
+ const waiting=!byHand&&made()?.type,its=GUNS[waiting]?'defense':'base';
  if(picked.length&&!(byHand&&hands)){button(waiting?'Place '+PLANS[waiting].name:'Base menu',()=>{choose(null);select([]);if(waiting){tab=its;beginPlacing(waiting,p=>place(waiting,p))}},!!waiting).title='Build and train. It also shows whenever nobody is selected.';return}
  if(!ready('core').length)return;
  // The tabs. Engineers build, and everything else comes out of a building.
@@ -710,13 +714,13 @@ function actions(button){
  const note=text=>{const d=document.createElement('div');d.className='shopNote';d.textContent=text;$('abilities').append(d)};
  if(pickedBase)note(PLANS[pickedBase.type].name+(PLANS[pickedBase.type].note?'. '+PLANS[pickedBase.type].note+'.':''));
  if(pickedBase?.u.crew?.length)button('Climb out',()=>climbDown(pickedBase.u),pickedBase.u.leaving).style.gridColumn='1/-1';
- $('abilities').append(row);for(const [k,name] of open){const b=button(name+(waiting&&its===k&&tab!==k?' ●':''),()=>{tab=k;refresh()},tab===k);if(waiting&&its===k)b.title=PLANS[waiting].name+' is ready to place';row.append(b)}
+ $('abilities').append(row);for(const [k,name] of open){const done=!byHand&&queue.find(q=>q.t===1&&k===(GUNS[q.type]?'defense':'base')),b=button(name+(done&&tab!==k?' ●':''),()=>{tab=k;refresh()},tab===k);if(done)b.title=PLANS[done.type].name+' is ready to place';row.append(b)}
  const card=(key,name,cost,note,fn,needs)=>{
-  const held=!byHand&&queue.some(q=>q.type===key),b=button('<span>'+name+'</span><em'+(held?' data-bar="card:'+key+'">'+bar('card:'+key):'>'+money(cost))+'</em>',fn,!byHand&&key===waiting),art=faces?.get(key),locked=needs&&!ready(needs).length;if(art)b.prepend(art);
-  b.title=locked?'Needs the '+PLANS[needs].name+' first':note;b.disabled=!held&&(!!locked||cash<cost);if(b.disabled)b.style.opacity=.45;grid.append(b)
+  const held=!byHand&&queue.some(q=>q.type===key),b=button('<span>'+name+'</span><em'+(held?' data-bar="card:'+key+'">'+bar('card:'+key):'>'+money(cost))+'</em>',fn,!byHand&&!!made(key)),art=faces?.get(key),locked=needs&&!ready(needs).length;if(art)b.prepend(art);
+  b.title=locked?'Needs the '+PLANS[needs].name+' first':note;b.disabled=!(!byHand&&made(key))&&(!!locked||cash<cost);if(b.disabled)b.style.opacity=.45;grid.append(b)
  };
  if(tab==='base'||tab==='defense'){
-  if(!byHand&&queue.length&&queue[0].t<1)span('build');
+  const line='build:'+(tab==='base'?'barracks':'sentry');if(!byHand&&bar(line))span(line);
   for(const type of tab==='base'?['barracks','factory','depot','yard','radar']:['sentry','nest','turret']){const p=PLANS[type];card(type,p.name,p.cost,p.note,()=>byHand?cash>=p.cost?beginPlacing(type,q=>place(type,q)):say('Not enough money.'):enqueue(type),p.needs)}
  if(tab==='defense')for(const [type,p] of Object.entries(LINES))card(type,p.name,p.cost,p.note+'. '+money(p.cost)+' for every 3 meters',()=>beginLine(type),'core')
  }else{
@@ -767,7 +771,7 @@ function plate(u){
  ctx.fillStyle='#1c2324e0';ctx.fillRect(i-w/2,j-12,w,24);ctx.fillStyle='#fff4d6';ctx.fillText(text,i,j+2);ctx.fillStyle=b.built?u.enemy?inBlue(true)?'#52b6ff':'#ff7546':'#8dff9e':'#ffcf55';ctx.fillRect(i-w/2+2,j+8,(w-4)*(b.built?u.hp/u.max:b.progress),2.5);ctx.restore()
 }
 return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,
- brief:'Oil country. '+(byHand?'Two supply trucks carry your base. Choose a site, the trucks park on their outriggers, and the engineers build it by hand. Select engineers, or nobody, to order more buildings. More hands build faster.':'The MCV carries your whole base. Deploy it on open ground and it folds out. It makes buildings one after another, and each stands the moment you place it.')+' Send an engineer to an oil well to capture it. Roughneck harvesters pump the black pools. Everything you pump is sold for dollars. Soldiers can also find supplies and intel worth money in buildings and by trucks and wrecks. Build the Barracks, Armor Works and Oil Depot in any order. The Armor Works opens up the Mech Yard, which trains pilots and repairs armor, and the Radar Station, whose radio operators call airstrikes. Destroy the SSF command post in the northeast.',
+ brief:'Oil country. '+(byHand?'Two supply trucks carry your base. Choose a site, the trucks park on their outriggers, and the engineers build it by hand. Select engineers, or nobody, to order more buildings. More hands build faster.':'The MCV carries your whole base. Deploy it on open ground and it folds out. It makes a building and a defense at the same time, and each stands the moment you place it.')+' Send an engineer to an oil well to capture it. Roughneck harvesters pump the black pools. Everything you pump is sold for dollars. Soldiers can also find supplies and intel worth money in buildings and by trucks and wrecks. Build the Barracks, Armor Works and Oil Depot in any order. The Armor Works opens up the Mech Yard, which trains pilots and repairs armor, and the Radar Station, whose radio operators call airstrikes. Destroy the SSF command post in the northeast.',
  // Driving a mech by hand goes over the yard's radar. An answer here says why it can't be done.
  noDriving:()=>ready('yard').length?'':'That needs a Mech Yard. Its radar and satellite uplink carry the signal.',
  build,deploy,tick,actions,press,service,plate,afterMove:()=>harvestPose(lastStep),
@@ -794,7 +798,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
  // Two players (net.js): what the other player may ask for, and the state of the base for the other screen.
  asks:{
   setOut(p,f){if(mine('core').length||(byHand?trucks:[carrier]).some(u=>u?.goal)||!fits('core',p))return;facing=f;setOut(p)},
-  lay(type,list){lay(type,list)},enqueue(type){if(!PLANS[type].needs||ready(PLANS[type].needs).length)enqueue(type)},
+  lay(type,list){lay(type,list)},enqueue(type){if(!PLANS[type].needs||ready(PLANS[type].needs).length)enqueue(type,true)},
   place(type,p,f){if(PLANS[type].needs&&!ready(PLANS[type].needs).length)return;facing=f;place(type,p)},
   train(type,name,b){const item=GOODS[type].find(t=>t[0]===name);pickedBase=b&&!b.enemy?b:null;train(type,item)},pumpOil,mend(){service(null,chosen())},strike
  },
@@ -825,11 +829,11 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
    if(b.queue.length!==list.length){b.queue=list.map(r=>Object.values(GOODS).flat().find(t=>t[0]===r));if(view===me)refresh()}b.made=made;b.rest=rest;
    if(b.u.crew)net.seats(b.u,crew);setView(me);if(hp<=0&&b.u.hp>0)net.kill(b.u);b.u.hp=hp
   }else if(k==='s'){
-   if(net.duel)setView(+i);const before=queue.length+'/'+(queue[0]?.t===1);cash=v[0];queue=v[1].map(([type,t])=>({type,t}));
+   if(net.duel)setView(+i);const before=queue.length+'/'+queue.filter(q=>q.t===1).length;cash=v[0];queue=v[1].map(([type,t])=>({type,t}));
    const key=j=>[j.type,j.x,j.z].join(),now=new Set(v[2].map(j=>j.slice(0,3).join()));
    for(const j of jobs)if(!now.has(key(j)))scene.remove(j.site.g);jobs=jobs.filter(j=>now.has(key(j)));const had=new Set(jobs.map(key));
    for(const j of v[2])if(!had.has(j.slice(0,3).join()))jobs.push(plan({x:j[1],z:j[2],along:!!j[3]},j[0]));
-   const changed=before!==queue.length+'/'+(queue[0]?.t===1);setView(me);if(changed)refresh()
+   const changed=before!==queue.length+'/'+queue.filter(q=>q.t===1).length;setView(me);if(changed)refresh()
   }else if(k==='w'){if((wells[i].side??wells[i].owner)!==v)take(wells[i],net.duel?v?v===view?1:2:0:v)}
   // Somebody who joins again does not see the old ones once more.
   else if(k==='a'){if(!strikes[i])strikes[i]=clock<v[3]+3?launch(...v):{gone:true}}
@@ -853,5 +857,5 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
  },
  handsOf:u=>u.stationJob?.call?'call':u.stationJob?.hand?[buildings.indexOf(u.stationJob.hand),u.stationJob.spot]:0,
  // For the scripted check.
- test:{buildings,wells,harvesters,get queue(){return queue},mine,ready,place,setOut,enqueue,train,fits,snap,beginPlacing,turnPlacing,from,dropSpot,TROOPS,ARMOR,PILOTS,SIGNALS,strike,strikes,bay,grant:n=>{cash=Math.min(store(),cash+n)},cash:()=>cash,raid,gunship,get trucks(){return trucks},get carrier(){return carrier},get enemyCore(){return enemyCore},roughneckHarvester,pick,defend,lay,putBarrier,get jobs(){return jobs},barriers,pieceFits,get picked(){return pickedBase},choose,raiders,goals,finds,SEEPS}}
+ test:{PLANS,buildings,wells,harvesters,get queue(){return queue},mine,ready,place,setOut,enqueue,train,fits,snap,beginPlacing,turnPlacing,from,dropSpot,TROOPS,ARMOR,PILOTS,SIGNALS,strike,strikes,bay,grant:n=>{cash=Math.min(store(),cash+n)},cash:()=>cash,raid,gunship,get trucks(){return trucks},get carrier(){return carrier},get enemyCore(){return enemyCore},roughneckHarvester,pick,defend,lay,putBarrier,get jobs(){return jobs},barriers,pieceFits,get picked(){return pickedBase},choose,raiders,goals,finds,SEEPS}}
 }

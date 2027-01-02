@@ -15,10 +15,10 @@ function check(){
  for(const [x,z] of t.SEEPS)need(blocks.every(b=>b.kind==='brush'||Math.abs(x-b.x)>b.w/2+2.5||Math.abs(z-b.z)>b.d/2+2.5),'Something stands in the oil at '+x+','+z);
  {const f=t.finds[0],u=team().find(u=>u.role==='rifle'),back=u.p.clone(),was=t.cash();u.p.copy(V(f.site.x,f.site.z+4.5));u.path=[];select([u]);order(V(f.site.x,f.site.z),null,false);need(run(25,()=>f.site.done),'The intel cannot be taken');need(t.cash()>=was+500,'The intel pays nothing');u.p.copy(back);u.path=[]}
  // The nearest well, taken by sending the squad's own engineer to it.
- const w=t.wells[0],e=hands[0];select([e]);order(V(w.x,w.z+4),null,false);need(run(70,()=>w.owner===1),'Nobody captured the well');const was=t.cash();run(10);need(t.cash()>was+15||t.cash()>990,'The well pays nothing');log.push('well '+clock.toFixed(0)+' s');
+ const w=t.wells[0],e=hands[0];select([e]);order(V(w.x,w.z+4),null,false);need(run(70,()=>w.owner===1),'Nobody captured the well');const was=t.cash();run(10);need(t.cash()>was+22||t.cash()>990,'The well pays nothing');log.push('well '+clock.toFixed(0)+' s');
  for(const type of ['barracks','factory','depot']){
   t.grant(600);
-  if(mcv){t.enqueue(type);const o=t.cash();t.enqueue(type);need(t.queue.length===1&&t.cash()===o,'A second click ordered another '+type);need(run(60,()=>t.queue[0]?.t===1),type+' never came out of the queue')}
+  if(mcv){t.enqueue(type);need(run(60,()=>t.queue[0]?.t===1),type+' never came out of the queue');const o=t.cash();t.enqueue(type);operation.press(2,0,0);need(t.queue.length===1&&t.cash()===o,'Clicking a finished '+type+' ordered another')}
   // The Armor Works faces east and the Oil Depot north, away from the camera.
   if(type!=='barracks'){t.beginPlacing(type,()=>{});t.turnPlacing();operation.press(2,0,0)}
   const q=spot(type,base.x+(type==='factory'?-18:type==='depot'?2:20),base.z+(type==='depot'?-18:-3));t.place(type,q);
@@ -43,6 +43,11 @@ function check(){
  // A wreck on the doorstep of the Armor Works does not stop the next one, and nor does one on a soldier's spot.
  {const door=t.ready('factory')[0],{p}=m;p.copy(t.from(door,0,9.1));for(let i=0;i<9;i++){const q=V(p.x+(i%3-1)*2.2,p.z+Math.floor(i/3)*2.2);if(!hit(q.x,q.z))blocks.push({x:q.x,z:q.z,w:2.1,d:2.1,h:2})}
  cells.clear();for(const [k,l] of cellGrid(blocks))cells.set(k,l);const before=units.length;t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='norther'));need(run(40,()=>units.length>before),'The next Norther never came out');const s=fieldUnit('rifle',p.x,p.z,false,0);need(!hit(s.p.x,s.p.z),'A soldier appeared inside the wreck')}
+ // Ten deep, and the MCV makes a building and a defense at the same time, half again as fast. What is finished waits while its line goes on.
+ {const b=t.ready('barracks')[0];for(let i=0;i<12;i++){t.grant(100);t.train('barracks',t.TROOPS[0])}need(b.queue.length===10,'The Barracks holds '+b.queue.length);b.queue.length=0;b.made=0}
+ if(mcv){for(const type of ['depot','sentry'])for(let i=0;i<12;i++){t.grant(1000);t.enqueue(type)}need(t.queue.length===20,'The MCV holds '+t.queue.length);
+  const at=clock,first=type=>t.queue.find(q=>q.type===type);need(run(40,()=>first('sentry').t===1),'No sentry');need(first('depot').t>.2,'The depot waited for the sentry');need(run(40,()=>first('depot').t===1)&&Math.abs(clock-at-t.PLANS.depot.time/1.5)<.5,'The depot took '+(clock-at).toFixed(1)+' s');
+  need(t.queue.filter(q=>q.type==='sentry')[1].t>0,'The line stopped at the finished sentry');t.queue.length=0}
  // Defenses fire by themselves.
  for(const [type,role] of [['sentry','rifle'],['nest','rifle'],['turret','tank']]){
   t.grant(600);if(mcv){t.enqueue(type);need(run(40,()=>t.queue[0]?.t===1),type+' never came out of the queue')}

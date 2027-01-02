@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 0.99.25: Faster MCV, two queues and more income (Claude)
+- **Files:** `bigbattle.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt: "for MCV build, buildings are created 50% faster. Increase income from all sources by +25%. Let's be able to queue up defensive builds AND building builds at the same time. Let's have the queue get up to 10 units deep."
+- The MCV makes buildings and defenses in two lines that run side by side, at 1.5 times the speed in `PLANS` (`mcvSpeed`). Each line holds 10 (`queueMax`), and so does every training queue in both base versions. Something finished waits to be placed while its line goes on.
+- Clicking a picture orders one more of it, paid at once. When one is ready, the click places it instead.
+- Income is up 25% in both versions: wells $2.50 a second, a Roughneck's load $125 (`oilPrice`), supplies and intel $125 to $625.
+- **Tested:** `bigbattle 43` and `bigbattle 43 --mcv`, with new checks for the limit of 10, the two lines and the build time. The Base and Defense tabs in Chrome.
+- **Good to know:** the truck version's engineers build at the old speed. A queued item cannot be cancelled. Not tried with two real players.
+
 ### 0.99.24: No more skirts on the SSF soldiers (Claude)
 - **Files:** `models/npcs.js`, `menu.js`, `README.md`.
 - **What and why:** Matt: "I do not like the skirts, especially on the medic". All seven wear a jacket that ends at the hip again, with the trousers showing, and the sniper's cape ends at the hip. The medic has no apron. He is marked by white armbands, a white pack on his back and a white bag, each with a blue cross.
