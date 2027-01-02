@@ -528,7 +528,7 @@ function railMission(){
  }
  function industry(){
   // Boiler feed tower and insulated power lines continue beyond the fence.
-  const tower=site(16.5,-37.5,4,4,8);
+  const tower=site(16.5,-37.5,4,4,8);blocks.at(-1).open=true;
   for(const x of [-1.3,1.3])for(const z of [-1.3,1.3]){
    prop(x,z,2.36,.27,.27,4.72,iron,box,tower);
    prop(x,0,2.4,.12,.17,4.76,rust,box,tower).rotation.x=x*.444;

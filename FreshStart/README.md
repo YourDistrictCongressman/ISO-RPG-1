@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.99.36
+# Orange Alarm / Texans campaign v0.99.37
 
 ## Campaign route checks
 
@@ -52,7 +52,7 @@ Click Mission Log to expand or collapse the current, completed and optional obje
 
 Extract the complete folder and open index.html in a desktop browser with WebGL. Choose Campaign → Texans → New campaign. Continue opens the latest mission checkpoint in this browser. Winning unlocks the next checkpoint immediately. A new campaign replaces the checkpoint. Blue and Green campaigns are coming soon. Mission Select opens all ten Texans missions and Night Training without changing campaign progress. Test/Debug on the main menu has the Test Range, the other experimental maps and Two Players.
 
-Dry Creekbed, Ambush, Last Bus at Copper Ranch, Dead Freight, Fort Switchback, Twin Falls, Porch Lights and Dead Air report Easter Eggs Found after each mission. The line is white until every egg on the map is found, then green. Super Secret Easter Eggs are not counted there and get a green line of their own only once found (`secretBigfoot` in ambush.js). Units already visible to your side show a faction-colored silhouette through obstructions.
+Dry Creekbed, Ambush, Last Bus at Copper Ranch, Dead Freight, Fort Switchback, Twin Falls, Porch Lights and Dead Air report Easter Eggs Found after each mission. The line is white until every egg on the map is found, then green. Super Secret Easter Eggs are not counted there and get a green line of their own only once found (`secretBigfoot` in ambush.js). Once a soldier has him in view he stays drawn: he watches for up to 6 seconds, 2.5 from within 10 m, then runs. Units already visible to your side show a faction-colored silhouette through obstructions. An enemy is drawn once any fair part of him is in view: his middle or either side, or his head over anything up to 1.65 m (`shows` in vision.js). Trees and cactuses hide only what stands behind the trunk, and tanks and towers on legs (`open` on their block) hide nobody. Aiming still needs a clear line to his middle, for both sides.
 
 Tutorial opens an eleven-step course. The Commander reports to each sergeant along the central trail, and the mission log crosses off each drill as it is finished. Only the current and previous lines of instruction stay on screen. A gold arrow points at whatever to click next. A finished pen goes under the fog of war until you reset it, with its soldiers still in view. Every pen shows its name and a Reset button at all times, and resetting a finished drill does not change your progress. The lessons are in `training.js`.
 

@@ -29,6 +29,13 @@ function check(){
   h.p.copy(g.p);tick(1.5);
   assert(g.found&&patient.hp===68,'treatment completed');return
  }
+ if(process.argv.includes('--edges')){
+  // Right behind a cactus he is drawn but can't be aimed at. Behind a wall he is neither.
+  tick(16);const e=units.find(u=>u.enemy&&alive(u)&&!u.tank),at=b=>{const r=b.w/2+.35;e.p.copy(groundV(b.x-r,b.z));h.p.copy(groundV(b.x+6,b.z));e.exposed=h.exposed=e.edgeAt=null;e.kneel=0;return [canSee(h,sight(e),e),shows([h],e)].join()};
+  const open=b=>!b.destroyed&&blocks.every(o=>o===b||Math.abs(o.z-b.z)>o.d/2+1||o.x+o.w/2<b.x-3||o.x-o.w/2>b.x+8),cactus=blocks.find(b=>b.saguaro!==undefined&&open(b)),wall=blocks.find(b=>b.h>2.5&&b.d>2&&b.w<1&&!b.wire&&!b.tree);
+  assert(cactus&&at(cactus)==='false,true','edge of a soldier behind a cactus '+(cactus&&at(cactus)));
+  assert(wall&&at(wall)==='false,false','soldier behind a wall '+(wall&&at(wall)));return
+ }
  if(process.argv.includes('--bigfoot')){
   tick(16);const b=ridge.bigfoot,{x,z}=thicket;
   assert(!b.root.visible&&!eggStatus().includes('Secret'),'secret at spawn');
@@ -38,7 +45,7 @@ function check(){
   const p=[...Array(63).keys()].map(i=>V(x+9*Math.sin(i*.1),z+9*Math.cos(i*.1))).find(p=>insideMap(p.x,p.z,1)&&!hit(p.x,p.z,.4)&&route(h.p,p).length);
   h.p.copy(p);focus.copy(V(x,z));camera();tick(4);
   assert(b.found&&eggStatus().includes('Super Secret Easter Egg'),'spotted');
-  for(let i=0;i<300&&!b.gone;i++){const q=b.root.position;assert(!insideMap(q.x,q.z)||!hit(q.x,q.z,.2),'ran through a tree');update(1/30)}
+  for(let i=0;i<300&&!b.gone;i++){const q=b.root.position;assert(!insideMap(q.x,q.z)||!hit(q.x,q.z,.2),'ran through a tree');update(1/30);assert(b.gone||b.root.visible,'flickered on the run')}
   assert(b.gone&&!b.root.visible&&eggStatus().includes('0/1'),'got away, and not counted with the others');return
  }
  if(process.argv.includes('--guest')){

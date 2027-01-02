@@ -245,7 +245,7 @@ function landmarks(){
   s.box(8.6,.32,.6,2.2,.6,.9,0x8a7e6c);s.box(8.6,.6,.6,1.9,.05,.6,0x4d3f2e);block(x+8.6,z+.6,2.2,.9,.65);
   const px=-6.6,pz=2.4,top=6.6;for(const a of [-1,1])for(const b of [-1,1]){s.bar([px+a,0,pz+b],[px+a*.16,top,pz+b*.16],.13,wood);for(const y of [0,2.1])s.bar([px+a*(1-y*.13),y+.2,pz-b*(1-y*.13)],[px+a*(1-(y+2)*.13),y+2,pz+b*(1-(y+2)*.13)],.06,wood)}
   for(let i=0;i<12;i++)if(i%5!==3){const a=i*Math.PI/6;s.box(px+1.05*Math.sin(a),top+.2+1.05*Math.cos(a),pz+.4,.34,1.3,.05,i%2?0xa7a294:0x8f8a7c,0,.35,-a)}
-  s.bar([px,top+.2,pz-1.6],[px,top+.2,pz+.45],.09,0x5a564c);s.box(px,top+.25,pz-1.9,.05,.8,1.1,0x9c4a30);block(x+px,z+pz,2.2,2.2,3);
+  s.bar([px,top+.2,pz-1.6],[px,top+.2,pz+.45],.09,0x5a564c);s.box(px,top+.25,pz-1.9,.05,.8,1.1,0x9c4a30);block(x+px,z+pz,2.2,2.2,3);blocks.at(-1).open=true;
   s.mesh(g);ridge.caches.push(fieldCache(x+1.2,z+4.6,'Line shack stores'))
  }
  {
@@ -507,12 +507,13 @@ function buildRidge(){
 
 // Super Secret Easter Egg. Something in the thick trees leans out and watches whoever
 // comes near. Nothing points to it. Once a soldier has it in view and the player has it
-// on screen, it runs over the rim and is gone.
+// on screen for a while, it runs over the rim and is gone. It never blinks in or out: it leans
+// back behind its tree when nobody sees it, and once found it stays in view for the whole run.
 const thicket={x:101,z:13};
 function secretBigfoot(){
  const model=sasquatchModel(thicket.x,thicket.z),{root}=model,tree=thicket.tree;
  fogObject(root);root.visible=false;
- const s={root,found:false},post=V(0,0),eye=V(0,0);let side=1,lean=0,stare=0,watched=0,fled,way,gait=0;
+ const s={root,found:false},post=V(0,0),eye=V(0,0);let side=1,lean=0,stare=0,watched=0,seenAt=-9,fled,way,gait=0;
  // The far side of the trunk from the player's own view, leaning out toward the visitor.
  const hide=u=>{
   const d=cam.position.clone().sub(focus).setY(0).normalize(),across=V(d.z,-d.x);
@@ -526,17 +527,18 @@ function secretBigfoot(){
   const near=allies.reduce((a,b)=>!a||D(b.p,tree)<D(a.p,tree)?b:a,null);if(!near)return;
   if(fled===undefined){
    if(lean<.02)hide(near);
-   const close=D(near.p,tree),seen=allies.some(u=>canSee(u,eye));
+   const close=D(near.p,tree);if(partSeen(allies,eye,.4))seenAt=clock;const seen=clock-seenAt<.6;
    stare=clamp(wrap(Math.atan2(near.p.x-root.position.x,near.p.z-root.position.z)-root.rotation.y),-1.1,1.1);
-   lean=clamp(lean+(close<24?dt*.8:-dt),0,1);root.visible=lean>0&&(clearFog||seen);
+   lean=clamp(lean+(close<24&&(clearFog||seen)?dt*.8:-dt),0,1);root.visible=lean>0;
    watched=lean>.3&&seen&&onScreen()?watched+dt:0;
-   if(watched>(close<10?.5:6)||tree.destroyed){
+   if(watched>(close<4?.5:close<10?2.5:6)||tree.destroyed){
     fled=clock;s.found=watched>0;
     // Through the trees to the edge, then over the rim beyond it.
     const out=[1.03,1.17,1.3].map(k=>V(118*k,8*k));way=[...ridgeRoute(root.position,V(115,8),.5),...out]
    }
   }else{
-   const seen=allies.some(u=>canSee(u,root.position));root.visible=clearFog||seen;s.found||=seen&&onScreen();
+   if(!s.found&&partSeen(allies,root.position,.4)){seenAt=clock;s.found=onScreen()}
+   root.visible=clearFog||s.found||clock-seenAt<.6;
    lean=Math.max(0,lean-dt*4);
    while(way.length&&D(root.position,way[0])<.25)way.shift();
    if(!way.length){s.gone=true;root.visible=false;return}

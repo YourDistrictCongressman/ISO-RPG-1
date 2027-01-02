@@ -44,7 +44,7 @@ if(net.on)(()=>{
   };
   // Everybody on each side, worked out once a step.
   net.rolls=()=>[0,1,2].map(s=>{if(!s)return 0;setView(s);const list=team();if(s===2)setView(net.me);return list});
-  net.spot=(u,rolls)=>{const s=view;setView(3-s);u.root.visible=!!u.actor||inTeamSight(rolls[3-s],sight(u),u);setView(s)}
+  net.spot=(u,rolls)=>{const s=view;setView(3-s);u.root.visible=!!u.actor||shows(rolls[3-s],u);setView(s)}
  }
 
  // ---- Messages. Units, buildings, blocks and places are written down by name.

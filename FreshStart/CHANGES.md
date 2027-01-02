@@ -24,11 +24,19 @@ None.
 
 Newest first.
 
+### 0.99.37: Enemies show when part of them is in view, and a Bigfoot you can watch (Claude)
+- **Files:** `vision.js`, `game.js`, `net.js`, `ambush.js`, `ranch.js`, `rail.js`, `base.js`, `tools/ambush.js`, `menu.js`, `README.md`.
+- **What and why:** Matt: enemies behind a cactus or the diesel tank on Last Bus were hidden although most of them showed. Only a line to the middle of the body counted, and every obstacle hid its whole square footprint. Now the middle, either side, or the head over a parked car is enough (`shows`, `partSeen`). Trees and cactuses count as their trunk, and tanks and towers on legs hide nobody.
+- The secret Bigfoot in Ambush used the same single line, so each tree that crossed it switched him off for a frame. He now leans out and back instead of blinking, watches for 2.5 s instead of 0.5 s when a soldier is within 10 m (still 0.5 s within 4 m), and stays in view for his whole run.
+- **Tested:** in a cloud copy: every mission on seed 43 (radar 44), reactions, vehicles, mechs, `ambush --bigfoot`, and the new `ambush --edges`. Three walks up to Bigfoot each gave one unbroken sighting.
+- **Good to know:** drawing only. `canSee` and aiming are unchanged, so neither side shoots at somebody whose middle is covered, and the difficulty stays as it was. A soldier seen behind the diesel tank still has to be flanked. Night Training's beasts keep their short glimpses.
+
 ### 2027-01-01 21:38 PST | Claude | 0.99.36: a detail pass on the Norther
 - Files: mechs.js, tanktest.js, behemoth.js, ambush.js, tools/tanks.js
 - What and why: Each of the Norther's guns stands on its own turntable and aims by itself, .78 in and .95 out, so both meet on a target right in front of the cockpit. It may fire up to .5 before the hull is round (`swivel` in its stats). The red box on the radar is now a feed horn on a boom, the grid is narrower, and the aerials moved to the rear corners, outside its sweep. A hinge beam and two posts close the gap between the bubble and the block behind it. Bigger ammunition boxes, and chutes of links that bend with the guns. The unit number moved from behind the ladder to the boxes. A pilot who climbs out now stays in his seat while the mech squats. A pilot or Commander put straight in the seat, or thrown from a wreck, held his weapon wrongly afterward: sitting down moved it in his hand before it was put away. It is now put away first and handed back last.
 - Tested: sims tanks 43, bigbattle 43 and radar 44, menu-check, and by eye in the browser.
 - Good to know: M.arm takes an optional `yoke`. Only the Norther has one; the Ranger's arms are as they were. The chutes are instanced meshes, updated by M.feed() at the end of mechPose.
+
 
 ### 0.99.35: Guards keep their posts on the other missions (Claude)
 - **Files:** `reactions.js`, `game.js`, `campaign.js`, `ambush.js`, `menu.js`, `README.md`.

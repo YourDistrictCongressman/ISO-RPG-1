@@ -41,6 +41,31 @@ function canSee(u,p,v){return D(u.p,p)<visionRange(u)&&sightline(sight(u),p,.01)
 // Someone climbing in or out is on nobody's list for a moment, so the vehicle looks out for him.
 const lookouts=()=>[...operation?.lookouts||[],...(conceptTanks?.climbing()||[]).filter(u=>!u.enemy)];
 function inTeamSight(friends,p,v){return clearFog||friends.some(u=>canSee(u,p,v))||lookouts().some(u=>canSee(u,p,v))||toyTrain.out&&canSee(toyTrain,p,v)}
+// Whether any fair part of somebody shows: the middle, or `half` to either side of it.
+// For drawing only. Aiming needs the middle, so cover protects both sides as before.
+function partSeen(friends,p,half,v,tall=1.25){
+ return [...friends,...lookouts(),...toyTrain.out?[toyTrain]:[]].some(u=>{
+  const a=sight(u),d=D(u.p,p);if(d>=visionRange(u))return false;
+  const x=(p.z-a.z)/(d||1)*half,z=(a.x-p.x)/(d||1)*half;
+  return [0,1,-1].some(k=>{
+   const q=p.clone();q.x+=x*k;q.z+=z*k;
+   if(!clear(a,q,.01,tall)||smoked(a,q))return false;
+   const up=o=>o.tank?tk(1.42):1.22;
+   return !v||!armorHit(a.clone().addScaledVector(Y,up(u)),q.addScaledVector(Y,up(v)),u,v)
+  })
+ })
+}
+// An enemy shows once any fair part of him does. His edges are looked at eight times a second.
+// Standing up, his head clears anything up to 1.65, such as a car. The beasts of Night Training keep their glimpses.
+function shows(friends,u){
+ if(inTeamSight(friends,sight(u),u))return true;
+ if(u.beast)return false;
+ if(!(clock<u.edgeAt)||u.edgeAt>clock+.2){
+  u.edgeAt=clock+.1+.01*(u.root.id%5);
+  u.edged=partSeen(friends,sight(u),u.tank?tkSide(1.1):.32,u,!u.tank&&(u.prone||u.kneel>.3)?1.25:1.65)
+ }
+ return u.edged
+}
 // Every lit material dims with the sight map by default, so nothing spawned later
 // (rubble, torn sacks, cloned wreckage) can glow in the dark. A surface that lights
 // itself opts out with userData.selfLitInSight.
@@ -97,7 +122,7 @@ function installVision(){
   const points=new Float32Array(288),up=storeyOf(a),top=up?1.25:1.25+lift(a),nearby=[];
   for(const b of up?up.solids:blocks){
    const x=b.x-a.x,z=b.z-a.z;
-   if(Math.abs(x)<radius+b.w/2&&Math.abs(z)<radius+b.d/2&&b.h>top&&!b.wire&&!b.destroyed)nearby.push({x,z,w:b.w*.5+.01,d:b.d*.5+.01})
+   if(Math.abs(x)<radius+b.w/2&&Math.abs(z)<radius+b.d/2&&b.h>top&&!b.wire&&!b.open&&!b.destroyed)nearby.push({x,z,w:b.w*.5+.01,d:b.d*.5+.01})
   }
   // Nothing on the cliff stands taller than someone already on the plateau.
   const climbs=ambush&&a.y+1.36<ridge.rise+.5&&Math.abs(a.z+44)<radius+8;

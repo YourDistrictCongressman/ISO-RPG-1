@@ -267,7 +267,7 @@ function excavator(root,yaw=0,paint=0xd39a35){
 }
 // A timber observation post. Three soldiers fit behind its rail.
 function lookout(x,z,name='Road overlook'){
- const g=site(x,z,2.5,2.5,3.6),s=sculpt(9),wood=0x7a5a3c,lid=sculpt(10),floor=3.42;
+ const g=site(x,z,2.5,2.5,3.6);blocks.at(-1).open=true;const s=sculpt(9),wood=0x7a5a3c,lid=sculpt(10),floor=3.42;
  for(const a of [-1,1])for(const b of [-1,1])s.bar([a*1.25,0,b*1.25],[a*1.15,3.3,b*1.15],.2,wood);
  for(const a of [-1,1]){s.bar([a*1.22,.4,-1.2],[a*1.17,2.9,1.15],.09,0x8f6d4a);s.bar([-1.2,.4,-1.22],[1.15,2.9,-1.17],.09,0x8f6d4a)}
  s.box(0,3.3,0,3,.14,3,0x8d6b47);for(let i=0;i<8;i++)s.box(-1.33+i*.38,3.39,0,.34,.05,2.95,i%2?0x9a7650:0x84623f);

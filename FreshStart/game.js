@@ -771,7 +771,7 @@ awning.push(...gasForecourt(g=>gasPump(g)));
 for(const m of awning){m.material=m.material.clone();m.material.transparent=true}
 const mill=new T.Group();scene.add(mill);mill.position.set(-15,0,6);mill.scale.setScalar(1.31);
 rotor=millWheel(mill);
-blocks.push({x:-15,z:6,w:2,d:2,h:4.5});
+blocks.push({x:-15,z:6,w:2,d:2,h:4.5,open:true});
 if(creek){
  house(-12.2,-30.2,9,5.4,'FEED & SEED',0x536438);house(17.5,-62.75,9,6.5,'RADIO KCTX',0x424d67);
  // Stagger the barricades so the road has short crossings and the wash
@@ -867,7 +867,7 @@ function syncEnemyVisibility(){
  const friends=team();
  syncScenerySight(friends,1);
  for(const u of units)if(u.lost)u.root.visible=clearFog;else if(alive(u)&&!u.actor){
-  u.root.visible=!u.enemy||inTeamSight(friends,sight(u),u)
+  u.root.visible=!u.enemy||shows(friends,u)
  }
 }
 function contactSeparatedUnits(){
@@ -1015,6 +1015,9 @@ function bagBlock(a,b,r){
  })
 }
 function hit(x,z,r=.28){const over=tankSized(r),mine=ours(r);const p={x,z};return bagBlock(p,p,r)||(storey||cells).get(Math.floor(x/5)*100+Math.floor(z/5))?.find(b=>!b.destroyed&&!walksThrough(b,r)&&!(over&&crushable(b)&&!(mine&&kept(b)))&&Math.abs(b.x-x)<b.w/2+r&&Math.abs(b.z-z)<b.d/2+r)}
+// What is drawn of a tree or cactus is much slimmer than its footprint, and a tank on legs (open) hides nobody.
+const seenPast=(o,x,z)=>o.open||(o.tree||o.kind==='brush')&&Math.hypot((x-o.x)/o.w,(z-o.z)/o.d)>.24;
+// `tall` asks for a line of sight. A number there is the height that hides someone, and looks past slim things.
 function clear(a,b,r=.28,tall=false){
  if(ambush&&tall&&!mountainSight(a,b))return false;
  if(tall&&houses.length){
@@ -1049,7 +1052,7 @@ function clear(a,b,r=.28,tall=false){
   if(mine)r=tk(1.18)
  }
  let n=Math.ceil(D(a,b)*6)
- for(let i=1;i<=n;i++){let k=i/n,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;if((ambush||harbor)&&!tall&&!insideMap(x,z,r))return false;let o=hit(x,z,r);if(o&&(!tall||o.h>1.25&&!o.wire)&&!(high&&o.h+heightAt(o.x,o.z)<(a.y||0)+1.4+((b.y||0)-(a.y||0))*k))return false}return true
+ for(let i=1;i<=n;i++){let k=i/n,x=a.x+(b.x-a.x)*k,z=a.z+(b.z-a.z)*k;if((ambush||harbor)&&!tall&&!insideMap(x,z,r))return false;let o=hit(x,z,r);if(o&&(!tall||o.h>(tall===true?1.25:tall)&&!o.wire&&!(tall!==true&&seenPast(o,x,z)))&&!(high&&o.h+heightAt(o.x,o.z)<(a.y||0)+1.4+((b.y||0)-(a.y||0))*k))return false}return true
 }
 // Half-meter grid, octile neighborhood, line-of-sight shortcut after search.
 // Use the search grid only to find gaps. Keep the actual destination and
@@ -3823,7 +3826,7 @@ function update(dt){
   if(u.station&&!u.climb&&!u.station.started&&u.station!==activeDrill&&!u.path.length&&!u.toss&&!u.forced&&!u.reload)continue;
   if(u.lost){if(u.triage&&u.aid)u.aid.elapsed=.45+.15*Math.sin(clock*4);u.root.visible=clearFog||!!((u.triage||u.absorbed)&&friends.some(v=>D(v.p,u.p)<(creek?17:12)&&canSee(v,u.p)));if(u.root.visible&&!u.tank)pose(u,null,false,dt);if(u.root.visible&&u.absorbed?.kind==='huddle')huddleTalk(u)}if(!alive(u))continue;
   if(u.rangeBlue){if(!u.tank)pose(u,null,false,dt);continue}
-  u.root.visible=!!u.station||!u.enemy||inTeamSight(friends,sight(u),u);
+  u.root.visible=!!u.station||!u.enemy||shows(friends,u);
   if(rolls)net.spot(u,rolls);
   if(u.stationJob){(u.stationJob.own?workAtStation:operation.work)(u,dt);continue}
   if(u.repairing||u.openCase){

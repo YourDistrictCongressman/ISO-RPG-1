@@ -617,7 +617,7 @@ function ranchMission(){
   }
   cows.push(ranchCow(-34,31,.97,0x692d1a),ranchCow(-14,8,-.89,0x332a27),ranchCow(-23,18,2.67,0xa74d27));
   for(const cow of cows)Object.assign(cow,{livestock:true,civilian:true,p:cow.root.position,model:cow.root,aimHeight:1,hp:beef,max:beef});
-  block(31,-14,2.2,2.2,5.6);
+  block(31,-14,2.2,2.2,5.6);blocks.at(-1).open=true;
   const mill=site(31,-14);mill.scale.setScalar(1.4);
   rotating=millWheel(mill);
   {const put=(x,z,...a)=>yard(x+17,z-4,...a),block=(x,z,...a)=>solid(x+17,z-4,...a);
@@ -722,7 +722,7 @@ function ranchMission(){
  }
  // Overhead diesel tank with a hand pump, north of the farmhouse.
  function fuelStop(x,z){
-  const g=site(x,z,2.6,1.6,3.4),s=sculpt(27),steel=0x4b5559,red=0xb0392a;
+  const g=site(x,z,2.6,1.6,3.4);blocks.at(-1).open=true;const s=sculpt(27),steel=0x4b5559,red=0xb0392a;
   const V3=(x,y,z)=>new T.Vector3(x,y,z),white=0xd8d3c2,black=0x26292a,chrome=0xa9aca6,brass=0xb98d3c,rust=0x8a5a36;
   // Angle-iron legs on bolted feet, cross-braced, with saddles the tank rests in.
   for(const a of [-.9,.9])for(const b of [-.45,.45]){s.bar([a,.1,b],[a*.93,1.78,b*.9],.1,steel);s.box(a,.06,b,.36,.12,.36,0x9d9585);s.box(a,.13,b,.24,.03,.24,steel);for(const u of [-.08,.08])for(const v of [-.08,.08])s.rod(a+u,.16,b+v,.03,.04,chrome)}
