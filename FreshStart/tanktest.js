@@ -435,8 +435,8 @@ const chargeWait=10,chargers=()=>chosen().filter(u=>u.kind?.charge&&!u.dummy),fl
 function charge(u){
  if(u.charge)return;
  if(u.chargeAt>clock)return say('Charge ready in '+Math.ceil(u.chargeAt-clock)+'s');
- const t=[u.forced,u.focus].find(t=>t&&!t.ground&&t.hp>0&&D(t.p,u.p)<24)||foes(u.p,22,u.enemy).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
- u.chargeAt=clock+chargeWait;u.forced=null;u.charge={t:0,v:0,target:t,yaw:u.root.rotation.y,left:16,hit:new Set()};report('gate',u.p,'',.6)
+ const own=grip?.u===u&&!grip.locked,t=own?grip.target?.foe&&D(grip.target.foe.p,u.p)<24&&grip.target.foe:[u.forced,u.focus].find(t=>t&&!t.ground&&t.hp>0&&D(t.p,u.p)<24)||foes(u.p,22,u.enemy).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
+ u.chargeAt=clock+chargeWait;u.forced=null;u.charge={t:0,v:0,target:t,yaw:own?grip.yaw:u.root.rotation.y,left:16,hit:new Set()};report('gate',u.p,'',.6)
 }
 function chargeTick(u,dt){
  const c=u.charge;if(!c)return;
@@ -1380,16 +1380,20 @@ function tick(dt){
 function mendScenery(){
  if(clock>mend){mend=clock+1;for(const b of scenery)if(!b.destroyed)b.gone=0;else if(!b.crush&&(b.gone||=clock+25)<clock&&!units.some(u=>D(u.p,b)<7))setBroken(b,false)}
 }
-// ---- Driving the Norther by hand. J: from over its shoulder. M: from above, as a twin-stick shooter. WASD walks, the mouse
+// ---- Driving by hand: the Norther, and on the Test/Debug maps anything with armor and a gun. J: from over its shoulder. M: from above, as a twin-stick shooter. WASD walks, the mouse
 // aims and the left button fires. The same key gives it back. The camera and the range belong to it only meanwhile.
 let grip=null,freed=-1e9;
-// Only the mech pilot and the Commander know how. Anyone else drives it under normal orders.
-const knows=u=>/^(pilot|commander)$/.test(u.driver.role),northers=()=>onPhone?[]:chosen().filter(u=>u.kind?.mech==='norther'&&u.driver&&!u.dummy),eyeHeight=3.9;
+// On a mission only the Norther can be driven, and only by the mech pilot and the Commander. Big Battle keeps that rule for
+// what has a driver's seat. The other Test/Debug maps let anyone try anything.
+const mission=new URLSearchParams(window.location?.search).get('mission'),testing=tankTest||practice,trying=testing||mission==='bigbattle';
+const knows=u=>testing||trying&&!u.driver||/^(pilot|commander)$/.test(u.driver?.role);
+const drivable=u=>u.tank&&!u.enemy&&u.hp>0&&!u.dummy&&!u.actor&&!u.lost&&u.guns?.length&&(!u.kind||(!u.kind.enter||!!u.driver)&&!u.kind.fly&&!u.kind.fixed&&!(u.kind.range<1))&&(!u.station||u.station===activeDrill||u.station.started)&&(!u.crew||!u.leaving&&u.crew.some(r=>r.seat===0||!r.given));
+const handy=()=>onPhone?[]:chosen().filter(u=>drivable(u)&&(trying||u.kind?.mech==='norther'));
 function takeOver(mode){
  if(grip?.locked)return true;
- if(net.on){if(!northers().length)return false;say('Driving by hand is not in two-player battles yet.');return true}
+ if(net.on){if(!handy().length)return false;say('Driving by hand is not in two-player battles yet.');return true}
  if(grip&&(grip.mode===mode||paused)){letGo();return true}
- const own=northers(),u=grip?.u||own.find(knows);if(!own.length||tutorial||paused||ended)return false;
+ const own=handy(),u=grip?.u||own.find(knows);if(!own.length||tutorial||paused||ended)return false;
  if(!u){say('Only a mech pilot or the Commander can do that.');return true}
  const no=operation?.noDriving?.();if(no){say(no);return true}
  return hold(u,mode)
@@ -1422,7 +1426,7 @@ function letGo(){
 function steer(){
  if(!grip)return false;
  const {u}=grip;
- if(u.hp<=0||!grip.locked&&(!u.driver||u.dummy||!u.selected)||ended||acting||operation?.cinematic){letGo();return false}
+ if(u.hp<=0||!grip.locked&&(!drivable(u)||!u.selected)||ended||acting||operation?.cinematic){letGo();return false}
  if(operation?.noDriving?.()){letGo();say('The Mech Yard is gone, and its signal with it. The pilot takes your orders again.');return false}
  return true
 }
@@ -1430,6 +1434,7 @@ const ahead=(yaw,pitch=0)=>new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(
 // From above, the view leans to where the mouse is, so the ground ahead fills the screen. He stays well inside it.
 const LEAN=.6;
 function follow(dt=0){
+ if(!grip)return; // Lost during this very frame.
  const {u,mode,yaw}=grip;focus.copy(u.p);
  if(mode==='twin'){
   const a=angle+cameraOffset,x=pointer?clamp(pointer.x/innerWidth*2-1,-1,1)*LEAN*zoom*innerWidth/innerHeight/2:0,z=pointer?clamp(pointer.y/innerHeight*2-1,-1,1)*LEAN*zoom/2*Math.hypot(55,cameraRise)/cameraRise:0;
@@ -1441,7 +1446,7 @@ function follow(dt=0){
  if(mode==='shoulder'){focus.addScaledVector(ahead(yaw),12);zoom=14;wheelGoal=null;angle=goalAngle=yaw+PI-cameraOffset}
 }
 function shoulder(){
- const {u,yaw,pitch}=grip,look=ahead(yaw,pitch),from=u.p.clone().addScaledVector(Y,(grip.eye||eyeHeight)+(u.altitude||0)),to=from.clone().addScaledVector(look,-6.4).add(new T.Vector3(-Math.cos(yaw),0,Math.sin(yaw)).multiplyScalar(2.3)).addScaledVector(Y,.5);
+ const {u,yaw,pitch}=grip,look=ahead(yaw,pitch),from=u.p.clone().addScaledVector(Y,(grip.eye||(u.mech?u.aimHeight:u.rise||1)+1.54)+(u.altitude||0)),to=from.clone().addScaledVector(look,u.mech?-6.4:-7.6).add(new T.Vector3(-Math.cos(yaw),0,Math.sin(yaw)).multiplyScalar(2.3)).addScaledVector(Y,.5);
  if(grip.seat){lens(grip.seat(),look,u);return}
  // Nothing solid may come between him and the camera.
  const open=p=>{const b=hit(p.x,p.z,.25),y=heightAt(p.x,p.z);return p.y>y+.3&&(!b||b.wire||b.h+y<p.y)};let k=.25;
@@ -1470,7 +1475,8 @@ function sightAhead(){
  // What the mouse is on comes first: an enemy, or the side of anything solid. The guns tilt up or down to it.
  if(pointer){
   const q=point(pointer.x,pointer.y).clone(),{origin,direction}=ray.ray,v=orderTargetAt(pointer.x,pointer.y),p=new T.Vector3();grip.spot=q.clone().sub(u.p).setY(0);
-  if(v&&v.station===u.station){grip.yaw=Math.atan2(v.p.x-u.p.x,v.p.z-u.p.z);return {p:v.p.clone().addScaledVector(Y,height(v)),foe:v}}
+  // A shell would fly through the wall he is behind.
+  if(v&&v.station===u.station&&(SPRAY.has(u.kind?.gun)||u.kind?.over||sightline(sight(u),sight(v),0))){grip.yaw=Math.atan2(v.p.x-u.p.x,v.p.z-u.p.z);return {p:v.p.clone().addScaledVector(Y,height(v)),foe:v}}
   for(let d=q.clone().sub(origin).dot(direction)-14;;d+=.15){
    p.copy(origin).addScaledVector(direction,d);const y=heightAt(p.x,p.z);if(p.y<=y)break;const b=hit(p.x,p.z,0);
    if(b&&b.h+y>=p.y&&D(p,u.p)>2){grip.yaw=Math.atan2(p.x-u.p.x,p.z-u.p.z);return {p}}
@@ -1485,26 +1491,54 @@ function sightAhead(){
  if(foe)p.lerp(foe.p,.7).setY(foe.p.y+height(foe));else p.y=heightAt(p.x,p.z)+.6;
  return {p,foe}
 }
-function drive(u,dt){
- const {held:h,mode}=grip,x=+!!(h.d||h.arrowright)-+!!(h.a||h.arrowleft),z=+!!(h.s||h.arrowdown)-+!!(h.w||h.arrowup),yaw=u.root.rotation.y;
- const want=new T.Vector3(x,0,z).applyAxisAngle(Y,mode==='twin'?angle+cameraOffset:grip.yaw+PI),v=u.drift||=new T.Vector3();let along=1;
- u.path=[];u.focus=u.forced=null;u.hullAim=null;
- if(x||z){
-  want.normalize();const way=Math.atan2(want.x,want.z),back=Math.abs(wrap(way-grip.yaw))>2;
-  // Walking away from where he aims, the legs go backward instead of turning round.
-  u.hullAim=back?way+PI:way;along=.35+.65*Math.abs(Math.cos(way-yaw));want.multiplyScalar(u.kind.speed*(u.boost||1)*(u.strain||1)*along*(back?.8:1))
- }else if(mode==='shoulder'&&Math.abs(wrap(grip.yaw-yaw))>1)u.hullAim=grip.yaw;
- const change=want.sub(v);v.add(change.clampLength(0,dt*16*(u.boost||1)));
- const was=u.p.clone(),free=(a,b)=>!hit(a,b,girth(u))&&outOfPlay({x:a,z:b})<-1.2;
+const SPRAY=new Set(['rotary','mg']);
+// Keeps what is driven out of walls and on the map. It slides along what it meets.
+function shift(u,v,dt){
+ const free=(a,b)=>!hit(a,b,girth(u))&&outOfPlay({x:a,z:b})<-1.2;
  if(free(u.p.x+v.x*dt,u.p.z+v.z*dt)){u.p.x+=v.x*dt;u.p.z+=v.z*dt}
  else if(Math.abs(v.x)>.05&&free(u.p.x+v.x*dt,u.p.z)){u.p.x+=v.x*dt;v.z=0}
  else if(Math.abs(v.z)>.05&&free(u.p.x,u.p.z+v.z*dt)){u.p.z+=v.z*dt;v.x=0}
- else v.set(0,0,0);
- u.pace=v.length();moveUnit(u,yaw,dt);u.pace=v.length();u.moving=u.pace>.1;if(u.moving)u.stillAt=clock;
+ else v.set(0,0,0)
+}
+// Tracks and wheels roll the way the hull points. From behind, W and S drive and A and D steer. From above, the hull swings
+// round to where he pushes, or backs up if that is behind it. Wheels only turn while they roll.
+function roll(u,dt,x,z,want){
+ const k=u.kind,yaw=u.root.rotation.y,top=(k?.speed>1?k.speed:k?.steer?10:tankTopSpeed)*(u.boost||1)*(u.strain||1),wheels=!!k?.steer;let gas=0,turn=0,v=grip.v||0;
+ if(grip.mode==='twin'){if(want.lengthSq()){const off=wrap(Math.atan2(want.x,want.z)-yaw),back=Math.abs(off)>2,err=back?wrap(off+PI):off;turn=clamp(err*3,-1,1);gas=(back?-.6:1)*clamp(1.5-Math.abs(err),wheels?.35:0,1)}}
+ else{gas=z>0?-.6:-z;turn=wheels?-x*Math.sign(v):-x}
+ // A gun that swings only part of the way needs the hull to do the rest.
+ if(!turn&&k?.arc){const off=wrap(grip.yaw-yaw);if(Math.abs(off)>k.arc*.6)turn=clamp(off*3,-1,1)}
+ v+=clamp(gas*top-v,-dt*(gas*v>0?4:9),dt*(gas*v<0?9:top*.55));u.hullAim=yaw+turn*1.2;
+ if(wheels){u.yawSpeed=0;u.hullAim=u.root.rotation.y=yaw+turn*Math.min(k.turn,Math.abs(v)/3.9)*dt}
+ const way=ahead(u.root.rotation.y),step=way.clone().multiplyScalar(v);shift(u,step,dt);grip.v=v=step.dot(way);
+ u.pace=Math.abs(v);moveUnit(u,yaw,dt);u.back=v<-.05;u.pace=u.crew?v:Math.abs(v)
+}
+function walk(u,dt,x,z,want){
+ const {mode}=grip,yaw=u.root.rotation.y,v=u.drift||=new T.Vector3();let along=1;u.hullAim=null;
+ if(x||z){
+  const way=Math.atan2(want.x,want.z),back=Math.abs(wrap(way-grip.yaw))>2;
+  // Walking away from where he aims, the legs go backward instead of turning round.
+  u.hullAim=back?way+PI:way;along=.35+.65*Math.abs(Math.cos(way-yaw));want.multiplyScalar(u.kind.speed*(u.boost||1)*(u.strain||1)*along*(back?.8:1))
+ }else if(mode==='shoulder'&&Math.abs(wrap(grip.yaw-yaw))>1)u.hullAim=grip.yaw;
+ // One with its back fixed to its hips turns all of itself to aim.
+ if(u.kind.arc)u.hullAim=grip.yaw;
+ v.add(want.sub(v).clampLength(0,dt*16*(u.boost||1)));shift(u,v,dt);
+ u.pace=v.length();moveUnit(u,yaw,dt);u.pace=v.length()
+}
+// The right button: horns or a homing rocket, for what has them.
+function special(){
+ const {u,target:s}=grip;
+ if(u.kind?.charge)charge(u);else if(hasRocket(u)){u.focus=s?.foe||s&&{p:s.p.clone(),ground:true,hp:1,station:u.station};fireRocket();u.focus=null}
+}
+function drive(u,dt){
+ const {held:h,mode}=grip,x=+!!(h.d||h.arrowright)-+!!(h.a||h.arrowleft),z=+!!(h.s||h.arrowdown)-+!!(h.w||h.arrowup),want=new T.Vector3(x,0,z).normalize().applyAxisAngle(Y,mode==='twin'?angle+cameraOffset:grip.yaw+PI),was=u.p.clone();
+ u.path=[];u.focus=u.forced=null;
+ if(u.charge){u.drift?.set(0,0,0);grip.v=0}else(u.mech?walk:roll)(u,dt,x,z,want);
+ u.moving=Math.abs(u.pace)>.1;if(u.moving)u.stillAt=clock;
  const s=grip.target=sightAhead();u.cd-=dt;u.holdBearingUntil=clock+1;
  // The barrels follow the mouse all the time and fire only while the button is down.
  if(!grip.fire&&u.cd<.02)u.cd=.02;
- tankPose(u,{p:s.p,aimHeight:0,ground:true,hp:1},dt,D(was,u.p)*(u.back?-1:1));
+ tankPose(u,s.foe&&!SPRAY.has(u.kind?.gun)?s.foe:{p:s.p,aimHeight:0,ground:true,hp:1,station:u.station},dt,D(was,u.p)*(u.back?-1:1));
  u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=mode==='twin'
 }
 // The sight on the screen, and a dot where the guns point until they catch up with it.
@@ -1527,7 +1561,7 @@ function reticle(){
  }
  ctx.restore();return true
 }
-const driving=()=>grip&&(grip.locked?operation.driving:'WASD walk   |   Mouse aims   |   Hold the left button to fire   |   '+(grip.mode==='shoulder'?'J':'M')+' or Esc gives back command');
+const driving=()=>grip&&(grip.locked?operation.driving:(grip.u.mech?'WASD walk':grip.mode==='twin'?'WASD drive':'W and S drive, A and D steer')+'   |   Mouse aims   |   Hold the left button to fire   |   '+(grip.u.kind?.charge?'Right-click charges   |   ':hasRocket(grip.u)?'Right-click launches the rocket   |   ':'')+(grip.mode==='shoulder'?'J':'M')+' or Esc gives back command');
 // These come before the game's own keys and clicks, and leave them alone when nobody is driven.
 const WALK=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright']);
 window.addEventListener?.('keydown',e=>{
@@ -1543,7 +1577,7 @@ window.addEventListener?.('keyup',e=>{if(grip)grip.held[e.key.toLowerCase()]=fal
 window.addEventListener?.('blur',()=>{if(grip){grip.held={};grip.fire=false}});
 window.addEventListener?.('pointerdown',e=>{
  if(!grip||paused||e.target!==canvas)return;
- e.stopImmediatePropagation();if(e.button===0)grip.fire=true;else if(grip.locked&&e.button===2)operation.special();if(grip.mode==='shoulder'&&document.pointerLockElement!==canvas)lock()
+ e.stopImmediatePropagation();if(e.button===0)grip.fire=true;else if(e.button===2)grip.locked?operation.special():special();if(grip.mode==='shoulder'&&document.pointerLockElement!==canvas)lock()
 },true);
 window.addEventListener?.('pointerup',e=>{if(grip&&e.button===0)grip.fire=false},true);
 window.addEventListener?.('mousemove',e=>{
@@ -1567,8 +1601,8 @@ function brief(){
 function actions(button){
  const u=chosen().find(u=>u.driver&&!u.dummy);
  if(u)button('Climb out',()=>net.ask('leave',u)||climbOut(u)).title='He gets out and it waits here for a driver';
- if(northers().some(knows))for(const [mode,label,about] of [['shoulder','J  Assuming Control','Drive it yourself from over its shoulder'],['twin','M  Twin Stick','Drive it yourself from above']]){
-  const b=button(label,()=>{takeOver(mode);document.activeElement?.blur?.()},grip?.mode===mode);if(b)b.title='Experimental. '+about+'. WASD walks, the mouse aims, the left button fires, with no limit on range. The same key gives it back.'
+ if(handy().some(knows))for(const [mode,label,about] of [['shoulder','J  Assuming Control','Drive it yourself from over its shoulder'],['twin','M  Twin Stick','Drive it yourself from above']]){
+  const b=button(label,()=>{takeOver(mode);document.activeElement?.blur?.()},grip?.mode===mode);if(b)b.title='Experimental. '+about+'. WASD moves, the mouse aims, the left button fires, with no limit on range. The same key gives it back.'
   const no=b&&operation?.noDriving?.();if(no){b.style.opacity=.45;b.title=no}
  }
  if(chosen().some(hasRocket)){const b=button('',fireRocket);if(b){b.id='rocket';rocketButton();b.title='At the target it was given, or the nearest enemy it can see within '+rocketReach+' m. It follows its target. '+rocketWait+' second cooldown.'}}

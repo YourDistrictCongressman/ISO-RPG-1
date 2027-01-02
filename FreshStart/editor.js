@@ -30,6 +30,7 @@ function parseLayout(text){
  return d
 }
 function readLayout(params){
+ if(practice&&!tutorialRange())conceptTanks=makeConceptTanks(); // To drive the range's vehicles by hand.
  if(tankTest)return (conceptTanks=ssfTest?ssfRange():makeConceptTanks()).layout();
  const map=params.get('editor')||params.get('test');
  if(!map)return null;

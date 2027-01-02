@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 2027-01-01 23:04 PST | Claude | 0.99.42: drive every armored unit by hand on the Test/Debug maps
+- Files: tanktest.js, ambush.js, behemoth.js, vision.js, vehicles.js, editor.js, tools/tanks.js
+- What and why: Matt wants to try third person and Twin Stick on everything. J and M now work for every tank, mech and the Humvee on the Test Range, Tank Test and SSF Range maps, whoever is at the controls. Big Battle still needs its Mech Yard, and a Mech Pilot or the Commander in anything with a driver's seat. Missions are as before: only the Norther, and only those two. `drive` hands over to `walk` (mechs) or `roll` (tracks and wheels). From behind, W and S drive a tank and A and D steer it. From above, the hull swings round to where he pushes. The Humvee turns only while it rolls, and its driver can fire the roof gun. The right button charges with the Brahma and Maverick, and launches the Tin Star's rocket. A flamethrower keeps its own reach.
+- Also fixed: losing what you drive in the middle of a frame froze the game. Anyone aiming past one of the old Behemoths on the Tank Test map could do the same.
+- Tested: sims tanks 43 (drives every unit both ways), mech 43, bigbattle 43, range 43, ssf 43, menu-check, and by eye in the browser.
+- Good to know: `drivable` says what can be driven and `knows` who may. `hold` takes any armored unit.
+
 ### 2027-01-02 PST | Claude | 0.99.41: Mech Battle, from the cockpit or twin stick
 - Files: mechbattle.js (new), tools/mech-test.js (new), tanktest.js, game.js, campaign.js, vision.js, debris.js, menu.js, tools/mission-shell.html, tools/sim.cjs, tools/menu-check.cjs, README.md
 - What and why: Matt asked for a battle without a base, where he drives a souped-up Norther and leads mechs and tanks against the same number. Test/Debug has it twice, once per view. Six against six, three points to hold, a reserve of 100 a side. Everything arrives by orbital drop. The Norther Mk II carries two Firecracker launchers. Six other machines can be picked, the Maverick with its charge among them.

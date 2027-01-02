@@ -42,8 +42,6 @@ function check(){
  // Driven by hand: W walks it, the guns tilt onto what the mouse is on, and the shot lands far past its normal range.
  if(half({mech:true})&&!process.argv.includes('--charge'))for(const mode of ['twin','shoulder']){
   const u=all.find(u=>u.kind.mech==='norther'&&u.kind.enter),e=units.find(v=>v.role==='pilot'),normal=unitRange(u),from=u.p.clone(),v=foe();conceptTanks.seatPilot(e,u);select([u]);run(.1);
-  // Only the mech pilot and the Commander can.
-  for(const r of ['rifle','commander','pilot']){e.role=r;conceptTanks.takeOver(mode);assert(!!conceptTanks.grip===(r!=='rifle'),r+' at the controls');if(conceptTanks.grip)conceptTanks.takeOver(mode)}
   assert(conceptTanks.takeOver(mode)&&u.byHand,'No '+mode);const g=conceptTanks.grip,drive=(s,end=()=>false)=>run(s,()=>{conceptTanks.steer();conceptTanks.follow();camera();return end()});
   g.held.w=true;drive(1);assert(D(u.p,from)>1.5,mode+': W does not walk');g.held={};
   // A clear line to a target well past its normal range.
@@ -57,6 +55,22 @@ function check(){
   conceptTanks.takeOver(mode);assert(!u.byHand&&!conceptTanks.grip&&unitRange(u)===normal,mode+' does not end');v.p.copy(home);v.hp=v.max;u.p.copy(from);run(1);conceptTanks.climbOut(u);
   // He sinks with the cockpit as it squats.
   const r=conceptTanks.riders.at(-1),high=()=>u.mech.torso.worldToLocal(worldPos(e.root)).y,sat=high();run(3,()=>{if(!r.t)assert(Math.abs(high()-sat)<.02,'He leaves his seat as it squats '+[sat,high()]);return r.t>0});assert(run(9,()=>units.includes(e)),'Driver stayed in')
+ }
+ // On this map everything can be driven by hand, both ways. It goes forward, backs up, turns, and its gun goes off.
+ if(!process.argv.includes('--charge'))for(const u of [...all.filter(half),...half({})?cars:[]])for(const mode of ['twin','shoulder']){
+  const name=u.kind.name||u.kind.id,from=u.p.clone(),yaw=u.root.rotation.y;let e=null;
+  if(u.kind.seats){e=units.find(v=>v.role==='engineer');const d=e.p.clone();select([e]);e.p.copy(groundV(u.p.x+2.2,u.p.z));loadSeat('driver');assert(run(6,()=>u.crew.length&&u.crew[0].k===1),name+': nobody got in');e.home=d}
+  else if(u.kind.enter){e=units.find(v=>v.role==='engineer');conceptTanks.seatPilot(e,u);run(.1)}
+  // Selected, so that it is not parked where it stood.
+  const go=p=>{u.selected=true;run(.1);u.p.copy(p)};go(groundV(0,5));u.root.rotation.y=Math.PI;u.chargeAt=0;if(u.mech)u.was.p.copy(u.p);select([u]);run(1);
+  assert(conceptTanks.takeOver(mode)&&u.byHand,name+': no '+mode);const g=conceptTanks.grip,drive=(s,f)=>run(s,()=>{if(mode==='twin')pointer=(([x,y])=>({x,y}))(at(groundV(u.p.x,u.p.z-9),1));else{g.yaw=Math.PI;g.pitch=-.1}conceptTanks.steer();conceptTanks.follow();camera();return f?.()});
+  pointer={x:width/2,y:height/4};drive(.3);let a=u.p.clone();
+  g.held.w=true;drive(2.5);const gone=D(a,u.p);assert(gone>1.5,name+' '+mode+': W moves it '+gone);g.held={};drive(1);a=u.p.clone();g.held.s=true;drive(1.5);assert(D(a,u.p)>.4,name+' '+mode+': S does not back it up');g.held={};drive(1);
+  const turn=u.root.rotation.y,x=u.p.x;g.held.a=true;if(u.kind.steer)g.held.w=true;drive(1.5);assert(Math.abs(wrap(u.root.rotation.y-turn))>.2||Math.abs(u.p.x-x)>.5,name+' '+mode+': A does nothing');g.held={};
+  const n=shots.length;let fired=false;g.fire=true;drive(6,()=>fired=u.cd>.03);assert(fired,name+' '+mode+': does not fire '+[u.cd,u.turret.rotation.y]);g.fire=false;
+  conceptTanks.takeOver(mode);assert(!u.byHand&&!conceptTanks.grip,name+': does not give it back');run(.3);
+  if(u.kind.seats){climbDown(u);assert(run(6,()=>units.includes(e)),name+': driver stayed in');e.p.copy(e.home)}else if(e){conceptTanks.climbOut(u);assert(run(9,()=>units.includes(e)),name+': driver stayed in')}
+  go(from);u.selected=false;u.root.rotation.y=yaw;u.bearing=undefined;if(u.mech)u.was.p.copy(u.p);run(.2)
  }
  // A rocket rocks a mech and moves it. Bullets don't, and a second rocket right behind adds no second step.
  if(half({mech:true})&&!process.argv.includes('--charge'))for(const id of ['norther','tinstar']){

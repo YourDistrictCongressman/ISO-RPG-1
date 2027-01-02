@@ -12,7 +12,7 @@ const HUMVEE={
  seats:[{at:[.56,.42,-.1],wheel:[.56,1.37,.17]},{at:[0,-1.03,-.17],on:'turret',gun:true},{at:[-.56,.42,-.1]},{at:[.56,.42,-.88]},{at:[-.56,.42,-.88]}],
  doors:[[2.05,.1],[-2.05,.1],[2.05,-1],[-2.05,-1],[0,-3.3]],
  // A burst from the .50, then a breath.
- shoot(u,t){return !gunReady(u)||spray50(u,t)},
+ shoot(u,t){return !(gunReady(u)||u.byHand)||spray50(u,t)},
  // Wheels cannot turn on the spot. He swings round in an arc, or backs up when there is no room ahead.
  steer(u,path,yaw,dt){
   const err=wrap(yaw-u.root.rotation.y);
@@ -213,7 +213,7 @@ function vehicleTick(dt){
   const crew=u.crew;
   // Somebody without a given seat slides across to the wheel, or to the gun when he is on his own.
   if(crew.length&&!u.leaving&&crew.every(r=>r.k>=1)){
-   const r=crew.find(r=>!r.given),want=u.path.length?0:crew.length===1?u.kind.seats.findIndex(s=>s.gun):-1;
+   const r=crew.find(r=>!r.given),want=u.path.length||u.byHand?0:crew.length===1?u.kind.seats.findIndex(s=>s.gun):-1;
    if(want>=0&&!crew.some(r=>r.seat===want)){
     if(r)slideTo(u,r,want);
     else if(!want&&!boarders(u).some(e=>e.mounting.want==='driver')){u.path=[];u.forced=null;if(u.selected)say('Nobody is driving. Load a driver first.')}

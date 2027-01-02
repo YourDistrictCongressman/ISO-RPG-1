@@ -172,6 +172,8 @@ function makeArmor(team,toy){
 const armorRuns=new WeakMap(),armorRay={ray:new THREE.Ray(),back:new THREE.Matrix4()};
 function hitArmor(ray,mesh,found){
  if(mesh.isInstancedMesh)return mesh.raycast(ray,found);
+ // The old Behemoths on the Tank Test map are groups of parts.
+ if(!mesh.geometry)return void ray.intersectObject(mesh,true,found);
  const g=mesh.geometry,p=g.attributes.position,all=(g.index||p).count,run=72,range=g.drawRange,{start,count}=range;
  let boxes=armorRuns.get(g);
  if(!boxes){
@@ -505,7 +507,7 @@ function aimBarrels(u,t,dt){
   // Solve in turret space so terrain, suspension and vertical scale are included.
   u.turret.updateWorldMatrix(true,false);
   const local=u.turret.worldToLocal(u.aimAt.clone()).sub(pivot.position);
-  pitch=clamp(-Math.atan2(local.y,Math.hypot(local.x,local.z)),u.byHand?-.6:-.37,u.byHand?.8:u.kind?.dip||.122)
+  pitch=clamp(-Math.atan2(local.y,Math.hypot(local.x,local.z)),u.byHand&&u.mech?-.6:-.37,u.byHand&&u.mech?.8:u.kind?.dip||.122)
  }
  const rate=dt*(u.byHand?5:.88);pivot.rotation.x+=clamp(pitch-pivot.rotation.x,-rate,rate);
  return Math.abs(pitch-pivot.rotation.x)<(u.byHand?.1:.015)

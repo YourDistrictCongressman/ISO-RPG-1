@@ -717,7 +717,7 @@ function tankPose(u,t,dt,travel=0){
  const yaw=u.root.rotation.y;
  if(u.bearing===undefined)u.bearing=yaw;
  const aim=t?Math.atan2(t.p.x-u.p.x,t.p.z-u.p.z):clock<u.holdBearingUntil?u.bearing:yaw;
- const swing=dt*(u.byHand?7:u.kind?.swing||1.3),arc=u.kind?.arc;
+ const swing=dt*(u.byHand?u.mech?7:Math.max(2.4,2*(u.kind?.swing||1.3)):u.kind?.swing||1.3),arc=u.kind?.arc;
  u.bearing+=clamp(wrap(aim-u.bearing),-swing,swing);
  // Some tanks on the Tank Test map can only swing part of the way. The hull turns for the rest.
  u.hullAim=null;
