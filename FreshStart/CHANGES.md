@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 2027-01-01 21:38 PST | Claude | 0.99.36: a detail pass on the Norther
+- Files: mechs.js, tanktest.js, behemoth.js, ambush.js, tools/tanks.js
+- What and why: Each of the Norther's guns stands on its own turntable and aims by itself, .78 in and .95 out, so both meet on a target right in front of the cockpit. It may fire up to .5 before the hull is round (`swivel` in its stats). The red box on the radar is now a feed horn on a boom, the grid is narrower, and the aerials moved to the rear corners, outside its sweep. A hinge beam and two posts close the gap between the bubble and the block behind it. Bigger ammunition boxes, and chutes of links that bend with the guns. The unit number moved from behind the ladder to the boxes. A pilot who climbs out now stays in his seat while the mech squats. A pilot or Commander put straight in the seat, or thrown from a wreck, held his weapon wrongly afterward: sitting down moved it in his hand before it was put away. It is now put away first and handed back last.
+- Tested: sims tanks 43, bigbattle 43 and radar 44, menu-check, and by eye in the browser.
+- Good to know: M.arm takes an optional `yoke`. Only the Norther has one; the Ranger's arms are as they were. The chutes are instanced meshes, updated by M.feed() at the end of mechPose.
+
 ### 0.99.35: Guards keep their posts on the other missions (Claude)
 - **Files:** `reactions.js`, `game.js`, `campaign.js`, `ambush.js`, `menu.js`, `README.md`.
 - **What and why:** the two faults fixed on Dry Creekbed were in shared code. Anyone a mission posts now fights within 9 m of his post, and a posted gunner goes back to his gun (`garrison`). Patrols, attack waves and anyone a mission sends somewhere are free as before (`patrolUnit`).

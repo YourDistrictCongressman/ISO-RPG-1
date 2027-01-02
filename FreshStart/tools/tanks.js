@@ -51,10 +51,12 @@ function check(){
   assert(set,mode+': no clear lane');v.hp=v.max=9999;
   const aim=()=>{if(mode==='twin'){const [x,y]=at(v.p,1);pointer={x,y}}else{g.yaw=Math.atan2(v.p.x-u.p.x,v.p.z-u.p.z);g.pitch=-.05}};
   aim();drive(1.5,()=>{aim()});const level=u.cradle.rotation.x;g.fire=true;assert(drive(5,()=>{aim();return v.hp<9999}),mode+': no hit at '+D(u.p,v.p).toFixed(0)+' m');g.fire=false;
-  if(mode==='twin'){const near=groundV(u.p.x+2,u.p.z+3);pointer=(([x,y])=>({x,y}))(at(near,0));drive(1.5,()=>{pointer=(([x,y])=>({x,y}))(at(near,0))});assert(u.cradle.rotation.x>level+.2,'Guns do not tilt '+[level,u.cradle.rotation.x])}
+  if(mode==='twin'){const near=groundV(u.p.x+2,u.p.z+3);pointer=(([x,y])=>({x,y}))(at(near,0));drive(1.5,()=>{pointer=(([x,y])=>({x,y}))(at(near,0))});assert(u.cradle.rotation.x>level+.2,'Guns do not tilt '+[level,u.cradle.rotation.x]);assert(u.mech.arms.every(A=>A.q*A.yaw<-.15),'Guns do not turn in '+u.mech.arms.map(A=>A.yaw))}
   // The view leans to the mouse, and he stays in it.
   if(mode==='twin')for(const [x,y] of [[0,0],[1,0],[0,1],[1,1]]){pointer={x:x*width,y:y*height};conceptTanks.follow(9);camera();const [a,b]=at(u.p,1.5);assert(a>width*.1&&a<width*.9&&b>height*.05&&b<height*.95&&(a>width/2)!==!!x,'Out of view '+[x,y,a/width,b/height])}
-  conceptTanks.takeOver(mode);assert(!u.byHand&&!conceptTanks.grip&&unitRange(u)===normal,mode+' does not end');v.p.copy(home);v.hp=v.max;u.p.copy(from);run(1);conceptTanks.climbOut(u);assert(run(9,()=>units.includes(e)),'Driver stayed in')
+  conceptTanks.takeOver(mode);assert(!u.byHand&&!conceptTanks.grip&&unitRange(u)===normal,mode+' does not end');v.p.copy(home);v.hp=v.max;u.p.copy(from);run(1);conceptTanks.climbOut(u);
+  // He sinks with the cockpit as it squats.
+  const r=conceptTanks.riders.at(-1),high=()=>u.mech.torso.worldToLocal(worldPos(e.root)).y,sat=high();run(3,()=>{if(!r.t)assert(Math.abs(high()-sat)<.02,'He leaves his seat as it squats '+[sat,high()]);return r.t>0});assert(run(9,()=>units.includes(e)),'Driver stayed in')
  }
  // A rocket rocks a mech and moves it. Bullets don't, and a second rocket right behind adds no second step.
  if(half({mech:true})&&!process.argv.includes('--charge'))for(const id of ['norther','tinstar']){
@@ -65,13 +67,13 @@ function check(){
  }
  // A destroyed Norther throws its pilot clear. He gets up, and neither he nor a gun's flash burns black with it.
  if(half({mech:true})&&!process.argv.includes('--charge')){
-  const u=all.find(u=>u.kind.mech==='norther'&&u.kind.enter),e=units.find(v=>v.role==='pilot');assert(e,'No mech pilot');conceptTanks.seatPilot(e,u);units.splice(units.indexOf(u),1);units.push(u);run(.1);
+  const u=all.find(u=>u.kind.mech==='norther'&&u.kind.enter),e=units.find(v=>v.role==='pilot');assert(e,'No mech pilot');const held=()=>[e.carbine.parent.name,...e.carbine.position.toArray(),...e.carbine.quaternion.toArray()].map(n=>n.toFixed?.(3)??n).join(),grip=held();conceptTanks.seatPilot(e,u);units.splice(units.indexOf(u),1);units.push(u);run(.1);
   const skins=[];e.model.traverse(m=>{if(m.isMesh)skins.push([m,m.material])});if(!kids)muzzleFlash(u,u.guns[0]);
     conceptTanks.takeOver('shoulder');damage(u,9999,V(0,0),true);conceptTanks.steer();assert(!conceptTanks.grip&&!u.byHand,'Still driving a wreck');run(.1);const spot=e.p.clone();let top=0;
   assert(alive(e)&&units.includes(e)&&!u.driver&&e.dodge,'Pilot not thrown');
   assert(skins.every(([m,was])=>!m.material.isMeshStandardMaterial||m.material.map===was.map&&!!m.material.skinning===!!was.skinning),'Pilot burned black');
   run(4,()=>{top=Math.max(top,e.p.y);return !e.dodge});assert(!e.dodge&&top>1&&D(spot,e.p)>1.5&&Math.abs(e.p.y)<.01&&!e.climbSeat&&!hit(e.p.x,e.p.z,.28),'Pilot landed badly '+[top,D(spot,e.p),e.p.y]);
-  run(1);assert(e.kneel<.01&&!e.prone,'Pilot stayed down');assert(muzzlePool.every(m=>m.material.isMeshBasicMaterial),'A black muzzle flash')
+  run(1);assert(e.kneel<.01&&!e.prone,'Pilot stayed down');assert(held()===grip,'He holds his pistol wrong '+[held(),grip]);assert(muzzlePool.every(m=>m.material.isMeshBasicMaterial),'A black muzzle flash')
  }
  // The Tin Star's rocket follows a tank that drives off, hurts it badly, and has to be reloaded.
  if(half({mech:true})&&!process.argv.includes('--charge')){
@@ -92,11 +94,11 @@ function check(){
  // The Humvee: four people and a gunner, loaded seat by seat.
  if(half({})){
   for(const [e,p] of squad){e.p.copy(p);e.path=[]}
-  // Glass: three rounds craze a canopy pane and the fourth breaks it, repair puts it back, and Medium leaves it alone.
-  {const u=units.find(u=>u.kind?.id&&u.kind.name==='Norther'),broken=()=>{let n=0;u.model.traverse(m=>{if(glassOf.get(m)?.panes.some(q=>q.gone))n++});return n};
+  // Glass: three rounds craze a canopy pane and the fourth breaks it, repair puts it back, and Medium leaves it alone. On a new Norther, since a check above wrecks the other.
+  {const u=conceptTanks.buildMech({...conceptTanks.mechs.find(k=>k.mech==='norther')},0,40),broken=()=>{let n=0;u.model.traverse(m=>{if(glassOf.get(m)?.panes.some(q=>q.gone))n++});return n};
    scene.updateMatrixWorld(true);listGlass();const e=glassList.find(e=>e.unit===u),p=e.panes[0].box.getCenter(V(0,0)).applyMatrix4(e.m.matrixWorld),hits=n=>{for(let i=0;i<n;i++)strikeGlass(p,V(0,-1),.8,u)},was=graphics.breaking;
    graphics.breaking=0;hits(4);assert(!broken(),'Glass broke on Medium');graphics.breaking=1;hits(3);assert(!broken(),'Canopy broke early');hits(1);assert(broken()===1,'Canopy held');
-   const hp=u.hp;u.hp=u.max;tendGlass();assert(!broken(),'Canopy stayed broken');u.hp=hp;graphics.breaking=was}
+   const hp=u.hp;u.hp=u.max;tendGlass();assert(!broken(),'Canopy stayed broken');u.hp=hp;graphics.breaking=was;scene.remove(u.root,u.circle);if(units.includes(u))units.splice(units.indexOf(u),1)}
   const car=cars[0],men=units.filter(u=>!u.enemy&&!u.tank&&u.p.x>40);assert(car&&men.length===5,'Humvee squad '+men.length);
   for(const [list,want] of [[men.slice(0,1),'driver'],[men.slice(1,2),'gunner'],[men.slice(2),'passenger']]){select(list);loadSeat(want);assert(run(15,()=>list.every(e=>car.crew.some(r=>r.e===e&&r.k===1&&seatKind(car.kind.seats[r.seat])===want))),'Humvee '+want)}
   select([car]);order(V(34,2),null,false);assert(run(25,()=>!car.path.length)&&D(car.p,V(34,2))<1.5,'Humvee stopped at '+car.p.toArray());

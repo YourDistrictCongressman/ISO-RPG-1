@@ -342,7 +342,7 @@ const mechs=makeMechs(),MECHS=[
  0, // The Lawman, cut by Matt. The 0 keeps the others' numbers.
  // Its back is fixed to its four hips, so it turns its whole body to aim.
  ['Diamondback','diamondback','Four-legged siege gun. The longest reach and the hardest hit','It kneels, the long hatch lifts, he climbs over the side',{speed:2.8,turn:1.3,swing:.8,arc:.14,range:21,wait:4.5,hit:1.3,reach:2.8,hp:560,loud:1,flash:1,tall:1.5}],
- ['Norther','norther','Anti-air, with the Ranger\'s two rotary cannon. Good against infantry until there are aircraft','The glass bubble lifts, he climbs in over the nose',{crewOnly:true,speed:4.4,turn:2.4,swing:2.2,range:15,gun:'rotary',wait:.04,hp:340,turns:true,open:true,flash:.45}],
+ ['Norther','norther','Anti-air, with the Ranger\'s two rotary cannon. Good against infantry until there are aircraft','The glass bubble lifts, he climbs in over the nose',{crewOnly:true,speed:4.4,turn:2.4,swing:2.2,range:15,gun:'rotary',wait:.04,swivel:.5,hp:340,turns:true,open:true,flash:.45}],
  ['Tin Star','tinstar','A parade robot from 1953 that nobody has to drive. A rotary gun in its belly, and one big homing rocket every '+rocketWait+' seconds','',{selfOnly:true,speed:4,turn:2.2,swing:2,range:14,gun:'rotary',wait:.04,hp:480,flash:.45,tall:2.6,rocket:true}]
 // crewOnly leaves out the self-driven version, selfOnly the crewed one.
 ].flatMap((m,i)=>{if(!m)return [];const [name,mech,note,entry,stats]=m;return (stats.crewOnly?[true]:stats.selfOnly?[false]:[false,true]).map(enter=>({id:'M'+(i+1)+(enter?'B':''),name,note,mech,tag:'MECH',tall:2.2,dip:.5,...stats,...(enter?{enter,entry}:{})}))});
@@ -382,9 +382,16 @@ function mechPose(u,dt){
  });
  // Head down for a charge, and up again at the end of it.
  const lean=c?c.run?.3:.3*smooth(c.t/.6):u.tossed>clock?-.34*Math.sin(PI*(u.tossed-clock)/.6):0;u.lean=(u.lean||0)+clamp(lean-(u.lean||0),-dt*3,dt*3);
- M.pose(u.phase,u.go,clock+u.phase);M.torso.rotation.x+=u.lean+(u.jolt?.x||0);M.torso.rotation.z+=u.jolt?.z||0;for(const A of M.arms)A.fore.rotation.x+=M.aim*(u.cradle.rotation.x-u.lean);
+ M.pose(u.phase,u.go,clock+u.phase);M.torso.rotation.x+=u.lean+(u.jolt?.x||0);M.torso.rotation.z+=u.jolt?.z||0;for(const A of M.arms)if(A.yoke)swivelGun(u,A,dt);else A.fore.rotation.x+=M.aim*(u.cradle.rotation.x-u.lean);M.feed?.();
  // Dust under each foot as it comes down.
  M.legs.forEach((L,i)=>{const up=L.g[3].position.y>M.o.ankle+.04;if(!up&&L.up&&u.go>.6){const p=L.g[3].getWorldPosition(V(0,0));p.y=u.p.y+.1;billow(p,V(0,0,.3),'dust',c?1.5:.8,.7,.4)}L.up=up})
+}
+// The Norther's guns turn and tip one by one, so both can meet on a man right in front of the cockpit, and reach ahead of the
+// hull as it comes round. They turn in less than out, because the bow is in the way.
+function swivelGun(u,A,dt){
+ let yaw=0,tip=u.cradle.rotation.x-u.lean;
+ if(u.aimAt&&u.mech.aim){A.up.updateWorldMatrix(true,false);const p=A.up.worldToLocal(u.aimAt.clone()).sub(A.yoke.position);yaw=A.q*clamp(A.q*Math.atan2(p.x,p.z),-.78,.95);tip=clamp(-Math.atan2(p.y,Math.hypot(p.x,p.z)),-.6,.8)}
+ A.yaw+=clamp(yaw-A.yaw,-dt*5,dt*5);A.tip+=clamp(tip-A.tip,-dt*5,dt*5);A.yoke.rotation.y=A.yaw;A.fore.rotation.x+=u.mech.aim*A.tip
 }
 // ---- A rocket, a shell or a grenade rocks a mech: it reels away from the blast, gives half a step, dips at the knees and
 // holds its fire a moment. Bullets don't. The next hit within .8 s only shakes it, so nobody can pin it in place.
@@ -1153,7 +1160,9 @@ function climbIn(e,u){
 function seatPilot(e,u){u.dummy=true;climbIn(e,u);Object.assign(riders.at(-1),{t:1,quiet:true});u.root.updateMatrixWorld(true);ride(1/30)}
 // Set back on his feet at p, from the seat or from a ladder.
 function stand(u,e,p,yaw){
- if(u.mech?.info.board)stowWeapon(e,0);u.driver=u.controls=null;scene.attach(e.root);const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
+ u.driver=u.controls=null;scene.attach(e.root);const gun=e.seat?.gun;if(gun){e.carbine.position.copy(gun.p);e.carbine.quaternion.copy(gun.q)}
+ // Last, so a weapon that was put away goes back in his hand as it was before.
+ stowWeapon(e,0);
  e.seat=null;e.carbine.visible=e.root.visible=true;e.model.position.y=0;e.p.copy(p);e.root.rotation.set(0,yaw,0);e.path=[];e.pace=0;units.push(e);batchNext=0
 }
 // A mech that is destroyed throws its pilot clear, and hurts him. He flies out of the cab, hits the ground rolling,
@@ -1196,8 +1205,7 @@ function climbOut(u){
  const e=u.driver;if(!e||u.charge||riders.some(r=>r.u===u))return;
  const to=doors(u)[0];if(!to)return say('No room to climb out here.');
  u.path=[];u.focus=u.forced=null;u.pace=0;u.holdBearingUntil=0;u.dummy=true;u.selected=false;u.circle.visible=false;
- scene.attach(e.root);e.root.visible=true;e.root.rotation.set(0,u.root.rotation.y,0);
- riders.push({e,u,t:0,from:to,yaw:u.root.rotation.y,way:-1});refresh()
+ e.root.visible=true;riders.push({e,u,t:0,from:to,yaw:u.root.rotation.y,way:-1});refresh()
 }
 // A mech is climbed point by point. Heights that start with T are measured from its hull, which squats for him.
 function climbMech(r,dt){
@@ -1229,7 +1237,8 @@ function climbByHand(r,dt){
  e.root.rotation.y=r.yaw+wrap(yaw+PI-r.yaw)*near-PI*turn;
  if(!held){e.step=(e.step+was.distanceTo(e.root.position)/1.3)%1;stowWeapon(e,0);e.seat=null;e.carbine.visible=true;e.moving=true;pose(e,null,true,dt);return}
  // A tall man sits low and leans back, hat and all, to fit under the glass.
- e.moving=false;e.seat={k,drop:.51+.4*tall,recline:3.2*tall};pose(e,null,false,dt);
+ // Put away first: sitting down moves a weapon that is still in his hand, and he would get it back held like that.
+ stowWeapon(e,held);e.moving=false;e.seat={k,drop:.51+.4*tall,recline:3.2*tall};pose(e,null,false,dt);
  const keep=b=>{if(!e.rest.has(b))e.rest.set(b,b.quaternion.clone());return b},loose=held*(1-k);
  for(const [b,q] of e.neutral)keep(b).quaternion.slerp(q,loose);
  e.bones.pelvis.position.y+=(e.hipY-e.bones.pelvis.position.y)*loose;
@@ -1261,12 +1270,14 @@ function work(u,dt){
  SIDES.forEach((side,i)=>{const q=i?-1:1;limb(e,side,false,worldPos(M.sticks[i].grip),1,M.sticks[i]);
   const p=.07*clamp(c.walk*Math.sin(u.phase*2*PI)*q-c.turn*q,-1,1);limb(e,side,true,M.torso.localToWorld(new T.Vector3(q*.16,.35-p*.5,.33+p)))})
 }
+// He stays in his seat, and sinks with it as a mech squats, until his own climb begins.
+function loose({e,u}){if(e.root.parent!==scene){scene.attach(e.root);e.root.rotation.set(0,u.root.rotation.y,0)}}
 function ride(dt){
  for(let i=riders.length-1;i>=0;i--){
   const r=riders[i],{e,u}=r,seat=u.mech?null:place(u),turn=u.root.rotation.y+(u.kind.id==='20B'?0:u.turret.rotation.y);
   // Out: wait for the lid first.
   if(r.way<0&&u.ajar<.75)continue;
-  if(u.mech){if(Math.abs(wrap(u.turret.rotation.y))>.08||u.ajar<.95&&r.way<0)continue;climbMech(r,dt)}else{
+  if(u.mech){if(Math.abs(wrap(u.turret.rotation.y))>.08||u.ajar<.95&&r.way<0)continue;loose(r);climbMech(r,dt)}else{loose(r);
   r.t=Math.min(1,r.t+dt/1.15);const k=smooth(r.way>0?r.t:1-r.t);
   e.root.position.lerpVectors(r.from,seat,k);e.root.position.y+=.75*Math.sin(PI*k);
   e.root.rotation.y=r.yaw+wrap(turn-r.yaw)*k;sit(e,smooth((k-.55)/.45),dt)}

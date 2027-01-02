@@ -735,7 +735,7 @@ function tankPose(u,t,dt,travel=0){
   u.seenFor=u.root.visible?(u.seenFor||0)+dt:0;
   if(u.seenFor<1.25)return
  }
- if(!t||!readyPitch||Math.abs(wrap(aim-u.bearing))>(u.byHand?.12:.045)||u.cd>0)return;
+ if(!t||!readyPitch||Math.abs(wrap(aim-u.bearing))>(u.byHand?.12:.045)+(u.kind?.swivel||0)||u.cd>0)return;
  if(u.kind&&(u.kind.shoot||conceptTanks.shoot)(u,t))return;
  const volley={target:t,hits:new Map(),power:u.kind?.hit,reach:u.kind?.reach,armor:u.kind?.armor||(!u.kind&&u.guns.length<2?160:80)};
  const axis=u.guns[0].getWorldDirection(new T.Vector3());

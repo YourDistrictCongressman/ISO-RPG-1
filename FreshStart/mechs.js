@@ -54,7 +54,7 @@ function frame(o){
  const root=new T.Group(),torso=G(root),M={root,torso,o,legs:[],arms:[],rams:[],hatches:[],spins:[],crouch:0,aim:0,lift:0,open:0};
  // o.pair: a second pair of legs, half that length behind and ahead of the middle. They walk in diagonal pairs.
  M.leg=(f)=>{for(const z of o.pair?[o.pair/2,-o.pair/2]:[0])for(const q of [1,-1]){const L={q,x:q*o.stance,z,dir:z<0?-o.dir:o.dir},g=L.g=[G(root),G(root),G(root),G(root)];['thigh','shin','hock','foot'].forEach((n,i)=>part(g[i],7+i+q,f[n],q));M.legs.push(L)}};
- M.arm=(f)=>{for(const q of [1,-1]){const [x,y,z]=f.at,[ex,ey,ez]=f.elbow,up=G(torso,q*x,y,z),fore=G(up,q*ex,ey,ez),gun=G(fore);part(up,21+q,f.upper,q);part(fore,23+q,f.mount,q);part(gun,25+q,f.gun,q);const A={q,up,fore,gun,kick:0,muzzles:f.muzzles,flash:[]};
+ M.arm=(f)=>{for(const q of [1,-1]){const [x,y,z]=f.at,[ex,ey,ez]=f.elbow,up=G(torso,q*x,y,z),yoke=f.yoke&&G(up,q*ex,ey,ez),fore=yoke?G(yoke):G(up,q*ex,ey,ez),gun=G(fore);part(up,21+q,f.upper,q);if(yoke)part(yoke,29+q,f.yoke,q);part(fore,23+q,f.mount,q);part(gun,25+q,f.gun,q);const A={q,up,yoke,fore,gun,yaw:0,tip:0,kick:0,muzzles:f.muzzles,flash:[]};
    if(f.spin){A.spin=G(gun,...f.spin.at);part(A.spin,27,f.spin.build,q);A.turn=0}
    for(const m of f.muzzles){const p=G(gun,m[0]*q,m[1],m[2]);const c=new T.Mesh(new T.ConeGeometry(.17,.75,7),glow(0xffb43a));c.rotation.x=Q;c.position.z=.36;const h=new T.Mesh(new T.IcosahedronGeometry(.16,0),glow(0xfff1b8));p.add(c,h);p.visible=false;A.flash.push(p)}
    M.arms.push(A)}};
@@ -131,6 +131,26 @@ const rotaryArm=at=>({at,elbow:[.38,-.3,.06],muzzles:[[0,0,1.5]],
   mount(s,q){cradle(s,q,TAN,.42);buffer(s,-q*.13,.15,.2,.5);buffer(s,q*.13,.15,.2,.5);s.lathe('z',0,0,.4,[[0,.18],[.05,.19],[.16,.19],[.18,.15]],DARK,18);s.tube([[q*.1,-.14,.3],[q*.12,-.24,.45],[q*.06,-.2,.62]],.022,BLACK,7)},
   gun(s){s.lathe('z',0,0,.56,[[0,.12],[.1,.12],[.12,.06]],METAL,14)},
   spin:{at:[0,0,.6],build(s){for(let i=0;i<5;i++){const a=i*2*PI/5,x=.088*Math.sin(a),y=.088*Math.cos(a);s.lathe('z',x,y,0,[[0,.034],[.86,.03],[.86,.018,BLACK],[.7,.016,BLACK]],0x45484b,8)}for(const z of [.02,.34,.66])s.lathe('z',0,0,z,[[0,0],[0,.135],[.05,.135],[.05,0]],DARK,16);s.lathe('z',0,0,-.02,[[0,.03],[.8,.03]],METAL,8)}}});
+// The Norther's own mount for the same gun. It stands on a turntable out on a bracket, far enough forward to turn in across the bow.
+const swivelArm=Object.assign(rotaryArm([.64,.36,.24]),{elbow:[.56,.38,.14],
+  upper(s,q){s.drum('x',q*.03,0,0,.2,.22,DARK,18);s.side([[-.3,-.1],[-.24,.07],[.34,.07],[.4,-.03],[.22,-.15],[-.16,-.17]],q*.1,q*.56,TAN,LITE);s.side([[-.2,-.07],[-.16,.03],[.26,.03],[.3,-.03],[.18,-.1],[-.12,-.11]],q*.56,q*.6,RED);s.bolts('x',[[q*.605,-.03,-.1],[q*.605,-.03,.2]],.02);
+   s.lathe('y',q*.56,0,.14,[[-.13,.1],[-.1,.2],[.05,.23],[.09,.23],[.09,.19],[.09,0]],METAL,22);for(let i=0;i<12;i++){const a=i*PI/6;s.bolts('y',[[q*.56+.205*Math.sin(a),.1,.14+.205*Math.cos(a)]],.014)}
+   s.bar([q*.04,-.2,-.2],[q*.42,-.12,-.05],.05,METAL);s.tube([[q*.06,.1,-.24],[q*.2,.16,-.2],[q*.34,.11,-.1],[q*.4,.07,-.02]],.022,BLACK,7)},
+  // Turns on the table: a base plate and two cheeks that carry the trunnion.
+  yoke(s,q){s.drum('y',0,-.265,0,.18,.05,DARK,22);for(const a of [-1,1]){s.side([[-.17,-.26],[-.07,.08],[.07,.08],[.17,-.26]],a*.24,a*.285,LITE,TAN);s.drum('x',a*.29,0,0,.075,.05,METAL,12);s.bolts('x',[[a*.29,-.2,-.1],[a*.29,-.2,.1]],.016)}s.box(0,-.25,0,.5,.05,.3,TAN)}});
+// A feed chute of steel links with the rounds showing. It bends to follow the gun. from and to are [x,y,z] on the hull and on the gun.
+function feedChute(M,A,from,to,n=20){
+ const s=sculpt(51);s.box(0,-.045,0,.26,.018,.05,METAL);for(const a of [-1,1]){s.box(a*.13,0,0,.018,.1,.05,DARK);s.box(a*.1,.05,0,.06,.016,.04,METAL)}s.lathe('x',-.115,0,0,[[0,0],[0,.026],[.15,.026],[.17,.014],[.22,.008],[.23,0]],BRASS,7);
+ const one=s.mesh(M.torso);M.torso.remove(one);const m=new T.InstancedMesh(one.geometry,mechPaint,n);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;M.torso.add(m);
+ const a=V3(...from),b=V3(),u=V3(),v=V3(),k=new T.Matrix4(),f=new T.Matrix4(),x0=V3(1,0,0),x1=V3(),x=V3(),y=V3(),z=V3(),p=V3();
+ return ()=>{
+  f.identity();for(let o=A.fore;o!==M.torso;o=o.parent){o.updateMatrix();f.premultiply(o.matrix)}
+  b.set(...to).applyMatrix4(f);const l=a.distanceTo(b)*1.15;u.set(A.q*.3,.75,.9).normalize().multiplyScalar(l);v.set(0,-.75,.9).normalize().transformDirection(f).multiplyScalar(l);x1.set(1,0,0).transformDirection(f);
+  for(let i=0;i<n;i++){const t=(i+.5)/n,g=t*t,h=g*t;
+   p.copy(a).multiplyScalar(2*h-3*g+1).addScaledVector(u,h-2*g+t).addScaledVector(b,3*g-2*h).addScaledVector(v,h-g);
+   z.copy(a).multiplyScalar(6*g-6*t).addScaledVector(u,3*g-4*t+1).addScaledVector(b,6*t-6*g).addScaledVector(v,3*g-2*t).normalize();
+   x.lerpVectors(x0,x1,t);y.crossVectors(z,x).normalize();x.crossVectors(y,z);k.makeBasis(x,y,z).setPosition(p);m.setMatrixAt(i,k)}
+  m.instanceMatrix.needsUpdate=true}}
 (()=>{
 // ---- 1. RANGER: the standard walker. Twin rotary cannons, and a door in the back.
 function ranger(crew){
@@ -377,7 +397,7 @@ function northerCab(M){
   s.box(0,1.12,-.415,1.0,.58,.03,CAB);for(const q of [-1,1]){s.box(q*.38,1.18,-.39,.2,.32,.04,DARK);for(let i=0;i<3;i++)for(let j=0;j<2;j++)s.box(q*.38-.045+j*.09,1.09+i*.09,-.365,.025,.045,.02,i===1?RED:BONE);
    s.tube([[q*.27,1.38,-.37],[q*.22,1.2,-.37],[q*.3,.95,-.37],[q*.46,.86,-.3]],.022,q>0?0x8c2f22:BLACK,7)}
   s.lathe('y',.5,.66,-.28,[[0,0],[0,.055],[.24,.055],[.28,.03],[.32,.03],[.32,0]],RED,12);s.box(.5,.99,-.26,.05,.03,.1,BLACK);
-  s.tube(Array.from({length:11},(_,i)=>{const a=-2.5+i*.5;return [.085*Math.sin(a),1.45+.095*Math.cos(a),-.4]}),.016,CHROME,6);
+  s.tube(Array.from({length:11},(_,i)=>{const a=-2.5+i*.5;return [.065*Math.sin(a),1.5,-.44+.065*Math.cos(a)]}),.013,CHROME,6);
  });
  // Side consoles, each with a control stick at the front. Behind his left: switches and the throttle. His right: the radio.
  for(const q of [-1,1])part(G(torso,q*.46,0,.02),15+q,s=>{
@@ -422,6 +442,9 @@ function cabArmor(s){
  s.box(0,.875,.8,.62,.13,.05,TAN,-.15);for(const a of [-1,1])s.bolts('z',[[a*.26,.9,.826],[a*.26,.85,.832]],.018);
  for(const q of [-1,1]){s.side([[-.46,.78],[.66,.78],[.58,.96],[-.1,1.0],[-.46,1.0]],q*.625,q*.675,TAN,LITE);s.bolts('x',[-.38,0,.25,.5].map(z=>[q*.68,.88,z]),.02);
   s.side([[-.46,1.0],[-.12,1.0],[-.24,1.38],[-.34,1.46],[-.46,1.46]],q*.625,q*.675,LITE,TAN);s.bolts('x',[[q*.68,1.1,-.24],[q*.68,1.34,-.36]],.02)}}
+// Where the bubble meets the block behind it: a post each side and a hinge beam across, so nothing shows between them.
+function hingeFrame(s){
+ s.box(0,1.435,-.43,1.3,.06,.2,TAN);s.box(0,1.475,-.44,.9,.03,.14,LITE);for(const q of [-1,1]){s.side([[-.62,.74],[-.4,.74],[-.4,1.4],[-.46,1.46],[-.56,1.46],[-.62,1.4]],q*.47,q*.655,TAN,LITE);s.bolts('x',[.9,1.1,1.3].map(y=>[q*.66,y,-.53]),.018);s.box(q*.3,1.48,-.4,.22,.03,.12,METAL);s.bolts('y',[[q*.23,1.5,-.42],[q*.37,1.5,-.42]],.014)}}
 // On the bubble: cheek plates, a lip along the front, a cap behind his head, and bolts down the thick frame.
 function lidArmor(s){
  const f=slope(0,1.12,.34,.9);tile(s,f,.2,0,.98,.13,.05,LITE);s.box(0,.6,.2,.62,.035,.17,LITE,-.05);for(const a of [-1,1])for(const z of [.15,.25])s.bolts('y',[[a*.27,.62,z]],.016);
@@ -434,12 +457,17 @@ function norther(crew){
  part(torso,2,s=>{hullPelvis(s,.48);
   // Splinter-proof tub, open at the top for the bubble, and a taller electronics block behind.
   s.cast([[.04,.4,-.46,.42,.11,SHADE],[.2,.58,-.66,.56,.14,TAN],[.6,.68,-.74,.82,.17,TAN],[.82,.62,-.72,.74,.16,LITE]],true);if(!crew) s.box(0,.8,.1,1.1,.05,1.1,SHADE);
-  tile(s,lo,.5,0,.8,.3,.06,LITE);s.star(-.31,.42,.77,.075,BONE);stencil(s,'50',.31,.42,.775,.1);if(crew){bowLadder(s);cabArmor(s)}
+  tile(s,lo,.5,0,.8,.3,.06,LITE);s.star(-.31,.42,.77,.075,BONE);s.star(.31,.42,.77,.075,BONE);if(crew){bowLadder(s);cabArmor(s);hingeFrame(s)}
   for(const q of [-1,1]){sidePlate(s,q,.66,.52,.22,.38,.6,LITE,.05);s.box(q*.72,.52,.22,.02,.1,.44,RED);louvre(s,q*.67,.52,-.4,.36,.3,5,q);s.tube([[q*.28,.22,.6],[q*.28,.18,.68],[q*.28,.28,.7],[q*.28,.32,.64]],.022,METAL,7);smoke(s,q,.6,.86,-.1)}
-  s.cast([[.3,.5,-1.06,-.5,.1,SHADE],[.42,.56,-1.12,-.46,.12,TAN],[1.3,.54,-1.08,-.42,.12,TAN],[1.46,.42,-.98,-.48,.1,LITE]]);louvre(s,0,.72,-1.12,.7,.44,7,'z');s.box(0,1.14,-1.11,.5,.22,.04,DARK);for(let i=0;i<4;i++)s.box(-.18+i*.12,1.14,-1.135,.07,.12,.01,i===1?RED:BRASS);for(const q of [-1,1])stack(s,q*.34,1.4,-.86,.34);aerial(s,-.46,1.36,-.6,1.3);aerial(s,.46,1.36,-.6,1.0);
+  s.cast([[.3,.5,-1.06,-.5,.1,SHADE],[.42,.56,-1.12,-.46,.12,TAN],[1.3,.54,-1.08,-.42,.12,TAN],[1.46,.42,-.98,-.48,.1,LITE]]);louvre(s,0,.72,-1.12,.7,.44,7,'z');s.box(0,1.14,-1.11,.5,.22,.04,DARK);for(let i=0;i<4;i++)s.box(-.18+i*.12,1.14,-1.135,.07,.12,.01,i===1?RED:BRASS);for(const q of [-1,1])stack(s,q*.34,1.4,-.86,.34);
+  // Whip aerials on the rear corners, outside the sweep of the radar.
+  for(const q of [-1,1]){s.box(q*.58,1.14,-1.06,.14,.05,.14,DARK);s.lathe('y',q*.63,1.16,-1.08,[[0,.05],[.05,.05],[.06,.03],[.2,.026],[.2,0]],METAL,10);for(let i=0;i<4;i++)s.lathe('y',q*.63,1.23+i*.03,-1.08,[[0,.036],[.014,.036]],BLACK,10);s.tube([[q*.63,1.34,-1.08],[q*.65,1.8,-1.11],[q*.7,q>0?2.2:2.45,-1.2]],[.011,.009,.005],BLACK,6)}
   s.lathe('y',0,1.44,-.72,[[0,.16],[.08,.16],[.08,.1],[.3,.09],[.3,0]],METAL,16)});
- // Search radar: a mesh paddle that turns all the time.
- const dish=G(torso,0,1.74,-.72);M.dish=dish;part(dish,11,s=>{s.drum('y',0,.03,0,.13,.1,DARK,16);s.bar([0,.04,0],[0,.26,-.06],.07,METAL);for(let i=0;i<7;i++){const x=-.72+i*.24,z=.22-.34*(1-(x/.72)**2)*.5;s.bar([x,.1,z],[x,.58,z],.026,LITE)}for(let j=0;j<5;j++)for(let i=0;i<6;i++){const f=x=>.22-.34*(1-(x/.72)**2)*.5,x0=-.72+i*.24,x1=x0+.24,y=.1+j*.12;s.bar([x0,y,f(x0)],[x1,y,f(x1)],j%4?.016:.03,j%4?TAN:LITE)}s.bar([0,.1,.05],[0,.22,.42],.03,METAL);s.box(0,.25,.45,.14,.1,.1,RED)});
+ // Search radar: a mesh paddle that turns all the time, with a horn on a boom that looks back into it.
+ const dish=G(torso,0,1.74,-.72);M.dish=dish;part(dish,11,s=>{const X=i=>-.6+i*.2,f=i=>.2-.15*(1-(X(i)/.6)**2);s.drum('y',0,.03,0,.13,.1,DARK,16);s.bolts('y',[0,1,2,3,4,5].map(i=>[.1*Math.sin(i*PI/3),.085,.1*Math.cos(i*PI/3)]),.012);s.bar([0,.06,-.02],[0,.3,-.0],.07,METAL);s.box(0,.3,.02,.12,.16,.06,DARK);
+  for(let i=0;i<7;i++)s.bar([X(i),.1,f(i)],[X(i),.58,f(i)],.024,LITE);for(let j=0;j<7;j++)for(let i=0;i<6;i++)s.bar([X(i),.1+j*.08,f(i)],[X(i+1),.1+j*.08,f(i+1)],j%6?.012:.028,j%6?TAN:LITE);
+  s.tube([[0,.05,.06],[0,.05,.26],[0,.12,.42],[0,.25,.47],[0,.34,.44]],.02,METAL,8);s.lathe('z',0,.34,.47,[[0,0],[0,.028],[-.07,.03],[-.14,.065],[-.14,.05],[-.08,.02]],DARK,12);s.lathe('z',0,.34,.34,[[0,.07],[-.012,.07]],BRASS,12);for(const q of [-1,1])s.bar([q*.2,.1,f(4)],[0,.14,.43],.012,METAL);
+  s.bar([0,.06,-.05],[0,.06,-.2],.04,METAL);s.box(0,.06,-.24,.2,.09,.08,SHADE)});
  if(crew){northerCab(M);
   // The bubble hinges on its top back edge and stands straight up, clear of the radar and of his head.
   const lid=G(torso,0,1.42,-.3),c=G(lid,0,-.58,-.14),P=[[0,1.12,.56],[.34,.9,.5],[.56,.52,.4],[.58,.14,.3]];part(c,7,s=>{for(const q of [-1,1]){s.tube(P.map(([y,z,x])=>[q*x,y,z]),.046,TAN,6);s.bar([q*.56,0,.04],[q*.56,0,1.1],.045,DARK);s.bar([q*.5,.34,.9],[q*.32,.58,.14],.026,DARK)}for(const [y,z,x] of P)s.tube([[-x,y,z],[x,y,z]],.03,TAN,6);lidArmor(s);for(const a of [-1,1])s.drum('x',a*.3,.58,.06,.045,.2,METAL,10);// The reflector sight comes up with the bubble.
@@ -447,9 +475,11 @@ function norther(crew){
   for(let i=1;i<P.length;i++){const [a,b,w]=P[i-1],[d,e,x]=P[i];pane(c,[-w,a,b],[w,a,b],[x,d,e],[-x,d,e])}for(const q of [-1,1])pane(c,[q*.56,0,1.12],[q*.5,.34,.9],[q*.4,.56,.52],[q*.3,.58,.14],[q*.56,0,.1]);const step=G(torso,0,.1,1.0);part(step,12,s=>{for(const q of [-1,1])s.bar([q*.17,0,0],[q*.17,.72,0],.036,OCHL);for(const y of [.18,.43,.68])s.bar([-.17,y,0],[.17,y,0],.034,LITE);for(const q of [-1,1])s.drum('x',q*.17,0,0,.035,.06,METAL,10)});M.hatches.push({g:step,ax:'x',by:PI});M.hatches.push({g:lid,ax:'x',by:-1.8,from:.25})}
  else{part(torso,7,s=>{s.cast([[.82,.5,-.44,.62,.14,DARK],[1.02,.44,-.44,.5,.13,TAN],[1.1,.36,-.4,.38,.1,LITE]])});sensor(M,0,1.14,.1)}
  part(torso,9,s=>{for(const q of [-1,1])guardLamp(s,M,q*.5,.72,.84)});
- M.arm(rotaryArm([.74,1,-.14]));
- // Ready ammunition, where each belt starts.
- for(const q of [-1,1])part(G(torso,q*.62,0,-.78),10+q,s=>{s.cast([[.84,.11,-.16,.16,.03,SHADE],[.9,.13,-.2,.2,.04,TAN],[1.16,.13,-.2,.2,.04,TAN],[1.22,.1,-.16,.16,.03,LITE]]);s.box(q*.135,1.03,0,.02,.1,.26,RED);s.bar([-.05,1.24,0],[.05,1.24,0],.03,DARK)});
+ M.arm(swivelArm);
+ // Ready ammunition. A chute runs from the mouth of each box to its gun and bends with it.
+ for(const q of [-1,1])part(G(torso,q*.74,0,-.76),10+q,s=>{s.cast([[.66,.15,-.24,.2,.04,SHADE],[.74,.19,-.28,.24,.05,TAN],[1.2,.19,-.28,.24,.05,TAN],[1.27,.16,-.24,.2,.04,LITE]]);s.box(q*.195,.97,-.02,.02,.18,.36,RED);s.bolts('x',[-.16,.12].flatMap(z=>[[q*.208,.91,z],[q*.208,1.03,z]]),.016);stencil(s,'50',q*.195,.8,-.02,.1,q);for(const z of [-.16,.1])s.box(q*.2,1.19,z,.03,.09,.05,METAL);s.tube([[-.07,1.26,-.1],[-.07,1.31,-.08],[.07,1.31,-.08],[.07,1.26,-.1]],.014,DARK,6);
+  s.box(0,1.14,.25,.32,.17,.05,DARK);s.box(0,1.23,.27,.34,.03,.1,LITE);for(const y of [.8,.88])s.box(0,y,.245,.24,.025,.02,SHADE)});
+ const feeds=M.arms.map(A=>feedChute(M,A,[A.q*.74,1.14,-.5],[0,.3,-.24]));M.feed=()=>feeds.forEach(f=>f());M.feed();
  // The radar turns while he is in. It parks facing aft before the bubble opens, which needs the room.
  let last=0;M.extra=(p,g,t)=>{const dt=clamp(t-last,0,.1),y=dish.rotation.y,park=Math.ceil((y-PI)/(2*PI)-.001)*2*PI+PI;last=t;dish.rotation.y=crew&&(M.crouch||M.open)?Math.min(park,y+dt*9):y+dt*1.4;if(M.sweep)M.sweep.rotation.y-=dt*(M.open?0:2.4);if(M.scan)M.scan.rotation.y=.7*Math.sin(t*.9)};
  M.info={seatY:.1-.34,seatZ:.06,path:[[0,3],[0,1.6]],yaw:PI,climb:[],board:BOARD};return M}

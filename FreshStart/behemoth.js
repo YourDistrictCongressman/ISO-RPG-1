@@ -498,10 +498,11 @@ function shellModel(){
 function aimBarrels(u,t,dt){
  const pivot=u.cradle;
  let pitch=0;
+ u.aimAt=t?t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0))):null;
  if(t){
   // Solve in turret space so terrain, suspension and vertical scale are included.
   u.turret.updateWorldMatrix(true,false);
-  const local=u.turret.worldToLocal(t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0)))).sub(pivot.position);
+  const local=u.turret.worldToLocal(u.aimAt.clone()).sub(pivot.position);
   pitch=clamp(-Math.atan2(local.y,Math.hypot(local.x,local.z)),u.byHand?-.6:-.37,u.byHand?.8:u.kind?.dip||.122)
  }
  const rate=dt*(u.byHand?5:.88);pivot.rotation.x+=clamp(pitch-pivot.rotation.x,-rate,rate);
