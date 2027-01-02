@@ -80,6 +80,21 @@ function waterReport(kind,p){
  }
  emit(reportBuffers.get(kind),level,p,.95+.1*Math.random())
 }
+// A pane going: a crack, then the pieces ringing as they land.
+function glassSound(p){
+ if(!ac||!volume||ac.state!=='running'||ac.currentTime-(lastPlayed.glass??-1)<.05)return;
+ lastPlayed.glass=ac.currentTime;
+ if(!reportBuffers.has('glass')){
+  const rate=ac.sampleRate,buffer=ac.createBuffer(1,Math.ceil(rate*.7),rate),samples=buffer.getChannelData(0),rings=Array.from({length:16},(_,i)=>[i<4?0:.03+.4*Math.random(),2300+5200*Math.random(),.05+.1*Math.random()]);
+  for(let i=0;i<samples.length;i++){
+   const t=i/rate;let v=(Math.random()*2-1)*Math.exp(-t*46)*.8;
+   for(const [from,pitch,part] of rings)if(t>from)v+=part*Math.sin(6.283*pitch*(t-from))*Math.exp(-(t-from)*24);
+   samples[i]=Math.tanh(v)
+  }
+  reportBuffers.set('glass',buffer)
+ }
+ emit(reportBuffers.get('glass'),.3,p,.9+.25*Math.random())
+}
 // Notices. High pitches ring like a small bell, low ones land as a soft thud.
 function sound(freq,vol,duration){
  if(!ac||!volume)return;

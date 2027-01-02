@@ -220,3 +220,227 @@ function felledTree(b){
  }});
  return g
 }
+// ---- Glass breaks on High and Ultra (the "Breakable glass" choice in quality.js). It is looks only: a
+// broken window still stops sight and rounds, so the graphics level never changes a fight.
+// Clear panes are found by their material. Painted ones are found by these colours in the model's paint.
+const paneTones=[0x2b4552,0x234651,0x22343d,0x1c2d36,0x3c2c26,0x31464d,0xffd98a],glintTones=[0x7b9ca4,0x7ea0a4];
+const glassOf=new WeakMap(),paneShapes=[new WeakMap(),new WeakMap()],glassRoll=sceneryRandom(77);
+let glassList=[],glassListed=-9,strays=0,toneList;
+const clearPane=m=>!!m.userData.glass||m.material===vehicleGlass.material||m.material.name==='glass'||Object.values(hueyGlass).includes(m.material);
+// Connected triangles of glass in a shape: [{tris, box, kind}], in the shape's own space.
+function panesIn(g,clear){
+ const kept=paneShapes[+clear];if(kept.has(g))return kept.get(g);
+ const p=g.attributes.position,c=g.attributes.color,ids=g.index?.array,tris=[],kinds=[],out=new Map(),v=new T.Vector3();
+ toneList??=[...paneTones,...glintTones].map(t=>new T.Color(t).convertSRGBToLinear());
+ for(let i=g.drawRange.start,end=Math.min(i+g.drawRange.count,ids?ids.length:p.count);i<end;i+=3){
+  let kind=clear?0:-1;
+  if(!clear&&c){const j=ids?ids[i]:i,r=c.getX(j),n=c.getY(j),b=c.getZ(j);kind=toneList.findIndex(t=>{const k=n/t.g;return k>.9&&k<1.1&&Math.abs(r/t.r-k)<.01&&Math.abs(b/t.b-k)<.01})}
+  if(kind>=0){tris.push(i);kinds.push(clear?'clear':kind<paneTones.length?'painted':'glint')}
+ }
+ if(tris.length){
+  const only=new T.BufferGeometry(),xyz=[];for(const i of tris)for(let j=0;j<3;j++)xyz.push(...v.fromBufferAttribute(p,ids?ids[i+j]:i+j).toArray());
+  only.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+  joined(only).forEach((label,n)=>{
+   const key=label+kinds[n];if(!out.has(key))out.set(key,{tris:[],box:new T.Box3(),kind:kinds[n]});
+   const q=out.get(key);q.tris.push(tris[n]);for(let j=0;j<3;j++)q.box.expandByPoint(v.fromArray(xyz,n*9+j*3))
+  })
+ }
+ const list=[...out.values()];kept.set(g,list);return list
+}
+function glassEntry(m,unit){
+ let e=glassOf.get(m);if(e&&(e.own||e.shape===m.geometry))return e;
+ const clear=clearPane(m);let panes;
+ if(m.isInstancedMesh){
+  if(!clear)return null;
+  const g=m.geometry,at=new T.Matrix4();if(!g.boundingBox)g.computeBoundingBox();
+  panes=Array.from({length:m.count},(_,i)=>{m.getMatrixAt(i,at);return {copy:i,box:g.boundingBox.clone().applyMatrix4(at),kind:'clear'}})
+ }else panes=panesIn(m.geometry,clear).map(q=>({...q,tris:q.tris.slice(),box:q.box.clone()}));
+ if(!panes.length)return null;
+ const ball=panes.reduce((b,q)=>b.union(q.box),new T.Box3()).getBoundingSphere(new T.Sphere());
+ // The parts of a closed building are hidden behind one joined mesh that uses the same points.
+ e={m,unit,panes,ball,shape:m.geometry,part:m.geometry.drawRange.count!==Infinity,was:new Map(),cracks:[]};
+ glassOf.set(m,e);return e
+}
+function listGlass(){
+ glassListed=clock;glassList=[];
+ const owner=new Map(units.filter(u=>u.tank).map(u=>[u.root,u]));
+ const walk=(o,u)=>{
+  if(o.name.endsWith(' closed'))return;
+  u=owner.get(o)||u;
+  if(o.isMesh&&!o.isSkinnedMesh&&!o.userData.batch&&!Array.isArray(o.material)){const e=glassEntry(o,u);if(e)glassList.push(e)}
+  for(const c of o.children)walk(c,u)
+ };
+ walk(scene,null)
+}
+// Every sheet of glass in view that reaches within r of a point.
+function glassNear(p,r){
+ if(clock-glassListed>2||clock<glassListed)listGlass();
+ const c=new T.Vector3();
+ return glassList.filter(e=>{
+  if(c.copy(e.ball.center).applyMatrix4(e.m.matrixWorld).distanceTo(p)>r+e.ball.radius*e.m.matrixWorld.getMaxScaleOnAxis())return false;
+  if(!e.part)for(let o=e.m;o;o=o.parent)if(!o.visible)return false;
+  return true
+ })
+}
+// A round that stopped at p flying along v. Says whether it met glass, which takes no bullet hole. On a vehicle in the fight it may pass the canopy first.
+function strikeGlass(p,v,reach=.5,unit=null,back=unit?2.4:.5,sheets=null){
+ if(!graphics.breaking)return false;
+ sheets??=glassNear(p,back+reach).filter(e=>e.unit===unit);
+ const way=v.clone().normalize(),from=p.clone().addScaledVector(way,-back),line=new T.Ray(),inv=new T.Matrix4(),at=new T.Vector3();
+ let best=null,far=back+reach;
+ const near=(e,q,point,d)=>{if(d<far){far=d;best={e,q,at:point.clone()}}};
+ for(const e of sheets){
+  line.set(from,way).applyMatrix4(inv.copy(e.m.matrixWorld).invert());
+  for(const q of e.panes)if(!q.gone&&q.kind!=='glint'&&line.intersectBox(q.box.clone().expandByScalar(.03),at)){const local=at.clone();near(e,q,local,at.applyMatrix4(e.m.matrixWorld).distanceTo(from))}
+ }
+ // Fire on the hull sends a splinter into the cockpit now and then.
+ if(!best&&unit&&back&&++strays%5===0){
+  far=1.8;for(const e of sheets)for(const q of e.panes)if(!q.gone&&q.kind!=='glint'){const mid=q.box.getCenter(new T.Vector3());near(e,q,mid,mid.clone().applyMatrix4(e.m.matrixWorld).distanceTo(p))}
+ }
+ if(!best)return false;
+ const {e,q}=best;
+ // Cockpits are armored glass: three rounds craze a pane and the fourth breaks it.
+ if(unit&&(q.left=(q.left??4)-1)>0)crackGlass(e,q,best.at);else smashGlass(e,q,best.at,way,9);
+ return true
+}
+// A round still in the air, on its next step: it can go in one side of a canopy and out of the other.
+function crossGlass(s,p,length){
+ if(!graphics.breaking||s.rocket)return;
+ for(const u of units)if(u.tank&&u!==s.u&&!u.lost&&(u.enemy!==s.u.enemy||u===s.forced)&&D(u.p,p)<length+3){
+  const sheets=glassNear(p,length).filter(e=>e.unit===u);if(sheets.length)strikeGlass(p,s.v,length,u,0,sheets)
+ }
+}
+function blastGlass(p,r){
+ if(!graphics.breaking)return;
+ const mid=new T.Vector3(),inv=new T.Matrix4(),at=new T.Vector3();
+ for(const e of glassNear(p,r)){
+  inv.copy(e.m.matrixWorld).invert();at.copy(p).applyMatrix4(inv);
+  for(const q of e.panes){
+   if(q.gone||q.kind==='glint')continue;
+   const hit=q.box.clampPoint(at,new T.Vector3()),d=mid.copy(hit).applyMatrix4(e.m.matrixWorld).distanceTo(p);if(d>r)continue;
+   if(e.unit&&(q.left=(q.left??4)-3)>0){crackGlass(e,q,q.box.getCenter(new T.Vector3()));continue}
+   smashGlass(e,q,hit,mid.sub(p).normalize().clone(),5,Math.max(.55,r-d))
+  }
+ }
+}
+const crackPaint=new THREE.LineBasicMaterial({color:0xe6f3f5,transparent:true,opacity:.75});
+// The flat side of a pane that faces back along `way`: its triangles, middle and normal.
+function paneFace(e,tris,way){
+ const p=e.m.geometry.attributes.position,ids=e.m.geometry.index?.array,corner=(t,j)=>new T.Vector3().fromBufferAttribute(p,ids?ids[t+j]:t+j);
+ const faces=tris.map(t=>{const pts=[0,1,2].map(j=>corner(t,j)),n=pts[1].clone().sub(pts[0]).cross(pts[2].clone().sub(pts[0])),area=n.length();n.divideScalar(area||1);return {t,pts,n,area}});
+ const top=faces.reduce((a,b)=>b.area*(way&&b.n.dot(way)>0?.9:1)>a.area*(way&&a.n.dot(way)>0?.9:1)+1e-6?b:a);
+ const flat=faces.filter(f=>f.n.dot(top.n)>.99&&Math.abs(f.pts[0].clone().sub(top.pts[0]).dot(top.n))<.01),mid=new T.Vector3();
+ for(const f of flat)for(const v of f.pts)mid.addScaledVector(v,1/(flat.length*3));
+ return {flat,faces,mid,n:top.n}
+}
+function crackGlass(e,q,at){
+ if(!q.tris)return;
+ const {flat,mid,n}=paneFace(e,q.tris),up=Math.abs(n.y)>.9?new T.Vector3(1,0,0):new T.Vector3(0,1,0),a=up.cross(n).normalize(),b=n.clone().cross(a),xyz=[],size=.5*Math.sqrt(flat.reduce((s,f)=>s+f.area/2,0));
+ const c=at.clone().addScaledVector(n,-at.clone().sub(mid).dot(n)).lerp(mid,.5);
+ for(const side of [-1,1])for(let i=0,turn=glassRoll()*6;i<8;i++){
+  let from=c.clone().addScaledVector(n,side*.006);
+  for(let k=1;k<3;k++){const t=turn+i*.785+.35*(glassRoll()-.5),to=c.clone().addScaledVector(n,side*.006).addScaledVector(a,size*k*.4*Math.cos(t)).addScaledVector(b,size*k*.4*Math.sin(t));xyz.push(...from.toArray(),...to.toArray());from=to}
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
+ const m=new T.LineSegments(g,crackPaint);m.name='Cracked glass';e.m.add(m);e.cracks.push({m,q});report('impact',at.clone().applyMatrix4(e.m.matrixWorld))
+}
+// Knock a pane out. Its own triangles turn into the teeth left in the frame, so nothing is added to
+// the scene and putting it back is a copy.
+function smashGlass(e,q,at,way,chips,r=.3){
+ const {m}=e,world=m.matrixWorld,inward=way?.clone().transformDirection(new T.Matrix4().copy(world).invert());let face;
+ for(const c of e.cracks.filter(c=>c.q===q)){m.remove(c.m);c.m.geometry.dispose()}
+ e.cracks=e.cracks.filter(c=>c.q!==q);
+ if(q.copy!==undefined){
+  const old=new T.Matrix4(),n=new T.Vector3(0,0,1);m.getMatrixAt(q.copy,old);e.was.set('i'+q.copy,old);
+  m.setMatrixAt(q.copy,new T.Matrix4().makeTranslation(0,-1000,0));m.instanceMatrix.needsUpdate=true;q.gone=true;
+  face={box:q.box,n:inward?.negate()||n}
+ }else{
+  // Shapes are shared between copies of a model, so a broken one gets its own.
+  if(!e.part&&!e.own){e.own=true;m.geometry=e.shape.index?e.shape.toNonIndexed():e.shape.clone()}
+  const g=m.geometry,pos=g.attributes.position,nor=g.attributes.normal,rgb=g.attributes.color,mid=new T.Vector3(),v=new T.Vector3();
+  const centre=t=>{mid.set(0,0,0);for(let j=0;j<3;j++)mid.add(v.fromBufferAttribute(pos,t+j));return mid.divideScalar(3)};
+  // A box or a flat sheet goes whole. Windows joined at the corners, as on a car or a canopy, go one by one.
+  let gone=q.tris;const joint=gone.length>2&&gone.length!==12;
+  if(joint){
+   const first=gone.reduce((a,b)=>centre(b).distanceTo(at)<centre(a).distanceTo(at)?b:a),{flat}=paneFace(e,[first]),f=flat[0];
+   const level=t=>[0,1,2].every(j=>Math.abs(v.fromBufferAttribute(pos,t+j).sub(f.pts[0]).dot(f.n))<.03);
+   gone=gone.filter(t=>centre(t).distanceTo(at)<=r||level(t))
+  }
+  const cut=new Set(gone);q.tris=q.tris.filter(t=>!cut.has(t));q.gone=!q.tris.length;
+  const {flat,faces,mid:heart,n}=paneFace(e,gone,inward),painted=q.kind==='painted',whole=painted&&joint,keep=new Set(whole?gone:painted?flat.map(f=>f.t):[]),key=p=>p.toArray().map(x=>x.toFixed(3)).join();
+  const edges=(whole?faces:flat).flatMap(f=>[0,1,2].map(j=>{const a=f.pts[j],b=f.pts[(j+1)%3];return {a,b,n:f.n,heart:whole?f.pts[0].clone().add(f.pts[1]).add(f.pts[2]).divideScalar(3):heart,k:[key(a),key(b)].sort().join('|')}}));
+  const rim=edges.filter(o=>!edges.some(w=>w!==o&&w.k===o.k&&w.n.dot(o.n)>.99));
+  // A tooth of glass standing on an edge of the frame.
+  const tooth=({a,b,n,heart})=>{
+   const long=a.distanceTo(b),wide=Math.min(.9,(.1+.2*glassRoll())/long),from=(1-wide)*glassRoll(),tip=from+wide*glassRoll();
+   return [a.clone().lerp(b,from),a.clone().lerp(b,from+wide),a.clone().lerp(b,tip).lerp(heart,.2+.35*glassRoll())].map(o=>o.addScaledVector(n,painted?.004:0))
+  };
+  // A painted canopy needs all its own triangles for the dark inside, so its teeth are a piece of their own.
+  if(whole&&rgb){
+   const xyz=[],tone=[],lit=[],c=[0,1,2].map(i=>Math.min(1,rgb.array[gone[0]*3+i]*3));
+   for(const o of rim)for(let i=0;i<2;i++)for(const v of tooth(o)){xyz.push(v.x,v.y,v.z);lit.push(o.n.x,o.n.y,o.n.z);tone.push(...c)}
+   const g=new T.BufferGeometry();for(const [name,list] of [['position',xyz],['normal',lit],['color',tone]])g.setAttribute(name,new T.Float32BufferAttribute(list,3));
+   const o=new T.Mesh(g,m.material);o.name='Broken glass';o.receiveShadow=true;m.add(o);e.cracks.push({m:o,q:null})
+  }
+  const save=t=>{if(!e.was.has(t))e.was.set(t,[pos,nor,rgb].map(a=>a&&a.array.slice(t*3,t*3+9)))};
+  // Whatever lies on the pane, such as its painted shine, goes with it.
+  const room=new T.Box3();for(const f of faces)for(const o of f.pts)room.expandByPoint(o);room.expandByScalar(.05);
+  for(const o of e.panes)if(o!==q&&!o.gone&&o.tris&&room.containsBox(o.box)&&(o.kind==='glint'||o.tris.length<3)){o.gone=true;for(const t of o.tris){save(t);for(let j=1;j<3;j++)pos.setXYZ(t+j,pos.getX(t),pos.getY(t),pos.getZ(t))}}
+  const teeth=gone.filter(t=>!keep.has(t)),pairs=teeth.length>3;
+  for(const t of gone)save(t);
+  for(const t of keep)for(let j=0;j<3;j++)rgb.setXYZ(t+j,.006,.008,.01);
+  teeth.forEach((t,i)=>{
+   if(pairs&&i%2){for(let j=0;j<3;j++){const from=teeth[i-1]+2-j;pos.setXYZ(t+j,pos.getX(from),pos.getY(from),pos.getZ(from));nor?.setXYZ(t+j,-n.x,-n.y,-n.z)}return}
+   for(const [j,o] of tooth(rim[(pairs?i/2:i*2+1)%rim.length]).entries()){pos.setXYZ(t+j,o.x,o.y,o.z);nor?.setXYZ(t+j,n.x,n.y,n.z)}
+   // Edges of glass catch the light, which the painted kind needs help with.
+   if(painted)for(let j=0;j<3;j++)rgb.setXYZ(t+j,Math.min(1,rgb.getX(t+j)*3),Math.min(1,rgb.getY(t+j)*3),Math.min(1,rgb.getZ(t+j)*3))
+  });
+  for(const a of [pos,nor,rgb])if(a)a.needsUpdate=true;
+  const box=new T.Box3();for(const f of flat)for(const o of f.pts)box.expandByPoint(o);
+  face={box,n}
+ }
+ if(e.unit)e.unit.glassBroken=true;
+ // Splinters, and the sound of it.
+ const size=face.box.getSize(new T.Vector3()),push=face.n.clone().transformDirection(world);if(way&&push.dot(way)<0)push.negate();
+ const heart=face.box.getCenter(new T.Vector3()).applyMatrix4(world);
+ for(let i=0;i<chips&&effects.length<400;i++){
+  const p=face.box.min.clone().add(size.clone().multiply(new T.Vector3(glassRoll(),glassRoll(),glassRoll()))).applyMatrix4(world),k=.045+.08*glassRoll(),c=prop(p.x,p.z,p.y,k,k*.7,.012,i%3?0xbccbca:0xe9f0ee);
+  c.castShadow=false;c.rotation.set(6*glassRoll(),6*glassRoll(),0);
+  const v=push.clone().multiplyScalar((i%3?1:-.7)*(.6+1.6*glassRoll())).add(new T.Vector3(1.4*(glassRoll()-.5),.4+1.4*glassRoll(),1.4*(glassRoll()-.5))),spin=8*(glassRoll()-.5);
+  effects.push({m:c,ttl:1.1,step(o,dt,done){
+   if(done)return void scene.remove(o.m);
+   if(o.m.position.y>heightAt(o.m.position.x,o.m.position.z)+.02){o.m.position.addScaledVector(v,dt);v.y-=10*dt;o.m.rotation.x+=spin*dt;o.m.rotation.z+=spin*dt}
+  }})
+ }
+ glassSound(heart)
+}
+function mendGlass(root){
+ root.traverse(m=>{
+  const e=glassOf.get(m);if(!e)return;
+  for(const c of e.cracks){m.remove(c.m);c.m.geometry.dispose()}
+  const g=m.geometry,list=[g.attributes.position,g.attributes.normal,g.attributes.color];
+  if(m.isInstancedMesh){for(const q of e.panes){const was=e.was.get('i'+q.copy);if(was)m.setMatrixAt(q.copy,was)}m.instanceMatrix.needsUpdate=true}
+  else if(e.own){g.dispose();m.geometry=e.shape}
+  else for(const [t,was] of e.was)was.forEach((v,i)=>{if(v){list[i].array.set(v,t*3);list[i].needsUpdate=true}});
+  glassOf.delete(m);glassListed=-9
+ })
+}
+// A vehicle that is lost loses all its glass. One that is fully repaired gets new panes.
+function tendGlass(){
+ if(!graphics.breaking&&glassListed===-9)return;
+ // The first look at a map takes a moment, so it happens before anybody fires.
+ if(glassListed===-9)listGlass();
+ for(const u of units){
+  if(!u.tank)continue;
+  if(u.hp<=0){if(!u.glassLost){u.glassLost=true;shedGlass(u.root)}}
+  else if((u.glassBroken||u.glassLost)&&u.hp>=(u.max||u.hp)){u.glassBroken=u.glassLost=false;mendGlass(u.root)}
+ }
+}
+function shedGlass(root){
+ if(!graphics.breaking)return;
+ listGlass();
+ for(const e of glassList){
+  let o=e.m;while(o&&o!==root)o=o.parent;if(!o)continue;
+  for(const q of e.panes)if(!q.gone&&q.kind!=='glint')smashGlass(e,q,q.box.getCenter(new T.Vector3()),null,3,99)
+ }
+}

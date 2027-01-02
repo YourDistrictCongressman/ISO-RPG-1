@@ -210,6 +210,7 @@ function scorch(b,parent,turn=0){
 }
 function burnVehicle(b){
  const root=b.meshes[0],car=carOf(b),g=new T.Group(),hull=new T.Group(),light=!!car;
+ shedGlass(root);
  g.position.copy(root.position);g.quaternion.copy(root.quaternion);g.add(hull);
  if(light){
   const m=carBody(car.form,car.paint,!kids);m.scale.set(Math.max(b.w,b.d)/4.86,.94,1);m.userData.car={...car,wreck:true};hull.add(m);
@@ -307,7 +308,7 @@ function setBroken(b,broken,silent=false){
  }else if(!broken&&b.kind==='wreck')for(const m of b.meshes)if(!m.parent)bringBack(m);
  if(b.worn){b.worn.parent?.remove(b.worn);b.worn.traverse(m=>{if(m.name==='Torn sacks')m.geometry.dispose()});b.worn=null}
  b.destroyed=broken;b.integrity=broken?0:b.durability;
- for(const m of b.meshes)m.visible=!broken;
+ for(const m of b.meshes){m.visible=!broken;if(!broken)mendGlass(m)}
  for(const {m,i,matrix} of b.instances){
   m.setMatrixAt(i,broken?new T.Matrix4().makeTranslation(0,-1000,0):matrix);
   m.instanceMatrix.needsUpdate=true
@@ -406,7 +407,7 @@ function blastCover(p,shell){
   else if(b.kind==='sand')tearBags(b);
   if(b.integrity>0)sparks(groundV(b.x,b.z).addScaledVector(Y,.4),3,0xc19b71)
  }
- blastFence(p);
+ blastFence(p);blastGlass(p,radius*1.25);
  return radius
 }
 function blastScenery(p,shell){

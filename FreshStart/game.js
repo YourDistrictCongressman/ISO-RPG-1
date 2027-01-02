@@ -350,6 +350,7 @@ function oilDrum(x,z,fuel,turn=0){
 }
 const burningCars=[];
 function wreckPlumes(){
+ tendGlass();
  for(const car of burningCars){
   // Cars that catch fire during play burn on their own clock.
   const age=clock-(car.lit||0);
@@ -3712,16 +3713,17 @@ function stepShots(dt){
    const span=Math.min(dt,s.ttl),steps=Math.ceil(span*s.v.length()/.135);
    const armor=(operation||practice||ambush||layout)&&armorHit(p,p.clone().addScaledVector(s.v,span),s.u);
    const stride=span*s.v.length()/steps;
+   if(!armor)crossGlass(s,p,span*s.v.length());
    const from=(machineGun(s.u)||s.u.crew)&&!s.u.actor?p.clone():null;
    for(let j=0;j<steps;j++){
     if(armor&&armor.distance<=(j+1)*stride){
      const {tank,point}=armor;p.copy(point);
      if(alive(tank)&&!s.pelletOrigin&&(tank.enemy!==s.u.enemy||tank===s.forced))
       damage(tank,Math.round((s.power?s.power[1]:bulletDamage(s.u,true))*armorFactor(tank,point.clone().sub(s.v))*(tank.kind?.thin||1)),s.u.p,false,s.forced===tank,point);
-     markRound(s,point,null,tank);sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
+     if(s.rocket||!strikeGlass(point,s.v,.8,tank))markRound(s,point,null,tank);sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
     }
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
-    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);const bag=b?.kind==='sand'?b:p.y<heightAt(p.x,p.z)+.79&&bagsAt(p);markRound(s,p,bag||b);if(bag||b)wearCover(bag||b,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
+    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);const bag=b?.kind==='sand'?b:p.y<heightAt(p.x,p.z)+.79&&bagsAt(p);if(s.rocket||bag||!b||!strikeGlass(p,s.v,b.kind==='wreck'?1.8:.6))markRound(s,p,bag||b);if(bag||b)wearCover(bag||b,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
     if(s.forced===toyTrain&&D(toyTrain.p,p)<.3&&p.y<toyTrain.p.y+.5){wreckTrain();s.ttl=0;break}
     if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
     // Wild animals also stop stray rounds. The rest are only hit on purpose.

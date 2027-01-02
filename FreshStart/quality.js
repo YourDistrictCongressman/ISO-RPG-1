@@ -27,6 +27,7 @@ const qualityControls={
  grass:['Grass and scrub',{0:'Off',1:'On'},[0,1,1,1,1]],
  lighting:['Surface shine',{0:'Off',1:'On'},[0,1,1,1,1]],
  glass:['See-through windows',{0:'Off',1:'On'},[0,0,1,1,1]],
+ breaking:['Breakable glass',{0:'Off',1:'On'},[0,0,0,1,1]],
  smallProps:['Tiny props when zoomed out',{0:'Hide',1:'Hide the smallest',2:'Show all'},[0,0,1,2,2]],
  frameCap:['Frame rate limit',{30:'30 FPS',60:'60 FPS',0:'None'}]
 };
@@ -38,6 +39,8 @@ function readQuality(get){
  for(const k in out){const v=get(k);if(v!=null&&v!==''&&Object.hasOwn(qualityControls[k][1],v))out[k]=+v}
  // Shadows used to be a plain switch.
  if(get('shadowDetail')==null&&String(get('shadows'))==='false')out.shadowDetail=0;
+ // Choices saved before glass could break follow the level the rest of them match.
+ if(get('breaking')==null&&asked==null){const i=qualityNames.findIndex((_,i)=>Object.entries(qualityPreset(i)).every(([k,v])=>k==='breaking'||out[k]===v));if(i>=0)out.breaking=qualityPreset(i).breaking}
  return out
 }
 const qualityLevel=values=>qualityNames.findIndex((_,i)=>Object.entries(qualityPreset(i)).every(([k,v])=>values[k]===v));

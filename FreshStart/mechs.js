@@ -9,7 +9,7 @@ function makeMechs(){
 const T=THREE,made={};
 const sceneryBox=new T.BoxGeometry(),sceneryRod=new T.CylinderGeometry(.5,.5,1,10),sceneryBall=new T.IcosahedronGeometry(1,1);
 const mechPaint=new T.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:.06,side:T.DoubleSide});
-const mechGlass=new T.MeshStandardMaterial({color:0x76aec1,transparent:true,opacity:.26,roughness:.2,side:T.DoubleSide,depthWrite:false});
+const mechGlass=new T.MeshStandardMaterial({color:0x76aec1,transparent:true,opacity:.26,roughness:.2,side:T.DoubleSide,depthWrite:false,name:'glass'});
 const glow=c=>new T.MeshBasicMaterial({color:new T.Color(c).convertSRGBToLinear()});
 const V3=(x,y,z)=>new T.Vector3(x,y,z),PI=Math.PI,Q=PI/2,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mix=(a,b,k)=>a+(b-a)*k,ease=k=>{k=clamp(k,0,1);return k*k*(3-2*k)};
 const TAN=0x9d8449,LITE=0xc4a365,SHADE=0x685a39,RED=0xd8392a,METAL=0x4d4b45,DARK=0x2b2b2c,BLACK=0x17191a,BOLT=0xd8bf85,BONE=0xe9dfc6,CHROME=0xc9c8bf,WOOD=0x7b4a28,BRASS=0xc8952f,YELLOW=0xe0a02c,CREAM=0xe4d6b4,RUST=0x7f4c2a,LEATHER=0x6b4326;

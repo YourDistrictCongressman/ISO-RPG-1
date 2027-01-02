@@ -92,6 +92,11 @@ function check(){
  // The Humvee: four people and a gunner, loaded seat by seat.
  if(half({})){
   for(const [e,p] of squad){e.p.copy(p);e.path=[]}
+  // Glass: three rounds craze a canopy pane and the fourth breaks it, repair puts it back, and Medium leaves it alone.
+  {const u=units.find(u=>u.kind?.id&&u.kind.name==='Norther'),broken=()=>{let n=0;u.model.traverse(m=>{if(glassOf.get(m)?.panes.some(q=>q.gone))n++});return n};
+   scene.updateMatrixWorld(true);listGlass();const e=glassList.find(e=>e.unit===u),p=e.panes[0].box.getCenter(V(0,0)).applyMatrix4(e.m.matrixWorld),hits=n=>{for(let i=0;i<n;i++)strikeGlass(p,V(0,-1),.8,u)},was=graphics.breaking;
+   graphics.breaking=0;hits(4);assert(!broken(),'Glass broke on Medium');graphics.breaking=1;hits(3);assert(!broken(),'Canopy broke early');hits(1);assert(broken()===1,'Canopy held');
+   const hp=u.hp;u.hp=u.max;tendGlass();assert(!broken(),'Canopy stayed broken');u.hp=hp;graphics.breaking=was}
   const car=cars[0],men=units.filter(u=>!u.enemy&&!u.tank&&u.p.x>40);assert(car&&men.length===5,'Humvee squad '+men.length);
   for(const [list,want] of [[men.slice(0,1),'driver'],[men.slice(1,2),'gunner'],[men.slice(2),'passenger']]){select(list);loadSeat(want);assert(run(15,()=>list.every(e=>car.crew.some(r=>r.e===e&&r.k===1&&seatKind(car.kind.seats[r.seat])===want))),'Humvee '+want)}
   select([car]);order(V(34,2),null,false);assert(run(25,()=>!car.path.length)&&D(car.p,V(34,2))<1.5,'Humvee stopped at '+car.p.toArray());

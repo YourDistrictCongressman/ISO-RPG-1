@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.99.32
+# Orange Alarm / Texans campaign v0.99.33
 
 ## Campaign route checks
 
@@ -58,7 +58,7 @@ Tutorial opens an eleven-step course. The Commander reports to each sergeant alo
 
 Settings controls difficulty, sound, graphics quality, starting speed, the FPS counter and Kid's Mode. The counter updates every half second and measures browser animation frames independently of game speed. Press Esc and choose Settings to change these in a mission. Both sides use water blasters and balloons. Gunfire, explosions and hits become soft water sounds. Every other sound is the same as in the normal game (`waterKinds` in sounds.js). Blue splashes and seated naps with floating Zs replace combat impacts and falls. Smoking is disabled. The menu stores preferences locally when the browser permits it. Always launch from index.html so preferences reach the mission. The separate rifleman.html is a development viewer for the original armed model and standard animation clips.
 
-Graphics quality runs from Ultra Low to Ultra. Phones and tablets start on Ultra Low, where the render resolutions are 100, 100, 150, 200 and 200%, because each layout pixel covers several real ones. High is the standard look, and the default on a computer. Graphics options opens the separate controls: render resolution, shadows, edge smoothing, textures, smoke and debris, grass and scrub, surface shine, tiny props when zoomed out, and a frame rate limit. Changing one shows Custom. Edge smoothing, and the ground detail of Dry Creekbed and Last Tide, finish changing when the next map loads. The frame rate limit is separate from the levels.
+Graphics quality runs from Ultra Low to Ultra. Phones and tablets start on Ultra Low, where the render resolutions are 100, 100, 150, 200 and 200%, because each layout pixel covers several real ones. High is the standard look, and the default on a computer. Graphics options opens the separate controls: render resolution, shadows, edge smoothing, textures, smoke and debris, grass and scrub, surface shine, see-through windows, breakable glass, tiny props when zoomed out, and a frame rate limit. Breakable glass is on for High and Ultra only. It changes looks, never a fight: a broken window still stops sight and rounds. The code is at the end of `debris.js`, and new glass joins in by using `vehicleGlass`, `paintedGlass`, `windowUnit` or `L.window`. Changing one shows Custom. Edge smoothing, and the ground detail of Dry Creekbed and Last Tide, finish changing when the next map loads. The frame rate limit is separate from the levels.
 
 | | Ultra Low | Low | Medium | High | Ultra |
 |---|---|---|---|---|---|

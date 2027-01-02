@@ -14,5 +14,7 @@ assert.equal(from({shadows:false,shadowDetail:2}).shadowDetail,2);
 assert.equal(from({resolution:'9999'}).resolution,100);
 assert.equal(level(from({resolution:'50'})),-1);
 assert.equal(level({...preset(1),frameCap:30}),1);
+// Breakable glass is for High and Ultra, also for choices saved before it existed.
+for(let i=0;i<names.length;i++){const {breaking,...old}=preset(i);assert.equal(breaking,+(i>2));assert.equal(level(from(old)),i)}
 assert.equal(from({quality:'junk'}).resolution,100);
 console.log('Quality checks passed')

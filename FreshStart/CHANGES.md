@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 0.99.33: Glass breaks (Claude)
+- **Files:** `debris.js`, `game.js`, `interaction.js`, `quality.js`, `sounds.js`, `mechs.js`, `tools/tanks.js`, `tools/quality-test.cjs`, `menu.js`, `README.md`.
+- **What and why:** Matt: "I want all the glass in the game to be breakable. Have this only on high and very high graphics settings." Windows on buildings, doors, cars, trucks, trains and ships, and cockpits such as the Norther's and the SSF helicopter's. New "Breakable glass" choice in Graphics options, on for High and Ultra.
+- One round breaks a window. A cockpit is armored glass: three rounds craze a pane and the fourth breaks it, and a blast counts for three. Splinters fly, teeth stay in the frame, and there is a shatter sound. A lost vehicle loses all its glass, and a full repair puts it back.
+- Looks only: a broken window still stops sight and rounds, so the graphics level never changes a fight.
+- **Tested:** `tanks 43` with new glass checks, `dry 43`, `radar 44`, `bigbattle 43`, cover rules, Quality checks and the build, in a cloud copy. Windows, a garage door, cars, the Norther and the helicopter by eye in Chrome.
+- **Good to know:** broken glass is not kept in a saved game. Not tried with two players or on a phone. Eyeglasses, scopes and screens don't break.
+
 ### 0.99.32: One Test/Debug page for the experimental maps (Claude)
 - **Files:** `menu.js`, `index.html`, `tools/menu-check.cjs`, `README.md`.
 - **What and why:** Matt: "move all experimental maps including the test map to a new category Test/Debug". The main menu is now Tutorial, Campaign (no "1"), Mission Select, Night Training, Level Editor, Test/Debug, Settings, Quit.
