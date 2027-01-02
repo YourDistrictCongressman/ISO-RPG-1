@@ -30,7 +30,7 @@ function parseLayout(text){
  return d
 }
 function readLayout(params){
- if(tankTest)return (conceptTanks=makeConceptTanks()).layout();
+ if(tankTest)return (conceptTanks=ssfTest?ssfRange():makeConceptTanks()).layout();
  const map=params.get('editor')||params.get('test');
  if(!map)return null;
  if(!Object.hasOwn(mapTitles,map)||ambush!==(map==='ambush')||practice)throw Error('Unknown map template.');

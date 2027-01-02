@@ -34,7 +34,7 @@ function toughen(u){
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:48,rail:43,harbor:90,tanks:62,bigfoot:84,bigbattle:100})[fieldId]||22;
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:48,rail:43,harbor:90,tanks:62,ssf:48,bigfoot:84,bigbattle:100})[fieldId]||22;
 // Twin Falls runs a little farther to the south than to the other sides.
 const fieldSouth=({locks:50})[fieldId]||fieldLimit,fieldScale=150/(fieldSouth+2);
 const harbor=fieldId==='harbor';
@@ -4103,6 +4103,7 @@ function refresh(){
  if(practice){el=range;practiceButtons(button)}
  el=actions;
  if(operation)operation.actions?.(button);
+ layout?.buttons?.(button);
  trainButtons(button,list);
  if(!list.length)return;
  conceptTanks?.actions(button);
@@ -4730,7 +4731,7 @@ canvas.onwheel=e=>{
  if(paused||insert||operation?.cinematic)return;
  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?height:1);
  viewBack=null;
- const size=clamp((viewMove?.size??wheelGoal??zoom)*Math.exp(delta*.001),practice?1.35:4.5,ambush||harbor?83:practice?Math.max(144,116*height/width):Math.max(41,fieldLimit*1.05));
+ const size=clamp((viewMove?.size??wheelGoal??zoom)*Math.exp(delta*.001),practice||ssfTest?1.35:4.5,ambush||harbor?83:practice?Math.max(144,116*height/width):Math.max(41,fieldLimit*1.05));
  if(viewMove)viewMove.size=size;else wheelGoal=size
 };
 function mapScale(){return harbor?300/192:ambush?ridge.scale:practice?300/(tutorial?146:156):creek?2.5:fieldScale}

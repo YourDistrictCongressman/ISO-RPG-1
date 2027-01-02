@@ -1,7 +1,8 @@
 'use strict';
 // ---- The Tank Test map (?mission=tanks), which is temporary, and every concept tank on it.
 // Dead Air also builds its Norther here (buildMech, live, orderAt, actions, hint), so keep those if the map goes.
-const tankTest=new URLSearchParams(window.location?.search).get('mission')==='tanks';
+const ssfTest=new URLSearchParams(window.location?.search).get('mission')==='ssf'; // ssfrange.js, on the same empty ground.
+const tankTest=ssfTest||new URLSearchParams(window.location?.search).get('mission')==='tanks';
 let conceptTanks;
 // ---- The Rocket button, for every Tin Star picked. net.js wraps it as it does Smoke.
 const rocketWait=30,hasRocket=u=>u.kind?.rocket===true&&!u.dummy,rocketLeft=list=>Math.max(0,Math.ceil(Math.min(...list.map(u=>u.rocketAt||0))-clock));
@@ -1360,7 +1361,10 @@ let mend=0;
 function tick(dt){
  live(dt);
  targets.forEach((v,i)=>{if(v.hp>0)return;v.resetAt??=clock+(v.tank?14:7);if(clock>=v.resetAt){clearTarget(v);putTarget(i)}});
- // Shot-up scenery comes back once nobody is near it. Flattened fences stay down until a restart.
+ mendScenery()
+}
+// Shot-up scenery comes back once nobody is near it. Flattened fences stay down until a restart.
+function mendScenery(){
  if(clock>mend){mend=clock+1;for(const b of scenery)if(!b.destroyed)b.gone=0;else if(!b.crush&&(b.gone||=clock+25)<clock&&!units.some(u=>D(u.p,b)<7))setBroken(b,false)}
 }
 // ---- Driving the Norther by hand. J: from over its shoulder. M: from above, as a twin-stick shooter. WASD walks, the mouse
@@ -1546,5 +1550,5 @@ function actions(button){
  if(chosen().some(hasRocket)){const b=button('',fireRocket);if(b){b.id='rocket';rocketButton();b.title='At the target it was given, or the nearest enemy it can see within '+rocketReach+' m. It follows its target. '+rocketWait+' second cooldown.'}}
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }
-return {jolt,climbing:()=>riders.map(r=>r.u).filter(alive),takeOver,steer,follow,reticle,driving,get grip(){return grip},list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,rocketOff,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,climbIn,seatPilot,shoot,climbOut,targets,riders}
+return {clearTarget,sign,mendScenery,jolt,climbing:()=>riders.map(r=>r.u).filter(alive),takeOver,steer,follow,reticle,driving,get grip(){return grip},list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,rocketOff,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,climbIn,seatPilot,shoot,climbOut,targets,riders}
 }

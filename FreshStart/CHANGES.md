@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 0.99.31: the SSF Range (Claude)
+- **Files:** `ssfrange.js` and `tools/ssf.js` (new), `tanktest.js`, `editor.js`, `game.js`, `ambush.js`, `menu.js`, `README.md`, `tools/mission-shell.html`, `tools/sim.cjs`.
+- **What and why:** Matt: "I need to test the SSF units, make a new test range with each of the new units, put it in the mission select again for now". Mission Select has a new SSF Range with all seven soldiers and all four vehicles. Previous and Next show each one up close, Fight sends it at your squad, Fight all sends everybody. Fallen units on both sides come back.
+- A debug or testing category in the menu was only a "maybe", so the menu keeps its shape.
+- **Tested:** in a cloud copy: `ssf`, `ssf --kids`, `tanks`, `range`, menu checks, and by eye in a browser.
+- **Good to know:** `ambush.js` changed one label: an SSF vehicle on a pad now shows its health instead of "empty".
+
 ### 0.99.30: Real oil pools, and a car out of the intel building (Claude)
 - **Files:** `bigbattle.js`, `battle-kit.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt: "The oil spotches are super low quality, there's also a car clipping in a building with Intel in it" and "Since the oil splotches are a key ingredient, let's have them be very realistic and mechanical' units can't walk through the middle".

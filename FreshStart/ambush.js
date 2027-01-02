@@ -2265,7 +2265,7 @@ function practiceButtons(button){
 function dummyLabel(d){
  const [x,y]=at(d.p,d.hp>0?(d.endurance?2.32:1.94):.55);
  const compact=height/zoom<26;
- const label=d.kind?d.kind.id+' empty':compact?(d.hp>0?(d.heal?'+ ':'')+d.hp:Math.ceil(d.resetAt-clock)+'s'):d.hp>0?(d.heal?'Aid  ':d.endurance?'10x  ':'')+d.hp+' HP':'Reset '+Math.ceil(d.resetAt-clock)+'s';
+ const label=d.kind&&d.dummy?d.kind.id+' empty':compact?(d.hp>0?(d.heal?'+ ':'')+d.hp:Math.ceil(d.resetAt-clock)+'s'):d.hp>0?(d.heal?'Aid  ':d.endurance?'10x  ':'')+d.hp+' HP':'Reset '+Math.ceil(d.resetAt-clock)+'s';
  ctx.save();ctx.font=compact?'bold 11px Segoe UI':'bold 12px Segoe UI';ctx.textAlign='center';
  const w=ctx.measureText(label).width+(compact?6:14);
  ctx.fillStyle='#1c2324';ctx.fillRect(x-w/2,y-11,w,23);
