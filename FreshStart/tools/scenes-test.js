@@ -35,7 +35,11 @@ function check(){
   const step=insert,mates=team();
   insert=dt=>{step(dt);low=Math.max(low,mates.filter(u=>u.prone).length);for(const u of mates)if(u.line&&!said.includes(u.line.text))said+=u.line.text}
  }
+ const rounds=[],shoot=fire;if(process.argv[2]==='ranch')fire=(u,t,...rest)=>{rounds.push([u.role,t.hp,t.max]);shoot(u,t,...rest)};
  play();
- if(process.argv[2]==='ranch'){const s=team().find(u=>u.role==='scout');assert(!s.prone&&!s.watch,'back on his feet');tick(2);assert(!units.some(u=>u.calling),'radio man was alerted')}
+ if(process.argv[2]==='ranch'){
+  // One round, at a man who has already lost enough HP for it to be true.
+  assert(skip||rounds.length===1&&rounds[0][0]==='scout'&&rounds[0][1]<=bulletDamage(team().find(u=>u.role==='scout'),false)&&rounds[0][2]===infantryHP('rifle'),'rounds fired '+JSON.stringify(rounds));
+  const s=team().find(u=>u.role==='scout');assert(!s.prone&&!s.watch,'back on his feet');tick(2);assert(!units.some(u=>u.calling),'radio man was alerted')}
  else assert(team().filter(u=>u.role==='bazooka').length===1&&clock<15,'AT joins'),assert(skip||low===4&&said.startsWith('Tank! Get down!Enemy armor down!'),low+' drop, lines: '+said),assert(!team().some(u=>u.prone),'everyone back up'),assert(skip||hit(6.7,12,0)===undefined||hit(6.7,12,0)===null,'the shell hit nothing')
 }

@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 0.99.38: Last Bus intro, one shot at a wounded man (Claude)
+- **Files:** `scenes.js`, `motion.js`, `tools/scenes-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt: "In the opening of Last Bus two shots are fired, instead of just the sniper's one" and "the sniper does NOT one shot a basic Rifleman".
+- The Scout fired both. His first round killed the sentry and he fired again at the body. In a scene nobody shoots a man who is already down now (`stage`).
+- The sentry had been given 50 HP as if that were full. He now has 50 of 100 and looks it: dressings on the leg and arm, and a limp (`injure`, `limp` in `runPose`). The camera goes closer and the Scout waits about two seconds longer. His damage did not change (54 to the body).
+- **Tested:** all four scenes, Last Bus on seeds 43 to 45 with Kid's Mode, Hard and skip, a full run of Last Bus, and the scene in Chrome. The ranch scene check now fails on a second round or a healthy target.
+
 ### 0.99.37: Enemies show when part of them is in view, and a Bigfoot you can watch (Claude)
 - **Files:** `vision.js`, `game.js`, `net.js`, `ambush.js`, `ranch.js`, `rail.js`, `base.js`, `tools/ambush.js`, `menu.js`, `README.md`.
 - **What and why:** Matt: enemies behind a cactus or the diesel tank on Last Bus were hidden although most of them showed. Only a line to the middle of the body counted, and every obstacle hid its whole square footprint. Now the middle, either side, or the head over a parked car is enough (`shows`, `partSeen`). Trees and cactuses count as their trunk, and tanks and towers on legs hide nobody.

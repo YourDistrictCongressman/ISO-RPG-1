@@ -113,12 +113,15 @@ function runPose(u,remember,weight,aim=0){
  hips.quaternion.copy(from.slerp(hips.quaternion.clone(),weight));
  hips.position.y+=(u.hipY-mix(.002,.052)+mix(.027*lift,.034)*(1-.35*ease)*bounce-.012*ease-hips.position.y)*weight;
  hips.position.x+=(mix(.013,.015)*(1+.8*ease)*sway-hips.position.x)*weight;
+ if(u.limp){hips.position.y-=(.03-.03*Math.cos(w-.9))*weight;swivel(remember(u.spine),new T.Quaternion().setFromAxisAngle(ahead,-.13*weight*Math.cos(w-.9)))}
  hips.updateMatrixWorld(true);
  const base=u.p.clone().addScaledVector(Y,u.model.position.y);
  for(const [name,sign,phase] of [['L',1,p],['R',-1,p+.5]]){
   const [z,h,pitch]=ease?strideAt(phase).map((v,i)=>v+(strideAt(phase,walkKeys)[i]-v)*ease):strideAt(phase);
+  // A bad left leg takes a short, low step, and he leans over the good one.
+  const lame=u.limp?sign>0?.5:1.1:1;
   // Boots land close to one line and swing past each other just clear of the calf.
-  const ankle=base.clone().addScaledVector(side,(.077+.077*Math.min(.3,h))*sign).addScaledVector(ahead,z*reach).addScaledVector(Y,ankleHeight(u)+h*lift);
+  const ankle=base.clone().addScaledVector(side,(.077+.077*Math.min(.3,h))*sign).addScaledVector(ahead,z*reach*lame).addScaledVector(Y,ankleHeight(u)+h*lift*lame);
   placeLeg(u,remember,name,ankle,pitch*clamp(.35+.65*reach,.4,1.1),weight,ahead.clone().addScaledVector(side,.058*sign),.035*sign,true)
  }
 }

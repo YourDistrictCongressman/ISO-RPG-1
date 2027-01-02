@@ -24,7 +24,8 @@ function stage({cast,aim,view,limit=9,hold=0,talk=false,done}){
  const near=u=>cast.filter(v=>v.enemy!==u.enemy&&alive(v)&&D(u.p,v.p)<unitRange(u)&&sightline(sight(u),sight(v),0)).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];
  function act(u,dt){
   if(u.hp<=0){if(!u.tank&&!u.settled)fall(u,dt);return}
-  const foe=aim?aim(u,t):near(u),at=foe||u.path[0];
+  let foe=aim?aim(u,t):near(u);if(foe?.hp<=0)foe=null; // Nobody shoots a man who is already down.
+  const at=foe||u.path[0];
   u.cd-=dt;if(!u.tank)checkReload(u,foe);
   const yaw=at?Math.atan2(at.p?at.p.x-u.p.x:at.x-u.p.x,at.p?at.p.z-u.p.z:at.z-u.p.z)-(u.tank?0:.59):u.root.rotation.y;
   const travel=moveUnit(u,u.tank?u.root.rotation.y:yaw,dt);
@@ -66,13 +67,27 @@ function gunnerScene(mg,done){
  });
  stage({cast:[mg,...foes],view:()=>({p:V(.6,-39),size:19}),limit:6.5,done})
 }
-// Last Bus. The Scout lies down and drops a sentry nobody else could reach.
+// Already hit before we see him: a limp, and dressings on the bad leg and the arm.
+function injure(u,hp){
+ u.hp=hp;u.limp=true;u.patrol={}; // He walks, he can't run.
+ for(const [bone,next,along,r,long] of [['thigh.L','shin.L',.5,.118,.24],['upper_arm.L','forearm.L',.6,.085,.17]]){
+  const to=u.bones[next].position,s=sculpt(8),wrap=new T.Group();
+  s.turned(0,0,[[-long/2,r*.9],[-long/4,r*1.04],[0,r],[long/4,r*1.05],[long/2,r*.9]],0xf4eedd);
+  s.geo(ball,r*.62,0,0,r,long*.5,r,kids?0x47b7dd:0x8c2320);
+  s.mesh(wrap);wrap.position.copy(to).multiplyScalar(along);wrap.quaternion.setFromUnitVectors(Y,to.clone().normalize());
+  u.bones[bone].add(wrap)
+ }
+ fogObject(u.root)
+}
+// Last Bus. The Scout lies down and finishes a wounded sentry nobody else could reach. His rifle
+// takes two hits to drop a fresh Rifleman, so this one has to look hurt before the shot.
 function scoutScene(done){
  const scout=team().find(u=>u.role==='scout'),foe=extra('rifle',2.6,14.6,-Math.PI/2);
- foe.hp=foe.max=50;foe.path=[V(-1,14.6),V(-5,14.6)];
+ injure(foe,50);foe.path=[V(-1.4,14.6)]; // He stops for breath, so the one round is a sure hit.
  scout.prone=scout.watch=true;
- stage({cast:[scout,foe],aim:(u,t)=>u===scout&&t>2.4?foe:null,limit:7,
-  view:t=>({p:scout.p.clone().lerp(V(0,14.6),smooth((t-1.3)/.9)),size:15}),
+ stage({cast:[scout,foe],aim:(u,t)=>u===scout&&t>4.3?foe:null,limit:9,
+  // Close enough, and long enough, to see that he is hurt.
+  view:t=>{const k=smooth((t-1.3)/.9);return {p:scout.p.clone().lerp(V(-1,14.6),k),size:15-8*k}},
   done(t){scout.prone=scout.watch=false;done(t)}})
 }
 // Fort Switchback. A damaged Blue tank rolls up while an AT soldier in the yard yells to get down.
