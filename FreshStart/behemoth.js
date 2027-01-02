@@ -421,14 +421,14 @@ function driveTank(u,dt,travel){
  const pitch=u.body.rotation.x;
  u.spring+=(-85*pitch-10*u.spring-1.24*accel)*dt;
  // The painted model's fenders sit close over the treads, so it rocks a little less.
- const give=u.tracks[0].body?.7:1;
+ const give=u.tracks[0]?.body?.7:1;
  u.body.rotation.x=clamp(pitch+dt*u.spring,-.065*give,.075*give);
  const bank=-clamp(delta/Math.max(dt,.0001)*v*.009,-.04,.04);
  u.rollKick+=(85*(bank-u.body.rotation.z)-10*u.rollKick)*dt;
  u.body.rotation.z=clamp(u.body.rotation.z+dt*u.rollKick,-.10*give,.10*give);
  // The painted model's treads also follow the hull as it rocks, moving or not.
  const rock=u.body.rotation.x+7*u.body.rotation.z;
- if(travel||delta||u.tracks[0].body&&Math.abs(rock-(u.rocked||0))>.0004){u.rocked=rock;u.tracks.forEach(setTrack)}
+ if(travel||delta||u.tracks[0]?.body&&Math.abs(rock-(u.rocked||0))>.0004){u.rocked=rock;u.tracks.forEach(setTrack)}
 }
 
 // ---- Smoke launchers. Six canisters lay a half circle of smoke ahead of the turret.
@@ -562,6 +562,7 @@ function wreck(u,settled=false){
 }
 function updateWreck(u){
  const w=u.wreckState,age=clock-w.at,t=w.settled?2:age;
+ if(u.kind?.fall?.(u,w))return;
  if(t<1.7||w.posed!==u.model){
   const sink=smooth(t/.65),jump=Math.max(0,1-(t/.27-1)**2),kick=Math.sin(t*16)*Math.exp(-t*3.7)*(1-smooth(t- .7));
   u.model.rotation.copy(w.slope);

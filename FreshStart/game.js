@@ -1115,7 +1115,7 @@ function moveUnit(u,aim,dt){
    }
   }
   // Nobody stands inside a hull, live or burnt out.
-  for(let a of units)if(!a.tower&&!u.watch&&(!u.tank||a.tank)&&a!==u&&(alive(a)||a.tank&&!u.tank&&!a.lost)&&D(u.p,a.p)<(a.tank||u.tank?tkSide(1.64):.78)){
+  for(let a of units)if(!a.tower&&!(a.kind?.fly&&alive(a))&&!u.watch&&(!u.tank||a.tank)&&a!==u&&(alive(a)||a.tank&&!u.tank&&!a.lost)&&D(u.p,a.p)<(a.tank||u.tank?tkSide(1.64):.78)){
    // An enemy tank on the move does not shove a man aside. It rolls over him.
    if(a.tank&&a.enemy!==u.enemy&&a.pace>1.2&&alive(a))continue;
    const gap=(a.tank||u.tank?tkSide(1.64):.78)-D(u.p,a.p);
@@ -2213,7 +2213,7 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
  const first=!blasting;blasting??={};
  if(!visual)for(const u of operation?.civilians?units.concat(operation.civilians):units){
   if(!alive(u)||practice&&u.station!==station||shell&&u.enemy===shell.enemy)continue;
-  const distance=u.tower?p.distanceTo(u.p):Math.max(0,D(p,u.p)-(u.tank?tkSide(0):0));
+  const distance=u.tower?p.distanceTo(u.p):u.kind?.fly?p.distanceTo(u.p.clone().setY(u.p.y+u.aimHeight)):Math.max(0,D(p,u.p)-(u.tank?tkSide(0):0));
   if(distance>=reach||!clear(p,u.p,0,true))continue;
   let power=blastDamage(distance,shell,reach)*(volley?.power||1);
   // It takes a lot of bullets, and a blast counts for as many.
@@ -3819,6 +3819,7 @@ function update(dt){
   }
   if(u.tank&&!u.enemy)escortPace(u);
   if(u.byHand){u.byHand(dt);continue}
+  if(u.kind?.fly){u.kind.fly(u,dt);continue}
   if(u.climb||u.dodge){u.cd-=dt;(u.climb?climbStep:dodgeStep)(u,dt);u.circle.position.copy(u.p);u.circle.position.y+=.048;u.circle.visible=!!u.selected&&!u.enemy;continue}
   if(towers.length&&towerStep(u,dt))continue;
   if(!u.tower&&(operation||ambush||practice||layout||u.role==="medic"||u.role==="engineer")){releaseHull(u);traffic(u,trafficTanks);support(u,dt)}
@@ -4999,7 +5000,7 @@ function hud(){
  }
  if(kids&&u.settled&&u.root.visible)snooze(u);
  if(u.hp<=0||!u.root.visible||u.lost)continue;
- let [x,y]=at(u.p,(u.kind?.tall?2*u.kind.tall:u.role==="commander"?2.34:2.02)+u.model.position.y);
+ let [x,y]=at(u.p,(u.kind?.top||(u.kind?.tall?2*u.kind.tall:u.role==="commander"?2.34:2.02))+u.model.position.y);
  let col=inBlue(u.enemy)?'#52b6ff':u.lost?'#ffdd65':net.owns(u)?'#ff7546':'#ffb347';
  mini.fillStyle='#1d1812';mini.fillRect(mx(u.p.x)-5,mz(u.p.z)-5,10,10);mini.fillStyle=col;mini.fillRect(mx(u.p.x)-3.5,mz(u.p.z)-3.5,7,7);
  y=unitTag(u,x,y,col,tags);

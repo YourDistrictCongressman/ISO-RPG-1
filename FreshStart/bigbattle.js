@@ -418,11 +418,16 @@ function enemyForces(){
 function raid(){
  wave++;const from=buildings.find(b=>b.enemy&&b.type==='barracks'&&b.u.hp>0),works=buildings.some(b=>b.enemy&&b.type==='factory'&&b.u.hp>0);
  if(!from||units.filter(u=>u.enemy&&!u.actor&&alive(u)).length>44)return;
- const n=net.coop?Math.min(14,4+Math.ceil(wave*1.5)):Math.min(9,2+wave),roles=['rifle','rifle','gunner','rifle','bazooka','engineer','medic','bazooka','scout'];
- for(let i=0;i<n;i++){const p=V(from.x-4+(i%5)*1.7,from.z+8+Math.floor(i/5)*1.6),u=fieldUnit(roles[i%roles.length],p.x,p.z,true,0);u.raid=wave;raiders.push(u)}
+ let n=net.coop?Math.min(14,4+Math.ceil(wave*1.5)):Math.min(9,2+wave);const roles=['rifle','rifle','gunner','rifle','bazooka','engineer','medic','bazooka','scout'],role=i=>roles[i%roles.length];
+ // From the fourth raid, every other one sends its last four men in a carrier.
+ if(works&&wave>3&&!(wave%2)&&!kids){const u=fieldUnit('carrier',66,-34,true,0);n-=4;u.cargo=[0,1,2,3].map(i=>role(n+i));u.raid=wave;raiders.push(u)}
+ for(let i=0;i<n;i++){const p=V(from.x-4+(i%5)*1.7,from.z+8+Math.floor(i/5)*1.6),u=fieldUnit(role(i),p.x,p.z,true,0);u.raid=wave;raiders.push(u)}
  if(works&&wave>2&&wave%2){const u=fieldUnit(wave%4===1?'siege':'tank',66,-34,true,0);u.raid=wave;raiders.push(u)}
+ // A helicopter joins every third raid from the sixth, and heads for whatever of yours is nearest.
+ if(works&&wave>5&&wave%3===0&&!kids)gunship(66,-34);
  if(wave===1)say('An SSF raid is on its way.')
 }
+function gunship(x,z){const u=fieldUnit('heli',x,z,true,0);u.seek=()=>aims().sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0]?.p;return u}
 function aims(){const list=[...mine().map(b=>({p:b.u.p,r:Math.max(b.w,b.d)/2+5})),...wells.filter(w=>w.owner===1).map(w=>({p:groundV(w.x,w.z),r:4.6}))];if(!mine().length)list.push({p:ridge.hero.p,r:4});return list}
 const goals=new Map();
 // Shut out, a raider works on the piece in front of him, and a tank rams it.
@@ -435,6 +440,11 @@ function breach(dt){
  }
 }
 function drive(){
+ // The men get out when somebody shoots or is seen, or once they are close to what they came for.
+ for(const u of [...raiders]){
+  const g=goals.get(u.raid);if(!u.cargo?.length||!alive(u)||!(u.aware||u.hp<u.max||g&&D(u.p,g.p)<g.r+8))continue;
+  for(const e of unloadCarrier(u)){e.raid=u.raid;e.aware=u.aware;raiders.push(e)}
+ }
  for(const u of raiders){
   if(!alive(u)||u.breach||u.path.length||u.patrol||u.aware||clock<u.again)continue;u.again=clock+3+Math.random()*2;
   // A whole raid goes for the same thing until it is gone.
@@ -688,7 +698,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
  // A unit the other player has never seen.
  make(kind,x,z,enemy,pilot){
   if(kind==='harvester')return roughneckHarvester(x,z);
-  const u=kind==='norther'?crewedNorther(V(x,z),pilot):fieldUnit(kind,x,z,enemy,0);fogObject(u.root);return u
+  const u=kind==='norther'?crewedNorther(V(x,z),pilot):kind==='heli'?gunship(x,z):fieldUnit(kind,x,z,enemy,0);fogObject(u.root);return u
  },
  parked(u){if(u.openAt!=null)return;u.path=[];u.dummy=u.actor=true;u.selected=u.circle.visible=false;u.openAt=clock;if(byHand)parkTruck(u)},
  hands(u,job){
@@ -701,5 +711,5 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
  },
  handsOf:u=>u.stationJob?.hand?[buildings.indexOf(u.stationJob.hand),u.stationJob.spot]:0,
  // For the scripted check.
- test:{buildings,wells,harvesters,get queue(){return queue},mine,ready,place,setOut,enqueue,train,fits,snap,beginPlacing,turnPlacing,from,dropSpot,TROOPS,ARMOR,grant:n=>{cash=Math.min(store(),cash+n)},cash:()=>cash,raid,get trucks(){return trucks},get carrier(){return carrier},get enemyCore(){return enemyCore},roughneckHarvester,pick,defend,lay,get jobs(){return jobs},barriers,pieceFits,get picked(){return pickedBase},choose,raiders,goals,finds,SEEPS}}
+ test:{buildings,wells,harvesters,get queue(){return queue},mine,ready,place,setOut,enqueue,train,fits,snap,beginPlacing,turnPlacing,from,dropSpot,TROOPS,ARMOR,grant:n=>{cash=Math.min(store(),cash+n)},cash:()=>cash,raid,gunship,get trucks(){return trucks},get carrier(){return carrier},get enemyCore(){return enemyCore},roughneckHarvester,pick,defend,lay,get jobs(){return jobs},barriers,pieceFits,get picked(){return pickedBase},choose,raiders,goals,finds,SEEPS}}
 }

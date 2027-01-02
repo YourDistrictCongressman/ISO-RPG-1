@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 0.99.17: The SSF has a troop carrier and an attack helicopter (Claude)
+- **Files:** `ssf-armor.js`, `vehicles.js`, `behemoth.js`, `game.js`, `editor.js`, `bigbattle.js`, `net.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** The last two vehicles from the drawing Matt was shown with the SSF lineup. Both come only with Big Battle raids, while the SSF still has its factory.
+  - Carrier (from the fourth raid, every other one): eight wheels, a one-man turret, 300 health. It brings the last four men of the raid and lets them out when it is shot at, sees somebody, or is close to its goal.
+  - Helicopter (from the sixth raid, every third one): a chin gun against soldiers, salvos of rockets against armor and buildings, 520 health. Soldiers and tanks can hit it, grenades on the ground cannot. Shot down, it spins to the ground and burns.
+- A vehicle that flies has `kind.fly(u,dt)` and steers itself. `kind.fall` runs its crash, `kind.top` lifts its health bar.
+- **Tested:** in a cloud copy: every kind of Big Battle check, `rail`, `dry`, `tanks`, Test Range vehicles, `ranch --kids`, Quality and menu checks. Two real browsers in co-op: both vehicles move, fight and die in the same places on both screens (within half a metre).
+- **Good to know:** neither comes in a duel or in Kid's Mode. They are not in the editor's list, but `layoutSoldier` takes `carrier` and `heli`.
+
 ### 0.99.16: Two players on the Big Battle Test (Claude)
 - **Files:** `net.js` (new), `server/worker.js`, `server/wrangler.jsonc`, `server/local.cjs`, `tools/relay-check.cjs` (all new), `bigbattle.js`, `game.js`, `battle-kit.js`, `suit.js`, `behemoth.js`, `gun.js`, `tanktest.js`, `vision.js`, `tools/mission-shell.html`, `tools/sim.cjs`, `menu.js`, `README.md`.
 - **What and why:** Matt asked for multiplayer and chose both modes: co-op against the SSF, and red Texans against blue Texans. Two Players in the main menu makes an invite link. The first player's page runs the battle and a small relay passes the messages. How it works is in the README under Two players.

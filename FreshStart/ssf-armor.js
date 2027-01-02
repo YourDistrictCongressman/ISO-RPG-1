@@ -183,3 +183,172 @@ function siegeArmor(link){
 // Slow, thick and heavy-handed: one shell that wrecks a building's front, then a long wait.
 const SIEGE={id:'Siege Tank',tag:'SIEGE',own:true,shoot:()=>false,speed:2.3,turn:1.1,swing:.6,range:18,hit:1.3,armor:208,reach:4,wait:10,loud:1.3,thin:.7};
 function siegeTank(u){return Object.assign(u,{kind:{...SIEGE},hp:620,max:620})}
+
+// ---- Eight-wheeled carrier. Troops ride inside (u.cargo, a list of roles) until unloadCarrier lets them out.
+const CARRIER={id:'Troop Carrier',tag:'APC',own:true,shoot:(u,t)=>spray50(u,t),speed:6.5,turn:2.2,swing:2.6,range:13.5,dip:.5,thin:2,power:[14,4],wide:1.7,tall:1.4};
+function carrierArmor(){
+ if(ssfArmor.has('carrier'))return ssfArmor.get('carrier');
+ const C=FED,Q=Math.PI/2;
+ let s=ssfKit(81);
+ // Cross sections from tail to nose: [z, floor, its half width, belt, its half width, roof, its half width].
+ const ribs=[[-2.72,1,.66,1.3,1.06,1.72,.72],[-2.2,.64,.78,1.26,1.27,2.02,.82],[1.2,.64,.78,1.26,1.27,2.02,.82],[2.02,.76,.72,1.22,1.2,1.46,.94],[2.68,1.02,.5,1.16,.92,1.22,.84]];
+ s.loft(ribs.map(([z,a,w,b,v,c,t])=>[[-t,c],[t,c],[v,b],[w,a],[-w,a],[-v,b]].map(([x,y])=>s.P(x,y,z))),(i,j)=>j===0?C.lite:j===1||j===5?C.steel:j===3?C.dark:C.low);
+ // Worn edges along every fold.
+ const fold=(f)=>{for(let i=1;i<ribs.length;i++)for(const g of [-1,1]){const [p,q]=[ribs[i-1],ribs[i]].map(r=>f(r,g));s.bar(p,q,.045,C.worn)}};
+ fold((r,g)=>[g*r[4],r[3],r[0]]);fold((r,g)=>[g*r[6],r[5],r[0]]);
+ for(const r of [ribs[1],ribs[2],ribs[3]]){s.bar([-r[6],r[5],r[0]],[r[6],r[5],r[0]],.04,C.worn);for(const g of [-1,1])s.bar([g*r[6],r[5],r[0]],[g*r[4],r[3],r[0]],.04,C.worn)}
+ for(let i=0;i<7;i++)s.box(-.48+i*.16,1.5,-2.63,.09,.32,.05,C.black,.17);
+ // Front: two shuttered windows, caged lamps, towing eyes.
+ const tilt=Math.atan2(.56,.82);
+ for(const g of [-1,1]){s.box(g*.4,1.78,1.6,.56,.05,.5,C.worn,tilt);s.box(g*.4,1.802,1.6,.46,.05,.38,C.black,tilt);s.box(g*.4,1.93,1.42,.6,.05,.16,C.steel,tilt*.4);s.lamp(g*.8,1.53,2.02);s.hook(g*.42,1.05,2.7)}
+ // The leaning side wall, by height and distance along. Hatches, the cobalt panel and the grab rails sit on it.
+ for(const g of [-1,1]){
+  const on=(z,y,up=0)=>{const k=(y-1.26)/.76;return s.P(g*(1.27-.45*k+up),y+up*.55,z)},quad=(z0,z1,y0,y1,c,up)=>{const q=[on(z1,y0,up),on(z0,y0,up),on(z0,y1,up),on(z1,y1,up)];g>0?s.quad(...q,c):s.quad(...q.reverse(),c)};
+  const line=(p,q,w,c=C.worn)=>s.bar([p.x,p.y,p.z],[q.x,q.y,q.z],w,c);
+  quad(-.78,.22,1.3,1.98,C.cobalt,.012);s.badge((u,v,up)=>on(-.28-g*u,1.65+v*.86,up+.016),.27);for(const z of [-.78,.22])line(on(z,1.3,.01),on(z,1.98,.01),.035);
+  for(const z of [.66,-1.34]){
+   quad(z-.36,z+.36,1.36,1.88,C.black,.012);
+   s.box(g*1.1,1.45,z,.16,.12,.64,0x6f3f24);s.box(g*.98,1.62,z,.08,.24,.64,0x5b321d);
+   for(const e of [-.38,.38])line(on(z+e,1.33,.03),on(z+e,1.9,.03),.06);for(const y of [1.33,1.9])line(on(z-.38,y,.03),on(z+.38,y,.03),.06);
+   // The door folded down below its opening.
+   s.box(g*1.43,1.2,z,.38,.05,.7,C.steel,0,0,-g*.75);s.box(g*1.56,1.07,z,.06,.06,.72,C.worn);s.bar([g*1.4,1.27,z-.2],[g*1.4,1.27,z+.2],.03,C.worn);for(const e of [-.33,.33])line(on(z+e,1.62,.03),s.P(g*1.5,1.13,z+e),.02,C.dark)
+  }
+  line(on(1.22,1.5,.07),on(1.22,1.85,.07),.04);line(on(-2.02,1.5,.07),on(-2.02,1.85,.07),.04);
+  for(let i=0;i<4;i++)s.box(g*.95,.98,[1.66,.58,-.5,-1.6][i],.35,.16,.16,C.dark)
+ }
+ // Roof: hatches, a railed rack with its bundle, and the aerial.
+ s.box(-.4,2.05,-.25,.5,.05,.5,C.steel);s.box(.4,2.05,-.25,.5,.05,.5,C.steel);for(const g of [-1,1])s.box(g*.4,2.09,-.25,.22,.03,.05,C.worn);
+ for(const g of [-1,1]){s.bar([g*.7,2.26,-.85],[g*.7,2.26,-2.1],.04,C.worn);for(const z of [-.85,-1.47,-2.1])s.bar([g*.7,2,z],[g*.7,2.26,z],.035,C.worn)}for(const z of [-.85,-2.1])s.bar([-.7,2.26,z],[.7,2.26,z],.04,C.worn);
+ s.geo(new T.IcosahedronGeometry(1,1),0,2.2,-1.48,.6,.24,.56,C.canvas,0,0,0,.1);for(const z of [-1.7,-1.25])s.box(0,2.2,z,.74,.5,.06,C.strap);
+ s.rod(-.62,2.1,-.62,.1,.2,C.low);s.rod(-.62,2.75,-.62,.024,1.2,C.dark);
+ const hull=s.done('Carrier hull');
+ // One wheel, turned about for the other side: a fat ribbed tire and a dished hub.
+ s=ssfKit(82);const tire=new T.CylinderGeometry(1,1,1,18),ring=(r,w,x,c)=>s.geo(tire,x,0,0,r,w,r,c,0,0,Q);
+ ring(.46,.36,0,0x3a332c);for(let i=0;i<16;i++){const a=i*Q/4;for(const d of [-.1,.1])s.box(d,.475*Math.cos(a+d*.9),.475*Math.sin(a+d*.9),.17,.06,.1,0x4c4238,a+d*.9)}
+ for(const e of [-1,1]){ring(.29,.03,e*.175,C.worn);ring(.25,.03,e*.185,C.low);ring(.13,.1,e*.19,C.steel);ring(.06,.1,e*.22,C.worn);for(let i=0;i<6;i++){const a=i*Q*2/3;s.rod(e*.205,.19*Math.cos(a),.19*Math.sin(a),.045,.03,C.worn,0,0,Q)}}
+ const wheel=s.done('Carrier wheel');
+ s=ssfKit(83);
+ s.turned(0,0,[[0,.62],[.1,.62],[.12,.6,C.worn],[.46,.36],[.5,.33,C.worn],[.52,0,C.steel]],C.steel,16);s.turned(-.02,-.05,[[.5,.16],[.58,.16],[.6,.13,C.worn],[.62,0,C.steel]],C.steel,12);
+ for(let i=0;i<10;i++){const a=i*Q*.4+.3;s.box(.55*Math.sin(a),.2,.55*Math.cos(a),.16,.08,.05,C.black,0,a)}
+ const turret=s.done('Carrier turret');
+ s=ssfKit(84);s.box(0,0,.02,.22,.24,.34,C.low);s.box(0,.13,.02,.24,.03,.36,C.worn);
+ s.pipe(0,0,.18,[[0,.085],[.1,.085],[.12,.07,C.worn],[.14,.06],[.62,.06],[.64,.045],[.92,.045],[.94,.065,C.worn],[1.06,.065],[1.07,.03,C.black],[1,0,C.black]],C.low,10);for(let i=0;i<5;i++)for(let j=0;j<5;j++){const a=j*Q*.8+i*.5;s.box(.06*Math.sin(a),.06*Math.cos(a),.4+i*.09,.03,.03,.045,C.black,0,0,-a)}
+ const gun=s.done('Carrier gun');
+ const made={hull,wheel,turret,gun};ssfArmor.set('carrier',made);return made
+}
+function spawnCarrier(x,z){
+ const made=carrierArmor(),root=new T.Group(),model=new T.Group(),body=new T.Group(),turret=new T.Group(),cradle=new T.Group(),slide=new T.Group(),tip=new T.Object3D(),mag=new T.Object3D(),tracks=[],o=new T.Object3D();
+ // armorHit tests the first child of the model, the body and the turret. Each row of wheels is a track.
+ for(const g of [1,-1]){
+  const row=new T.InstancedMesh(made.wheel.geometry,made.wheel.material,4);row.castShadow=row.receiveShadow=true;row.frustumCulled=false;row.position.set(g*1.08,.5,0);row.distance=0;
+  row.roll=()=>{[1.66,.58,-.5,-1.6].forEach((d,i)=>{o.position.set(0,0,d);o.rotation.set(row.distance/.5%(2*Math.PI),i<2?root.userData.lock*(i?.55:1)||0:0,0,'YXZ');o.updateMatrix();row.setMatrixAt(i,o.matrix)});row.instanceMatrix.needsUpdate=true};
+  row.roll();tracks.push(row);model.add(row)
+ }
+ model.add(body);body.add(made.hull.clone(),turret);turret.position.set(0,2.02,.72);turret.add(made.turret.clone(),cradle);cradle.position.set(0,.27,.44);cradle.add(slide);slide.position.z=-.09;slide.add(made.gun.clone(),tip,mag);tip.position.z=1.28;mag.position.set(-.1,.05,.1);
+ root.add(model);scene.add(root);root.position.copy(groundV(x,z));
+ const u=tankUnit({root,model,body,tracks,turret,cradle,guns:[tip],rise:2.02},true,0x2776e4);
+ return Object.assign(u,{kind:{...CARRIER},mag,hp:300,max:300,cargo:[]})
+}
+// Everybody out: they step down beside the hull, two doors a side. Returns the men.
+function unloadCarrier(u){
+ const a=u.root.rotation.y,out=u.cargo.splice(0).map((role,i)=>{
+  const s=i%2?-1:1,d=[.66,-1.34,-.3,1.6][(i>>1)%4],r=2+.7*(i>>3),e=fieldUnit(role,u.p.x+s*r*Math.cos(a)+d*Math.sin(a),u.p.z-s*r*Math.sin(a)+d*Math.cos(a),true,a+s*Math.PI/2);e.post=false;return e
+ });
+ if(out.length)report('gate',u.p,'',.8);return out
+}
+
+// ---- Attack helicopter. It flies over everything, so it steers itself and never joins the traffic on the ground.
+// It circles whoever it is after, with a chin gun and a salvo of rockets for armor and buildings.
+// u.seek() says where to look for work. Shells burst on the ground beneath it without reaching it.
+const HELI={id:'Attack Helicopter',tag:'HELI',own:true,speed:8.5,swing:3,range:14,dip:1.1,power:[11,3],rocket:[70,45],wait:10,high:5.4,tall:6.9,top:9.4,wide:2,
+ shoot(u,t){
+  if(t.tank&&clock>=(u.salvo||0)){
+   u.pod=(u.pod||0)+1;const tip=u.pods[u.pod%2],a=tip.getWorldPosition(V(0,0)),aim=t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1)),dir=aim.sub(a).normalize();
+   dir.x+=(rand()-.5)*.05;dir.z+=(rand()-.5)*.05;dir.normalize();
+   const m=prop(a.x,a.z,a.y,.1,.1,.36,iron,pole);m.scale.set(.1,.36,.1);m.lookAt(a.clone().add(dir));m.rotateX(Math.PI/2);
+   shots.push({m,u,forced:u.forced,v:dir.multiplyScalar(30),ttl:(unitRange(u)+4)/30,rocket:true,power:u.kind.rocket});barrelSmoke(a,dir.clone().normalize());report('grenade',a);
+   u.salvo=u.pod%4?0:clock+u.kind.wait;u.cd=.22;return true
+  }
+  return spray50(u,t)
+ },
+ fly(u,dt){
+  const F=u.flight??={v:V(0,0),side:1,look:0,sway:rand()*6},k=u.kind;u.cd-=dt;
+  if(clock>=F.look||F.t&&!alive(F.t)){
+   F.look=clock+.5;
+   F.t=u.holdFire||u.absorbed?null:units.filter(o=>alive(o)&&o.enemy!==u.enemy&&!o.lost&&!(o.dummy&&o.kind&&!o.kind.structure)&&D(u.p,o.p)<k.range).sort((a,b)=>D(a.p,u.p)+plainWalls(a)-D(b.p,u.p)-plainWalls(b))[0]||null
+  }
+  const t=u.aware=F.t,to=t?.p||u.seek?.();let want=V(0,0);
+  if(to){
+   // Round the target at nine metres, a little ahead of where it is now. Turns back at the edge of the map.
+   const a=Math.atan2(u.p.x-to.x,u.p.z-to.z)+(t?.42*F.side:0),goal=groundV(to.x+9*Math.sin(a),to.z+9*Math.cos(a));if(t&&outOfPlay(goal)>-2&&clock>(F.turned||0)){F.side*=-1;F.turned=clock+3}
+   want=goal.sub(u.p).setY(0);const d=want.length();if(d)want.setLength(Math.min(t?3.6:k.speed,d*.9))
+  }
+  const push=want.sub(F.v),most=dt*5;if(push.length()>most)push.setLength(most);F.v.add(push);u.p.addScaledVector(F.v,dt);u.p.y=heightAt(u.p.x,u.p.z);u.moving=F.v.length()>.3;
+  const yaw=t?Math.atan2(t.p.x-u.p.x,t.p.z-u.p.z):F.v.length()>.6?Math.atan2(F.v.x,F.v.z):u.root.rotation.y;
+  u.root.rotation.y+=clamp(wrap(yaw-u.root.rotation.y),-dt*1.7,dt*1.7);
+  // restHull() adds base to the ground's height, so the shared aiming code works from up here.
+  u.rest=null;u.base=(u.base??0)+clamp(k.high-(u.base??0),-dt*3,dt*3);tankPose(u,t,dt);
+  const s=Math.sin(u.root.rotation.y),c=Math.cos(u.root.rotation.y),w=F.sway+clock;
+  u.model.position.y+=.12*Math.sin(w*1.3);u.model.rotation.set(.045*(F.v.x*s+F.v.z*c)+.02*Math.sin(w),0,-.05*(F.v.x*c-F.v.z*s)+.03*Math.sin(w*.7));
+  u.rotor.rotation.y+=dt*23;u.tail.rotation.x+=dt*37;rotorBeat(u,clock,.8*clamp(1-Math.hypot(u.p.x-focus.x,u.p.z-focus.z)/38,0,1))
+ },
+ // Shot down: it spins to the ground and burns there as any wreck does. True while it is still falling.
+ fall(u,w){
+  if(w.down)return false;
+  const last=1.3,t=w.settled?last:clock-w.at,k=Math.min(1,t/last);w.yaw0??=u.root.rotation.y;
+  if(k<1){u.model.position.y=(u.base||0)*(1-k*k);u.model.rotation.set(.22*k,0,w.sign*.4*k);u.root.rotation.y=w.yaw0+w.sign*4.4*k*k;u.rotor.rotation.y=clock*17;return true}
+  w.down=true;u.base=0;u.model.position.y=-.12;w.slope.set(.07,0,w.sign*.16);w.posed=null;u.rotor.rotation.set(.1,1,.07);
+  if(!w.settled){explosion(u.p.clone().setY(u.p.y+.6),true,u.station);report('blast',u.p)}return false
+ }
+};
+function heliArmor(){
+ if(ssfArmor.has('heli'))return ssfArmor.get('heli');
+ const C=FED,Q=Math.PI/2,GLASS=0x3c2c26;
+ let s=ssfKit(91);
+ // Ribs from tail to nose: [z, belly, top, half width].
+ const ribs=[[-5.1,1.78,2.12,.15],[-4.1,1.66,2.12,.2],[-3.5,1.58,2.12,.24],[-2.5,1.3,2.16,.4],[-1.5,.92,2.3,.66],[-.7,.74,2.36,.8],[.7,.72,2.2,.8],[1.75,.76,1.78,.68],[2.6,.86,1.46,.5],[3.05,1,1.28,.26]],fold=[];
+ const rings=ribs.map(([z,a,b,w])=>{const h=b-a,r=[[-w*.55,b],[w*.55,b],[w,b-h*.3],[w,a+h*.3],[w*.6,a],[-w*.6,a],[-w,a+h*.3],[-w,b-h*.3]].map(([x,y])=>s.P(x,y,z));fold.push(r);return r});
+ s.loft(rings,(i,j)=>i===2?C.cobalt:j===0?C.lite:j===4?C.low:C.steel);
+ for(let i=4;i<fold.length;i++)for(const j of [2,3,6,7])s.bar(fold[i-1][j].toArray(),fold[i][j].toArray(),.035,C.worn);
+ for(const i of [2,3,5,6,7,8])for(let j=0;j<8;j++)s.bar(fold[i][j].toArray(),fold[i][(j+1)%8].toArray(),.03,C.worn);
+ // Two stepped cockpits. Rows: [z, foot, its half width, top, its half width].
+ for(const rows of [[[2.72,1.42,.42,1.46,.36],[2.2,1.55,.52,1.98,.3],[1.5,1.7,.56,2.12,.32],[1.3,1.8,.56,2.1,.32]],[[1.42,1.85,.56,2.02,.36],[.9,2,.58,2.56,.32],[.1,2.1,.6,2.66,.34],[-.35,2.2,.56,2.4,.34]]]){
+  const R=rows.map(([z,a,w,b,v])=>[[-v,b],[v,b],[w,a],[-w,a]].map(([x,y])=>s.P(x,y,z))).reverse();s.loft(R,GLASS);
+  for(let i=0;i<4;i++){for(const j of [0,1,2,3])if(i)s.bar(R[i-1][j].toArray(),R[i][j].toArray(),.05,C.worn);for(const [p,q] of [[0,1],[1,2],[3,0]])s.bar(R[i][p].toArray(),R[i][q].toArray(),.05,C.worn)}
+ }
+ for(const g of [-1,1]){
+  // Cobalt panel with the badge, flat on the widest part of the side.
+  const x=g*.815,q=[[.68,1.2],[-.5,1.2],[-.5,1.88],[.68,1.88]].map(([z,y])=>s.P(x,y,z));g>0?s.quad(...q,C.cobalt):s.quad(...q.reverse(),C.cobalt);s.badge((u,v,up)=>s.P(x+g*up,1.54+v,(.16)-g*u),.27);
+  // Engine pods, stub wings and the rocket pods under them.
+  s.pipe(g*.74,2.34,-1.5,[[0,0],[0,.2,C.black],[.02,.27,C.worn],[.5,.34],[1.5,.36],[1.55,.38,C.worn],[1.68,.37,C.worn],[1.68,.28,C.worn],[1.3,.24,C.black],[1.3,0,C.black]],C.steel,14);s.pipe(g*.74,2.34,-.7,[[0,.36],[0,.375],[.07,.375],[.07,.36]],C.worn,14);s.box(g*.45,2.25,-.6,.5,.3,1.1,C.low);
+  s.slab([[-1.2,1.26],[-1.15,1.42],[-.35,1.46],[-.15,1.36],[-.35,1.28]],g*.5,g*2.25,C.steel,C.lite);s.box(g*2.27,1.36,-.67,.08,.26,1.15,C.worn);
+  s.pipe(g*1.72,1.02,-1.3,[[0,0],[0,.18],[.12,.27],[1.15,.27],[1.17,.285,C.worn],[1.27,.285,C.worn],[1.27,.01,C.low]],C.steel,12);s.box(g*1.72,1.27,-.7,.1,.14,.5,C.low);
+  for(let i=0;i<7;i++){const a=i*Q*2/3,r=i<6?.17:0;s.pipe(g*1.72+r*Math.sin(a),1.02+r*Math.cos(a),-.03,[[0,.058],[.006,.058],[.006,0]],C.black,8)}
+  // Landing gear.
+  s.bar([g*.5,.85,.5],[g*1.02,.3,.2],.1,C.low);s.bar([g*.55,.85,-.3],[g*1.02,.34,.14],.07,C.worn);for(const [r,w,o,c] of [[.3,.2,0,C.dark],[.17,.22,.01,C.steel],[.08,.26,.01,C.worn]])s.geo(new T.CylinderGeometry(r,r,w,14),g*(1.16+o),.3,.18,1,1,1,c,0,0,Q);
+  for(const [r,w,c] of [[.21,.1,C.dark],[.1,.13,C.worn]])s.geo(new T.CylinderGeometry(r,r,w,12),g*.1,.21,1.75,1,1,1,c,0,0,Q);
+  s.slab([[-4.95,1.95],[-4.85,2],[-4.45,2],[-4.3,1.93]],g*.14,g*.95,C.worn,C.steel)
+ }
+ s.bar([0,.85,1.7],[0,.22,1.75],.09,C.low);
+ // Fin, its lower half, and the mast.
+ s.slab([[-4.35,2.08],[-5.15,3.3],[-5.6,3.34],[-5.2,1.85]],-.07,.07,C.steel,C.worn);s.slab([[-5.2,1.9],[-5.55,1.2],[-5.3,1.2],[-4.6,1.8]],-.05,.05,C.steel,C.worn);s.geo(new T.CylinderGeometry(.13,.13,.3,10),.12,3.06,-5.25,1,1,1,C.low,0,0,Q);
+ s.turned(0,-.35,[[2.3,.34],[2.5,.3],[2.52,.33,C.worn],[2.6,.33,C.worn],[2.62,.16],[3,.14]],C.low,14);
+ const hull=s.done('Helicopter hull');
+ const blade=(s,n,r,w,y,tip)=>{for(let i=0;i<n;i++){const a=i*4*Q/n+.4,f=(d,e)=>{const p=s.P(d*Math.sin(a)+e*Math.cos(a),y-.0045*d*d,d*Math.cos(a)-e*Math.sin(a));return p};
+   s.bar([0,y,0],f(.9,0).toArray(),.1,C.low);const sec=[.7,1.2,r*.9,r].map(d=>[[-w,.0],[-w*.3,.035],[w,0],[-w*.3,-.03]].map(([e,h])=>f(d,e).add(s.P(0,h,0))));
+   for(let j=1;j<4;j++)for(let m=0;m<4;m++){const o=(m+1)%4,c=j===3?C.gold:tip;s.quad(sec[j-1][m],sec[j][m],sec[j][o],sec[j-1][o],c);s.quad(sec[j-1][o],sec[j][o],sec[j][m],sec[j-1][m],c)}}};
+ s=ssfKit(92);blade(s,4,4.1,.19,0,C.low);s.turned(0,0,[[-.14,.17],[-.06,.3,C.worn],[.06,.3,C.worn],[.14,.22],[.2,0]],C.steel,14);const rotor=s.done('Helicopter rotor');
+ s=ssfKit(93);for(let i=0;i<4;i++){const a=i*Q+.5;s.box(0,.45*Math.cos(a),.45*Math.sin(a),.03,.72,.14,C.low,a);s.box(0,.83*Math.cos(a),.83*Math.sin(a),.032,.12,.14,C.gold,a)}s.geo(new T.CylinderGeometry(.1,.1,.16,10),0,0,0,1,1,1,C.worn,0,0,Q);const tail=s.done('Tail rotor');
+ s=ssfKit(94);s.turned(0,0,[[-.16,.2],[0,.25],[.1,.25,C.worn],[.12,0]],C.low,12);const turret=s.done('Chin turret');
+ s=ssfKit(95);s.pipe(0,0,-.2,[[0,0],[0,.14],[.4,.17],[.42,.13,C.worn]],C.steel,10);for(let i=0;i<5;i++){const a=i*Q*.8;s.pipe(.07*Math.sin(a),.07*Math.cos(a),.2,[[0,.03],[.72,.03],[.72,0,C.black]],C.dark,6)}for(const z of [.5,.82])s.pipe(0,0,z,[[0,0],[0,.115],[.06,.115],[.06,0]],C.worn,10);const gun=s.done('Chin gun');
+ const made={hull,rotor,tail,turret,gun};ssfArmor.set('heli',made);return made
+}
+function spawnHeli(x,z){
+ const made=heliArmor(),root=new T.Group(),model=new T.Group(),body=new T.Group(),turret=new T.Group(),cradle=new T.Group(),slide=new T.Group(),tip=new T.Object3D(),mag=new T.Object3D(),put=(m,p,...at)=>{const o=m.clone();o.position.set(...at);p.add(o);return o};
+ // armorHit tests the first child of the model, the body and the turret.
+ const rotor=put(made.rotor,model,0,3.08,-.35);model.add(body);put(made.hull,body,0,0,0);body.add(turret);turret.position.set(0,.74,2.3);put(made.turret,turret,0,0,0);turret.add(cradle);cradle.position.set(0,-.14,.1);cradle.add(slide);slide.position.z=-.09;put(made.gun,slide,0,0,0);slide.add(tip,mag);tip.position.z=.95;
+ const tail=put(made.tail,body,.3,3.06,-5.25),pods=[-1,1].map(g=>{const p=new T.Object3D();p.position.set(g*1.72,1.02,.15);body.add(p);return p});
+ root.add(model);scene.add(root);root.position.copy(groundV(x,z));
+ const u=tankUnit({root,model,body,tracks:[],turret,cradle,guns:[tip],rise:.74},true,0x2776e4);
+ return Object.assign(u,{kind:{...HELI},mag,rotor,tail,pods,hp:520,max:520,base:HELI.high,aimHeight:HELI.high+1.45})
+}

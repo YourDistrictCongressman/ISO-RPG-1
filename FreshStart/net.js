@@ -136,7 +136,7 @@ if(net.on)(()=>{
   post({s:out,c:r2(clock)})
  }
  const flags=['watch','prone','passive','spreadOut','keepBack','fleeing','holdFire','leaving','post','dummy'];
- const kindOf=u=>u.kind?.harvester?'harvester':u.kind?.mech||(u.tank?u.kind?.tag==='SIEGE'?'siege':u.kind?'car':'tank':u.role);
+ const kindOf=u=>u.kind?.harvester?'harvester':u.kind?.mech||(u.tank?({SIEGE:'siege',APC:'carrier',HELI:'heli'})[u.kind?.tag]||(u.kind?'car':'tank'):u.role);
  function card(u){
   const c={k:kindOf(u),e:sideFor(u),h:Math.ceil(u.hp),m:Math.round(u.max),f:flags.reduce((n,k,i)=>n|(u[k]?1<<i:0),0)};
   const path=(u.yielding?.path||u.path).slice(0,16);if(path.length)c.g=path.flatMap(p=>[r2(p.x),r2(p.z)]);
@@ -286,9 +286,14 @@ if(net.on)(()=>{
   if(net.guest)moveUnit=(u,aim,dt)=>{
    const t=truth.get(u);if(!t?.p)return walk(u,aim,dt);u.yielding=null;
    while(t.path.length>1&&D(u.p,t.path[0])<.5)t.path.shift();
-   u.path=t.path;const went=walk(u,aim,dt),dx=t.p[0]-u.p.x,dz=t.p[1]-u.p.z,far=Math.hypot(dx,dz);
+   u.path=t.path;const went=walk(u,aim,dt);follow(u,dt);return went
+  };
+  // A helicopter works out its own flight on both screens, and never comes through moveUnit.
+  const fly=HELI.fly;if(net.guest)HELI.fly=(u,dt)=>{fly(u,dt);follow(u,dt)};
+  const follow=(u,dt)=>{
+   const t=truth.get(u);if(!t?.p)return;const dx=t.p[0]-u.p.x,dz=t.p[1]-u.p.z,far=Math.hypot(dx,dz);
    if(far>5){u.p.x=t.p[0];u.p.z=t.p[1]}else if(far>.03&&!u.climb){const k=Math.min(1,dt*(far>1.5?6:3));u.p.x+=dx*k;u.p.z+=dz*k}
-   if(u.tank)u.root.rotation.y+=wrap(t.p[2]-u.root.rotation.y)*Math.min(1,dt*4);return went
+   if(u.tank)u.root.rotation.y+=wrap(t.p[2]-u.root.rotation.y)*Math.min(1,dt*4)
   };
   const step=update;let due=0;
   update=dt=>{

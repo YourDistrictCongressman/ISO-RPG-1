@@ -12,19 +12,7 @@ const HUMVEE={
  seats:[{at:[.56,.42,-.1],wheel:[.56,1.37,.17]},{at:[0,-1.03,-.17],on:'turret',gun:true},{at:[-.56,.42,-.1]},{at:[.56,.42,-.88]},{at:[-.56,.42,-.88]}],
  doors:[[2.05,.1],[-2.05,.1],[2.05,-1],[-2.05,-1],[0,-3.3]],
  // A burst from the .50, then a breath.
- shoot(u,t){
-  if(!gunReady(u))return true;
-  const tip=u.guns[0],a=tip.getWorldPosition(V(0,0)),dir=t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0))).sub(a).normalize(),spread=u.pace>1?.085:.05;
-  dir.applyAxisAngle(Y,(rand()-.5)*spread);dir.y+=(rand()-.5)*spread*.5;dir.normalize();
-  const m=prop(a.x,a.z,a.y,.05,.8,.05,0xffdd66);m.castShadow=false;m.material=glow;m.geometry=tracer;
-  if(kids){m.geometry=ball;m.scale.set(.13,.13,.65);m.material=waterMat}
-  m.lookAt(a.clone().add(dir));
-  ejectCase(u,dir);if(!kids)muzzleFlash(u,tip);
-  shots.push({m,u,forced:u.forced,v:dir.clone().multiplyScalar(weapons.bullet),ttl:(unitRange(u)+2)/weapons.bullet,power:[26,8]});
-  report('gunner',a,'',1.25);gunfire(u);if(!(clock<u.nextNoise)){hearNoise(u.p,23,u);u.nextNoise=clock+1.2}
-  tip.parent.position.z=-.15;u.spring-=.05*Math.cos(u.turret.rotation.y);u.holdBearingUntil=clock+3;
-  u.burst=(u.burst||0)+1;u.cd=u.burst%7?.11:.45;return true
- },
+ shoot(u,t){return !gunReady(u)||spray50(u,t)},
  // Wheels cannot turn on the spot. He swings round in an arc, or backs up when there is no room ahead.
  steer(u,path,yaw,dt){
   const err=wrap(yaw-u.root.rotation.y);
@@ -46,6 +34,19 @@ const HUMVEE={
  },
  tip:'Select soldiers and press Load driver, Load gunner or Load passengers. Or right-click the Humvee: the first drives, the second takes the .50 caliber and three ride.'
 };
+// One round of a vehicle's machine gun, in bursts of seven.
+function spray50(u,t){
+ const tip=u.guns[0],a=tip.getWorldPosition(V(0,0)),dir=t.p.clone().addScaledVector(Y,t.aimHeight??(t.tank?tk(.92):1+(t.model?.position.y||0))).sub(a).normalize(),spread=u.pace>1?.085:.05;
+ dir.applyAxisAngle(Y,(rand()-.5)*spread);dir.y+=(rand()-.5)*spread*.5;dir.normalize();
+ const m=prop(a.x,a.z,a.y,.05,.8,.05,0xffdd66);m.castShadow=false;m.material=glow;m.geometry=tracer;
+ if(kids){m.geometry=ball;m.scale.set(.13,.13,.65);m.material=waterMat}
+ m.lookAt(a.clone().add(dir));
+ ejectCase(u,dir);if(!kids)muzzleFlash(u,tip);
+ shots.push({m,u,forced:u.forced,v:dir.clone().multiplyScalar(weapons.bullet),ttl:(unitRange(u)+2)/weapons.bullet,power:u.kind.power||[26,8]});
+ report('gunner',a,'',1.25);gunfire(u);if(!(clock<u.nextNoise)){hearNoise(u.p,23,u);u.nextNoise=clock+1.2}
+ tip.parent.position.z=-.15;u.spring-=.05*Math.cos(u.turret.rotation.y);u.holdBearingUntil=clock+3;
+ u.burst=(u.burst||0)+1;u.cd=u.burst%7?.11:.45;return true
+}
 // ---- The gun. Built facing +z about the pin it tilts on.
 function heavyGun(parent){
  const s=sculpt(50),steel=kids?0x1689c9:0x34373a,dark=kids?0x0f5c96:0x1d2022,worn=kids?0xffd23c:0x6d7072,brass=kids?0x4ceaff:0xd9a348,can=kids?0xff7026:0x4d583a,lid=kids?0xffa52b:0x5f6b48;
