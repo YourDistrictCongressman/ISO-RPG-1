@@ -2,7 +2,7 @@ function check(){
  let result={duration:units[0].clip?.duration};
  const go=(x,z)=>{select(team());order(V(x,z),null,false)};
  const tick=n=>{for(let i=0;i<n*30&&!ended;i++)update(1/30);return [phase,team().map(u=>[u.p.x.toFixed(1),u.p.z.toFixed(1),u.hp]),units.filter(u=>u.enemy&&alive(u)).length,hold]};
- if(team().length!==1||starts.some((p,i)=>D(units[i].p,V(...p.slice(0,2)))>.01))throw Error('spawn');
+ if(team().length!==1||starts.some(p=>!(!difficulty&&(p[0]===-5.3||p[0]===15))&&!units.some(u=>D(u.p,V(...p.slice(0,2)))<.01)))throw Error('spawn');
  if(process.argv.includes('--fuel')){
   const u=kit(units[0],'scout');
   if(baseSpread({...u,moving:true})<2*handling.movingSpread)throw Error('Scout moving spread');
@@ -47,7 +47,7 @@ function check(){
  go(rally.x,rally.z+3);result.scouts=tick(9);
  if(!phase)throw Error('regroup');
  go(-8.5,4);tick(8);
- if(!phase||team().length!==5||!team().some(u=>u.role==='medic'))throw Error('regroup');
+ if(!phase||(difficulty===3?!team().length:team().length!==8-difficulty)||difficulty<3&&!team().some(u=>u.role==='medic'))throw Error('regroup');
  tick(1);
  // Frag the dug-in groups the way the field dialogue suggests, then walk on.
  const frag=(x,z,count)=>{

@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 0.99.34: Dry Creekbed, guards at their posts and four difficulty levels (Claude)
+- **Files:** `reactions.js`, `creek.js`, `game.js`, `settings.js`, `menu.js`, `README.md`, `tools/check.js`, `tools/field.js`, `tools/sim.cjs`, `tools/stash-test.js` (new).
+- **What and why:** Matt found the first mission much harder. Nothing had been added. Guards at the back ran up the map: whoever saw a teammate fall ran to the body, up to 20 m (`alertWitnesses`), and the relay gunner forgot his post after a quiet spell and then wandered off (`contactTick`). Guards here now fight within 9 m of their posts and the gunner goes back to his gun (`garrison`, `offPost`).
+- **Difficulty:** Very Hard is new. Soldiers against SSF, Easy to Very Hard: 8 to 12, 7 to 14, 6 to 15, 5 to 16. The early Machine Gunner from Hard is gone. The wash patrol is one man on Hard, two on Very Hard. The map readers react more slowly below Very Hard.
+- **Supplies:** two of four buildings, picked at each start, hold medical supplies and a resupply case (`stashSupplies`). A soldier walks over and opens them, and no Medic is needed.
+- **Tested:** in a cloud copy, scripted battles won: Easy 8 of 8, Medium 26 of 26, Hard 4 of 8, Very Hard 1 of 8. On Medium without grenades or pauses to heal: 6 of 6, against 2 of 6 before. Every case reached and opened (`dry 43 --stash`), field, combat, tactics, menu and Quality checks. Ranch, rail, base, locks, porch, airfield, radar, harbor and range give the same output as before.
+- **Good to know:** the other missions still have both guard faults, left alone until Matt decides. Very Hard plays like Hard there. `ambush 45` fails with "LZ not secured" with and without this change.
+
 ### 0.99.33: Glass breaks (Claude)
 - **Files:** `debris.js`, `game.js`, `interaction.js`, `quality.js`, `sounds.js`, `mechs.js`, `tools/tanks.js`, `tools/quality-test.cjs`, `menu.js`, `README.md`.
 - **What and why:** Matt: "I want all the glass in the game to be breakable. Have this only on high and very high graphics settings." Windows on buildings, doors, cars, trucks, trains and ships, and cockpits such as the Norther's and the SSF helicopter's. New "Breakable glass" choice in Graphics options, on for High and Ultra.

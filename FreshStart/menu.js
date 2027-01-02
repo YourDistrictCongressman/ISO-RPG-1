@@ -21,7 +21,7 @@ function backdrop(){
  const art=document.getElementById('art');
  // A phone shows a still picture here and keeps its memory for the mission.
  document.body.classList.toggle('phone',onPhone);if(onPhone)return;
- const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09933'+(motion?.matches?'&freeze=1':'');
+ const src=prefs.kids?null:'splash.html?mission=range&portrait=1&live=1&volume=0&shadows='+(prefs.shadowDetail>0)+'&smoothing='+prefs.smoothing+'&build=09934'+(motion?.matches?'&freeze=1':'');
  if(portrait?.getAttribute('src')===src)return;
  portrait?.remove();portrait=null;
  if(!src)return;
@@ -39,7 +39,7 @@ motion?.addEventListener('change',backdrop);
 function theme(){
  document.body.classList.toggle('kids',prefs.kids);
  document.getElementById('art').hidden=false;
- foot.textContent='OA  /  0.99.33'+(prefs.kids?'     +     KID\'S MODE':'')
+ foot.textContent='OA  /  0.99.34'+(prefs.kids?'     +     KID\'S MODE':'')
 }
 function back(to='home'){return '<a class="back" href="#'+to+'">&larr; Back</a>'}
 function badge(t){return '<span class="mark" style="--team:'+teams[t]+'"></span>'}
@@ -56,7 +56,7 @@ function menu(){
  let html='';
  const listing=view==='select'||view==='campaign',testing=view==='debug';
  document.body.classList.toggle('listing',listing||testing);
- const start='mission.html?build=09933&'+new URLSearchParams(prefs);
+ const start='mission.html?build=09934&'+new URLSearchParams(prefs);
  if(listing){
   html='<h2>'+(view==='campaign'?'Campaign':'Mission Select')+'</h2>';
   html+='<div class="tabs">'+names.map(t=>'<a aria-current="'+(team===t?'page':'false')+'" style="--team:'+teams[t]+'" href="#'+view+'/'+t+'">'+badge(t)+t+'</a>').join('')+'</div>';
@@ -80,8 +80,8 @@ function menu(){
  }else if(view==='settings'){
   html=`<h2>Settings</h2><label>Kid's Mode<input id="kids" type="checkbox"></label>
    <p>Water blasters, balloons and naps. No blood or smoking.</p>
-   <label>Difficulty <output id="level"></output><input id="difficulty" type="range" min="0" max="2" step="1"></label>
-   <p>Easy gives your units 20% more health. Hard takes 20% away.</p>
+   <label>Difficulty <output id="level"></output><input id="difficulty" type="range" min="0" max="3" step="1"></label>
+   <p>Easy gives your units 20% more health. Hard and Very Hard take 20% away. Dry Creekbed also changes how many soldiers each side has.</p>
    <label>Sound volume<input id="volume" type="range" min="0" max="100"></label>
    ${onPhone?'':`<label>Left-click orders (Classic RTS)<input id="leftOrders" type="checkbox"></label>
    <p>Left-click a unit to pick it, then left-click to move or attack. Right-click clears the selection.</p>`}
@@ -137,7 +137,7 @@ function menu(){
    theme();if(key==='kids')backdrop();if(unlock)menu()
   }
  }
- const levelText=()=>{const el=document.getElementById('level');if(el)el.value=['Easy','Medium','Hard'][prefs.difficulty]};
+ const levelText=()=>{const el=document.getElementById('level');if(el)el.value=['Easy','Medium','Hard','Very Hard'][prefs.difficulty]};
  if(view==='settings')levelText();
  if(view==='settings')wireQuality(prefs,()=>{try{localStorage.setItem('orange-prefs',JSON.stringify(prefs))}catch{}backdrop()});
  if(view==='settings'&&prefs.cheats)document.getElementById('hideCheats').onclick=()=>{

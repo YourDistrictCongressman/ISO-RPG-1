@@ -354,7 +354,7 @@ function absorbedTick(u,friends,dt){
  for(const v of friends){
   const d=D(u.p,v.p),front=facing(u,v.p)<.85;
   if(d>(front?11:2.6)||!canSee(u,sight(v),v))continue;
-  const rate=!front?1.4:d<5.5?3:1.1;
+  const rate=(!front?1.4:d<5.5?3:1.1)*(a.kind==='map'?[.4,.5,.75,1][difficulty]:1);
   if(rate>gain){gain=rate;seen=v}
  }
  a.notice=gain?a.notice+dt*gain:Math.max(0,a.notice-dt*.5);
@@ -387,10 +387,11 @@ function startle(u,from){
   v.absorbed=null;
   if(!alive(v))continue;
   // A moment to drop everything and turn round before the first shot.
-  v.startled=clock+(v===u?.75:1.05);v.nextSmoke=clock+60;
+  // The map readers have a sheet to fold first, and take longer over it on the easier levels.
+  v.startled=clock+(v===u?.75:1.05)+(a.kind==='map'?[1.5,1,.4,0][difficulty]:0);v.nextSmoke=clock+60;
   if(from&&!v.investigate)v.investigate={p:from.clone(),at:Infinity,until:clock+2.8}
  }
- callOut(u,'startled','They are right there!',4)
+ callOut(u,'startled',a.kind==='map'?'Drop the map!':'They are right there!',4)
 }
 function startleNear(p,radius){for(const t of awebos)t.awebo.scare?.(p,radius);for(const u of units)if(u.absorbed&&u.enemy&&alive(u)&&D(u.p,p)<radius)startle(u,p)}
 // Two guards lean over the crate and argue with their free hands.
@@ -454,6 +455,16 @@ function southRoad(){
 function briefingHuddle(){
  const squad=units.filter(u=>u.lost),desk=groundV(-7.5,18.35);
  for(const [i,u] of squad.entries()){u.absorbed={kind:'huddle',guards:squad,turn:i,lead:!i,desk,notice:0};u.root.rotation.y=Math.atan2(desk.x-u.p.x,desk.z-u.p.z)-.59}
+}
+// Two of the four open buildings hold supplies, different ones each time: one case heals, the other
+// heals and refills grenades. AUTO PARTS always has its stock room locker.
+const stashSpots={'LONE STAR GAS':[-1.05,-1.5],DINER:[-.75,-1.6],'FEED & SEED':[-.95,1.75],'RADIO KCTX':[-.77,.15]};
+function stashSupplies(){
+ const list=houses.filter(H=>stashSpots[H.name]),pick=()=>list.splice(Math.floor(Math.random()*list.length),1)[0];
+ for(const general of [false,true]){
+  const H=pick(),[a,b]=stashSpots[H.name],x=H.x+a,z=H.z+b;
+  H.stash=general?'general':'medical';H.tick=general?fieldCache(x,z,'Town supplies'):medicalSupplies(x,z)
+ }
 }
 // A supply crate with a road map or a field radio on it.
 function idleCrate(x,z,kind){

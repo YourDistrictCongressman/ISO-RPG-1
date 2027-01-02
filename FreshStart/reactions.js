@@ -2,11 +2,13 @@
 // outranged picks between cover, the ground, falling back and rushing the shooter,
 // and warns whoever is close by.
 function answers(u,p){return D(u.p,p)<unitRange(u)&&sightline(sight(u),p,0)}
+// Dry Creekbed's guards fight close to their posts. The relay gunner keeps to his gun.
+function offPost(u,p){return !!u.garrison&&D(u.garrison.p,p)>(u.role==='gunner'?2:9)}
 function outside(u){return u.enemy&&alive(u)&&!u.tank&&!u.actor&&!u.absorbed&&!u.climb&&!u.dummy&&!practice&&!(ambush&&!phase)}
 function shelter(u,source,radius){
  const list=[];
  for(const s of slots){
-  if(s.b.destroyed||D(s.p,u.p)>radius||D(s.p,source)<5||!vacant(u,s)||!protection(s,source))continue;
+  if(s.b.destroyed||D(s.p,u.p)>radius||D(s.p,source)<5||offPost(u,s.p)||!vacant(u,s)||!protection(s,source))continue;
   list.push({s,cost:D(s.p,u.p)+(s.full?0:1.3)+.3*Math.max(0,D(u.p,source)-D(s.p,source))})
  }
  list.sort((a,b)=>a.cost-b.cost);
@@ -52,7 +54,7 @@ function react(u,source,direct,blast,cause='blast'){
  // A manned gun stays put until it has been hit twice.
  if(fixed&&(u.role==='gunner'||u.tower)&&u.rattled<2||u.tower){duck(u,source,2.2+luck*1.6);callOut(u,'duck',kids?'Duck!':'Get down!',5);return}
  if(hurt&&luck<.45){callOut(u,'back',kids?'Time out!':'Falling back!',5);retreat(u,source);return}
- if(!blast&&!hurt&&u.role!=='gunner'&&away<24&&luck<(aid>1?.4:.16)*(creek?.45:1)&&chargers(u.p)<3&&charge(u,source))return;
+ if(!blast&&!hurt&&u.role!=='gunner'&&away<24&&luck<(aid>1?.4:.16)*(creek?.45:1)&&chargers(u.p)<3&&!offPost(u,source)&&charge(u,source))return;
  const cover=luck<.92&&shelter(u,source,direct?11:9);
  if(cover){
   u.watch=u.post=u.holdBack=false;u.prone=false;u.hunker=0;u.investigate=null;
@@ -151,7 +153,7 @@ function hunch(p){
 // A man sent to take a place fights on the way there and never settles for holding.
 const assaulting=u=>!!u.patrol&&!u.patrol.loop;
 function engage(u,source,known){
- const c=u.contact??={home:{p:u.p.clone(),yaw:u.root.rotation.y,watch:!!u.watch,post:!!u.post},steps:0,next:0};
+ const c=u.contact??={home:u.garrison||{p:u.p.clone(),yaw:u.root.rotation.y,watch:!!u.watch,post:!!u.post},steps:0,next:0};
  if(c.returning){c.returning=false;c.steps=0;c.plan=null}
  c.source=source.clone();c.known=!!known;c.until=clock+searchTime;c.spot=null
 }
@@ -161,7 +163,7 @@ function pressOn(u,goal,side=0){
  const span=D(u.p,goal),list=[];
  for(const s of slots){
   const d=D(s.p,u.p),left=D(s.p,goal);
-  if(s.b.destroyed||d>10||d<1||left>span-2.5||left<4||!vacant(u,s)||!protection(s,goal))continue;
+  if(s.b.destroyed||d>10||d<1||left>span-2.5||left<4||offPost(u,s.p)||!vacant(u,s)||!protection(s,goal))continue;
   list.push({s,cost:d+.6*left})
  }
  list.sort((a,b)=>a.cost-b.cost);
@@ -173,7 +175,7 @@ function pressOn(u,goal,side=0){
  const yaw=Math.atan2(goal.x-u.p.x,goal.z-u.p.z);
  for(const turn of [.35*side,0,.6,-.6,1.1,-1.1]){
   const r=Math.min(6,Math.max(1.5,span-2.5)),q=groundV(u.p.x+r*Math.sin(yaw+turn),u.p.z+r*Math.cos(yaw+turn));
-  if(outOfPlay(q)>0||hit(q.x,q.z,.32)||!clear(u.p,q,.31))continue;
+  if(outOfPlay(q)>0||offPost(u,q)||hit(q.x,q.z,.32)||!clear(u.p,q,.31))continue;
   getMoving(u);u.slot=null;u.path=[q];return true
  }
 }
@@ -218,7 +220,7 @@ function contactTick(u,t){
   if(h.watch)u.root.rotation.y=h.yaw;
   return
  }
- if(manned(u)){if(clock>c.until-20){u.contact=null;u.rattled=0}return}
+ if(manned(u)){if(clock>c.until-20){if(u.garrison)standDown(u,c);else{u.contact=null;u.rattled=0}}return}
  if(clock>c.until){standDown(u,c);return}
  // He has reached the spot, or cannot get nearer. Look somewhere close by until the time is up.
  if(c.steps>4||D(u.p,c.source)<3.2){
@@ -233,7 +235,7 @@ function contactTick(u,t){
   if(clock>plan.made+4||plan.lead===u&&clock>plan.made+2.6||!alive(plan.lead)){plan.kind='push';callOut(alive(plan.lead)?plan.lead:u,'plan',kids?'Go, go, go!':'Push up! Go!',6)}
   else{
    c.steps--;c.next=clock+.8;u.alarm=clock+1.2;
-   if(plan.lead!==u&&D(u.p,plan.lead.p)>4){const p=plan.lead.p.clone(),path=route(u.p,p);if(path.length){getMoving(u);u.slot=null;path[path.length-1]=path.at(-1).clone().lerp(path.length>1?path.at(-2):u.p,Math.min(.8,2.2/Math.max(2.3,D(path.at(-1),path.length>1?path.at(-2):u.p))));u.path=path}}
+   if(plan.lead!==u&&D(u.p,plan.lead.p)>4&&!offPost(u,plan.lead.p)){const p=plan.lead.p.clone(),path=route(u.p,p);if(path.length){getMoving(u);u.slot=null;path[path.length-1]=path.at(-1).clone().lerp(path.length>1?path.at(-2):u.p,Math.min(.8,2.2/Math.max(2.3,D(path.at(-1),path.length>1?path.at(-2):u.p))));u.path=path}}
    return
   }
  }

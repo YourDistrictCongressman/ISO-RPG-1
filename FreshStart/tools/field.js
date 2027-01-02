@@ -1,6 +1,8 @@
 function check(){
  const assert=(ok,label)=>{if(!ok)throw Error(label)};
  const tick=n=>{while(n--)update(1/30)};
+ // These checks place the first five by hand. Leave out the soldiers the easier levels add.
+ for(const u of units.splice(starts.length))scene.remove(u.root);
  // The boulders beyond the playable edge intentionally form continuous ridges.
  for(const [i,a] of blocks.entries())for(const b of blocks.slice(i+1)){
   // Walls and furniture of one building meet. tools/houses-test.js checks those.

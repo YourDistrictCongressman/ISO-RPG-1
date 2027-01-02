@@ -84,7 +84,7 @@ function gameSettings(){
  const dlg=$('dialog');
  dlg.innerHTML=`<small>ORANGE ALARM / PAUSED</small><h2>Settings</h2>
  <label>Kid's Mode<input id="setKids" type="checkbox"></label>
- <label>Difficulty <output id="setLevelRead"></output><input id="setLevel" type="range" min="0" max="2" step="1"></label>
+ <label>Difficulty <output id="setLevelRead"></output><input id="setLevel" type="range" min="0" max="3" step="1"></label>
  <label>Sound volume<input id="setVolume" type="range" min="0" max="100"></label>
  ${onPhone?'':'<label>Left-click orders (Classic RTS)<input id="setLeft" type="checkbox"></label><p>Left-click a unit to pick it, then left-click to move or attack. Right-click clears the selection.</p>'}
  <label>Auto Overwatch by default<input id="setWatch" type="checkbox"></label><p>Everyone starts with this. The button in a mission changes only the selected soldiers. On Overwatch they react at once but hold their spot instead of running to cover.</p>

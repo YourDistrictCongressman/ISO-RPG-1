@@ -22,10 +22,10 @@ let showFPS=options.get('fps')==='true',showVision=options.get('enemyVision')===
 // Cheats stay out of Settings until the FPS counter has been switched five times.
 let cheats=options.get('cheats')==='true',godMode=options.get('godMode')==='true',oldReach=options.get('oldReach')==='true';
 // Easy, Medium and Hard change only how much the player's own units can take.
-const levels=[['Easy',1.2],['Medium',1],['Hard',.8]];
-// Some groups only turn out on Hard. The level when the map starts decides.
-const onHard=()=>difficulty===2&&!layout;
-let difficulty=[0,1,2].includes(+(options.get('difficulty')||1))?+(options.get('difficulty')||1):1;
+const levels=[['Easy',1.2],['Medium',1],['Hard',.8],['Very Hard',.8]];
+// Some groups only turn out on Hard and Very Hard. The level when the map starts decides.
+const onHard=()=>difficulty>1&&!layout;
+let difficulty=[0,1,2,3].includes(+(options.get('difficulty')||1))?+(options.get('difficulty')||1):1;
 function toughen(u){
  const k=battle?1:levels[difficulty][1],old=u.tough||1;
  if(k===old)return;
@@ -825,13 +825,15 @@ function deploy(scene,clips){
  if(layout?.map==='blank'){deployLayout();if(tankTest)conceptTanks.deploy();return}
  for(const [x,z,enemy,lost,role] of starts){
   if(layout&&enemy){layout.defaults.push({type:role||'rifle',x,z,turn:0,enemy:true,guard:z<=-20,bags:role==='gunner'});continue}
+  // Easy leaves out the third man at the first sandbags and the one east of the radio.
+  if(creek&&!difficulty&&(x===-5.3||x===15))continue;
   const u=spawn(scene,clips,x,z,!!enemy,!!lost,false,role||'rifle');
   u.max=u.hp;if(role)kit(u,role);
   if(role==='gunner'){
    u.hp=u.max=140;u.root.rotation.y=-.59;emplace(u,0,true)
   }
   // The guards stay at their posts instead of joining the previous fight.
-  if(creek&&enemy&&z<=-20)u.post=true
+  if(creek&&enemy&&z<=-20){u.post=true;if(!layout)u.garrison={p:u.p.clone(),yaw:u.root.rotation.y,watch:!!u.watch,post:true}}
  }
  if(creek){
   if(!layout){
@@ -845,9 +847,13 @@ function deploy(scene,clips){
    }
    const smoker=guard(8,-28);distract('smoke',smoker);look(smoker,V(11,-40))
   }
+  if(!layout){
+   // The easier levels bring more of the squad.
+   for(const [x,z,role] of [[-6.45,18.9,'rifle'],[-7.5,17.15,'medic'],[-9.3,17.1,'rifle']].slice(0,3-difficulty)){const u=spawn(scene,clips,x,z,false,true,false,role);u.max=u.hp;if(role==='medic')kit(u,role)}
+   stashSupplies()
+  }
   if(onHard()){
-   for(let z=-2,n=0;n<2&&z>-20;z-=1.4){if(hit(creekCenter(z),z,.5))continue;n++;const u=spawn(scene,clips,creekCenter(z),z,true);u.max=u.hp;patrolUnit(u,[[creekCenter(9),9+z/2],[creekCenter(-22),-22+z/2]])}
-   const mg=kit(spawn(scene,clips,7.4,-17.6,true,false,false,'gunner'),'gunner');mg.hp=mg.max=140;mg.post=true;mg.root.rotation.y=-.59;emplace(mg,-.5,true)
+   for(let z=-2,n=0;n<difficulty-1&&z>-20;z-=1.4){if(hit(creekCenter(z),z,.5))continue;n++;const u=spawn(scene,clips,creekCenter(z),z,true);u.max=u.hp;patrolUnit(u,[[creekCenter(9),9+z/2],[creekCenter(-22),-22+z/2]])}
   }
   briefingHuddle();focus.copy(units[0].p);
   speak(units[0],'The line is cut all the way in. The squad should be parked just short of town.',7)
@@ -2286,6 +2292,7 @@ function hearNoise(p,radius,shooter){
   if(d<2)continue;
   const point=u.p.clone().lerp(p,Math.min(1,Math.min(6.5,d-1)/d));
   point.x+=(i?1:-1)*.47;
+  if(offPost(u,point))continue;
   u.investigate={p:point,noise:true,at:clock+.46+i*.24,until:clock+6};
   u.heardUntil=clock+10;
   callOut(u,'heard',Math.random()<.5?'What was that?':'Did you hear that?',1)
@@ -2298,7 +2305,7 @@ function alertWitnesses(victim){
   if(!u.enemy||u.defender&&u.tank||!alive(u)||u===victim||u.aware||u.investigate)continue;
   if(D(u.p,victim.p)>visionRange(u)||!sightline(sight(u),sight(victim),.01))continue;
   if(outside(u)&&D(u.p,victim.p)<16){warn(u,hunch(victim.p),.35);continue}
-  if(u.holdBack||u.watch)continue;
+  if(u.holdBack||u.watch||offPost(u,victim.p))continue;
   u.investigate={p:victim.p.clone(),at:clock+.32,until:clock+7}
  }
 }
@@ -3637,7 +3644,7 @@ function briefing(){
  }
  write('goal',[
   "They cut the relay and set a trap for our convoy. Follow the road north to your squad.",
-  "Recover a spare fuse from the cargo truck up the road. Take the roadblock head-on or follow the dry wash on the left.",
+  "Recover a spare fuse from the cargo truck up the road. Take the roadblock head-on or follow the dry wash on the left. Two of the buildings have supplies inside.",
   "Flank the relay gunner or press G to throw over the wreck. Bring the fuse carrier to the gold ring to fix the radio."
  ][phase]);
  if(phase===2&&relay.dropped)write('goal','The fuse carrier is down. Pick up the fuse at the gold marker, then take it to the relay.');
@@ -3903,7 +3910,7 @@ function update(dt){
   if(!u.react&&!u.tower&&u.role!=='butler'&&!u.station?.matched&&!u.station?.manual&&!u.forced&&!u.investigate&&!u.absorbed&&!(u.pause&&!t)&&(!practice||u.station?.started&&!u.enemy))takeCover(u,t);
   if(!practice&&!u.post&&!u.absorbed&&!u.holdBack&&!u.watch&&!u.path.length&&u.enemy&&!u.aware&&!u.investigate&&!u.react&&!u.contact&&!u.pause&&u.scan<=0&&phase){
    u.scan=1.5;let q=friends.find(f=>D(f.p,u.p)<13);
-   if(q&&D(q.p,u.p)>9)u.path=route(u.p,q.p.clone()).slice(0,4)
+   if(q&&D(q.p,u.p)>9&&!offPost(u,q.p))u.path=route(u.p,q.p.clone()).slice(0,4)
   }
   
   const normal=u.slot?.normal;
