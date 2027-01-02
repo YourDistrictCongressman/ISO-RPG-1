@@ -217,12 +217,13 @@ function clearArmor(u,v){
  return !armorHit(aim(u),aim(v),u,v)
 }
 
-function behemoth(x,z,enemy){
+function behemoth(x,z,enemy,siege){
  const root=new T.Group(),model=new T.Group(),turret=new T.Group(),guns=[];
  const teamColor=enemy?0x2776e4:0xe53426;
  model.scale.set(tk(.76),tk(.663),tk(.76));
- if(newTank)return kitTank(x,z,enemy,root,model,turret,guns,teamColor);
- const parts=makeArmor(teamColor,kids),body=new T.Group(),tracks=[];
+ const ssf=enemy&&!kids;
+ if(newTank&&!ssf)return kitTank(x,z,enemy,root,model,turret,guns,teamColor);
+ const own=makeArmor(teamColor,kids),parts=ssf?(siege?siegeArmor:domeArmor)(own.link):own,body=new T.Group(),tracks=[];
  root.add(model);const bogies=parts.bogies.clone(),upper=parts.hull.clone();
  bogies.scale.x=upper.scale.x=.68/.76;
  bogies.scale.z=upper.scale.z=.945;
@@ -237,11 +238,11 @@ function behemoth(x,z,enemy){
  turret.position.set(0,1.495,-.185);turret.add(parts.turret.clone());
  const cradle=new T.Group();cradle.name='Twin gun cradle';
  cradle.position.set(0,.343,1.23);turret.add(cradle);
- for(const s of [-1,1]){
+ for(const s of parts.single?[0]:[-1,1]){
   const gun=parts.gun.clone();cradle.add(gun);gun.position.set(s*.293,0,-.09);
-  const tip=new T.Object3D();tip.position.z=3.063;gun.add(tip);guns.push(tip)
+  const tip=new T.Object3D();tip.position.z=parts.tip||3.063;gun.add(tip);guns.push(tip)
  }
- return tankUnit({root,model,body,tracks,turret,cradle,guns,rise:1.495},enemy,teamColor)
+ const u=tankUnit({root,model,body,tracks,turret,cradle,guns,rise:1.495},enemy,teamColor);return siege&&ssf?siegeTank(u):u
 }
 function tankUnit(parts,enemy,teamColor){
  const {root}=parts;

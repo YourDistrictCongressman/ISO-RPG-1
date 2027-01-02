@@ -2226,7 +2226,7 @@ function detonate(p,shell=null,visual=false,station,origin,volley){
    if(total<=prior)continue;
    volley.hits.set(u,total);power=total-prior;
    u.stagger=clock+.42
-  }else if(u.tank)power*=volley?80/weapons.blast:shell?1.1:.85*armorFactor(u,distance<.5&&origin?origin:p);
+  }else if(u.tank)power*=volley?(volley.armor||80)/weapons.blast:shell?1.1:.85*armorFactor(u,distance<.5&&origin?origin:p);
   else if(shell)power*=shell.enemy?.62:.95;
   // Artillery hurts everyone inside its circle at least as much as the rim of a grenade.
   if(shell?.floor)power=Math.max(power,shell.floor);

@@ -227,7 +227,7 @@ function buildLayoutProp(o){
 }
 function layoutSoldier(o,preview=false){
  const {x,z,enemy=false,type}=o,yaw=o.turn*Math.PI/2;
- const u=type==='tank'?behemoth(x,z,enemy):recruit(type,x,z,enemy,preview);
+ const u=type==='tank'||type==='siege'?behemoth(x,z,enemy,type==='siege'):recruit(type,x,z,enemy,preview);
  u.p.copy(groundV(x,z));u.root.rotation.y=yaw-(u.tank?0:.59);
  if(o.type==='gunner')u.watch=!!(o.bags||o.guard);
  u.post=!!o.guard;u.defender=ambush&&enemy;

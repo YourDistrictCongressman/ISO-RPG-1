@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 0.99.15: The SSF has its own tanks (Claude)
+- **Files:** `ssf-armor.js` (new), `behemoth.js`, `ambush.js`, `game.js`, `editor.js`, `bigbattle.js`, `tools/mission-shell.html`, `tools/sim.cjs`, `menu.js`, `README.md`.
+- **What and why:** From the vehicle drawing Matt was shown with the SSF lineup. Every enemy Behemoth is now the SSF's dome-turret tank: low sloped hull, five big wheels a side, one long gun. Size, treads, health, range and damage are unchanged. Its one shell does to a tank what the Behemoth's two did (`volley.armor`).
+- The siege tank is a new enemy, only in Big Battle: one guards the SSF base in place of a tank, and one comes with every fourth raid from the fifth. 620 HP, slow, range 18, a wider blast, and 10 seconds between shells. Its numbers are `SIEGE` in `ssf-armor.js`.
+- `behemoth(x,z,enemy,siege)` picks the parts. Both reuse the Behemoth's frame, so driving, crushing and wrecks are shared code.
+- **Tested:** build, a scripted run of every mission with tanks, Test Range vehicles, Quality checks.
+- **Good to know:** Kid's Mode keeps the toy tank. The "New Behemoth model" switch now changes only the player's tanks.
+
 ### 0.99.14: The other six SSF soldiers have their own bodies, uniforms and weapons (Claude)
 - **Files:** `gun.js`, `ambush.js`, `game.js`, `bigbattle.js`, `models/npcs.js`, `tools/rail-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt chose "Add him, model the rest". The SSF machine gunner (fur hat, drum gun), rocket trooper (tanker helmet, launcher), medic (apron, pistol), sniper (hooded camouflage cape, scoped rifle), sapper (face guard, chest plate, drum shotgun) and officer (greatcoat, pistol) replace the blue copies of the player's soldiers. Health, damage and range of each role are unchanged.

@@ -386,7 +386,7 @@ function enemyForces(){
  enemyCore=put('core',66,-66);put('barracks',45,-70.5);put('factory',70.5,-45);put('depot',84,-82.5);
  for(const [a,b] of [[46,-54],[54,-50]])dugIn(a,b,-.7);
  sentries([[52,-60],[58,-56,'officer'],[44,-62,'bazooka'],[74,-58,'engineer'],[62,-76],[50,-76],[80,-62,'medic'],[36,-66,'rifle',[[36,-66],[40,-48],[56,-40]]],[38,-65,'rifle',[[38,-65],[42,-47],[58,-39]]]]);
- for(const [a,b] of [[56,-52],[72,-34]])fieldUnit('tank',a,b,true,-.8);
+ fieldUnit('siege',56,-52,true,-.8);fieldUnit('tank',72,-34,true,-.8);
  sentries([[-3,5.5],[4,6],[2,-4,'gunner'],[-76,10],[-72,12],[70,-12],[76,-10,'gunner'],[24,-71],[31,-72,'scout'],[28,-69,'bazooka'],[34,-30,'scout'],[-40,-34],[-45,-36]]);
  for(const [i,w] of wells.entries())if(i>1)take(w,2)
 }
@@ -395,7 +395,7 @@ function raid(){
  if(!from||units.filter(u=>u.enemy&&!u.actor&&alive(u)).length>44)return;
  const n=Math.min(9,2+wave),roles=['rifle','rifle','gunner','rifle','bazooka','engineer','medic','bazooka','scout'];
  for(let i=0;i<n;i++){const p=V(from.x-4+(i%5)*1.7,from.z+8+Math.floor(i/5)*1.6),u=fieldUnit(roles[i],p.x,p.z,true,0);u.raid=wave;raiders.push(u)}
- if(works&&wave>2&&wave%2){const u=fieldUnit('tank',66,-34,true,0);u.raid=wave;raiders.push(u)}
+ if(works&&wave>2&&wave%2){const u=fieldUnit(wave%4===1?'siege':'tank',66,-34,true,0);u.raid=wave;raiders.push(u)}
  if(wave===1)say('An SSF raid is on its way.')
 }
 function aims(){const list=[...mine().map(b=>({p:b.u.p,r:Math.max(b.w,b.d)/2+5})),...wells.filter(w=>w.owner===1).map(w=>({p:groundV(w.x,w.z),r:4.6}))];if(!mine().length)list.push({p:ridge.hero.p,r:4});return list}
