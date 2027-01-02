@@ -24,6 +24,16 @@ None.
 
 Newest first.
 
+### 0.99.27: Rockets and blasts rock the mechs, and the Commander fits in the Norther (Claude)
+- **Files:** `tanktest.js`, `game.js`, `net.js`, `tools/tanks.js`, `menu.js`, `README.md`.
+- **Stagger:** a hit of 40 damage or more (rockets, tank shells, grenades, artillery) makes any mech reel away from the blast, give half a step, dip at the knees and hold its fire for up to 0.6 s. Bullets don't. A second hit within 0.8 s only shakes it, so nobody can pin it in place. `jolt` and `rock` in `tanktest.js`.
+- **Damage you can see:** sparks, soot, a flash and a heavy metal hit. It smokes from the spot for a while, and keeps smoking under 35% health until an Engineer repairs it.
+- **Driving by hand:** the view shakes, and a red arc round the reticle shows where the hit came from.
+- **Two players:** the second screen shows the same stagger. Where the mech stands still comes from seat 1. Not tried with two browsers.
+- **The Commander:** he is taller than the rest, and his head came through the Norther's canopy. He now sits lower and leans back, hat on and hands on the sticks. `seatPose` sinks anyone tall, so he also sits lower in the other mechs, the tanks and the Humvee, where his head clears the roof.
+- **Tested:** the whole `tanks 43` with new checks for the stagger, `bigbattle 43` (trucks), `radar 44`, menu check and the build. Not watched in the running game for this save.
+- **Good to know:** `radar 43` ends with "Engineer lost" before and after this change, since 0.99.23 at the latest. Seeds 44, 45 and 46 play to the end.
+
 ### 0.99.26: SSF faces and drum magazines (Claude)
 - **Files:** `models/npcs.js`, `gun.js`, `menu.js`, `README.md`.
 - **What and why:** Matt: "The SSF Machine Gunner has a horribly modeled rat-like face". From the game's high camera a narrow jaw under a long nose looked like a snout. All seven SSF heads now have a broader jaw and a flatter face, most of all the gunner, and his moustache sits against it. His ear flaps are darker, to match the hat.

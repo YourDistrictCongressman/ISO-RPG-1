@@ -2480,6 +2480,7 @@ function damage(u,power,source,heavy=false,forced=false,impact=null){
   if(!u.tank&&!heavy&&source&&impact&&phase){if(power<u.hp)underFire(u,source);else warnNearby(u,source)}
   else alertWitnesses(u)
  }
+ if(u.mech)conceptTanks.jolt(u,power,source);
  if(u.tank){u.hp-=godMode&&source?godDamage(u,power):power;if(u.hp<=0){if(u.enemy&&u.station?.manual)u.station.finish=clock;wreck(u)}else if(!u.enemy)refresh();return}
  if(!heavy&&source&&u.slot&&!u.slot.b.tank&&D(u.p,u.slot.p)<.28&&protection(u.slot,source)){
   if(!u.slot.full&&u.kneel>.6){
@@ -2712,9 +2713,10 @@ function pose(u,t,moving,dt){
 }
 // Seated on a bench: knees bent, back straight, weapon across the lap.
 function seatPose(u,remember){
- const {k,stoop=0}=u.seat,axis=X.clone().applyQuaternion(u.root.quaternion),bend=(b,a)=>swivel(remember(b),new T.Quaternion().setFromAxisAngle(axis,a));
- u.model.position.y=-u.seat.drop*k;
- bend(u.spine,(.34*Math.sin(Math.PI*k)+.03)*k+.5*stoop);bend(u.bones.neck,-.05*k-.3*stoop);
+ const {k,stoop=0,recline=0}=u.seat,axis=X.clone().applyQuaternion(u.root.quaternion),bend=(b,a)=>swivel(remember(b),new T.Quaternion().setFromAxisAngle(axis,a));
+ // The Commander is taller than the rest. He sinks until his hips are where theirs would be.
+ u.model.position.y=-(u.seat.drop+.89*(u.model.scale.y-1))*k;
+ bend(u.spine,(.34*Math.sin(Math.PI*k)+.03-recline)*k+.5*stoop);bend(u.bones.neck,(.8*recline-.05)*k-.3*stoop);
  for(const side of ['L','R']){bend(u.bones['thigh.'+side],-1.47*k-.38*stoop);bend(u.bones['shin.'+side],1.5*k+.7*stoop);bend(u.bones['foot.'+side],-.03*k-.32*stoop)}
  u.model.position.y-=.07*stoop;if(k<=0)return;
  const gun=u.carbine,rest=u.seat.gun??={p:gun.position.clone(),q:gun.quaternion.clone()};

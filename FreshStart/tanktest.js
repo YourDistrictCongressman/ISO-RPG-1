@@ -372,7 +372,7 @@ function mechPose(u,dt){
  M.o.stride=u.base0*(1+.5*Math.min(1,fast/4));
  u.phase=(u.phase+((u.back?-far:far)+spin*M.o.stance)/(M.o.stride*Math.max(.3,u.go)/.6)+1)%1;
  u.low+=clamp((dead?1:0)-u.low,-dt*2,dt*2);
- const a=u.ajar||0;M.crouch=Math.max(u.low,Math.min(1,a*2.2),c&&!c.run?.45:0);M.open=M.lift=clamp(a*1.7-.7,0,1);M.aim=a||dead?0:1;
+ const a=u.ajar||0;M.crouch=Math.max(u.low,Math.min(1,a*2.2),c&&!c.run?.45:0,rock(u,dt));M.open=M.lift=clamp(a*1.7-.7,0,1);M.aim=a||dead?0:1;
  u.tips.forEach((tip,i)=>{
   const slide=tip.parent,A=M.arms[i];if(!u.guns.includes(tip))slide.position.z=Math.min(-.09,slide.position.z+dt*1.35);
   A.kick=clamp((-.09-slide.position.z)/.35,0,1);
@@ -381,9 +381,29 @@ function mechPose(u,dt){
  });
  // Head down for a charge, and up again at the end of it.
  const lean=c?c.run?.3:.3*smooth(c.t/.6):u.tossed>clock?-.34*Math.sin(PI*(u.tossed-clock)/.6):0;u.lean=(u.lean||0)+clamp(lean-(u.lean||0),-dt*3,dt*3);
- M.pose(u.phase,u.go,clock+u.phase);M.torso.rotation.x+=u.lean;for(const A of M.arms)A.fore.rotation.x+=M.aim*(u.cradle.rotation.x-u.lean);
+ M.pose(u.phase,u.go,clock+u.phase);M.torso.rotation.x+=u.lean+(u.jolt?.x||0);M.torso.rotation.z+=u.jolt?.z||0;for(const A of M.arms)A.fore.rotation.x+=M.aim*(u.cradle.rotation.x-u.lean);
  // Dust under each foot as it comes down.
  M.legs.forEach((L,i)=>{const up=L.g[3].position.y>M.o.ankle+.04;if(!up&&L.up&&u.go>.6){const p=L.g[3].getWorldPosition(V(0,0));p.y=u.p.y+.1;billow(p,V(0,0,.3),'dust',c?1.5:.8,.7,.4)}L.up=up})
+}
+// ---- A rocket, a shell or a grenade rocks a mech: it reels away from the blast, gives half a step, dips at the knees and
+// holds its fire a moment. Bullets don't. The next hit within .8 s only shakes it, so nobody can pin it in place.
+function jolt(u,power,source){
+ if(!source||power<40||u.hp<=0)return;
+ const d=u.p.clone().sub(source).setY(0);if(d.lengthSq()<.01)d.set(-Math.sin(u.root.rotation.y),0,-Math.cos(u.root.rotation.y));d.normalize();
+ const size=clamp(power/150,.45,1.2),fresh=!(clock<u.jolt?.at+.8),p=u.p.clone().addScaledVector(Y,u.aimHeight+.3).addScaledVector(d,-1);
+ u.jolt={at:clock,d,size,from:source.clone(),push:fresh&&!u.charge&&!u.dummy&&!net.guest?.9*size:0,spot:u.mech.torso.worldToLocal(p.clone()),smoke:0,x:0,z:0};
+ if(fresh){u.pace=0;u.drift?.set(0,0,0);u.cd=Math.max(u.cd,.5*size)}
+ sparks(p,Math.round(34*size),kids?0x66eeff:0xffc04a);sparks(p,12,kids?0xffffff:0x6b6250);report('metal',u.p,'',2.2*size);report('impact',u.p,'',2.4*size);
+ if(!kids){illuminate(p,0xffb239,3.5,5,.14);for(let i=0;i<3;i++)billow(p,V(-d.x*(1+i),-d.z*(1+i),.6+i*.5),'soot',1.5+i*.5,.9+i*.2,.6)}
+}
+// The sway of the last hit, returned as how far the knees give. It smokes from there for a while, and for good once badly hurt.
+function rock(u,dt){
+ const j=u.jolt,hurt=u.hp<u.max*.35;if(!j)return 0;
+ const t=clock-j.at,yaw=u.root.rotation.y+u.turret.rotation.y,sway=t<2?.4*j.size*Math.sin(8*t)*Math.exp(-2.6*t):0;
+ j.x=sway*(j.d.x*Math.sin(yaw)+j.d.z*Math.cos(yaw));j.z=-sway*(j.d.x*Math.cos(yaw)-j.d.z*Math.sin(yaw));
+ if(j.push>0&&u.hp>0){const s=Math.min(j.push,dt*2.6),x=u.p.x+j.d.x*s,z=u.p.z+j.d.z*s;j.push-=s;if(!hit(x,z,girth(u))&&outOfPlay({x,z})<-1.2){u.p.x=x;u.p.z=z}else j.push=0}
+ if(!kids&&u.hp>0&&(t<2.5*j.size||hurt)&&clock>j.smoke){j.smoke=clock+(hurt?.3:.13);billow(u.mech.torso.localToWorld(j.spot.clone()),V(.2,.1,1.3),'soot',hurt?1.5:1,1.3,.45)}
+ return .5*j.size*Math.sin(PI*clamp(t/.55,0,1))
 }
 // ---- The Tin Star's rocket. It goes straight up, tips over and follows its target down.
 const rocketReach=30;
@@ -1117,7 +1137,7 @@ function orderAt(x,y){
  return true
 }
 function sit(e,k,dt,upright){
- e.moving=false;e.seat={...e.seat,k,drop:.51};pose(e,null,false,dt);if(upright)return;
+ e.moving=false;e.seat={...e.seat,k,drop:.51+.6*Math.max(0,e.model.scale.y-1)};pose(e,null,false,dt);if(upright)return;
  // Legs straight out in front. These cabs are short.
  const x=X.clone().applyQuaternion(e.root.getWorldQuaternion(new T.Quaternion())),bend=(n,a)=>swivel(e.bones[n],new T.Quaternion().setFromAxisAngle(x,a*k));
  e.root.updateMatrixWorld(true);for(const s of ['L','R']){bend('shin.'+s,-1);bend('thigh.'+s,-.08)}e.model.position.y-=.3*k
@@ -1204,10 +1224,11 @@ function climbByHand(r,dt){
  r.t=Math.min(1,r.t+dt/B.time);const s=r.way>0?r.t:1-r.t,ground=M.torso.worldToLocal(u.p.clone()).y,at=(x,y,z)=>M.torso.localToWorld(new T.Vector3(x,y??ground,z));
  let i=B.body.findIndex(k=>k[0]>=s);i=Math.max(1,i);const [a,b]=[B.body[i-1],B.body[i]],f=(s-a[0])/(b[0]-a[0]),by=j=>(a[j]??ground)+((b[j]??ground)-(a[j]??ground))*f;
  const near=share([0,B.body[1][0]],s),turn=share(B.turn,s),k=share(B.sit,s),held=share([B.body[1][0],B.body[1][0]+.06],s);
- const was=e.root.position.clone();e.root.position.copy(r.from).lerp(at(0,by(1),by(2)),near);
+ const tall=Math.max(0,e.model.scale.y-1),was=e.root.position.clone();e.root.position.copy(r.from).lerp(at(0,by(1),by(2)+tall*k),near);
  e.root.rotation.y=r.yaw+wrap(yaw+PI-r.yaw)*near-PI*turn;
  if(!held){e.step=(e.step+was.distanceTo(e.root.position)/1.3)%1;stowWeapon(e,0);e.seat=null;e.carbine.visible=true;e.moving=true;pose(e,null,true,dt);return}
- e.moving=false;e.seat={k,drop:.51};pose(e,null,false,dt);
+ // A tall man sits low and leans back, hat and all, to fit under the glass.
+ e.moving=false;e.seat={k,drop:.51+.4*tall,recline:3.2*tall};pose(e,null,false,dt);
  const keep=b=>{if(!e.rest.has(b))e.rest.set(b,b.quaternion.clone());return b},loose=held*(1-k);
  for(const [b,q] of e.neutral)keep(b).quaternion.slerp(q,loose);
  e.bones.pelvis.position.y+=(e.hipY-e.bones.pelvis.position.y)*loose;
@@ -1392,6 +1413,8 @@ function follow(dt=0){
   const a=angle+cameraOffset,x=pointer?clamp(pointer.x/innerWidth*2-1,-1,1)*LEAN*zoom*innerWidth/innerHeight/2:0,z=pointer?clamp(pointer.y/innerHeight*2-1,-1,1)*LEAN*zoom/2*Math.hypot(55,cameraRise)/cameraRise:0;
   focus.add((grip.lean||=new T.Vector3()).lerp(new T.Vector3(x*Math.cos(a)+z*Math.sin(a),0,z*Math.cos(a)-x*Math.sin(a)),1-Math.exp(-6*dt)))
  }
+ // The view shakes with a hit.
+ const j=u.jolt,t=j?clock-j.at:9;if(t<.6)focus.add(V(Math.sin(t*61),Math.cos(t*47)).multiplyScalar(.45*j.size*Math.exp(-6*t)));
  // From behind, the light and the shadows are centered on what is ahead.
  if(mode==='shoulder'){focus.addScaledVector(ahead(yaw),12);zoom=14;wheelGoal=null;angle=goalAngle=yaw+PI-cameraOffset}
 }
@@ -1400,7 +1423,7 @@ function shoulder(){
  // Nothing solid may come between him and the camera.
  const open=p=>{const b=hit(p.x,p.z,.25),y=heightAt(p.x,p.z);return p.y>y+.3&&(!b||b.wire||b.h+y<p.y)};let k=.25;
  while(k<1&&open(from.clone().lerp(to,k+.05)))k+=.05;
- cam.position.lerpVectors(from,to,k);cam.lookAt(cam.position.clone().add(look));
+ cam.position.lerpVectors(from,to,k);const j=u.jolt,t=j?clock-j.at:9;if(t<.6)cam.position.add(new T.Vector3(Math.sin(t*61),Math.cos(t*53),Math.sin(t*47)).multiplyScalar(.28*j.size*Math.exp(-6*t)));cam.lookAt(cam.position.clone().add(look));
  const h=.3*Math.tan(.48),w=h*innerWidth/innerHeight;cam.near=.3;cam.far=420;
  cam.isOrthographicCamera=false;cam.isPerspectiveCamera=true;cam.projectionMatrix.makePerspective(-w,w,h,-h,.3,420);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();cam.updateMatrixWorld()
 }
@@ -1470,6 +1493,9 @@ function reticle(){
   ctx.stroke()
  }
  ctx.fillStyle=hot?'#ff5a3c':'#fff1b3';ctx.beginPath();ctx.arc(x,y,2,0,2*PI);ctx.fill();
+ // A red arc shows where a hit came from.
+ const j=u.jolt,t=j?clock-j.at:9;
+ if(t<1.2){const w=Math.atan2(j.from.x-u.p.x,j.from.z-u.p.z),a=(mode==='shoulder'?grip.yaw:angle+cameraOffset+PI)-w-PI/2;ctx.globalAlpha=1-t/1.2;for(const [b,c] of [[9,'#1b120ccc'],[6,'#ff4a32']]){ctx.lineWidth=b;ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,46,a-.5,a+.5);ctx.stroke()}ctx.globalAlpha=1}
  if(s&&Math.abs(wrap(Math.atan2(s.p.x-u.p.x,s.p.z-u.p.z)-u.root.rotation.y-u.turret.rotation.y))>.04){
   const d=D(s.p,u.p),[a,b]=at(u.p.clone().addScaledVector(ahead(u.root.rotation.y+u.turret.rotation.y),d).setY(s.p.y));ctx.strokeStyle='#fff1b3';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a,b,5,0,2*PI);ctx.stroke()
  }
@@ -1520,5 +1546,5 @@ function actions(button){
  if(chosen().some(hasRocket)){const b=button('',fireRocket);if(b){b.id='rocket';rocketButton();b.title='At the target it was given, or the nearest enemy it can see within '+rocketReach+' m. It follows its target. '+rocketWait+' second cooldown.'}}
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }
-return {climbing:()=>riders.map(r=>r.u).filter(alive),takeOver,steer,follow,reticle,driving,get grip(){return grip},list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,rocketOff,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,climbIn,seatPilot,shoot,climbOut,targets,riders}
+return {jolt,climbing:()=>riders.map(r=>r.u).filter(alive),takeOver,steer,follow,reticle,driving,get grip(){return grip},list,OLD,mechs:MECHS,charge,build,buildMech,mechPose,live,rocketOff,hint,layout:()=>({map:'blank',editing:false,tanks:true,collect:true,ticks:[tick],props:[],defaults:[],name:'Tank Test',items:[...PROPS,...CREW.map(([x,z])=>({type:'engineer',x,z,turn:2})),...SQUAD,...PILOTS.filter(p=>p[2]).map(([x,z])=>({type:'rifle',x,z,turn:2}))]}),deploy,brief,actions,orderAt,board,climbIn,seatPilot,shoot,climbOut,targets,riders}
 }

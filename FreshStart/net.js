@@ -276,7 +276,7 @@ if(net.on)(()=>{
   damage=(u,power,source,heavy=false,...rest)=>{
    const me=view;if(net.duel&&u.side)setView(u.side);
    if(net.boss||fixing){const was=u.hp;hurt(u,power,source,heavy,...rest);if(was>0&&u.hp<=0)u.lastBlow=[source?r2(source.x):null,source?r2(source.z):null,+heavy]}
-   else if(u.hp>0){const was=u.hp;u.hp=9999;hurt(u,1,source,heavy,...rest);u.hp=was}
+   else if(u.hp>0){const was=u.hp;u.hp=9999;hurt(u,1,source,heavy,...rest);u.hp=was;if(u.mech)conceptTanks.jolt(u,power,source)}
    setView(me)
   };
   net.kill=(u,blow)=>fixed(()=>{const p=blow?.[0]!=null?V(blow[0],blow[1]):null;u.hp=Math.min(u.hp,1)||1;damage(u,99999,p,!!blow?.[2])});

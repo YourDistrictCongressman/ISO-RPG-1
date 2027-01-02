@@ -55,6 +55,13 @@ function check(){
   if(mode==='twin')for(const [x,y] of [[0,0],[1,0],[0,1],[1,1]]){pointer={x:x*width,y:y*height};conceptTanks.follow(9);camera();const [a,b]=at(u.p,1.5);assert(a>width*.1&&a<width*.9&&b>height*.05&&b<height*.95&&(a>width/2)!==!!x,'Out of view '+[x,y,a/width,b/height])}
   conceptTanks.takeOver(mode);assert(!u.byHand&&!conceptTanks.grip&&unitRange(u)===normal,mode+' does not end');v.p.copy(home);v.hp=v.max;u.p.copy(from);run(1);conceptTanks.climbOut(u);assert(run(9,()=>units.includes(e)),'Driver stayed in')
  }
+ // A rocket rocks a mech and moves it. Bullets don't, and a second rocket right behind adds no second step.
+ if(half({mech:true})&&!process.argv.includes('--charge'))for(const id of ['norther','tinstar']){
+  const u=all.find(u=>u.kind.mech===id&&!u.dummy)||all.find(u=>u.kind.mech===id),from=u.p.clone(),was=u.dummy,src=groundV(from.x,from.z+12);u.dummy=false;u.p.copy(groundV(0,6));src.copy(groundV(0,18));u.path=[];run(.5);
+  const home=u.p.clone();damage(u,6,src,false,true,u.p.clone());run(.5);assert(!u.jolt&&D(u.p,home)<.05,id+' staggers from a bullet');
+  let tilt=0;damage(u,150,src,false,true,u.p.clone());run(.3,()=>{tilt=Math.max(tilt,Math.abs(u.mech.torso.rotation.x));});damage(u,150,src,false,true,u.p.clone());run(3);
+  const gone=D(u.p,home);assert(tilt>.12&&gone>.4&&gone<1.2&&u.p.z<home.z,id+' stagger '+[tilt,gone]);assert(Math.abs(u.jolt.x)<.02,id+' still sways');u.hp=u.max;u.dummy=was;u.p.copy(from);u.jolt=null;run(.3)
+ }
  // A destroyed Norther throws its pilot clear. He gets up, and neither he nor a gun's flash burns black with it.
  if(half({mech:true})&&!process.argv.includes('--charge')){
   const u=all.find(u=>u.kind.mech==='norther'&&u.kind.enter),e=units.find(v=>v.role==='pilot');assert(e,'No mech pilot');conceptTanks.seatPilot(e,u);units.splice(units.indexOf(u),1);units.push(u);run(.1);
