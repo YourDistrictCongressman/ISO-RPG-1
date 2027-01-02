@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 0.99.13: The SSF rifleman has his own body, uniform and rifle (Claude)
+- **Files:** `gun.js`, `ambush.js`, `game.js`, `effects.js`, `models/npcs.js`, `menu.js`, `README.md`.
+- **What and why:** Matt approved the SSF lineup's first soldier. Every SSF rifleman now has a slate uniform, cobalt helmet band and shoulder boards, blanket roll, chest pouches and a wooden-stocked rifle with a curved magazine, in place of a blue copy of the player's Rifleman. Health, damage and range are unchanged. The other SSF soldiers follow one at a time and keep the old look until then.
+- `federationKit` in `gun.js` dresses him: `castBody` puts his own model on the soldiers' bones, and the soldier's hands stay on the rifle. `castBody` also sets `shortLegs`, so shorter characters no longer kneel into the ground.
+- **Tested:** build, a scripted run of every mission, Test Range pens, Quality checks. `harbor 43 --scenes` fails the same way without this change.
+- **Good to know:** his helmet does not come off when he is shot. Kid's Mode keeps the blue team as it was.
+
 ### 0.99.12: The packed models load from their own files, so mission.html is smaller (Claude)
 - **Files:** `tools/build.cjs`, `tools/export-rattler.cjs`, `menu.js`, `README.md`.
 - **What and why:** `mission.html` was 24.4 MB, close to the 25 MiB per-file limit of the web host being considered. `models/embedded.js`, `models/npcs.js` and `models/behemoth-kit.js` are no longer copied into it and load from the `models` folder, which brings it to 14.8 MB. Nothing in the game changed.

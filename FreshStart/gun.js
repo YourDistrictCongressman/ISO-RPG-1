@@ -271,6 +271,31 @@ function equipment(type){
    block(black,.044*side,.055,.101,.009,.027,.105);
    for(const z of [.012,.068,.184])part(tube,edge,.043*side,.085,z,.01,.007,.01,0,0,Math.PI/2)
   }
+ }else if(type==='SSF rifle'){
+  // Long stamped receiver, blond wood and a gas tube over the barrel.
+  const wood=0x9c4f1f,pale=0xc4702f,dark=0x6b3213;
+  soft(wood,0,.012,-.165,.044,.088,.222,.017,-.17);soft(pale,0,.042,-.16,.036,.026,.2,.01,-.17);
+  block(black,0,-.01,-.281,.05,.118,.018,-.17);
+  soft(wood,0,-.047,-.021,.038,.108,.05,.014,.3);block(dark,0,-.094,-.036,.041,.014,.053,.3);
+  block(steel,0,.043,.066,.05,.066,.236);block(edge,0,.018,.066,.053,.008,.236);
+  part(tube,black,0,.076,.05,.05,.204,.046,Math.PI/2);
+  for(let i=0;i<5;i++)block(edge,0,.094,-.024+i*.034,.04,.007,.008);
+  block(black,0,.1,.176,.03,.024,.05);block(edge,0,.114,.196,.016,.012,.008);
+  block(black,0,-.022,.05,.012,.006,.078);block(black,0,-.001,.09,.012,.048,.006);block(edge,0,.002,.045,.008,.03,.007,.25);
+  block(edge,-.028,.046,.055,.006,.014,.108,.06);
+  soft(wood,0,.03,.266,.056,.05,.17,.015);soft(pale,0,.077,.262,.044,.034,.16,.012);
+  for(const s of [-1,1])for(const y of [.026,.04])block(dark,s*.028,y,.266,.004,.005,.13);
+  for(const z of [.184,.348])block(steel,0,.048,z,.056,.066,.014);
+  barrel(steel,.049,.46,.024,.25);barrel(black,.083,.4,.024,.1);barrel(edge,.027,.45,.01,.2);
+  block(black,0,.066,.447,.034,.058,.034);
+  block(black,0,.085,.55,.02,.066,.022);block(edge,0,.122,.55,.03,.016,.018);
+  barrel(black,.049,.603,.034,.052);block(edge,0,.05,.632,.026,.026,.008,.5)
+ }else if(type==='SSF magazine'){
+  // Short steps of one curve, with pressed ribs.
+  for(const [y,z,a] of [[-.008,.003,.06],[-.037,.008,-.1],[-.066,.016,-.24],[-.094,.027,-.38],[-.12,.041,-.5]]){
+   block(0x53443a,0,y,z,.032,.04,.07,a);for(const s of [-1,1])for(const d of [-.016,.014])block(0x85705c,s*.0165,y,z+d,.003,.036,.01,a)
+  }
+  block(black,0,-.14,.054,.038,.014,.078,-.5)
  }else if(type==='Feed box'){
   soft(0x575732,0,0,0,.132,.168,.116,.024);
   for(const s of [-1,1]){
@@ -1010,6 +1035,7 @@ function equipWeapon(u,type){
  old.parent.add(gun);old.parent.remove(old);
  const tip=new T.Object3D();tip.name='Muzzle';
  if(type==='M249')tip.position.set(0,.081,.808);
+ else if(type==='SSF rifle')tip.position.set(0,.049,.638);
  else {tip.position.set(0,.071,.202);gun.scale.setScalar(.89)}
  // Bring the pistol forward and across, so the forearm runs straight in behind the grip.
  if(type==='M1911')gun.position.add(new T.Vector3(-.063,-.056,-.054).sub(new T.Vector3(...pistolWrists.R).multiplyScalar(.001)).multiplyScalar(.89).applyQuaternion(gun.quaternion));
@@ -1189,8 +1215,8 @@ function fitMagazine(u){
   }
   g.geometry=stripped.get(geo)
  }
- const m=u.mag=mg?equipment('Feed box'):new T.Group();
- if(!mg){
+ const ak=g.name==='SSF rifle',m=u.mag=mg?equipment('Feed box'):ak?equipment('SSF magazine'):new T.Group();
+ if(!mg&&!ak){
   prop(0,0,0,.039,.062,.147,0x343836,box,m);
   prop(0,0,-.071,.053,.074,.019,0x1a1c1d,box,m);
   if(!pistol)for(const x of [-.02,.02])for(const z of [-.014,.014])prop(x,z,0,.004,.007,.115,0x67675c,box,m);
@@ -1199,7 +1225,7 @@ function fitMagazine(u){
   if(!pistol)m.scale.set(.79,.51,.73);
   weld(m)
  }
- u.socketPos=mg?V(.045,.141,-.066):pistol?V(0,-.034,-.055):V(0,.178,-.018);
+ u.socketPos=mg?V(.045,.141,-.066):pistol?V(0,-.034,-.055):ak?V(0,.146,.008):V(0,.178,-.018);
  g.add(m);m.position.copy(u.socketPos);
  if(pistol){u.bolt=equipment("M1911 slide");g.add(u.bolt)}
  else if(!mg){
@@ -1354,7 +1380,7 @@ function reloadPose(u,remember){
  const grip=center.clone().lerp(belt,ease(.18,.4)).lerp(lower,ease(.43,.6)).lerp(center,ease(.6,.71));
  mag.visible=t<.18||t>=.4;
  mag.position.copy(gun.worldToLocal(grip.clone()));
- const charge=!r.partial&&(gun.name==='Carbine'||gun.name==='Scout DMR');
+ const charge=!r.partial&&['Carbine','Scout DMR','SSF rifle'].includes(gun.name);
  if(!r.partial&&!charge){
   const pull=ease(.78,.85)-ease(.85,.91);
   u.bolt.position.z=sidearm(u)?-.052*pull:.064-.082*pull;
@@ -1394,6 +1420,7 @@ function castBody(u,model,name,armed){
  const {skeleton,parent}=worn[0];skeleton.pose();u.root.updateMatrixWorld(true);
  const at=(o,v)=>o.position.copy(o.parent.worldToLocal(parent.localToWorld(v))),turned=o=>parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(o.getWorldQuaternion(new T.Quaternion()));
  const move=(o,v)=>{at(o,v);o.updateMatrixWorld(true)},still=new T.Quaternion(),down=V3(0,-1,0);
+ const knee=worldPos(b['shin.R']).y;
  const joints=[[b.pelvis,V3(0,0,0),still]];
  move(b.spine,V3(0,J.torso));move(b.chest,V3(0,J.torso+.195));move(b.neck,V3(0,J.head-.08));move(b.head,V3(0,J.head));
  joints.push([b.chest,V3(0,0,0),still],[b.head,V3(0,0,0),still]);
@@ -1409,6 +1436,8 @@ function castBody(u,model,name,armed){
   joints.push([hand,palm,new T.Quaternion().setFromUnitVectors(down,V3(0,1,0).applyQuaternion(turned(hand)))]);
   const [foot,sole]=limb(s*J.thigh[0]*.93,J.hip,[['thigh'],['shin',J.thigh[1]],['foot',J.shin]]);joints.push([foot,sole,still])
  }
+ // Shorter legs kneel less deep. Half the difference keeps the knee out of the ground and the other boot on it.
+ u.shortLegs=Math.max(0,knee-worldPos(b['shin.R']).y)*.55;
  // Carry each part of the shape from his own stance to the bone it rides on.
  const one=V3(1,1,1),home=(o,from,q)=>{
   const to=from.lengthSq()?parent.worldToLocal(worldPos(o)):from;
@@ -1435,10 +1464,26 @@ function castBody(u,model,name,armed){
  body.name=name;body.castShadow=body.receiveShadow=true;body.frustumCulled=false;parent.add(body);
  // The points already sit in the model's own space, so the mesh needs no bind offset.
  body.bind(new T.Skeleton(joints.map(j=>j[0]),joints.map(j=>home(...j))),new T.Matrix4());
- for(const m of worn)m.parent.remove(m);
+ for(const m of worn)if(!m.userData.hands)m.parent.remove(m);
  u.mixer.clipAction(clip).play();u.mixer.setTime(255.2/30);
  u.neutral=u.neutral.map(([o])=>[o,o.quaternion.clone()]);u.hipY=b.pelvis.position.y;u.ankleHeight=undefined;u.square=null;
  u.mixer.setTime(.2)
+}
+// The Federation's rifleman: his own body and rifle, and the soldier's hands already curled around it.
+const heldHands=new WeakMap();
+function federationKit(u){
+ equipWeapon(u,'SSF rifle');
+ const mesh=u.model.getObjectByName('Infantry_1'),src=mesh.geometry;let g=heldHands.get(src);
+ if(!g){
+  const {uv}=src.attributes,ids=src.index.array,keep=[],bone=k=>mesh.skeleton.bones.indexOf(u.bones['hand.'+k]),[R,L]=['R','L'].map(bone),x=src.attributes.position;
+  g=src.clone();
+  for(let i=0;i<ids.length;i+=3)if([0,1,2].every(j=>handPatch(uv.getX(ids[i+j])*1024,uv.getY(ids[i+j])*1024)))keep.push(ids[i],ids[i+1],ids[i+2]);
+  // His forearms are another length, so the wrists ride on the hands alone.
+  for(const i of new Set(keep)){g.attributes.skinIndex.setXYZW(i,x.getX(i)<0?R:L,0,0,0);g.attributes.skinWeight.setXYZW(i,1,0,0,0)}
+  g.setIndex(keep);heldHands.set(src,g)
+ }
+ mesh.geometry=g;mesh.material.color.setRGB(.84,.92,1.12);mesh.userData.hands=true;
+ castBody(u,'ssfrifle','SSF rifleman',true);u.federation=true
 }
 function butlerKit(u){
  castBody(u,'bell','Mr. Bell');u.carbine.visible=false;

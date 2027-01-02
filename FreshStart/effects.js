@@ -291,7 +291,7 @@ function crewCut(rifle=false,capped=false){
 }
 let cappedCrew;
 const detachHelmets=true;
-const fixedHelmet=u=>['scout','commander','instructor','butler','bazooka','pilot'].includes(u.role);
+const fixedHelmet=u=>u.federation||['scout','commander','instructor','butler','bazooka','pilot'].includes(u.role);
 function flopStraps(e,dt){
  const inverse=e.m.quaternion.clone().invert();
  for(const strap of e.straps){

@@ -2823,6 +2823,8 @@ function aimPose(u,t,moving,dt){
   }
   reachLeft(u,remember,localPoint(u.foreEnd,V(.051,-.052,-.012)),1)
  }
+ // His arms are shorter than the clip's, so a hand that should be on the fore-end is brought to it.
+ if(u.federation&&!u.reload){const fore=localPoint(u.carbine,V(.064,.217,-.03));reachLeft(u,remember,fore,1-smooth((fore.distanceTo(worldPos(bones['hand.L']))-.16)/.1))}
  if(u.reload){reloadPose(u,remember);return}
  if(u.recovery)cigarPose(u,remember);
  const target=t?V(sight(t).x,sight(t).z,t.p.y+(t.aimHeight??(1.22+t.model.position.y+.35*(t.kneel||0)-.52*(t.flat||0)))):null;
@@ -3262,7 +3264,7 @@ function stance(u,t,dt,moving,remember){
  // Right knee on the ground, left boot planted. The hips stay over the same tile.
  const k=u.kneel*u.kneel*(3-2*u.kneel);
  const flat=smooth(u.flat);
- u.model.position.y=-.457*k-.247*flat;
+ u.model.position.y=-.457*k-.247*flat+(u.shortLegs||0)*k*(1-flat);
 
  for(const side of ['L','R']){
   const right=side==='R';

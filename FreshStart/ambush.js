@@ -575,6 +575,7 @@ function kit(u,role){
   }
   castBody(u,'pilot','Mech pilot',!kids)
  }
+ if(role==='rifle'&&u.enemy&&!kids)federationKit(u);
  if(role==='medic'){
   replacePack(u,'Field pack');
   const pack=u.bones.chest.getObjectByName('Field pack');
