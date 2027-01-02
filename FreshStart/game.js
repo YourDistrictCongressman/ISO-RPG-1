@@ -833,7 +833,7 @@ function deploy(scene,clips){
    u.hp=u.max=140;u.root.rotation.y=-.59;emplace(u,0,true)
   }
   // The guards stay at their posts instead of joining the previous fight.
-  if(creek&&enemy&&z<=-20){u.post=true;if(!layout)u.garrison={p:u.p.clone(),yaw:u.root.rotation.y,watch:!!u.watch,post:true}}
+  if(creek&&enemy&&z<=-20)u.post=true
  }
  if(creek){
   if(!layout){

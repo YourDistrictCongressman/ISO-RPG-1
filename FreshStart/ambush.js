@@ -2055,7 +2055,7 @@ function newTrainee(i,template,clips){
  const u=role==='tank'?behemoth(x,4,false):kit(spawn(template,clips,x,i>=10?-10:4,false,false,false,role),role);
  if(!u.tank)u.max=u.hp=infantryHP(role);
  u.root.rotation.y=Math.PI-(u.tank?0:.59);
- u.watch=u.post=false;u.selected=false;u.lane=i;
+ u.watch=u.post=false;u.garrison=null;u.selected=false;u.lane=i;
  if(i===3)ridge.hero=u;
  return u
 }

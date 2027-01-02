@@ -2,8 +2,13 @@
 // outranged picks between cover, the ground, falling back and rushing the shooter,
 // and warns whoever is close by.
 function answers(u,p){return D(u.p,p)<unitRange(u)&&sightline(sight(u),p,0)}
-// Dry Creekbed's guards fight close to their posts. The relay gunner keeps to his gun.
-function offPost(u,p){return !!u.garrison&&D(u.garrison.p,p)>(u.role==='gunner'?2:9)}
+// Last Tide is left out: its guards held together are much harder to beat.
+// Guards fight close to their posts and a posted gunner keeps to his gun. Anyone a mission sends somewhere leaves his post.
+function postOf(u){
+ if(!u.garrison&&u.enemy&&u.post&&!u.tank&&!u.patrol&&!u.staged&&!practice&&!layout&&!harbor)u.garrison={p:u.p.clone(),yaw:u.root.rotation.y,watch:!!u.watch,post:true};
+ return u.garrison
+}
+function offPost(u,p){const g=postOf(u);return !!g&&D(g.p,p)>(u.role==='gunner'?2:9)}
 function outside(u){return u.enemy&&alive(u)&&!u.tank&&!u.actor&&!u.absorbed&&!u.climb&&!u.dummy&&!practice&&!(ambush&&!phase)}
 function shelter(u,source,radius){
  const list=[];
@@ -153,7 +158,7 @@ function hunch(p){
 // A man sent to take a place fights on the way there and never settles for holding.
 const assaulting=u=>!!u.patrol&&!u.patrol.loop;
 function engage(u,source,known){
- const c=u.contact??={home:u.garrison||{p:u.p.clone(),yaw:u.root.rotation.y,watch:!!u.watch,post:!!u.post},steps:0,next:0};
+ const c=u.contact??={home:postOf(u)||{p:u.p.clone(),yaw:u.root.rotation.y,watch:!!u.watch,post:!!u.post},steps:0,next:0};
  if(c.returning){c.returning=false;c.steps=0;c.plan=null}
  c.source=source.clone();c.known=!!known;c.until=clock+searchTime;c.spot=null
 }

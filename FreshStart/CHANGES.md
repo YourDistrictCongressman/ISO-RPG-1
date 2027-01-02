@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 0.99.35: Guards keep their posts on the other missions (Claude)
+- **Files:** `reactions.js`, `game.js`, `campaign.js`, `ambush.js`, `menu.js`, `README.md`.
+- **What and why:** the two faults fixed on Dry Creekbed were in shared code. Anyone a mission posts now fights within 9 m of his post, and a posted gunner goes back to his gun (`garrison`). Patrols, attack waves and anyone a mission sends somewhere are free as before (`patrolUnit`).
+- **Left out:** Last Tide. Its guards staying together made it harder: 6 of 8 scripted battles won with 4.9 soldiers left on average, against 8 of 8 with 7.1.
+- **Tested:** in a cloud copy, 8 scripted battles per mission before and after: the same wins on seven missions and one more on Last Flight Out, with about the same number of soldiers left.
+
 ### 0.99.34: Dry Creekbed, guards at their posts and four difficulty levels (Claude)
 - **Files:** `reactions.js`, `creek.js`, `game.js`, `settings.js`, `menu.js`, `README.md`, `tools/check.js`, `tools/field.js`, `tools/sim.cjs`, `tools/stash-test.js` (new).
 - **What and why:** Matt found the first mission much harder. Nothing had been added. Guards at the back ran up the map: whoever saw a teammate fall ran to the body, up to 20 m (`alertWitnesses`), and the relay gunner forgot his post after a quiet spell and then wandered off (`contactTick`). Guards here now fight within 9 m of their posts and the gunner goes back to his gun (`garrison`, `offPost`).

@@ -56,7 +56,7 @@ function fieldZone(x,z,r,color=0xffce51){
 // A guard on a beat walks it and stops at every point. Pass run for ground wide enough
 // to need it. A one-way trip is an attack, and always runs.
 function patrolUnit(u,points,loop=true,run=!loop){
- u.watch=u.post=false;u.path=[];u.patrol={points,loop,run,index:0,next:clock}
+ u.watch=u.post=false;u.garrison=null;u.path=[];u.patrol={points,loop,run,index:0,next:clock}
 }
 // What he does with a stop: mostly looks about or stretches, and one time in eight
 // has a cigarette. These rolls stay off the mission's own dice.
