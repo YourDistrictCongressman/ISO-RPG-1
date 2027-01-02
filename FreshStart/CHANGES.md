@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 0.99.20: The Mech Yard, and a reworked Sentry Gun (Claude)
+- **Files:** `battle-kit.js`, `bigbattle.js`, `tanktest.js`, `game.js`, `base.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt asked for both.
+  - Sentry Gun: a lopsided housing with the gun open from the top and the right, a plain camera box on its own neck with an angled shroud, a belt from an ammunition box, a name plate, a taller post. Cost, damage and range are unchanged.
+  - Mech Yard ($400, needs the Armor Works): trains Mech Pilots ($90) and repairs mechs and armor in its open bay, 6% of full health a second, free. Right-click the bay or press Repair; several take turns and drive out when they are whole. It has the Norther's radar on a mast, a satellite uplink, computers and two simulators that rock while a pilot trains.
+  - In Big Battle, Assuming Control and Twin Stick need a standing Mech Yard, and end if it is lost. Dead Air and Tank Test are as before (`operation.noDriving`).
+- **Tested:** in a cloud copy: `bigbattle 43` with trucks and `--mcv`, `tanks --mechs`, menu checks, and both models and the buttons looked at in Chrome.
+- **Good to know:** a model with `walls` is solid only there, so its bay can be walked into. `GOODS` lists what each building trains. Not tried with two players.
+
 ### 0.99.19: New reload sounds (Claude)
 - **Files:** `sounds.js`, `gun.js`, `audio/soundbank.js`, 14 reload clips in `audio/fx`, `menu.js`, `README.md`.
 - **What and why:** Matt called the reload a bad sound. The magazine going in was as loud as a rifle shot, about 7 dB over the steps around it, with an added low thump. All 14 clips are cut again from the same CC0 recordings, without the thump and at one loudness, about 11 dB under the shot. The Demolitions Expert's launcher had no reload sound and now uses the machine gunner's magazine clip as the rocket goes in.

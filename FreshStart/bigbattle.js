@@ -12,19 +12,21 @@ const PLANS={
  core:{name:byHand?'Field HQ':'Mobile base',hp:2400,store:1000},
  barracks:{name:'Barracks',cost:300,time:14,hp:1100,needs:'core',note:'Trains infantry'},
  factory:{name:'Armor Works',cost:500,time:22,hp:1500,needs:'core',note:'Builds Behemoths, Northers and Roughneck harvesters'},
+ yard:{name:'Mech Yard',cost:400,time:18,hp:1300,needs:'factory',note:'Trains Mech Pilots and repairs mechs and armor in its bay. Its radar and satellite uplink let a pilot use Assuming Control and Twin Stick'},
  depot:{name:'Oil Depot',cost:250,time:12,hp:900,needs:'core',store:1000,note:'Lets you hold $1,000 more, and harvesters sell their oil here. The first one comes with a Roughneck.'},
  sentry:{name:'Sentry Gun',cost:100,time:6,hp:260,needs:'core',note:'A prototype from the eighties: a machine gun, a camera and a steel box. It fires by itself. Lighter than the Gun Nest'},
  nest:{name:'Gun Nest',cost:150,time:8,hp:420,needs:'barracks',note:'A heavy machine gun behind sandbags. A soldier has to man it. Good against infantry'},
  turret:{name:'Cannon Turret',cost:350,time:14,hp:900,needs:'factory',note:'The Behemoth\'s twin guns on an armored base. It fires by itself. Good against armor'}
 };
-const SIZE={core:[12,12],barracks:[12,9],factory:[15,12],depot:[12,9],nest:[6,6],turret:[6,6],sentry:[3,3]};
+const SIZE={core:[12,12],barracks:[12,9],factory:[15,12],yard:[15,12],depot:[12,9],nest:[6,6],turret:[6,6],sentry:[3,3]};
 // Laid in 3 m pieces along the grid. SSF men who are shut out pull them down.
 const LINES={sand:{name:'Sandbags',cost:10,time:1.2,h:.94,note:'Low cover. Soldiers shoot over it and climb it'},fence:{name:'Fence',cost:10,time:1.2,h:2.15,note:'Stops men on foot. Everyone can see and shoot through it. Enemy tanks flatten it'},wall:{name:'Wall',cost:25,time:2.4,h:1.86,note:'Stops men, tanks and bullets. Explosives break it'}};
 // What the guns of a defense do. They aim and fire by themselves.
 const GUNS={nest:{armed:true,gun:'mg',wait:.11,range:15,swing:3,dip:.5,fixed:true,seats:[{at:[0,-.8,-.14],on:'turret',gun:true}],doors:[[0,-3.4],[3.4,0],[-3.4,0],[0,3.4]],grip:[.12,.04,-.34]},sentry:{armed:true,gun:'mg',wait:.16,range:13,swing:2.2,dip:.5},turret:{armed:true,wait:3.2,hit:.9,reach:2.6,range:19,swing:1.3,dip:.3}};
-const TABS=[['base','Base'],['infantry','Infantry'],['armor','Armor'],['defense','Defense']],HOME={core:'base',barracks:'infantry',factory:'armor',nest:'defense',sentry:'defense',turret:'defense'};
+const TABS=[['base','Base'],['infantry','Infantry'],['armor','Armor'],['defense','Defense']],HOME={core:'base',barracks:'infantry',factory:'armor',yard:'armor',nest:'defense',sentry:'defense',turret:'defense'};
 const TROOPS=[['rifle','Rifleman',40,4],['gunner','Machine gunner',80,6],['medic','Medic',70,6],['engineer','Engineer',60,5],['bazooka','Demolitions',110,7],['scout','Scout',60,5]];
 const ARMOR=[['tank','Behemoth',450,16,'Main battle tank'],['norther','Norther',400,15,'Two rotary cannons. Comes with a pilot inside, who can climb out'],['harvester','Roughneck',250,12,'Pumps raw oil from the black pools and carries it to a depot. One light machine gun']];
+const PILOTS=[['pilot','Mech Pilot',90,7,'Climbs into any empty mech. Only he and the Commander can drive one by hand']],GOODS={barracks:TROOPS,factory:ARMOR,yard:PILOTS};
 const WELLS=[[-36,72],[-76,16],[0,2],[74,-16],[28,-76]],SEEPS=[[-72,0],[-36,4],[14,36],[38,-10],[-42,-38]];
 const armyCap=45,derrickRate=2,tankful=100;
 const routes=[routeLine([[-125,40],[-78,40],[-46,26],[-16,14],[10,-12],[40,-22],[60,-44],[62,-60]],6,'gravel'),routeLine([[-62,66],[-56,46],[-46,26]],5,'gravel'),routeLine([[-16,14],[-26,44],[-14,76],[-10,125]],4.4,'gravel'),routeLine([[40,-22],[80,8],[125,18]],4.4,'gravel')];
@@ -59,12 +61,14 @@ const size=(type,turn=facing)=>turn%2?[SIZE[type][1],SIZE[type][0]]:SIZE[type];
 const from=(b,x,z)=>{const a=b.turn*Math.PI/2,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));return V(b.x+x*c+z*s,b.z-x*s+z*c)};
 function raise(type,x,z,enemy=false,model=GUNS[type]?defenseModel(type):baseModel(type,enemy),turn=0){
  const [w,d]=size(type,turn),p=PLANS[type],h=model.h,parts=hullParts(SIZE[type][0]-.5,h,SIZE[type][1]-.5);parts.root.rotation.y=turn*Math.PI/2;
+ // A building with an open bay is solid only where its walls are.
+ if(model.walls){const s=sculpt(1);for(const [x,z,w,d,h] of model.walls)s.box(x,h/2,z,w,h,d,0);parts.body.children[0].geometry=s.build()}
  // The ground a gun stands on keeps still when it kicks.
  (model.fixed?parts.model:parts.body).add(model.g);model.mount?.(parts);parts.root.position.set(x,0,z);
  const u=tankUnit(parts,enemy,inBlue(enemy)?0x2776e4:0xe53426),b={type,x,z,w,d,h,turn,get enemy(){return u.enemy},model,u,progress:0,built:false,queue:[],made:0};
  Object.assign(u,{kind:{id:p.name,structure:true,tall:h*.5,wide:Math.min(w,d)/2,shoot:()=>true,own:true,...GUNS[type],...(GUNS[type]?{shoot:shop.shoot}:{})},hp:p.hp,max:p.hp,actor:true,dummy:!enemy,plot:b,aimHeight:1.5,post:true});
  // Nobody walks or drives through it. Rounds are stopped by the building itself, so sight lines pass.
- b.block={x,z,w:w-.3,d:d-.3,h,wire:true,kind:'base'};solid(b.block);
+ for(const [x,z,w,d,h] of model.walls||[[0,0,SIZE[type][0]-.3,SIZE[type][1]-.3,model.h]]){const p=from(b,x,z);solid({x:p.x,z:p.z,w:turn%2?d:w,d:turn%2?w:d,h,wire:true,kind:'base'})}
  clearOut(x,z,w,d);
  model.show?.(0);fogObject(parts.root);buildings.push(b);return b
 }
@@ -84,7 +88,7 @@ function outside(b,r){const door=from(b,0,SIZE[b.type][1]/2+1.6+r);for(let i=0;i
 const snap=(type,p)=>{const [w,d]=size(type),f=(v,n)=>Math.round((v-(n/TILE%2)*TILE/2)/TILE)*TILE+(n/TILE%2)*TILE/2;return V(f(p.x,w),f(p.z,d))};
 function tileFree(x,z){
  const near=area(x,z,TILE,TILE,.3);
- return Math.max(Math.abs(x),Math.abs(z))<fieldLimit-3&&!blocks.some(b=>!b.destroyed&&b.kind!=='brush'&&near(b))&&!SEEPS.some(([a,b])=>Math.hypot(a-x,b-z)<6)&&!WELLS.some(([a,b])=>Math.hypot(a-x,b-z)<7)&&!jobs.some(near)&&
+ return Math.max(Math.abs(x),Math.abs(z))<fieldLimit-3&&!blocks.some(b=>!b.destroyed&&b.kind!=='brush'&&near(b))&&!SEEPS.some(([a,b])=>Math.hypot(a-x,b-z)<6)&&!WELLS.some(([a,b])=>Math.hypot(a-x,b-z)<7)&&!jobs.some(near)&&!buildings.some(b=>b.u.hp>0&&near(b))&&
   !units.some(u=>alive(u)&&(u.enemy||u.tank)&&!u.actor&&u!==carrier&&!trucks.includes(u)&&Math.abs(u.p.x-x)<TILE/2+1&&Math.abs(u.p.z-z)<TILE/2+1)
 }
 // Near an oil well of his own the player may put up defenses, and nothing else.
@@ -92,7 +96,6 @@ const inReach=(type,p)=>type==='core'||(GUNS[type]||type==='line')&&wells.some(w
 function tiles(type,p){const [w,d]=size(type),list=[];for(let x=-w/2+TILE/2;x<w/2;x+=TILE)for(let z=-d/2+TILE/2;z<d/2;z+=TILE)list.push([p.x+x,p.z+z]);return list}
 const fits=(type,p)=>inReach(type,p)&&tiles(type,p).every(([x,z])=>tileFree(x,z));
 const green=new T.MeshBasicMaterial({color:0x74e08a,transparent:true,opacity:.42,depthWrite:false}),bad=new T.MeshBasicMaterial({color:0xe5482f,transparent:true,opacity:.5,depthWrite:false}),line=new T.LineBasicMaterial({color:0xcfe8ff});
-// The MCV always unfolds the same way.
 const frontMark=new T.MeshBasicMaterial({color:0xffcf6b});
 function beginPlacing(type,done){
  stopPlacing();const g=new T.Group(),[w,d]=size(type),plane=new T.PlaneGeometry(TILE-.16,TILE-.16).rotateX(-Math.PI/2);
@@ -117,7 +120,7 @@ function pieceRow(a,b){
 const pieceSize=p=>p.along?[TILE,.58]:[.58,TILE];
 function pieceFits(p){
  const near=area(p.x,p.z,p.along?TILE-.9:.5,p.along?.5:TILE-.9);
- return inReach('line',p)&&Math.max(Math.abs(p.x),Math.abs(p.z))<fieldLimit-2&&!blocks.some(b=>!b.destroyed&&b.kind!=='brush'&&near(b))&&!jobs.some(near)&&!SEEPS.some(([a,b])=>Math.hypot(a-p.x,b-p.z)<6)&&!WELLS.some(([a,b])=>Math.hypot(a-p.x,b-p.z)<5)&&!units.some(u=>alive(u)&&u.enemy&&D(u.p,p)<2.2)
+ return inReach('line',p)&&Math.max(Math.abs(p.x),Math.abs(p.z))<fieldLimit-2&&!blocks.some(b=>!b.destroyed&&b.kind!=='brush'&&near(b))&&!jobs.some(near)&&!buildings.some(b=>b.u.hp>0&&near(b))&&!SEEPS.some(([a,b])=>Math.hypot(a-p.x,b-p.z)<6)&&!WELLS.some(([a,b])=>Math.hypot(a-p.x,b-p.z)<5)&&!units.some(u=>alive(u)&&u.enemy&&D(u.p,p)<2.2)
 }
 function lay(type,list){
  if(net.ask('lay',type,list))return;
@@ -319,6 +322,35 @@ function produce(dt){
   b.made=0;b.queue.shift();const [role,name]=item,armor=['tank','norther','harvester'].includes(role),p=outside(b,armor?1.5:.3);let u;
   if(role==='harvester')u=roughneckHarvester(p.x,p.z);else{u=role==='norther'?crewedNorther(p):fieldUnit(role,p.x,p.z,false,0);fogObject(u.root);b.count=(b.count||0)+1;u.owner=item.owner;u.path=route(u.p,from({x:p.x,z:p.z,turn:b.turn},b.count%5*1.3-2.6,5+(b.count%3)*1.2),armor?girth(u):.29)}
   report(armor?'gate':'click',u.p);say(name+' ready.');refresh()
+ }
+}
+
+// ---- The Mech Yard's bay. Whatever of ours stands still in it is repaired. Damaged armor that is sent there takes turns:
+// one in the bay, the rest in a line outside, and each drives out when it is whole.
+const bay=b=>from(b,-2.75,-.5),inBay=(b,u)=>D(bay(b),u.p)<2.6;
+function service(p,list){
+ const armor=list.filter(u=>u.tank&&!u.actor&&!u.dummy&&alive(u)),b=armor.length&&(p?ready('yard').find(area(p.x,p.z,0,0)):ready('yard').sort((a,b)=>D(a.u.p,armor[0].p)-D(b.u.p,armor[0].p))[0]);if(!b)return false;
+ const hurt=armor.filter(u=>u.hp<u.max).sort((a,b)=>a.hp/a.max-b.hp/b.max);if(!hurt.length){say('No damage to repair.');return true}
+ for(const o of ready('yard'))o.line=(o.line||[]).filter(u=>!hurt.includes(u));
+ for(const u of hurt){takeControl(u);u.focus=u.forced=u.slot=null;u.watch=false;u.path=[];u.mendAt=u.manualUntil;b.line.push(u)}
+ say((hurt.length>1?hurt.length+' are':(hurt[0].kind?.name||'The Behemoth')+' is')+' on the way to the Mech Yard.');refresh();return true
+}
+function mend(dt){
+ for(const b of ready('yard')){
+  const own=units.filter(u=>u.tank&&!u.actor&&!u.enemy&&alive(u)),leave=u=>{const k=b.out=(b.out||0)+1;u.path=route(u.p,from(b,-2.75+(k%3-1)*4,13+k%2*3.5),girth(u));if(u.kind?.harvester){u.heard=u.manualUntil;u.job=u.load>=tankful?'haul':'go'}};
+  // Another order, or the loss of its driver, takes it out of the line.
+  const line=b.line=(b.line||[]).filter(u=>own.includes(u)&&!u.dummy&&u.manualUntil===u.mendAt);
+  if(net.boss)for(const [i,u] of line.entries()){
+   const goal=i?from(b,-2.75,9+(i-1)*4.6):bay(b);
+   if(!i&&inBay(b,u)&&u.hp>=u.max){line.shift();leave(u);say((u.kind?.name||'Behemoth')+' repaired.');refresh();break}
+   if(D(u.p,goal)>(i?1.8:.9)&&!u.path.length&&!(clock<u.retry)){u.retry=clock+1.2;u.path=route(u.p,goal,girth(u))}
+  }
+  for(const u of own)if(inBay(b,u)){
+   if(net.boss&&line.length&&u!==line[0]&&!u.path.length&&!u.dummy&&!(clock<u.retry)){u.retry=clock+2;leave(u);continue}
+   if(u.hp>=u.max||u.moving)continue;
+   if(net.boss){u.hp=Math.min(u.max,u.hp+u.max*.06*dt);if(u.hp===u.max)refresh()}
+   b.mending=clock;if(!(clock<b.spark)&&!kids&&u.root.visible){b.spark=clock+.07+Math.random()*.15;const a=Math.random()*6.3;sparks(V(u.p.x+1.1*Math.sin(a),u.p.z+1.1*Math.cos(a),1+Math.random()*2),3,0xffd27a);if(Math.random()<.2)report('metal',u.p,'',.5)}
+  }
  }
 }
 
@@ -532,7 +564,7 @@ function deploySide(){
 function tick(dt){
  lastStep=dt;
  for(const b of buildings){
-  if(b.u.hp>0){if(b.built||b.type==='core')b.model.tick?.(clock);continue}
+  if(b.u.hp>0){if(b.built||b.type==='core')b.model.tick?.(clock,b);continue}
   if(b.gone)continue;b.gone=true;b.queue.length=0;if(b.site){scene.remove(b.site.g);b.site=null}b.u.body.scale.y=.5;b.u.selected=false;if(pickedBase===b)choose(null);if(shelf[3-view]?.[9]===b)shelf[3-view][9]=null;sceneryVersion++;
   for(let i=0;i<4;i++)explosion(V(b.x+(Math.random()-.5)*b.w*.7,b.z+(Math.random()-.5)*b.d*.7,1),true);if(!b.enemy)say(PLANS[b.type].name+' destroyed.');refresh()
  }
@@ -543,7 +575,7 @@ function tick(dt){
  for(const s of seepList)if(!(clock<s.bubble)){s.bubble=clock+.5+Math.random();const a=Math.random()*6.3,r=Math.random()*1.5;if(!kids)billow(V(s.x+r*Math.sin(a),s.z+r*Math.cos(a),.05),V(0,0,.12),'dust',.18,.5,.35)}
  if(clock>smokeAt){smokeAt=clock+.35;for(const u of [carrier,shelf[3-view]?.[4]])if(u?.path.length&&alive(u))for(const q of [-1,1])billow(u.body.localToWorld(new T.Vector3(q*1.93,5.7,3.02)),V(0,0,1.1),'smoke',.35,1.3,.35);for(const b of buildings)if(b.built&&b.type==='factory'&&b.u.hp>0)billow(from(b,5.6,-3.6).setY(9.9),V(.5,0,1.3),'smoke',.7,2.2,.4)}
  if(clock>uiAt){uiAt=clock+.25;const tags=document.querySelectorAll?.('[data-bar]');if(tags?.forEach)tags.forEach(m=>{m.textContent=bar(m.dataset.bar)});
-  const key=[cash>=40,...[40,60,70,80,110,150,250,300,350,400,450,500].map(n=>cash>=n)].join();if(key!==lastUI){lastUI=key;refresh()}}
+  const key=[cash>=40,...[40,60,70,80,90,110,150,250,300,350,400,450,500].map(n=>cash>=n)].join();if(key!==lastUI){lastUI=key;refresh()}}
 }
 // What each player's side does in a step.
 function sideTick(dt){
@@ -553,7 +585,7 @@ function sideTick(dt){
  else if(!net.duel&&enemyCore.u.hp<=0)return fieldWin('SSF command destroyed');
  else if(buildings.some(b=>!b.enemy&&b.type==='core'&&b.gone))return fieldLoss('Base lost');
  else if(!begun&&!(byHand?trucks.some(alive):alive(carrier)))return fieldLoss(byHand?'Supply trucks lost':'MCV lost');
- if(view===net.me)showPlacing();arrive(dt);labour(dt);construct(dt);produce(dt);harvest(dt);pumpWells(dt);gather(dt)
+ if(view===net.me)showPlacing();arrive(dt);labour(dt);construct(dt);produce(dt);mend(dt);harvest(dt);pumpWells(dt);gather(dt)
 }
 // Live words on the buttons, without building the panel again.
 function bar(k){
@@ -571,6 +603,7 @@ function actions(button){
  if(head){const list=byHand?trucks:[carrier];if(list.some(u=>u?.goal))return;button(byHand?'Choose the base site':'Deploy the MCV',()=>beginPlacing('core',setOut),true).style.gridColumn='1/-1';return}
  span('oil','The oil is sold for you. Each well pays '+money(derrickRate)+' a second. An Oil Depot lets you hold $1,000 more.');
  if(picked.some(u=>u.kind?.harvester))button('Pump oil',pumpOil);
+ if(ready('yard').length&&picked.some(u=>u.tank&&!u.dummy&&u.hp<u.max))button('Repair',()=>net.ask('mend')||service(null,chosen())).title='Sends the damaged ones to the Mech Yard. You can also right-click its bay.';
  // A finished building waits for its picture to be clicked. Its tab, or the closed menu, says so.
  const waiting=!byHand&&queue[0]?.t===1&&queue[0].type,its=GUNS[waiting]?'defense':'base';
  if(picked.length&&!(byHand&&hands)){button(waiting?'Place '+PLANS[waiting].name:'Base menu',()=>{choose(null);select([]);if(waiting){tab=its;beginPlacing(waiting,p=>place(waiting,p))}},!!waiting).title='Build and train. It also shows whenever nobody is selected.';return}
@@ -588,12 +621,13 @@ function actions(button){
  };
  if(tab==='base'||tab==='defense'){
   if(!byHand&&queue.length&&queue[0].t<1)span('build');
-  for(const type of tab==='base'?['barracks','factory','depot']:['sentry','nest','turret']){const p=PLANS[type];card(type,p.name,p.cost,p.note,()=>byHand?cash>=p.cost?beginPlacing(type,q=>place(type,q)):say('Not enough money.'):enqueue(type),p.needs)}
+  for(const type of tab==='base'?['barracks','factory','depot','yard']:['sentry','nest','turret']){const p=PLANS[type];card(type,p.name,p.cost,p.note,()=>byHand?cash>=p.cost?beginPlacing(type,q=>place(type,q)):say('Not enough money.'):enqueue(type),p.needs)}
  if(tab==='defense')for(const [type,p] of Object.entries(LINES))card(type,p.name,p.cost,p.note+'. '+money(p.cost)+' for every 3 meters',()=>beginLine(type),'core')
  }else{
   const type=tab==='infantry'?'barracks':'factory';
   if(!ready(type).length)note('Needs the '+PLANS[type].name+' first.');else if(bar(type))span(type);
-  for(const t of tab==='infantry'?TROOPS:ARMOR)card(t[0],t[1],t[2],t[4]||'Trained at the Barracks',()=>train(type,t),type)
+  for(const t of GOODS[type])card(t[0],t[1],t[2],t[4]||'Trained at the Barracks',()=>train(type,t),type);
+  if(type==='factory'){if(ready('yard').length&&bar('yard'))span('yard');for(const t of PILOTS)card(t[0],t[1],t[2],t[4],()=>train('yard',t),'yard')}
  }
  $('abilities').append(grid)
 }
@@ -612,14 +646,14 @@ function pick(x,y){
 function portraits(){
  faces=new Map();const shots=TROOPS.map(([role])=>headshot(role)),spare=u=>{units.splice(units.indexOf(u),1);scene.remove(u.root,u.circle);u.root.position.set(0,0,0);return u.root};
  const model=(key,root,size,y,yaw=.55)=>{root.rotation.y=yaw;shots.push({key,root,from:new T.Vector3(0,y+size*1.25,size*3.2),at:new T.Vector3(0,y,0)})};
- for(const type of ['barracks','factory','depot']){const m=baseModel(type);m.show(1);model(type,m.g,type==='factory'?17:13.5,type==='factory'?3.4:2.2)}
+ for(const type of ['barracks','factory','depot','yard']){const m=baseModel(type),big=SIZE[type][0]>12;m.show(1);model(type,m.g,big?17:13.5,big?3.4:2.2)}
  for(const type of ['sentry','nest','turret']){const m=defenseModel(type),parts=hullParts(.1,.1,.1);scene.remove(parts.root);parts.model.add(m.g);m.mount(parts);m.show(1);model(type,parts.root,type==='sentry'?3.5:type==='nest'?5.6:7,type==='sentry'?1.3:1)}
  for(const type of Object.keys(LINES)){
   const lists=[blocks,scenery,rails,wirePanels,barriers,lowWalls,slots].map(a=>[a,a.length]),n=scene.children.length,root=new T.Group();
   if(type==='sand')buildLayoutProp({type,x:0,z:0,turn:0,length:TILE});else if(type==='wall')wall(0,0,TILE,.52,LINES.wall.h);else chainlink([[-1.5,0],[1.5,0]]);
   for(const [a,k] of lists)a.length=k;root.add(...scene.children.slice(n));model(type,root,type==='sand'?3.3:3.6,type==='sand'?.45:1)
  }
- model('tank',spare(behemoth(0,0,false)),6.2,1);
+ shots.push(headshot('pilot',spare(fieldUnit('pilot',0,0))));model('tank',spare(behemoth(0,0,false)),6.2,1);
  model('norther',spare(shop.buildMech(shop.mechs.find(k=>k.mech==='norther'),0,0)),5.4,2.2);
  {const was=harvesters.length,u=roughneckHarvester(0,0);harvesters.length=was;model('harvester',spare(u),5,2)}
  faces=photograph(shots);refresh()
@@ -632,8 +666,10 @@ function plate(u){
  ctx.fillStyle='#1c2324e0';ctx.fillRect(i-w/2,j-12,w,24);ctx.fillStyle='#fff4d6';ctx.fillText(text,i,j+2);ctx.fillStyle=b.built?u.enemy?inBlue(true)?'#52b6ff':'#ff7546':'#8dff9e':'#ffcf55';ctx.fillRect(i-w/2+2,j+8,(w-4)*(b.built?u.hp/u.max:b.progress),2.5);ctx.restore()
 }
 return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,
- brief:'Oil country. '+(byHand?'Two supply trucks carry your base. Choose a site, the trucks park on their outriggers, and the engineers build it by hand. Select engineers, or nobody, to order more buildings. More hands build faster.':'The MCV carries your whole base. Deploy it on open ground and it folds out. It makes buildings one after another, and each stands the moment you place it.')+' Send an engineer to an oil well to capture it. Roughneck harvesters pump the black pools. Everything you pump is sold for dollars. Soldiers can also find supplies and intel worth money in buildings and by trucks and wrecks. Build the Barracks, Armor Works and Oil Depot in any order, and destroy the SSF command post in the northeast.',
- build,deploy,tick,actions,press,plate,afterMove:()=>harvestPose(lastStep),
+ brief:'Oil country. '+(byHand?'Two supply trucks carry your base. Choose a site, the trucks park on their outriggers, and the engineers build it by hand. Select engineers, or nobody, to order more buildings. More hands build faster.':'The MCV carries your whole base. Deploy it on open ground and it folds out. It makes buildings one after another, and each stands the moment you place it.')+' Send an engineer to an oil well to capture it. Roughneck harvesters pump the black pools. Everything you pump is sold for dollars. Soldiers can also find supplies and intel worth money in buildings and by trucks and wrecks. Build the Barracks, Armor Works and Oil Depot in any order. The Armor Works opens up the Mech Yard, which trains pilots and repairs armor. Destroy the SSF command post in the northeast.',
+ // Driving a mech by hand goes over the yard's radar. An answer here says why it can't be done.
+ noDriving:()=>ready('yard').length?'':'That needs a Mech Yard. Its radar and satellite uplink carry the signal.',
+ build,deploy,tick,actions,press,service,plate,afterMove:()=>harvestPose(lastStep),
  pick,get lookouts(){return watch},work:workAtStation,workPose:(u,r)=>(u.stationJob.pose||panelPose)(u,r),inField:(x,z)=>SEEPS.some(([a,b])=>Math.hypot(a-x,b-z)<5),
  lift,key:k=>k==='r'&&turnPlacing(),objectives(){const own=wells.filter(w=>w.owner===1).length;return {main:[['Set up the base',ready('core').length>0],net.duel?['Destroy the enemy base or its Commander',ended&&net.won]:['Destroy the SSF command post',!!enemyCore&&enemyCore.u.hp<=0]],
   optional:[['Build a Barracks',ready('barracks').length>0],['Build the Armor Works',ready('factory').length>0],['Build an Oil Depot',ready('depot').length>0],['Capture 3 oil wells ('+own+'/3)',own>2],['Find supplies and intel ('+finds.filter(f=>f.site.done).length+'/'+finds.length+')',finds.every(f=>f.site.done)]]}},
@@ -658,7 +694,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
   setOut(p,f){if(mine('core').length||(byHand?trucks:[carrier]).some(u=>u?.goal)||!fits('core',p))return;facing=f;setOut(p)},
   lay(type,list){lay(type,list)},enqueue(type){if(!PLANS[type].needs||ready(PLANS[type].needs).length)enqueue(type)},
   place(type,p,f){if(PLANS[type].needs&&!ready(PLANS[type].needs).length)return;facing=f;place(type,p)},
-  train(type,name,b){const item=(type==='barracks'?TROOPS:ARMOR).find(t=>t[0]===name);pickedBase=b&&!b.enemy?b:null;train(type,item)},pumpOil
+  train(type,name,b){const item=GOODS[type].find(t=>t[0]===name);pickedBase=b&&!b.enemy?b:null;train(type,item)},pumpOil,mend(){service(null,chosen())}
  },
  quietly(run){const keep=[facing,pickedBase];try{run()}finally{[facing,pickedBase]=keep}},
  state(put){
@@ -683,7 +719,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
    if(b.progress!==progress){b.progress=progress;b.model.show?.(progress);if(b.site)b.site.stock.scale.y=Math.max(.06,1-progress)}
    if(net.duel)setView(side);
    if(built&&!b.built)finishBuilding(b);
-   if(b.queue.length!==list.length){b.queue=list.map(r=>[...TROOPS,...ARMOR].find(t=>t[0]===r));if(view===me)refresh()}b.made=made;
+   if(b.queue.length!==list.length){b.queue=list.map(r=>[...TROOPS,...ARMOR,...PILOTS].find(t=>t[0]===r));if(view===me)refresh()}b.made=made;
    if(b.u.crew)net.seats(b.u,crew);setView(me);if(hp<=0&&b.u.hp>0)net.kill(b.u);b.u.hp=hp
   }else if(k==='s'){
    if(net.duel)setView(+i);const before=queue.length+'/'+(queue[0]?.t===1);cash=v[0];queue=v[1].map(([type,t])=>({type,t}));
@@ -711,5 +747,5 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
  },
  handsOf:u=>u.stationJob?.hand?[buildings.indexOf(u.stationJob.hand),u.stationJob.spot]:0,
  // For the scripted check.
- test:{buildings,wells,harvesters,get queue(){return queue},mine,ready,place,setOut,enqueue,train,fits,snap,beginPlacing,turnPlacing,from,dropSpot,TROOPS,ARMOR,grant:n=>{cash=Math.min(store(),cash+n)},cash:()=>cash,raid,gunship,get trucks(){return trucks},get carrier(){return carrier},get enemyCore(){return enemyCore},roughneckHarvester,pick,defend,lay,get jobs(){return jobs},barriers,pieceFits,get picked(){return pickedBase},choose,raiders,goals,finds,SEEPS}}
+ test:{buildings,wells,harvesters,get queue(){return queue},mine,ready,place,setOut,enqueue,train,fits,snap,beginPlacing,turnPlacing,from,dropSpot,TROOPS,ARMOR,PILOTS,bay,grant:n=>{cash=Math.min(store(),cash+n)},cash:()=>cash,raid,gunship,get trucks(){return trucks},get carrier(){return carrier},get enemyCore(){return enemyCore},roughneckHarvester,pick,defend,lay,get jobs(){return jobs},barriers,pieceFits,get picked(){return pickedBase},choose,raiders,goals,finds,SEEPS}}
 }

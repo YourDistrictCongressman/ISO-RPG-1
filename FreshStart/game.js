@@ -4422,6 +4422,7 @@ function order(p,target,queue,pendingHero=null){
  if(ambush&&!phase)return;
  if(!pendingHero&&!grenading&&planOrder(p,target))return;
  const list=pendingHero?[pendingHero]:chosen();if(!list.length)return say('Select a rifleman first. F selects the section.');
+ if(!target&&!pendingHero&&!grenading&&operation?.service?.(p,list))return;
  if(!pendingHero&&!grenading&&orderSquads(p,target,queue))return;
  if(tutorial&&activeDrill===drills[6]&&list.includes(activeDrill.units[0])){
   if(target)return say('Tank guns disabled for this drill.');

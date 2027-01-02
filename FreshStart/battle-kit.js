@@ -35,7 +35,7 @@ function baseModel(type,enemy){
  const blue=inBlue(enemy),sign=blue?'#26406b':'#7b2a1e',C=enemy&&!net.duel?SSF:blue?BLUE:KIT,g=new T.Group(),stages=[],stage=(seed,f)=>{const s=sculpt(seed),root=new T.Group();f(s,root);if(s.count)s.mesh(root);g.add(root);stages.push(root);return root};
  const flag=(s,x,z,h)=>{s.bar([x,0,z],[x,h,z],.09,C.METAL);s.box(x+.75,h-.5,z,1.4,.85,.04,C.RED);s.box(x+.45,h-.5,z,.3,.3,.06,C.BONE,0,0,.78)};
  const lamp=(s,x,y,z)=>{s.box(x,y,z,.3,.2,.22,C.DARK);s.box(x,y-.02,z+.12,.22,.13,.03,0xffe9a6)};
- const moving=[];let w=12,d=12,h=4;
+ const moving=[];let w=12,d=12,h=4,walls;
  if(type==='core'){
   h=4.2;
   stage(1,s=>baseSlab(s,12,12,C));
@@ -81,6 +81,8 @@ function baseModel(type,enemy){
    s.turned(5.6,-3.6,[[4.8,.7],[9.4,.5],[9.5,.66],[9.9,.66],[9.9,.4]],C.RUST,14);s.turned(5.6,-3.6,[[8.4,.57],[8.9,.56]],C.BONE,14);s.turned(4,-4,[[4.8,.4],[7.8,.34],[7.9,.44],[8.1,.42]],C.RUST,12);
    // The gantry runs over the work floor.
    const t=sculpt(55),m=new T.Group();t.box(0,4.1,0,10.6,.4,.5,C.YELLOW);t.box(0,3.7,0,.9,.5,.8,C.DARK);t.bar([0,3.5,0],[0,2.2,0],.06,C.BLACK);t.box(0,2.1,0,.3,.3,.3,C.RED);t.mesh(m);root.add(m);moving.push(t=>m.position.z=2.6*Math.sin(t*.35)-.8)})
+ }else if(type==='yard'){
+  w=15;h=6.4;walls=mechYard(stage,moving,C,sign);
  }else if(type==='depot'){
   d=9;h=4.4;
   stage(1,s=>baseSlab(s,12,9,C));
@@ -92,7 +94,69 @@ function baseModel(type,enemy){
  }
  // Anything above this stage of the work is not there yet.
  const show=k=>stages.forEach((m,i)=>{const t=clamp(k*stages.length-i,0,1);m.visible=t>0;m.scale.y=Math.max(.02,smooth(t))});
- return {g,w,d,h,show,tick:t=>{for(const f of moving)f(t)}}
+ return {g,w,d,h,walls,show,tick:(t,b)=>{for(const f of moving)f(t,b)}}
+}
+// The Mech Yard: an open bay on the left that a mech or a tank goes into, and on the right, without a roof, the room where
+// pilots train. Behind them stand the Norther's own search radar, built large, and the satellite uplink.
+// Returns what is solid, as [x, z, width, depth, height]. The bay is left out, so it can be walked into.
+function mechYard(stage,moving,C,sign){
+ const B=-2.75,GREEN=0x6ef0a0,AMBER=0xffc45a,CYAN=0x7fd8ee,glow=rigCarrier.light??=new T.MeshBasicMaterial({vertexColors:true});
+ const lit=(root,seed,f)=>{const s=sculpt(seed);f(s);const m=s.mesh(root);m.material=glow;m.castShadow=false;return m},group=(root,x,y,z)=>{const m=new T.Group();m.position.set(x,y,z);root.add(m);return m};
+ stage(1,s=>{baseSlab(s,15,12,C);s.box(B,.16,.3,6.9,.04,10.8,0x4b4740);hazard(s,B,.12,5.94,6.6,.12);for(const q of [-1,1]){for(let i=0;i<14;i++)s.box(B+q*3.3,.19,-4.6+i*.75,.22,.02,.75,i%2?C.BLACK:C.YELLOW);s.box(B+q*.85,.19,-.5,.7,.02,1.5,C.YELLOW);s.box(B+q*.85,.2,-.5,.5,.02,1.3,0x4b4740)}s.box(4.2,.2,-.1,6.2,.12,11,0x58606a);for(let i=0;i<6;i++)s.box(4.2,.265,-5+i*2,6.1,.01,.05,0x454c55)});
+ // The frame over the bay. Nothing covers it, so whatever is being repaired can be seen.
+ stage(2,s=>{
+  for(const q of [-1,1]){for(const z of [-5.2,0,5]){s.box(B+q*3.75,3.2,z,.42,6.1,.42,C.SHADE);s.box(B+q*3.75,.4,z,.7,.5,.7,C.DARK);s.bar([B+q*3.75,4.9,z],[B+q*2.3,6.2,z],.16,C.SHADE)}s.box(B+q*3.75,6.3,-.1,.5,.4,10.9,C.TAN);s.box(B+q*3.45,6.05,-.1,.14,.16,10.6,C.METAL)}
+  for(const z of [-5.2,5]){s.box(B,6.3,z,7.6,.4,.5,C.TAN);hazard(s,B,6.3,z+.27,4.2,.24)}
+  casting(s,B,.14,-5.5,7.4,4.7,.8,C.TAN);plating(s,B,.14,-5.5,7.4,4.7,.8,2,C.TAN,4,C)
+ });
+ // Left side: tool wall, a walkway at the height of the cockpit, a spare gun and drums.
+ stage(3,(s,root)=>{
+  casting(s,-6.85,.14,-.3,.9,2.1,10.4,C.LITE,C.LITE,.05);s.box(-6.85,2.34,-.3,1.3,.12,10.6,C.METAL);for(let i=0;i<8;i++)s.bar([-7.4,2.4,-5.4+i*1.46],[-7.4,3.3,-5.4+i*1.46],.06,C.YELLOW);for(const y of [2.85,3.3])s.bar([-7.4,y,-5.4],[-7.4,y,4.85],.06,C.YELLOW);
+  for(let i=0;i<5;i++){const z=-4.4+i*1.5;s.box(-6.38,1.25,z,.06,1.5,1.2,i%2?C.RED:C.SHADE);for(let k=0;k<4;k++)s.box(-6.34,.75+k*.36,z,.04,.05,1,C.DARK)}
+  s.box(-6.3,.5,3.6,.5,.7,1.5,0x4c5236);for(let i=0;i<6;i++){const a=i*Math.PI/3;s.rod(-6.3+.11*Math.sin(a),1.2+.11*Math.cos(a),3.6,.08,1.7,C.DARK,Math.PI/2)}for(const z of [3,4.2])s.box(-6.3,.96,z,.34,.3,.12,C.METAL);
+  for(const z of [-4,-2.9,1])s.box(-6.9,2.62,z,.5,.42,.7,z>0?C.RED:0x5b6444);
+  for(let i=0;i<12;i++)s.bar([-7.35,.2+i*.18,5.1],[-6.6,.2+i*.18,5.1],.05,C.YELLOW);for(const x of [-7.35,-6.6])s.bar([x,.1,5.1],[x,2.5,5.1],.07,C.YELLOW);
+  // The repair chart on the back wall: the mech in outline.
+  s.box(B,3.15,-5.02,3.9,2.5,.14,C.DARK);
+  lit(root,31,k=>{k.box(B,3.15,-4.94,3.6,2.2,.02,0x0c2a22);const L=(a,b)=>k.bar([B+a[0],3.1+a[1],-4.91],[B+b[0],3.1+b[1],-4.91],.05,GREEN);for(const q of [-1,1]){L([0,.75],[q*.55,.6]);L([q*.55,.6],[q*.6,-.05]);L([q*.6,-.05],[0,-.15]);L([q*.3,-.12],[q*.55,-.5]);L([q*.55,-.5],[q*.35,-.85]);L([q*.2,-.87],[q*.65,-.87]);L([q*.6,.4],[q*.95,.35]);L([q*.95,.5],[q*.95,-.05]);L([q*.8,-.05],[q*1.1,-.05]);k.box(B+q*1.45,3.15,-4.91,.3,1.5,.02,0x134434);for(let i=0;i<6;i++)k.box(B+q*1.45,2.55+i*.24,-4.9,.1+.03*((i*7)%5),.07,.02,i%4?GREEN:AMBER)}L([-.3,.95],[.3,.95]);L([0,.75],[0,.95])})
+ });
+ // Right side, seen from above: a low wall, server racks, a row of desks and two simulators.
+ stage(4,(s,root)=>{
+  const wall=(x,z,w,d)=>{s.box(x,.75,z,w,1.1,d,C.TAN);s.box(x,1.34,z,w+.1,.1,d+.1,C.LITE)};wall(7.2,-.1,.24,11.2);wall(1.28,-.1,.24,11.2);wall(2.3,5.5,2.2,.24);wall(6.2,5.5,2.1,.24);for(const x of [3.45,5.1])s.box(x,1.1,5.5,.2,1.9,.3,C.YELLOW);
+  s.box(4.2,1.5,-5.55,6.2,2.7,.24,C.TAN);for(let i=0;i<6;i++){const x=1.95+i*.9;s.box(x,1.35,-4.95,.82,2.2,.9,i%3===2?C.SHADE:C.DARK);for(let k=0;k<5;k++)s.box(x,.55+k*.4,-4.49,.68,.28,.03,0x20262a)}s.box(4.2,2.56,-4.95,6.3,.2,1.3,C.SHADE);
+  // Desks with their screens, and a chair at each.
+  s.box(4.2,1,-2.35,5.4,.1,1,C.LITE);for(const x of [1.7,4.2,6.7])s.box(x,.6,-2.35,.1,.8,.9,C.SHADE);
+  for(let i=0;i<4;i++){const x=2.15+i*1.37;s.box(x,1.38,-2.5,.86,.68,.6,C.BONE);s.box(x,1.42,-2.75,.6,.5,.4,C.PAD);s.box(x,1.08,-2,.62,.05,.24,C.SHADE);s.box(x,.72,-1.3,.5,.1,.5,C.RED);s.box(x,1.08,-1.04,.5,.62,.09,C.RED);s.rod(x,.45,-1.3,.1,.45,C.METAL);s.rod(x,.28,-1.3,.5,.06,C.DARK)}
+  lit(root,32,k=>{
+   for(let i=0;i<4;i++){const x=2.15+i*1.37,c=[GREEN,CYAN,GREEN,AMBER][i];k.box(x,1.4,-2.19,.68,.5,.02,0x0f2f2a);if(i===1)for(let r=1;r<4;r++)for(let a=0;a<12;a++)k.box(x+.075*r*Math.sin(a*.524),1.4+.075*r*Math.cos(a*.524),-2.175,.022,.022,.01,c);else for(let j=0;j<5;j++)k.box(x-.28+.14*((j*3+i)%3)/2+.1,1.58-j*.09,-2.175,.18+.06*((j+i)%3),.035,.01,c)}
+   for(let i=0;i<6;i++)for(let r=0;r<5;r++)for(let j=0;j<4;j++)if((i*5+r*3+j*7)%4)k.box(1.95+i*.9-.24+j*.16,.55+r*.4,-4.465,.06,.06,.02,[GREEN,GREEN,AMBER,CYAN,0xff5a46][(i+r*2+j)%5])
+  });
+  // Simulators: the Norther's seat, two sticks and a wraparound of screens, on a base that rocks while somebody trains.
+  for(const [n,x] of [2.75,5.7].entries()){
+   s.turned(x,2.3,[[.2,.85],[.34,.85],[.38,.6],[.5,.5]],C.METAL,18);for(const a of [.5,2.6,4.7])s.bar([x+.6*Math.sin(a),.35,2.3+.6*Math.cos(a)],[x+.45*Math.sin(a+.5),.95,2.3+.45*Math.cos(a+.5)],.12,C.BOLT);
+   const pod=group(root,x,.95,2.3),p=sculpt(33+n);p.box(0,.05,0,1.7,.14,2.2,C.SHADE);p.box(0,.34,.5,.62,.4,.6,C.DARK);p.box(0,.9,.84,.62,1,.16,C.DARK,-.12);p.box(0,1.46,.9,.36,.24,.14,C.RED,-.12);for(const q of [-1,1]){p.box(q*.55,.42,.3,.24,.5,.9,C.TAN);p.bar([q*.55,.65,.1],[q*.5,.95,0],.06,C.BLACK);p.box(q*.5,.98,0,.1,.14,.1,C.RED);p.box(q*.82,.8,-.35,.1,1.3,1,C.TAN,0,q*.28)}p.box(0,.45,-.75,1.5,.7,.3,C.TAN);p.box(0,1.1,-.92,1.6,.95,.12,C.TAN);p.mesh(pod);
+   lit(pod,35+n,k=>{k.box(0,1.12,-.85,1.4,.74,.02,0x6fa6c4);k.box(0,.93,-.835,1.4,.36,.02,0xb98652);for(const [a,b,c] of [[-.4,.16,.2],[.1,.24,.16],[.45,.12,.26]])k.box(a,1.09+b/2,-.82,c,b,.02,0x7d5a3a);k.box(0,1.12,-.81,.18,.02,.01,GREEN);k.box(0,1.12,-.81,.02,.18,.01,GREEN);for(const q of [-1,1])k.box(q*.76,.95,-.36,.02,.66,.8,q>0?0x8d7a58:0x7e93a0,0,q*.28);for(let i=0;i<5;i++)k.box(-.4+i*.2,.83,-.62,.11,.06,.05,[GREEN,AMBER,CYAN][i%3])});
+   let busy=0;moving.push((t,b)=>{busy+=((b?.queue.length>n?1:0)-busy)*.04;pod.rotation.set(busy*.13*Math.sin(t*1.9+n*2),0,busy*.15*Math.sin(t*1.3+n))})
+  }
+ });
+ stage(5,(s,root)=>{
+  // The name over the way in.
+  const plate=signBoard(root,'MECH YARD',B,5.3,6.3,4,sign);plate.scale.y=1.05;
+  // Search radar on a mast, the same curved mesh paddle and red feed as on the Norther's back.
+  const m=sculpt(37),mast=group(root,2.5,2.65,-4.9);lattice(m,.95,.5,3.6,4,C.METAL,C.LITE);m.box(0,3.66,0,.8,.14,.8,C.SHADE);m.mesh(mast);
+  const dish=group(root,2.5,6.4,-4.9),p=sculpt(38),f=x=>.55-.85*(1-(x/1.9)**2)*.5;p.rod(0,.1,0,.42,.3,C.DARK);p.bar([0,.2,0],[0,.75,-.1],.16,C.METAL);for(let i=0;i<9;i++){const x=-1.9+i*.475;p.bar([x,.35,f(x)],[x,1.75,f(x)],.06,C.LITE)}
+  for(let j=0;j<8;j++)for(let i=0;i<8;i++){const a=-1.9+i*.475,y=.35+j*.2;p.bar([a,y,f(a)],[a+.475,y,f(a+.475)],j%7?.035:.08,j%7?C.TAN:C.LITE)}p.bar([0,.4,.1],[0,.7,1.2],.07,C.METAL);p.box(0,.8,1.25,.34,.26,.26,C.RED);p.mesh(dish);moving.push(t=>dish.rotation.y=t*1.4);
+  // Satellite uplink: a solid white dish that looks up at one spot in the sky, with its cable into the racks.
+  s.turned(5.7,-4.85,[[2.65,.6],[2.8,.6],[2.84,.3],[3.5,.26],[3.52,.4],[3.66,.4]],C.METAL,16);
+  const up=group(root,5.7,3.95,-4.85),d=sculpt(39);up.rotation.set(.85,-.35,0,'YXZ');d.turned(0,0,[[0,.25],[.1,.8],[.32,1.3],[.6,1.62],[.64,1.62],[.38,1.28],[.16,.78],[.08,.001]],C.BONE,26);for(const a of [0,2.1,4.2])d.bar([1.5*Math.sin(a),.58,1.5*Math.cos(a)],[0,1.6,0],.05,C.METAL);d.rod(0,1.6,0,.3,.34,C.RED);d.box(0,-.12,0,.6,.3,.6,C.SHADE);d.mesh(up);
+  {let a=[5.3,3,-4.5];for(const q of [[5,2.72,-4.35],[4.3,2.7,-4.35],[4.1,2.2,-4.4]]){s.bar(a,q,.07,C.BLACK);a=q}}
+  // Two arms hang from the frame. They fold away until there is something to weld.
+  for(const q of [-1,1]){
+   const car=group(root,B+q*3.1,5.95,-.5),a=sculpt(41+q);a.box(0,0,0,.6,.36,.9,C.YELLOW);a.mesh(car);const up=group(car,0,-.15,0),b=sculpt(44+q);b.rod(0,0,0,.34,.5,C.DARK,Math.PI/2);b.box(0,-.85,0,.26,1.6,.3,C.YELLOW);b.mesh(up);const fore=group(up,0,-1.65,0),c=sculpt(47+q);c.rod(0,0,0,.3,.42,C.DARK,Math.PI/2);c.box(0,-.6,0,.2,1.1,.22,C.YELLOW);c.rod(0,-1.25,0,.1,.3,C.METAL);c.rod(0,-1.42,0,.05,.12,C.RED);c.mesh(fore);
+   let k=0;moving.push((t,b)=>{k+=((t-(b?.mending??-9)<.6?1:0)-k)*.05;up.rotation.z=q*(.12+k*.1*Math.sin(t*1.1+q));fore.rotation.z=-q*(2.5-k*(1.75+.3*Math.sin(t*1.7+q)));car.position.z=-.5+k*1.1*Math.sin(t*.6+q*1.5)})
+  }
+ });
+ return [[B,-5.5,8.4,.9,4.8],[-6.85,-.1,1.1,11,2.4],[4.2,-.1,6.3,11.4,1.5]]
 }
 // Defenses. {g} is the base on the ground, and mount() puts the gun on the unit's own turret and cradle.
 function defenseModel(type){
@@ -121,40 +185,57 @@ function defenseModel(type){
   show(k){base.scale.y=Math.max(.02,smooth(Math.min(1,k*1.5)));for(const t of top)t.visible=k>=.85}
  }
 }
-// The remote sentry: a 1980s prototype. Concrete foundation, a big steel post, a housing like a filing cabinet on a
-// turntable with the Gunner's own M249 built into its front, and a camera the size of a suitcase that turns with it.
+// The remote sentry: a 1980s prototype. Concrete foundation, a big steel post, and on a turntable a lopsided steel housing
+// with the Gunner's own M249 lying open beside it and a camera the size of a suitcase on top, all turning together.
 function sentryModel(){
  const C={...KIT,TAN:0xa58e62,LITE:0xbda679,SHADE:0x7c6a47},g=new T.Group(),s=sculpt(93),top=[];
  s.loft([[1.18,0],[1.18,.24],[1.08,.34],[0,.35]].map(([r,y])=>[[-r,-r],[-r,r],[r,r],[r,-r]].map(([x,z])=>new T.Vector3(x,y,z))),(i)=>i?0xb3ada0:0x9a9488);
  for(let i=0;i<14;i++){const a=i*2.4;s.geo(rock,1.3*Math.sin(a),.05,1.3*Math.cos(a),.1+.05*(i%3),.07,.09,i%2?0x8f8676:0xa79c88,0,a,0)}
+ // Spent brass on the right, where the gun throws it.
+ for(let i=0;i<16;i++){const a=i*2.4,r=.07+.07*Math.sqrt(i);s.rod(-.84+r*Math.sin(a)*.7,.36,.5+r*Math.cos(a)*1.5,.026,.085,C.BOLT,Math.PI/2,a*1.7,0)}
  // Foot plate with its bolts, and the post.
- s.box(0,.38,0,1.16,.08,1.16,C.SHADE);for(const a of [-1,1])for(const b of [-1,1]){s.rod(a*.47,.46,b*.47,.12,.12,C.METAL);s.rod(a*.47,.55,b*.47,.05,.12,C.BOLT);s.box(a*.37,.55,0,.2,.28,.06,C.SHADE)}
- casting(s,0,.42,0,.64,1.02,.64,C.TAN,C.LITE,.06);for(const [x,y] of [[-.16,.7],[.14,.86],[-.1,1.06],[.18,1.24],[.16,.6]])s.rod(x,y,.335,.055,.02,C.BLACK,Math.PI/2);s.box(0,1.47,0,.86,.08,.86,C.SHADE);for(const q of [-1,1])s.box(q*.4,1.36,0,.1,.2,.3,C.SHADE);
+ s.box(0,.38,0,1.1,.08,1.1,C.SHADE);for(const a of [-1,1])for(const b of [-1,1]){s.rod(a*.44,.46,b*.44,.12,.12,C.METAL);s.rod(a*.44,.55,b*.44,.05,.12,C.BOLT);s.box(a*.34,.55,0,.2,.28,.06,C.SHADE)}
+ casting(s,0,.42,0,.58,1.2,.58,C.TAN,C.LITE,.05);for(const [x,y] of [[-.15,.72],[.13,.9],[-.09,1.12],[.16,1.34],[.14,.62]])s.rod(x,y,.3,.055,.02,C.BLACK,Math.PI/2);s.box(0,1.65,0,.8,.08,.8,C.SHADE);for(const q of [-1,1])s.box(q*.37,1.53,0,.1,.2,.3,C.SHADE);
  // Control box on the post, its switches, the yellow tag and the cables that run down to the ground.
- s.box(.46,.98,.12,.26,.42,.36,C.TAN);s.box(.46,.99,.31,.22,.34,.03,C.BLACK);for(let i=0;i<6;i++)s.box(.4+(i%3)*.06,1.08-.1*Math.floor(i/3),.335,.03,.04,.02,[0xd8392a,0xe9dfc6,0x6ecb72][i%3]);s.box(.6,.68,.3,.07,.14,.02,0xf0c61e);
- s.box(.52,1.36,-.16,.32,.2,.28,C.SHADE);for(const q of [-1,1])s.rod(.7,1.36,-.16+q*.07,.07,.06,C.METAL,0,0,Math.PI/2);
- for(const o of [0,.09]){let p=[.4+o,.78,.22];for(const q of [[.44+o,.56,.36],[.56+o,.4,.5],[.82+o,.37,.62],[1.05+o,.36,.4]]){s.bar(p,q,.04,C.BLACK);p=q}}
+ s.box(.43,1.02,.12,.28,.44,.38,C.TAN);s.box(.43,1.03,.32,.24,.36,.03,C.BLACK);for(let i=0;i<6;i++)s.box(.37+(i%3)*.06,1.12-.1*Math.floor(i/3),.345,.035,.045,.02,[0xd8392a,0xe9dfc6,0x6ecb72][i%3]);s.box(.57,.7,.3,.07,.16,.02,0xf0c61e);
+ s.box(.5,1.44,-.14,.32,.22,.28,C.SHADE);for(const q of [-1,1])s.rod(.68,1.44,-.14+q*.07,.07,.06,C.METAL,0,0,Math.PI/2);{let p=[.7,1.44,-.07];for(const q of [[.8,1.34,-.02],[.8,1.16,.02],[.58,1.06,.06]]){s.bar(p,q,.035,C.BLACK);p=q}}
+ for(const o of [0,.09]){let p=[.38+o,.8,.22];for(const q of [[.42+o,.56,.36],[.54+o,.4,.5],[.8+o,.37,.62],[1.03+o,.36,.4]]){s.bar(p,q,.04,C.BLACK);p=q}}
  s.mesh(g);
+ // A plate cut to a [z,y] outline, between two x.
+ const slab=(t,pts,x0,x1,c)=>{const turn=pts.reduce((n,[z,y],i)=>{const [a,b]=pts[(i+1)%pts.length];return n+z*b-a*y},0);t.loft([x0,x1].map(x=>(turn>0?[...pts].reverse():pts).map(([z,y])=>new T.Vector3(x,y,z))),c)};
  return {g,w:3,d:3,h:2.7,fixed:true,
   mount(parts){
    parts.tracks.push(Object.assign(hitbox(.1,.1,.1),{distance:0,roll(){}}));
-   const t=sculpt(94),deck=new T.Group();parts.turret.position.y=1.52;parts.turret.add(deck);
+   const t=sculpt(94),deck=new T.Group();parts.turret.position.y=1.7;parts.turret.add(deck);
    t.turned(0,0,[[0,.44],[.07,.44],[.09,.36],[.16,.36]],C.METAL,22);for(let i=0;i<12;i++){const a=i*Math.PI/6;t.rod(.4*Math.sin(a),.08,.4*Math.cos(a),.05,.04,C.BOLT)}
-   // Housing: the big box behind, and two cheeks and a tray that hold the gun.
-   casting(t,0,.18,-.34,1.02,.72,1.06,C.TAN,C.LITE,.05);t.box(0,.22,.36,.86,.1,.66,C.SHADE);for(const q of [-1,1]){t.box(q*.4,.4,.38,.1,.4,.62,C.TAN);t.box(q*.46,.56,-.46,.06,.6,.5,C.LITE);for(const y of [.34,.78])for(const z of [-.66,-.26])t.rod(q*.5,y,z,.05,.03,C.BOLT,0,0,Math.PI/2);for(const z of [.16,.6])t.rod(q*.46,.5,z,.05,.03,C.BOLT,0,0,Math.PI/2)}
-   t.box(0,.86,.1,.9,.1,.34,C.TAN);
-   // The gun sits in a steel bed, under a hood, with its belt box beside it.
-   t.box(0,.36,.34,.3,.22,.5,C.SHADE);t.box(0,.79,.3,.72,.06,.36,C.LITE);t.box(-.23,.44,.36,.16,.3,.34,C.DARK);for(const z of [.24,.48])t.box(.16,.47,z,.05,.16,.06,C.METAL);t.box(0,.56,-.9,.8,.5,.08,C.SHADE);for(let i=0;i<4;i++)t.box(0,.4+i*.1,-.95,.66,.04,.03,C.DARK);for(const q of [-1,1])t.box(q*.3,.93,-.6,.1,.08,.2,C.SHADE);
-   // The cable from the housing to the junction box on the post.
-   {let p=[.53,.44,-.66];for(const q of [[.72,.36,-.64],[.84,.14,-.5],[.8,-.08,-.3],[.68,-.16,-.18]]){t.bar(p,q,.055,0x8b8e8c);p=q}}
-   // Camera: a square hood with two lenses, on its own little turntable.
-   t.rod(0,1.0,-.3,.34,.06,C.METAL);t.rod(0,1.07,-.3,.24,.12,C.DARK);casting(t,0,1.13,-.3,.66,.4,.74,C.TAN,C.LITE,.03);
-   t.box(0,1.33,.08,.56,.3,.03,C.BLACK);for(const [y,h] of [[1.51,.04],[1.15,.04]])t.box(0,y,.14,.68,h,.18,C.TAN);for(const q of [-1,1])t.box(q*.32,1.33,.14,.04,.38,.18,C.TAN);t.box(.06,1.33,.12,.03,.3,.12,C.TAN);
-   for(const [x,r] of [[-.12,.25],[.18,.15]]){t.rod(x,1.33,.11,r,.07,C.DARK,Math.PI/2);t.rod(x,1.33,.15,r*.78,.02,0x27414e,Math.PI/2);t.rod(x-.03,1.36,.163,r*.25,.01,0x9fc6d4,Math.PI/2)}
+   // Lopsided: the tall electronics box stands left of the gun and reaches forward, the low one sits behind it, and the gun's right side and top are open.
+   casting(t,.47,.16,-.29,.62,.72,1.3,C.TAN,C.LITE,.04);casting(t,-.14,.16,-.42,.6,.54,1.04,C.TAN,C.LITE,.04);
+   t.box(.1,.17,.28,.98,.08,.72,C.SHADE);slab(t,[[.08,.2],[.08,.54],[.34,.5],[.66,.36],[.94,.34],[.94,.2]],-.43,-.36,C.TAN);slab(t,[[.34,.2],[.34,.36],[.94,.3],[.94,.2]],.5,.57,C.TAN);
+   for(const z of [.2,.5,.84])t.rod(-.44,.28,z,.05,.03,C.BOLT,0,0,Math.PI/2);
+   // Door on the long side, its hinges and bolts; louvres behind; a lid, hinge and lifting eyes on top.
+   t.box(.79,.53,-.52,.03,.52,.72,C.LITE);for(const y of [.36,.7]){t.rod(.81,y,-.15,.05,.13,C.SHADE);t.rod(.81,y,-.8,.05,.03,C.BOLT,0,0,Math.PI/2)}t.box(.82,.53,-.78,.03,.14,.04,C.DARK);
+   for(const z of [-.08,.3])for(const y of [.28,.76])t.rod(.785,y,z,.045,.03,C.BOLT,0,0,Math.PI/2);
+   for(const [x,w,h] of [[.47,.46,.44],[-.14,.42,.3]]){t.box(x,.2+h/2+.06,-.95,w,h,.04,C.SHADE);for(let i=0;i<h/.1-1;i++)t.box(x,.32+i*.1,-.98,w-.1,.045,.03,C.DARK)}
+   t.box(-.16,.715,-.46,.42,.03,.66,C.TAN);for(const z of [-.68,-.24])t.box(-.39,.72,z,.07,.06,.12,C.SHADE);for(const [x,y,z] of [[-.16,.77,-.84],[.68,.93,.24],[.68,.93,-.84]]){t.box(x-.05,y-.02,z,.03,.1,.05,C.SHADE);t.box(x+.05,y-.02,z,.03,.1,.05,C.SHADE);t.box(x,y+.03,z,.13,.03,.05,C.SHADE)}
+   // Gun bed, and the ammunition box on its left with the belt running over into the feed.
+   t.box(0,.29,.4,.24,.16,.48,C.SHADE);for(const z of [.3,.58])t.box(-.1,.42,z,.04,.2,.07,C.METAL);
+   t.box(.33,.36,.56,.28,.3,.34,0x4c5236);t.box(.33,.525,.56,.3,.03,.36,0x3d422b);t.box(.33,.55,.56,.05,.03,.2,C.DARK);
+   for(let i=0;i<8;i++){const a=i/7,x=.27-.17*a,y=.55+.1*Math.sin(Math.PI*(.15+.7*a))+.03*a;t.rod(x,y,.56,.034,.13,C.BOLT,Math.PI/2);t.rod(x,y,.645,.022,.05,0xa8562c,Math.PI/2)}
+   // The cable loops out of the housing and back in under the turntable, so it turns with the gun.
+   {let p=[.78,.3,-.74];t.rod(.8,.3,-.74,.1,.06,C.METAL,0,0,Math.PI/2);for(const q of [[.94,.28,-.74],[1.06,.16,-.66],[1.06,-.02,-.54],[.9,-.1,-.4],[.42,.05,-.2]]){t.bar(p,q,.055,0x8b8e8c);p=q}}
+   // Camera: a plain box clear of the housing on its own neck. The shroud leans forward over two square windows.
+   const X=.36,Y=1.06,Z=-.34;t.rod(X,.9,Z,.42,.05,C.METAL);t.rod(X,.97,Z,.26,.14,C.DARK);t.rod(X,1.03,Z,.38,.05,C.METAL);
+   slab(t,[[Z-.48,Y],[Z-.48,Y+.38],[Z-.42,Y+.42],[Z+.34,Y+.42],[Z+.3,Y]],X-.37,X+.37,C.LITE);
+   slab(t,[[Z+.3,Y+.38],[Z+.3,Y+.43],[Z+.47,Y+.45],[Z+.47,Y+.41]],X-.4,X+.4,C.LITE);slab(t,[[Z+.26,Y-.01],[Z+.26,Y+.04],[Z+.38,Y+.04],[Z+.37,Y-.01]],X-.4,X+.4,C.TAN);
+   for(const q of [-1,1])slab(t,[[Z+.26,Y],[Z+.3,Y+.42],[Z+.47,Y+.44],[Z+.36,Y]],X+q*.385-.015,X+q*.385+.015,C.TAN);
+   t.box(X-.15,Y+.21,Z+.335,.36,.34,.03,C.BLACK);t.box(X+.2,Y+.21,Z+.335,.28,.34,.03,C.TAN);t.box(X+.2,Y+.24,Z+.35,.2,.2,.03,C.BLACK);
+   for(const [x,y,r] of [[-.15,.21,.3],[.2,.24,.17]]){t.rod(X+x,Y+y,Z+.38,r,.08,C.DARK,Math.PI/2);t.rod(X+x,Y+y,Z+.42,r*.8,.02,0x27414e,Math.PI/2);t.rod(X+x,Y+y,Z+.428,r*.45,.02,0x16242c,Math.PI/2);t.rod(X+x-r*.16,Y+y+r*.18,Z+.436,r*.24,.02,0xbfe2ee,Math.PI/2)}
+   t.box(X+.2,Y+.085,Z+.355,.05,.05,.03,0xe0352b);
+   for(const q of [-1,1])for(const [z,y] of [[-.4,.06],[-.4,.34],[.2,.06],[.2,.34]])t.rod(X+q*.375,Y+y,Z+z,.04,.02,C.BOLT,0,0,Math.PI/2);
    t.mesh(deck);
-   for(const q of [-1,1]){const plate=signBoard(deck,'REMOTE SENTRY GUN',q*.505,.74,-.1,.62,'#15140f','#e8c75a');plate.position.set(q*.5,.7,.02);plate.rotation.y=q*Math.PI/2;plate.scale.y=1.7}
+   ['US ARMY','REMOTE SENTRY GUN','PROTOTYPE'].forEach((text,i)=>{const plate=signBoard(deck,text,.785,.1,.67-i*.098,.5,'#15140f','#e8c75a');plate.rotation.y=Math.PI/2;plate.scale.y=1.05});
    // The infantry gun itself, a size up so it reads from above.
-   const k=1.35,slide=parts.guns[0].parent,gun=equipment('M249');parts.cradle.position.set(0,.5,.3);gun.position.set(0,-.06*k,.09);gun.rotation.set(0,0,0);gun.scale.setScalar(k);slide.add(gun);parts.guns[0].position.set(0,.021*k,.808*k+.09);top.push(parts.turret)
+   const k=1.6,slide=parts.guns[0].parent,gun=equipment('M249');parts.cradle.position.set(0,.5,.38);gun.position.set(0,-.02*k,.09);gun.rotation.set(0,0,0);gun.scale.setScalar(k);slide.add(gun);parts.guns[0].position.set(0,.061*k,.808*k+.09);top.push(parts.turret)
   },
   show(k){g.scale.y=Math.max(.02,smooth(Math.min(1,k*1.5)));for(const t of top)t.visible=k>=.85}
  }

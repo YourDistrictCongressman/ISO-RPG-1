@@ -1323,6 +1323,7 @@ function takeOver(mode){
  if(grip&&(grip.mode===mode||paused)){letGo();return true}
  const own=northers(),u=grip?.u||own.find(knows);if(!own.length||tutorial||paused||ended)return false;
  if(!u){say('Only a mech pilot or the Commander can do that.');return true}
+ const no=operation?.noDriving?.();if(no){say(no);return true}
  const fresh=!grip;if(grip)unlock();
  if(fresh){
   if(grenading)cancelThrow();drag=drawn=grab=null;select([u]);viewMove=viewBack=null;turnClock=turnDuration;
@@ -1350,6 +1351,7 @@ function steer(){
  if(!grip)return false;
  const {u}=grip;
  if(u.hp<=0||!u.driver||u.dummy||!u.selected||ended||acting||operation?.cinematic){letGo();return false}
+ if(operation?.noDriving?.()){letGo();say('The Mech Yard is gone, and its signal with it. The pilot takes your orders again.');return false}
  return true
 }
 const ahead=(yaw,pitch=0)=>new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
@@ -1484,6 +1486,7 @@ function actions(button){
  if(u)button('Climb out',()=>net.ask('leave',u)||climbOut(u)).title='He gets out and it waits here for a driver';
  if(northers().some(knows))for(const [mode,label,about] of [['shoulder','J  Assuming Control','Drive it yourself from over its shoulder'],['twin','M  Twin Stick','Drive it yourself from above']]){
   const b=button(label,()=>{takeOver(mode);document.activeElement?.blur?.()},grip?.mode===mode);if(b)b.title='Experimental. '+about+'. WASD walks, the mouse aims, the left button fires, with no limit on range. The same key gives it back.'
+  const no=b&&operation?.noDriving?.();if(no){b.style.opacity=.45;b.title=no}
  }
  if(chargers().length)button('Charge',()=>chargers().forEach(charge)).title='Runs head down at the target it was given, or the nearest one. Throws men, breaks cover. '+chargeWait+' second cooldown.'
 }

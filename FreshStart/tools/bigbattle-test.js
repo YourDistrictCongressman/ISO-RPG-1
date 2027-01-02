@@ -75,6 +75,20 @@ function check(){
  // A carrier brings the last men of a raid and lets them out when it gets there.
  if(process.argv.includes('--war')){const u=fieldUnit('carrier',66,-34,true,0);u.raid=98;u.cargo=['rifle','gunner'];t.raiders.push(u);const n=t.raiders.length;need(run(90,()=>!alive(u)||!u.cargo.length),'The carrier keeps its men');need(t.raiders.length>=n+2||!alive(u),'Nobody got out');log.push('carrier '+(alive(u)?'unloaded':'lost')+' after driving '+D(u.p,V(66,-34)).toFixed(0)+' m')}
  if(process.argv.includes('--war')){const b0=t.mine().reduce((n,b)=>n+b.u.hp,0);run(240);need(t.mine().reduce((n,b)=>n+b.u.hp,0)<b0,'The raids leave the buildings alone');log.push('after 4 minutes: '+team().length+' alive, '+units.filter(u=>u.enemy&&!u.actor&&alive(u)).length+' SSF, building health '+Math.round(t.mine().reduce((n,b)=>n+b.u.hp,0))+' of '+b0+' in '+t.mine().length+' buildings'+', oil '+Math.round(t.cash()))}
+ // Driving it by hand waits for a Mech Yard. The yard repairs a damaged mech and a tank one after the other, trains a pilot, and its loss ends the driving.
+ {
+  // Raiders are taken out first, so nobody shoots at what is being repaired.
+  const quiet=()=>{for(const u of units)if(u.enemy&&!u.actor&&alive(u))damage(u,99999,V(0,0))},m=operation.make('norther',base.x+8,base.z-12,false);quiet();if(!mcv&&!team().some(u=>u.role==='engineer'))operation.make('engineer',base.x+6,base.z-10,false);
+  select([m]);conceptTanks.takeOver('twin');need(!conceptTanks.grip,'Driven by hand without a Mech Yard');
+  t.grant(1000);if(mcv){t.enqueue('yard');need(run(60,()=>t.queue[0]?.t===1),'The Mech Yard never came out of the queue')}
+  const q=spot('yard',base.x+2,base.z-34);t.place('yard',q);need(run(mcv?5:120,()=>t.ready('yard').length),'The Mech Yard never went up');
+  const y=t.ready('yard')[0],bay=t.bay(y),tank=team().find(u=>u.tank&&!u.kind);need(!hit(bay.x,bay.z,girth(tank))&&hit(y.x+4,y.z),'The bay is not open');need(!t.fits('sentry',t.snap('sentry',bay)),'A gun fits into the bay');
+  quiet();for(const [u,dx] of [[m,-4],[tank,3]]){u.p.copy(V(bay.x+dx,y.z+14));u.path=[];u.hp=u.max*.4}
+  select([m,tank]);order(bay,null,false);need(y.line.length===2,'Nobody is sent to the yard');const first=y.line[0],second=y.line[1];
+  need(run(40,()=>first.hp>first.max*.6)&&D(first.p,bay)<2.6&&D(second.p,bay)>3,'The first is not repaired in the bay');need(run(70,()=>first.hp===first.max&&second.hp===second.max),'Not both repaired: '+[m.hp,tank.hp,D(m.p,bay),D(tank.p,bay)].map(n=>n.toFixed(1)));need(run(20,()=>D(first.p,bay)>6&&D(second.p,bay)>6),'The bay is not cleared');
+  const n=team().filter(u=>u.role==='pilot').length;t.train('yard',t.PILOTS[0]);need(run(20,()=>team().filter(u=>u.role==='pilot').length>n),'No Mech Pilot');
+  select([m]);conceptTanks.takeOver('twin');need(conceptTanks.grip?.u===m,'Cannot be driven by hand with a Mech Yard');run(1);damage(y.u,9999,V(0,0));run(1);conceptTanks.steer();need(!conceptTanks.grip,'Still driven by hand without its yard');log.push('yard '+clock.toFixed(0)+' s')
+ }
  if(ended)throw Error('Mission ended early: '+operation.result);
  for(const b of t.mine('depot'))damage(b.u,9999,V(0,0));run(2);need(!ended&&!t.ready('depot').length,'A lost depot');
  const core=t.enemyCore.u,tank=team().find(u=>u.tank&&!u.kind);for(const u of units)if(u.enemy&&!u.actor)u.hp=0,u.settled=true;tank.p.copy(V(66,-50));tank.path=[];select([tank]);order(core.p,core,false);const hp=core.hp;run(30);need(core.hp<hp-200,'A tank cannot hurt the command post');

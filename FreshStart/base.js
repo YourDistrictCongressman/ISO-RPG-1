@@ -75,8 +75,8 @@ function photograph(shots){
  return out
 }
 // One soldier of a kind, head and shoulders.
-function headshot(type){
- const {root}=editorModel({type,x:0,z:0,turn:0});root.position.set(0,0,0);root.rotation.y=.12;root.updateMatrixWorld(true);
+function headshot(type,root=editorModel({type,x:0,z:0,turn:0}).root){
+ root.position.set(0,0,0);root.rotation.y=.12;root.updateMatrixWorld(true);
  const skull=root.getObjectByName('head')||root.getObjectByName('Head'),eye=skull?skull.getWorldPosition(new T.Vector3()):new T.Vector3(0,1.6,0);
  return {key:type,root,from:new T.Vector3(eye.x+.35,eye.y+.1,eye.z+3.1),at:new T.Vector3(eye.x,eye.y-.16,eye.z)}
 }
