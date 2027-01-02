@@ -174,7 +174,9 @@ function steerKey(k,e){
 // The Norther has a real cab to sit in. Everything else looks out from its bow.
 function seat(){
  const g=shop.grip;if(!g||!seated)return;const u=me;
- g.seat=!cockpit?null:()=>{if(u.key==='norther'){u.mech.torso.updateWorldMatrix(true,false);return u.mech.torso.localToWorld(new T.Vector3(0,1.3,.1))}const y=g.yaw;return u.p.clone().add(V(Math.sin(y)*1.5,Math.cos(y)*1.5,(u.altitude||0)+(u.kind.tall||1.6)*1.45))}
+ g.seat=!cockpit?null:()=>{if(u.key==='norther'){u.mech.torso.updateWorldMatrix(true,false);return u.mech.torso.localToWorld(new T.Vector3(0,1.3,.1))}const y=g.yaw,up=(u.altitude||0)+(u.kind.tall||1.6)*1.45,eye=k=>u.p.clone().add(V(Math.sin(y)*k,Math.cos(y)*k,up));
+  // Nose against a wall, the eye stays on this side of it.
+  let k=1.5;while(k>.3&&hit(eye(k).x,eye(k).z,.35))k-=.15;return eye(k)}
 }
 // A walking mech rolls and twists far more than anybody could sit through. In the cab only a third of it is left,
 // and the cab keeps to the line of sight. The guns still take their time.
@@ -228,7 +230,8 @@ function points(dt){
  if(reserve[1]<=0)end(true);else if(reserve[0]<=0)end(false)
 }
 function end(won){state='over';shop.release();camera();panel.hidden=true;(won?fieldWin:fieldLoss)(won?'The SSF line is broken':'The line is lost')}
-// Whoever was lost comes back with the next wave, so a side returns as a group and not one by one.
+// Whoever was lost comes back with the next wave, so a side returns as a group and not one by one. A side
+// that is well behind doesn't wait for the wave.
 const waiting=[],WAVE=16;
 function fallen(){
  for(const u of [...units]){
@@ -238,11 +241,12 @@ function fallen(){
    // The pilot goes down with it, or the field would fill up with men on foot.
    const e=u.driver;if(e){u.driver=null;e.root.visible=false;scene.remove(e.root,e.circle);const i=units.indexOf(e);if(i>=0)units.splice(i,1)}
    say((u===me?'You lost your ':u.enemy?'SSF ':'We lost a ')+u.kind.id+(u.enemy?' destroyed.':'.'));
-   if(u===me){shop.release();pickAt=clock+3;state='down'}else waiting.push({key:u.key,enemy:u.enemy,slotId:u.slotId,at:(Math.floor((clock+6)/WAVE)+1)*WAVE})
+   if(u===me){shop.release();pickAt=clock+3;state='down'}else waiting.push({key:u.key,enemy:u.enemy,slotId:u.slotId,at:reserve[+u.enemy]<reserve[+!u.enemy]-15?clock+6:(Math.floor((clock+6)/WAVE)+1)*WAVE})
   }else if(clock-u.lostAt>24&&u!==me)shop.clearTarget(u)
  }
  if(state==='down'&&clock>pickAt){offer()}
- for(let i=waiting.length-1;i>=0;i--){const w=waiting[i];if(clock<w.at)continue;waiting.splice(i,1);const u=drop(w.key,w.enemy,w.enemy?homeOf(true):beacon||homeOf(false));u.slotId=w.slotId;sent++}
+ // One a frame: building a machine takes a while.
+ for(let i=waiting.length-1;i>=0;i--){const w=waiting[i];if(clock<w.at)continue;waiting.splice(i,1);const u=drop(w.key,w.enemy,w.enemy?homeOf(true):beacon||homeOf(false));u.slotId=w.slotId;sent++;break}
 }
 
 // ---- What a machine does by itself. The same for both sides, except that ours listens.
@@ -285,16 +289,27 @@ function think(u){
  if(z.owner===(u.enemy?2:1)&&D(u.p,z)<z.r){const f=units.filter(v=>v.key&&v.enemy!==u.enemy&&alive(v)&&!v.dummy).sort((a,b)=>D(a.p,u.p)-D(b.p,u.p))[0];if(f&&D(f.p,u.p)<55)return go(u,f.p,r*.6)}
  const i=u.seat??=Math.random()*6.28;go(u,V(z.x+6*Math.sin(i),z.z+6*Math.cos(i)),3.5)
 }
+// Machines keep clear of each other, and well clear of the player, or one would stand in the cab's window.
+function spread(dt){
+ const all=units.filter(u=>u.key&&alive(u)&&!u.dummy);
+ // A charge can end right up against a wall, too close to walk away again.
+ for(const u of all)if(!u.charge&&hit(u.p.x,u.p.z,girth(u)))for(let i=1;i<200;i++){const r=.12*Math.sqrt(i),x=u.p.x+r*Math.sin(i*2.4),z=u.p.z+r*Math.cos(i*2.4);if(!hit(x,z,girth(u)+.03)){u.p.copy(groundV(x,z));break}}
+ for(const u of all)if(u!==me&&!u.charge)for(const v of all){
+  const room=v===me?4.6:3.4,d=D(u.p,v.p);if(u===v||d>=room||v.charge)continue;
+  const k=Math.min(room-d,dt*(v===me?6:2.5))/(d||1),x=u.p.x+(d?u.p.x-v.p.x:1)*k,z=u.p.z+(u.p.z-v.p.z)*k;
+  if(!hit(x,z,girth(u))&&outOfPlay({x,z})<-1.2)u.p.copy(groundV(x,z))
+ }
+}
 let eyesAt=0;const seen=new Set();
 function tick(dt){
- lookUp();
+ lookUp();if(warm){warm.drawn=(warm.drawn||0)+1;if(sky)sky.visible=true;if(warm.drawn===2)batchNext=0;else if(warm.drawn>2){scene.remove(warm);warm=null;batchNext=0}}
  if(state==='wait'||state==='over')return;
  for(let i=later.length-1;i>=0;i--)if(later[i].at<=clock)later.splice(i,1)[0].fn();
  for(const u of [...drops]){lower(u,dt);if(!u.drop)drops.splice(drops.indexOf(u),1)}
  fallen();if(ended)return;
  if(me||state==='fight')points(dt);if(ended)return;
  for(const u of units)if(u.key&&alive(u)&&!u.dummy&&!u.byHand&&!(u.thinkAt>clock)){u.thinkAt=clock+.45+Math.random()*.2;think(u)}
- shop.live(dt);if(me?.mech&&seated&&cockpit&&shop.grip)steady(me);if(me?.driver)me.driver.root.visible=!(seated&&cockpit&&shop.grip)&&!me.drop;
+ spread(dt);shop.live(dt);if(me?.mech&&seated&&cockpit&&shop.grip)steady(me);if(me?.driver)me.driver.root.visible=!(seated&&cockpit&&shop.grip)&&!me.drop;
  if(boost>clock&&me)for(let i=0;i<2;i++)billow(me.p.clone().setY(me.p.y+1.2),V((Math.random()-.5)*3,(Math.random()-.5)*3,-1),'jet',.9,.25,.8);
  // An enemy is on the screen and on the map only while somebody on our side can see it.
  if(clock>eyesAt){eyesAt=clock+.35;seen.clear();const ours=units.filter(u=>!u.enemy&&u.key&&alive(u)&&!u.dummy);for(const v of units)if(v.enemy&&v.key&&alive(v)&&!v.dummy&&ours.some(u=>D(u.p,v.p)<90&&sightline(sight(u),sight(v),0)))seen.add(v)}
@@ -340,7 +355,17 @@ function pins(){
 function begin(){
  document.body.classList.add('mech');
  if(typeof Image!=='undefined')try{faces=photograph(picks.map(key=>{const u=make(key,0,0,false);for(const v of [u,u.driver])if(v){const i=units.indexOf(v);if(i>=0)units.splice(i,1);scene.remove(v.root,v.circle)}u.root.position.set(0,0,0);u.root.rotation.y=.55;return {key,root:u.root,from:new T.Vector3(0,8,key==='tinstar'?18:15.5),at:new T.Vector3(0,key==='tinstar'?2.5:2,0)}}))}catch(e){console.warn('No pictures of the machines',e)}
- offer()
+ rehearse();offer()
+}
+// Everything the battle will show is drawn once behind the loading screen, or the first drop and the first wreck would each stop the picture.
+let warm=null;
+function rehearse(){
+ if(typeof Image==='undefined')return;
+ const n=units.length;warm=new T.Group();
+ // Twice each, because two of a kind are drawn another way than one alone. The first frame draws each alone, the second all together (tick).
+ for(let i=0;i<2;i++){for(const key of picks)for(const enemy of [false,true])make(key,0,0,enemy);make('tank',0,0,true);for(const key of ['norther','tank']){const u=make(key,0,0,true);dressWreck(u);fogObject(u.model)}units.push({root:podded()},{root:shellModel()})}
+ for(const u of units.splice(n)){if(u.circle)scene.remove(u.circle);warm.add(u.root)}
+ warm.position.copy(focus);warm.traverse(m=>{m.frustumCulled=false});scene.add(warm);batchNext=Infinity
 }
 const routes=[routeLine([[-84,84],[-62,58],[-36,26],[-10,4],[10,-4],[36,-26],[62,-58],[84,-84]],6,'gravel'),routeLine([[-84,84],[-88,40],[-70,-10],[-54,-50],[-20,-46],[10,-34],[40,-50],[84,-84]],5,'gravel'),routeLine([[84,-84],[88,-40],[70,10],[54,50],[20,46],[-10,34],[-40,50],[-84,84]],5,'gravel')];
 return {title:seated?'Mech Battle: Cockpit':'Mech Battle: Twin Stick',series:'TEST MAP',ground:0xb98a58,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,rise:7,hills:true,noParking:true,noOutline:seated,downed:()=>downed,sight:1.6,height:groundAt,
@@ -349,7 +374,7 @@ return {title:seated?'Mech Battle: Cockpit':'Mech Battle: Twin Stick',series:'TE
  soil(){for(const [x,z,r,h] of HILLS){const g=dc.createRadialGradient(x,z,0,x,z,r*1.3);g.addColorStop(0,'#ffe0a84a');g.addColorStop(.55,'#8a5a2c30');g.addColorStop(1,'#8a5a2c00');dc.fillStyle=g;dc.beginPath();dc.arc(x,z,r*1.3,0,7);dc.fill()}},
  paved:(x,z)=>ZONES.some(p=>D(p,{x,z})<p.r+1),
  build,deploy(){ridge.hero={p:V(0,0),hp:1,max:1,defeatAt:Infinity};phase=1;angle=goalAngle=0;if(seated)openSky()},open:begin,
- tick,markers,steerKey,special,unseen:u=>u.dummy&&u.key||u.enemy&&u.key&&!seen.has(u)||u===me&&seated||u.role==='pilot',
+ tick,markers,taken:()=>Array.from({length:7},(_,i)=>[width-106,height-20-26*i,200]),steerKey,special,unseen:u=>u.dummy&&u.key||u.enemy&&u.key&&!seen.has(u)||u===me&&seated||u.role==='pilot',
  driving:'Space dash   |   1 follow  2 attack  3 hold  4 free  5 beacon   |   Tab wingman'+(seated?'   |   V outside view':''),
  goal:()=>'Hold the points and break the SSF reserve.',actions(){},
  objectives:()=>({main:[['Break the SSF force',reserve[1]<=0]],optional:[['Hold all three points at once',ZONES.every(z=>z.owner===1)]]}),

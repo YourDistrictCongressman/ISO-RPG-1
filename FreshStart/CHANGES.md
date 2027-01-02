@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 2027-01-01 23:48 PST | Claude | 0.99.43: Mech Battle plays and runs smoother
+- Files: mechbattle.js, campaign.js, tools/mech-test.js, menu.js, README.md
+- What and why: a second pass after a script played more than 20 whole matches. Machines keep clear of each other and of the player, so none stands in the cab window. A machine left tight against a wall after a charge gets free again. The side that is well behind gets its losses back sooner. Point labels stay off the squad list.
+- Speed: `rehearse` draws every machine, drop pod and wreck twice behind the loading screen. Before, the first drop and the first wreck each stopped the picture for about 0.3 s. Lost machines come back one a frame.
+- Tested: sim mech on 43, 7 and 19, ranch 43 and menu-check, and the frame in which a match or the player's machine ends, in headless Chrome. On Thor at 1080p on High: about 159 FPS in the cockpit and 154 in twin stick over the first 110 seconds, longest frame 45 ms after the first.
+- Good to know: on Thor some frames take about 35 ms, 7 seconds apart. Every part of the frame slows at once, so the cause may be outside the game, but that isn't proven. `operation.taken` lists screen areas that map labels avoid. Nobody has played it by hand yet.
+
 ### 2027-01-01 23:04 PST | Claude | 0.99.42: drive every armored unit by hand on the Test/Debug maps
 - Files: tanktest.js, ambush.js, behemoth.js, vision.js, vehicles.js, editor.js, tools/tanks.js
 - What and why: Matt wants to try third person and Twin Stick on everything. J and M now work for every tank, mech and the Humvee on the Test Range, Tank Test and SSF Range maps, whoever is at the controls. Big Battle still needs its Mech Yard, and a Mech Pilot or the Commander in anything with a driver's seat. Missions are as before: only the Norther, and only those two. `drive` hands over to `walk` (mechs) or `roll` (tracks and wheels). From behind, W and S drive a tank and A and D steer it. From above, the hull swings round to where he pushes. The Humvee turns only while it rolls, and its driver can fire the roof gun. The right button charges with the Brahma and Maverick, and launches the Tin Star's rocket. A flamethrower keeps its own reach.

@@ -140,7 +140,7 @@ function fieldBuild(){
 }
 function fieldMarkers(){
  const scale=mapScale();
- const placed=[];
+ const placed=operation.taken?.()||[];
  for(const [x,z,label,color,warning] of operation.markers?.()||[]){
   const p=groundV(x,z);
   if(!warning){mini.fillStyle=color||'#ffdf62';mini.fillRect(145+x*scale,145+z*scale,10,10)}
