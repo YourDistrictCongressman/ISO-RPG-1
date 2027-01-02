@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 0.99.19: New reload sounds (Claude)
+- **Files:** `sounds.js`, `gun.js`, `audio/soundbank.js`, 14 reload clips in `audio/fx`, `menu.js`, `README.md`.
+- **What and why:** Matt called the reload a bad sound. The magazine going in was as loud as a rifle shot, about 7 dB over the steps around it, with an added low thump. All 14 clips are cut again from the same CC0 recordings, without the thump and at one loudness, about 11 dB under the shot. The Demolitions Expert's launcher had no reload sound and now uses the machine gunner's magazine clip as the rocket goes in.
+- **Tested:** build, `dry`, `ambush` and `range`. Levels were measured, not judged by ear.
+- **Good to know:** `audio/fx` lacks the 18 Bigfoot clips, so run `node tools/soundbank.cjs --unpack` before packing, or they drop out of the bank.
+
 ### 0.99.18: The SSF soldiers stand straight (Claude)
 - **Files:** `models/npcs.js`, `motion.js`, `menu.js`, `README.md`.
 - **What and why:** Matt: the hips look too wide and the legs bowed, on all SSF forces. Two causes. Their hips were modelled wide, so all seven models are about a fifth narrower at the hips and the legs sit closer together. And `standPose` put the clip's wide stance on top of the boots' places, which bowed the legs out: SSF soldiers now leave it out, as running soldiers already did. The boots stand 28 cm apart instead of 37.

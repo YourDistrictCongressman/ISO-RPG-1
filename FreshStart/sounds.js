@@ -4,10 +4,10 @@
 const recordings={
  rifle:[.48,'rifle1','rifle2','rifle3'],dmr:[.66,'dmr1','dmr2'],shotgun:[.76,'shotgun1','shotgun2'],medic:[.4,'pistol1','pistol2','pistol3'],gunner:[.42,'gunner1','gunner2','gunner3'],
  tank:[.95,'tank1','tank2'],blast:[1.1,'blast1','blast2','blast3'],grenade:[.8,'rocket'],
- riflerelease:[.3,'riflerelease'],rifleseat:[.42,'rifleseat'],riflerack:[.36,'riflerack'],riflelock:[.42,'riflelock'],
- pistolseat:[.36,'pistolseat'],pistolrack:[.32,'pistolrack'],pistollock:[.36,'pistollock'],
- gunnerseat:[.48,'gunnerseat'],gunnerrack:[.4,'gunnerrack'],gunnerlock:[.46,'gunnerlock'],
- shellseat:[.36,'shellseat1','shellseat2'],shellrack:[.42,'shellrack'],shelllock:[.44,'shelllock'],
+ riflerelease:[.3,'riflerelease'],rifleseat:[.34,'rifleseat'],riflerack:[.34,'riflerack'],riflelock:[.34,'riflelock'],
+ pistolseat:[.3,'pistolseat'],pistolrack:[.3,'pistolrack'],pistollock:[.3,'pistollock'],
+ gunnerseat:[.36,'gunnerseat'],gunnerrack:[.36,'gunnerrack'],gunnerlock:[.36,'gunnerlock'],
+ shellseat:[.34,'shellseat1','shellseat2'],shellrack:[.4,'shellrack'],shelllock:[.4,'shelllock'],
  impact:[.17,'impact1','impact2','impact3'],metal:[.16,'metal1','metal2'],splat:[.34,'splat1','splat2'],splash:[.4,'splash1','splash2'],reel:[.34,'reel'],
  rattle:[.33,'rattle1','rattle2','rattle3'],inferno:[1.9,'blast1','blast3'],punch:[.5,'punch'],click:[.2,'click'],flick:[.3,'flick'],gate:[.42,'gate'],span:[.6,'span'],valve:[.38,'valve'],surge:[.75,'surge'],signal:[.3,'signal'],notice:[.34,'notice'],knock:[1.1,'knock1','knock2','knock3'],whoop:[.8,'whoop1','whoop2'],howl:[.9,'howl'],beastroar:[1.25,'beastroar1','beastroar2'],beastgrowl:[.9,'beastgrowl1','beastgrowl2'],beastgrunt:[.8,'beastgrunt'],
  smash:[1.1,'smash1','smash2'],rend:[1,'rend'],limb:[.8,'limb1','limb2'],tread:[.5,'tread2'],bus:[.95,'busleave'],bushorn:[.5,'bushorn'],train:[.85,'trainhorn'],boat:[.42,'boathorn']

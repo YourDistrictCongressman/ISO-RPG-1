@@ -868,6 +868,7 @@ function bazookaPose(u,remember){
  palm.lerp(localPoint(u.bones.chest,V(-.51,.38,.13)),ease(.72,.82));
  palm.lerp(hand,ease(.82,.98));
  reachLeft(u,remember,palm,1,V(-1,0,-.65),'R');
+ if(r&&t>=.7&&!r.seat){r.seat=true;report('seat',u.p,'gunner')}
  if(r&&t>=1-1e-7){u.reload=null;u.ammo=1}
 }
 // The Medic's hands. The Rifleman's are molded round a rifle, so a pistol gets its
