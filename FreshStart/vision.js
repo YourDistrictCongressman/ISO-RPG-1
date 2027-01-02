@@ -343,8 +343,9 @@ function unitSilhouettes(){
   return out
  };
  return Object.assign(()=>{
+  if(operation?.noOutline)return;
   for(const u of units){
-   if(!alive(u)||!u.root.visible||u.dummy||!u.model.visible)continue;
+   if(!alive(u)||!u.root.visible||u.dummy||!u.model.visible||operation?.unseen?.(u))continue;
    const [x,y]=at(u.p,1),margin=(u.tank?6:1.6)*height/zoom;
    if(x< -margin||y< -margin||x>width+margin||y>height+margin)continue;
    const solid=m=>{if(m.isMesh&&!batched.has(m)&&m.material.depthWrite&&!m.material.transparent)include(m,u)};

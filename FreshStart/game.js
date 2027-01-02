@@ -34,15 +34,15 @@ function toughen(u){
 const godDamage=(u,power)=>u.enemy?u.hp:Math.min(1,power);
 let kids=options.get('kids')==='true',volume=clamp(Number(options.get('volume')??70),0,100)/100;
 const fieldId=options.get('mission');
-const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:48,rail:43,harbor:90,tanks:62,ssf:48,bigfoot:84,bigbattle:100})[fieldId]||22;
+const fieldLimit=({locks:42,airfield:48,ranch:47,porch:52,radar:62,base:48,rail:43,harbor:90,tanks:62,ssf:48,bigfoot:84,bigbattle:100,mech:110})[fieldId]||22;
 // Twin Falls runs a little farther to the south than to the other sides.
 const fieldSouth=({locks:50})[fieldId]||fieldLimit,fieldScale=150/(fieldSouth+2);
 const harbor=fieldId==='harbor';
 const operation=typeof campaignIds!=='undefined'&&(campaignIds.indexOf(fieldId)>=2||bonusIds.includes(fieldId))?
- ({ranch:()=>ranchMission(),rail:()=>railMission(),base:()=>baseMission(),locks:()=>locksMission(),porch:()=>porchMission(),airfield:()=>airfieldMission(),radar:()=>radarMission(),harbor:()=>harborMission(),bigfoot:()=>huntMission(),bigbattle:()=>bigBattle()})[fieldId]():null;
+ ({ranch:()=>ranchMission(),rail:()=>railMission(),base:()=>baseMission(),locks:()=>locksMission(),porch:()=>porchMission(),airfield:()=>airfieldMission(),radar:()=>radarMission(),harbor:()=>harborMission(),bigfoot:()=>huntMission(),bigbattle:()=>bigBattle(),mech:()=>mechBattle()})[fieldId]():null;
 const creek=!ambush&&!practice&&!battle&&!operation;
 const layout=readLayout(options);
-if(layout?.editing||tankTest)clearFog=true;
+if(layout?.editing||tankTest||fieldId==='mech')clearFog=true;
 if(layout)options.set('seed','43');
 const ball=new T.SphereGeometry(.5,14,10);
 function waterBlaster(original){
@@ -1019,7 +1019,7 @@ function hit(x,z,r=.28){const over=tankSized(r),mine=ours(r);const p={x,z};retur
 const seenPast=(o,x,z)=>o.open||(o.tree||o.kind==='brush')&&Math.hypot((x-o.x)/o.w,(z-o.z)/o.d)>.24;
 // `tall` asks for a line of sight. A number there is the height that hides someone, and looks past slim things.
 function clear(a,b,r=.28,tall=false){
- if(ambush&&tall&&!mountainSight(a,b))return false;
+ if((ambush||operation?.hills)&&tall&&!mountainSight(a,b))return false;
  if(tall&&houses.length){
   const up=storeyOf(a);if(up!==storeyOf(b))return false;
   if(up&&storey!==up.cells)return inStorey(up,()=>clear(a,b,r,tall))
@@ -4771,12 +4771,14 @@ function pause(show){
  }
  if(show){
  $('dialog').innerHTML='<small>FIELD MANUAL &nbsp; / &nbsp; PAUSED</small><h2>Dry Creekbed</h2>Find the scouts and medic at the star. Stop at the cargo truck’s tailgate to retrieve the fuse, then restore the north relay to warn the convoy. The medic automatically treats nearby wounded allies when free. Stay inside the gold ring for six seconds. Each extra soldier adds 50% speed. Leaving or nearby enemies pause repairs.<p><b>Left click / drag</b> select · <b>Double-click</b> every unit of that type on screen · <b>F</b> select all · <b>Tab</b> next unit, <b>Shift + Tab</b> previous<br><b>Right click</b> move or target · <b>Shift</b> add a waypoint · <b>Hold right and drag</b> draw a line for the group to form up on<br><b>V</b> queue orders for later: move, attack, throw and use abilities as usual and each order is numbered instead of carried out. <b>Enter</b> executes them all together, <b>Shift + Enter</b> only the selection. <b>Backspace</b> undoes the last one. A unit must be within '+planRadius+' m of where its orders start.<br><b>Medic</b> right-click a green-marked ally to heal. Shift + right-click to queue patients.<br><b>Right-click red barrels</b> to ignite them.<br><b>Ctrl + click</b> force fire. Infantry can target friends, snakes or sandbags. Tanks can bombard terrain.<br><b>U</b> tie the selected units into a squad, or split it up · <b>Y</b> change the squad’s shape. One click takes the whole squad, a double-click takes one soldier.<br><b>X</b> toggle wide infantry spacing · <b>O</b> toggle Overwatch. Kneel, aim and hold position. Move to release. Auto Overwatch makes the selected soldiers do it whenever they stop.<br><b>H</b> toggle Return fire only. Those units stay quiet until shot at.<br><b>G</b> then click to throw a grenade within 8.75 m (Commander 12.5 m). Amber targets order a move into range. Riflemen carry two and the Commander carries five. Walk over gold pickups to restock. Inner ring has full effect, fading to zero at the outer edge. Esc cancels.<br><b>K</b> Behemoth smoke. A half circle in front of the turret hides both sides from each other for '+smokeTime+' seconds. Ready again after a minute.<br><b>WASD</b> or <b>hold the middle button</b> pan · <b>Q / E</b> rotate 45° · <b>Wheel</b> zoom<br><b>Ctrl or Shift + 1–4</b> save a group · <b>1–4</b> recall (missions)<br><b>Space</b> center on selection · <b>Esc</b> pause</p>Riflemen fire automatically. Right-click a wall to spread out along that side of it. Anyone it has no room for waits behind on the same side. Half shields mark kneeling cover. Full shields mark standing cover. At corners, soldiers lean out to aim. Flank to get a clear shot.<p><button id="resume" class="active">Resume</button><button id="settings">Settings</button><button onclick="location.reload()">Restart</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
- if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+foeText(operation.brief)+'<p>Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.<br>');
+ if(operation)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,operation.title+'</h2>'+foeText(operation.brief)+'<p>'+(operation.howto||'Keep the Commander alive. C heals the Commander. B deploys gunner sandbags.')+'<br>');
  if(ambush)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Ambush</h2>Find the four squads and the gunner. Medics move beside their patients to restore 30% every 6.5 seconds. Select the gunner and press B to build permanent sandbags. Use the Behemoth and grenades to break through. Stop at the cargo truck’s tailgate to refill grenades. Keep the Commander alive. Keep the Commander inside the LZ for two uninterrupted seconds. Clear enemies within seven metres.<p><b>C</b> Commander '+(kids?'bubble pipe':'cigar')+' heals up to 50% over 12 seconds. Combat halves the remaining recovery. Cooldown is 30 seconds.<br>');
  if(tutorial)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Squad training</h2>Take the Commander to each sergeant and follow his orders. Reset beside a drill restores it, any time you like. Space centers the camera on the selected soldier. Tab switches to the next one.<p>');
  else if(practice)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,'Test Range</h2>Control pens has a lesson for each of the newer controls. 1-5 inspect units. Snake pen visits the rattlesnakes. Reset snakes restores the snakes and their shelters. Choose Awebo pen and right-click inside to visit the flock. Fire lane attacks the left target. Fire 10x attacks the right target with ten times the HP. Dummies reset after two seconds. Specialists opens the Scout, Engineer and Demolitions lanes. Neighbors shows the ranch hands, pilot, cow and dog. SSF targets in the original lanes never fire and return after seven seconds. Choose a tactics station to the right. Position the team, then Start drill for live opposition. Reset restarts just that station. The medic automatically heals the green target, which loses 50 HP three seconds after a full heal. B deploys sandbags. C activates recovery.<p>');
  if(battle)$('dialog').innerHTML=$('dialog').innerHTML.replace(/Dry Creekbed<\/h2>.*?<p>/,layout.name+'</h2>Keep your team standing. <p>');
  if(kids)$('dialog').innerHTML=$('dialog').innerHTML.replace('riflemen','friends').replaceAll('grenade','water balloon').replace('Riflemen fire','Friends splash').replace('Soldiers','Friends').replace('Flank to get a clear shot.','');
+ // A mission with its own controls leaves out the squad manual.
+ if(operation?.howto)$('dialog').innerHTML=$('dialog').innerHTML.replace(/(<p>WASD[^]*?<br>)[^]*?(?=<p><button id="resume")/,'$1');
  $('dialog').innerHTML=mouseWords($('dialog').innerHTML);
  $('settings').onclick=gameSettings;
  $('resume').onclick=()=>pause(false)
@@ -4811,7 +4813,7 @@ function finish(win){
  if(next)checkpoint(campaignIds[campaignIds.indexOf(fieldId)+1]);
  ended=paused=true;$('dialog').hidden=false;
  creekScore?.pause();
- $('dialog').innerHTML='<small>AFTER ACTION &nbsp; / &nbsp; '+(operation?operation.title:ambush?'AMBUSH':battle?'SKIRMISH':'DRY CREEKBED')+'</small><h2>'+(!win&&!kids&&!team().length?'Squad Lost':operation?operation.result:win?ambush?'Commander extracted':battle?'Texans win':'Warning sent':kids?'Nap time!':ambush&&!alive(ridge.hero)?'Commander lost':'Section lost')+'</h2>'+(win&&creek?'<p><b>Convoy radio</b> &nbsp; “Copy, Dry Creek. Four squads diverted. The Commander’s lead vehicles are already in the pass. We’ve lost contact.”</p>':'')+team().length+' standing &nbsp; · &nbsp; '+units.filter(u=>u.enemy&&!alive(u)).length+(kids?' friends napping':' enemies defeated')+' &nbsp; · &nbsp; '+Math.floor(clock)+' seconds'+eggStatus()+'<p>'+(next?'<button class="active" id="nextMission">Next Mission</button>':'')+'<button onclick="location.reload()">Play again</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
+ $('dialog').innerHTML='<small>AFTER ACTION &nbsp; / &nbsp; '+(operation?operation.title:ambush?'AMBUSH':battle?'SKIRMISH':'DRY CREEKBED')+'</small><h2>'+(!win&&!kids&&!team().length?'Squad Lost':operation?operation.result:win?ambush?'Commander extracted':battle?'Texans win':'Warning sent':kids?'Nap time!':ambush&&!alive(ridge.hero)?'Commander lost':'Section lost')+'</h2>'+(win&&creek?'<p><b>Convoy radio</b> &nbsp; “Copy, Dry Creek. Four squads diverted. The Commander’s lead vehicles are already in the pass. We’ve lost contact.”</p>':'')+team().length+' standing &nbsp; · &nbsp; '+(operation?.downed?.()??units.filter(u=>u.enemy&&!alive(u)).length)+(kids?' friends napping':' enemies defeated')+' &nbsp; · &nbsp; '+Math.floor(clock)+' seconds'+eggStatus()+'<p>'+(next?'<button class="active" id="nextMission">Next Mission</button>':'')+'<button onclick="location.reload()">Play again</button><button onclick="location.assign(document.getElementById(&quot;escapeGame&quot;).href)">Main menu</button></p>';
  if(!practice&&!battle)$('dialog').querySelector('h2').insertAdjacentHTML('afterend','<div class="objectives"><strong>Mission log</strong>'+objectiveLog(true)+'</div>');
  if(win&&fieldDispatch[fieldId]){
   const message=document.createElement('p');
@@ -5013,6 +5015,7 @@ function hud(){
  }
  if(practice&&zoom<5&&u.selected)continue;
  if(u.kind?.structure){operation.plate(u);continue}
+ if(operation?.unseen?.(u))continue;
  if(u.dummy||u.rangeBlue){
   if(u.rangeBlue&&u.hp>0){mini.fillStyle='#52b6ff';mini.fillRect(mx(u.p.x)-4,mz(u.p.z)-4,8,8)}
   dummyLabel(u);
@@ -5097,7 +5100,7 @@ function hud(){
  if(drag){ctx.strokeStyle='#fff1b3';ctx.strokeRect(drag.x,drag.y,drag.a-drag.x,drag.b-drag.y)}
  $('hint').hidden=practice&&clock>=notice&&!grenading&&!planMode;
  if(harbor&&operation.impact())write('hint',operation.goal());
- else if(conceptTanks?.driving())write('hint',conceptTanks.driving());
+ else if(conceptTanks?.driving()&&(clock>notice||!operation?.steerKey))write('hint',conceptTanks.driving());
  else if(clock>notice)write('hint',plotting?'Click to mark the throw   |   Esc cancels':planMode?'Orders are being queued   |   Enter execute   |   Backspace undo   |   V back to immediate orders':grenading&&thrower===ridge.butler?'Tangerine   |   Direct hit · 1 damage   |   Esc cancels':grenading?'Click to throw   |   '+throwRange(grenadierAt(aimPoint()))+' m range   |   Inner ring = full effect   |   Esc cancels':'Right-click order   |   Right-drag line   |   Tab next unit   |   V queue orders   |   O overwatch   |   Q / E rotate 45°   |   Esc pause');
 }
 function frame(dt){
@@ -5192,7 +5195,8 @@ Promise.all([loadGLB(window.INFANTRY),loadGLB(window.FRAG),loadGLB(window.RIFLE)
  if(practice&&!kids&&options.get('portrait')==='1'){convoyMap();return}
  if(onPhone)await prepareGraphics(true);else{primeEffects();drawChart()}
  const start=()=>{last=performance.now()-16; loop(last+16)};
- if(operation||!layout&&(creek||ambush)){
+ if(operation?.open)operation.open();
+ else if(operation||!layout&&(creek||ambush)){
   const title=operation?.title||(ambush?'Ambush':'Dry Creekbed');
   const brief=operation?.brief||(ambush?
    'Your warning reached the convoy too late, and the SSF was waiting in the pass. Survive the ambush, regroup with the scattered squads and reach the plateau. Hold the helipad with the Commander for two seconds.':

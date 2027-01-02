@@ -369,7 +369,9 @@ function smashGlass(e,q,at,way,chips,r=.3){
   const cut=new Set(gone);q.tris=q.tris.filter(t=>!cut.has(t));q.gone=!q.tris.length;
   const {flat,faces,mid:heart,n}=paneFace(e,gone,inward),painted=q.kind==='painted',whole=painted&&joint,keep=new Set(whole?gone:painted?flat.map(f=>f.t):[]),key=p=>p.toArray().map(x=>x.toFixed(3)).join();
   const edges=(whole?faces:flat).flatMap(f=>[0,1,2].map(j=>{const a=f.pts[j],b=f.pts[(j+1)%3];return {a,b,n:f.n,heart:whole?f.pts[0].clone().add(f.pts[1]).add(f.pts[2]).divideScalar(3):heart,k:[key(a),key(b)].sort().join('|')}}));
-  const rim=edges.filter(o=>!edges.some(w=>w!==o&&w.k===o.k&&w.n.dot(o.n)>.99));
+  const open=edges.filter(o=>!edges.some(w=>w!==o&&w.k===o.k&&w.n.dot(o.n)>.99)),rim=open.length?open:edges;
+  // What is left of a pane that was already flattened has no edge to break along.
+  if(!rim.length)return;
   // A tooth of glass standing on an edge of the frame.
   const tooth=({a,b,n,heart})=>{
    const long=a.distanceTo(b),wide=Math.min(.9,(.1+.2*glassRoll())/long),from=(1-wide)*glassRoll(),tip=from+wide*glassRoll();

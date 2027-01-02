@@ -1,4 +1,4 @@
-# Orange Alarm / Texans campaign v0.99.40
+# Orange Alarm / Texans campaign v0.99.41
 
 ## Campaign route checks
 
@@ -208,6 +208,10 @@ The two front rows are walking mechs (`mechs.js`): twelve designs, each in a sel
 
 ## SSF Range map
 A temporary map under Test/Debug. Every SSF soldier and vehicle stands on a pad of its own, with your squad and two Behemoths to the south. **Previous** and **Next** show them up close. They hold their fire until you hit one or press **Fight**, and then that one comes for you. **Fight all** sends everybody. Eight seconds after one falls a new one takes its pad, and your own losses come back after six. **Reset range** starts over. The Troop Carrier has four men inside. Kid's Mode leaves out the carrier and the helicopter. It is all in `ssfrange.js`, on the Tank Test map's empty ground: add a row to `SSF_PADS` for another unit. `node tools/sim.cjs ssf 43` fights each one in turn.
+
+## Mech Battle
+
+Two entries under Test/Debug, one battle: `mission=mech&view=shoulder` (cockpit, V for outside) and `&view=twin` (twin stick, from above). The view is fixed for the match. It is all in `mechbattle.js`, and driving is `hold` in `tanktest.js`. `RIDES` has the stats of every machine, `SQUAD` what each side fields, `HILLS` the ground, `COST` what a loss takes from the reserve of 100. None of it touches the stats of the other missions. `node tools/sim.cjs mech 43` plays a whole battle.
 
 ## Big Battle Test
 The first Campaign 2 test map, under Test/Debug. It is listed twice, once for each way to set up a base: `mission=bigbattle&base=trucks` and `&base=mcv`. The game is in `bigbattle.js` and the models are in `battle-kit.js`. Click a building to open its tab; the button pictures are taken from the models when play starts. Sandbags, fences and walls are dragged out in 3 m pieces. Defenses can also stand near an oil well you hold. The Gun Nest needs a soldier: it is a fixed vehicle with one seat (`vehicles.js`). While placing, R turns a building or turret a quarter (`facing`). `rigCarrier` in `battle-kit.js` is the MCV: `open(k)` plays its whole fold-out from 0 to 1, and every part slides, hinges or telescopes, so nothing may appear or grow. The Mech Yard (`mechYard` in `battle-kit.js`) has an open bay: `walls` lists what is solid, `mend` repairs whatever of yours stands in the bay, and `noDriving` keeps driving the Norther by hand locked on this map until a yard stands. The Radar Station (`radarStation`) trains radio operators. `strike` sends one to where he can see the target, `launch` and `fly` draw the jets and bombs on both players' screens, and `STRIKE` holds the cost, the wait and the number of bombs. The MCV makes buildings and defenses in two lines at the same time (`lineOf`), `mcvSpeed` times as fast as `PLANS` says, and every queue holds `queueMax`. `oilPool` in `battle-kit.js` draws an oil pool and blocks its middle, and `SEEPS` says where they are. Oil is sold for dollars, and `FINDS` lists the supplies and intel on the map. Prices, build times and health are in `PLANS`, `GUNS` (defenses), `LINES` (sandbags, fence, wall), `TROOPS` and `ARMOR` at the top of `bigbattle.js`. Play the opening with `node tools/sim.cjs bigbattle 43`, add `--mcv` for the other base, and `--war` for four more minutes of raids.

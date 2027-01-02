@@ -1,7 +1,7 @@
 'use strict';
 const campaignIds=['dry','ambush','ranch','rail','base','locks','porch','airfield','radar','harbor'];
 // Played from the main menu. menu.js can lock it until the campaign is won.
-const bonusIds=['bigfoot','bigbattle'];
+const bonusIds=['bigfoot','bigbattle','mech'];
 const fieldDispatch={
  ambush:'The helicopter crew spotted a county bus at Copper Ranch. Four ranch hands are still missing.',
  ranch:'A ranch hand recognized the freight cars on the north line. Train 404 is carrying the supplies the SSF took from our convoy.',
@@ -129,9 +129,9 @@ function fieldBuild(){
   if(operation.paved?.(x,z))continue;
   for(let j=-1;j<=1;j++){
    const h=.11+rand()*.26;
-   prop(x+.06*j,z+rand()*.21,h*.4,.085,.11,h,j===1?0xb3a856:0x817736,leaf,grass).rotation.z=-j*.48
+   prop(x+.06*j,z+rand()*.21,h*.4+heightAt(x,z),.085,.11,h,j===1?0xb3a856:0x817736,leaf,grass).rotation.z=-j*.48
   }
-  prop(x+.33,z,.03,.16,.13,.11,0x88684c,rock,grass)
+  prop(x+.33,z,.03+heightAt(x,z),.16,.13,.11,0x88684c,rock,grass)
  }
  dc.restore();batchParts(grass,true);seed=saved;
  softenEdge(regions[operation.region||'desert'].edge,fieldLimit*(harbor?7:4));

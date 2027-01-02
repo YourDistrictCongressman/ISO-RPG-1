@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 2027-01-02 PST | Claude | 0.99.41: Mech Battle, from the cockpit or twin stick
+- Files: mechbattle.js (new), tools/mech-test.js (new), tanktest.js, game.js, campaign.js, vision.js, debris.js, menu.js, tools/mission-shell.html, tools/sim.cjs, tools/menu-check.cjs, README.md
+- What and why: Matt asked for a battle without a base, where he drives a souped-up Norther and leads mechs and tanks against the same number. Test/Debug has it twice, once per view. Six against six, three points to hold, a reserve of 100 a side. Everything arrives by orbital drop. The Norther Mk II carries two Firecracker launchers. Six other machines can be picked, the Maverick with its charge among them.
+- Hooks in shared code: `hold(u,mode,locked)` in tanktest.js keeps the controls with the player. Charges, rockets and flames work for either side. `operation.hills` makes ground block sight, `operation.unseen` keeps a unit off the screen tags and the map.
+- Also fixed: a blast on glass that was already flat stopped the game (debris.js).
+- Tested: sims mech (43, 7 hard, 19 easy, 5 and 23 kids, 31), tanks, bigbattle, ranch, rail, ambush and bigfoot, menu-check, all campaign routes, and both views in headless Chrome.
+- Good to know: no infantry, no gamepad and no two-player yet. Not played by hand on a real graphics card.
+
 ### 0.99.40: The tank on Fort Switchback fires off its brakes (Claude)
 - **Files:** `scenes.js`, `behemoth.js`, `tools/scenes-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt: "have the enemy tank moving and rotating it's turret at the same time, so it stops and fires immediately after it stops it's classic tank lurch/bounce. Have player units moving around a bit, seeking cover from it".
