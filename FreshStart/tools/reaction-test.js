@@ -65,6 +65,10 @@ function coverRules(assert){
  reset();mate.p.copy(groundV(spot.x,spot.z+9));let n=0,torn=0;while(!mid.destroyed&&n<400){shoot(mate,8);n++;if(mid.worn&&!torn){torn=n;assert(!mid.destroyed&&mid.integrity<=mid.durability*.25&&!mid.meshes[0].visible&&bagsLeft(),'torn bay still stands')}}
  function bagsLeft(){return hit(mid.x,mid.z,0)===mid&&mid.h>.9}
  assert(n>25&&n<120&&torn>n*.7&&!mid.worn,'rifle rounds '+[torn,n]);setBroken(mid,false);assert(mid.meshes[0].visible&&!mid.worn,'clean again');
+ // A rifle gets through a drum or a crate in time but never a wall. A gun on a vehicle gets through all of them, and fast.
+ const wear=(kind,round)=>{const b={kind,x:400,z:400,w:.7,d:.7,h:1,integrity:105,durability:105,meshes:[],instances:[],rubble:{visible:false,userData:{}}};let n=0;while(!b.destroyed&&n<400){wearCover(b,{u:mate,m:{position:b},...round});n++}return n};
+ const small=['fixture','crate','wall'].map(k=>wear(k)),big=['fixture','crate','wall','stone'].map(k=>wear(k,{power:[10,.5]}));
+ assert(small[0]>20&&small[0]<80&&small[1]===small[0]&&small[2]===400&&big[0]<15&&big[2]<50&&big[3]<400,'cover wear '+[small,big]);
  const says=f=>{reset();nearbyCalls.clear();foe.line=other.line=null;f(groundV(spot.x+.4,spot.z-1.6));return [foe,other].map(u=>u.line?.text||'').join(' ')};
  let tank='',frag='';for(let i=0;i<14;i++){tank+=says(p=>detonate(p,{tank:true,enemy:true},false,undefined,mate.p,{hits:new Map()}));frag+=says(p=>detonate(p,null,false,undefined,mate.p))}
  assert(/Tank/.test(tank)&&!/Grenade/.test(tank)&&/Grenade/.test(frag),'calls '+tank+' / '+frag);
@@ -79,7 +83,7 @@ function coverRules(assert){
   const b=pick();mate.p.copy(groundV(b.x,b.z+8));mate.root.rotation.y=Math.PI;
   forceOrder([mate],{ground:true,b,hp:1,p:groundV(b.x,b.z),aimHeight:Math.min(.8,b.h*.65)});assert(mate.forced?.b===b,'rifle takes the order');
   const from=clock;for(let i=0;i<90*30&&!b.destroyed;i++){ended=false;mate.hp=mate.max||100;update(1/30)}
-  console.log('ordered fire',b.destroyed,(clock-from).toFixed(1)+'s',b.integrity);assert(b.destroyed&&clock-from>12,'ordered fire breaks the bags')
+  console.log('ordered fire',b.destroyed,(clock-from).toFixed(1)+'s',b.integrity);assert(b.destroyed&&clock-from>5,'ordered fire breaks the bags')
  }
  console.log('Cover rules passed. Splash',100-hurt[0],100-hurt[1],'rifle rounds',torn,n,'search',gone.toFixed(1),'moved',moved.toFixed(1),foe.role)
 }

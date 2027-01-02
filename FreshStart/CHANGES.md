@@ -24,6 +24,15 @@ None.
 
 Newest first.
 
+### 0.99.28: Bullet holes, and cover that breaks (Claude)
+- **Files:** `effects.js`, `interaction.js`, `game.js`, `gun.js`, `quality.js`, `radar.js`, `tools/reaction-test.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt asked for bullet holes on everything that doesn't bleed, and for cover that breaks more easily. Driving the Norther on Dead Air, sandbags took too long and metal drums could not be broken at all, because bullets only ever wore down sandbags.
+  - Holes: tanks, mechs, buildings, walls, crates, drums, cars, trees, rocks, sandbags and the ground keep them, each with its own look. Rockets and tank shells leave a bigger gouge in armor. They move with what they hit and go when it breaks. Not in Kids mode.
+  - Cover: a bay of sandbags, a plain drum or a crate takes 11 rounds from a gun on a vehicle (about 0.6 s from the Norther) or about 45 from a rifle. Walls, trees, parked cars and boulders give way to vehicle guns only. Ctrl + right-click now also sends riflemen at drums, crates and hay.
+  - The two cable drums in Dead Air's strongpoint can be broken.
+- **Tested:** in a cloud copy: every mission on seed 43 (Radar Station on 44, because 43 already loses its engineer), Big Battle also on 44 and 45, reactions with cover, vehicles, the quality and menu checks and the build. Holes and wear were looked at in a browser. Frame rate was not timed on Matt's PC.
+- **Good to know:** one batch of 320 marks (90 on phones), the oldest goes first, and at most three surfaces are looked up in a step (`marksLeft`), so heavy fire stays cheap. Numbers are `wear` in `gun.js` and `soft`/`tough` in `interaction.js`. The cover check in `reaction-test.js` now lets one rifleman break a bay in 5 s instead of 12. SSF vehicles wear the player's cover down just as fast. The training check in `bigbattle-test.js` now counts a recruit who is shot at the door. `bigbattle --war` loses on 43, 44 and 45 before this change too; with it 45 wins, 43 and 44 still lose.
+
 ### 0.99.27: Rockets and blasts rock the mechs, and the Commander fits in the Norther (Claude)
 - **Files:** `tanktest.js`, `game.js`, `net.js`, `tools/tanks.js`, `menu.js`, `README.md`.
 - **Stagger:** a hit of 40 damage or more (rockets, tank shells, grenades, artillery) makes any mech reel away from the blast, give half a step, dip at the knees and hold its fire for up to 0.6 s. Bullets don't. A second hit within 0.8 s only shakes it, so nobody can pin it in place. `jolt` and `rock` in `tanktest.js`.

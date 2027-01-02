@@ -1496,7 +1496,7 @@ function illuminate(p,color,intensity,radius,duration){
 }
 function primeEffects(steps){
  const preview=new T.Group(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,5);
- readyBlastMarks();preview.add(shellModel());scene.add(preview);preview.position.y=1000;camera.position.set(0,1000,2);
+ readyBlastMarks();readyBulletMarks();preview.add(shellModel());scene.add(preview);preview.position.y=1000;camera.position.set(0,1000,2);
  for(const [geometry,material] of [[tracer,glow],[ball,waterMat],[shock,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,depthWrite:false})]]){
   preview.add(new T.Mesh(geometry,material))
  }
@@ -3691,6 +3691,7 @@ function stepEffects(dt){
 }
 // Live rounds: travel, cover, armor and hits.
 function stepShots(dt){
+ marksLeft=3;
  for(let i=shots.length-1;i>=0;i--){
   let s=shots[i],p=s.m.position;
   if(net.duel)setView(s.u.side);
@@ -3701,6 +3702,7 @@ function stepShots(dt){
     if(was&&vatSkin(was,p))s.ttl=0;
     if(!s.shell){s.m.rotateX(dt*7);s.m.rotateZ(dt*3)}
     if(s.ttl<=0){
+     if(s.shell)markShell(s,p);
      if(s.fruit)fruitImpact(s,p);else detonate(p,s.shell?s.u:null,false,s.u.station,s.origin,s.volley)
     }
   }else{
@@ -3713,10 +3715,10 @@ function stepShots(dt){
      const {tank,point}=armor;p.copy(point);
      if(alive(tank)&&!s.pelletOrigin&&(tank.enemy!==s.u.enemy||tank===s.forced))
       damage(tank,Math.round((s.power?s.power[1]:bulletDamage(s.u,true))*armorFactor(tank,point.clone().sub(s.v))*(tank.kind?.thin||1)),s.u.p,false,s.forced===tank,point);
-     sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
+     markRound(s,point,null,tank);sparks(point,3,0xffc76b);report("impact",point);s.ttl=0;break
     }
     p.addScaledVector(s.v,span/steps);let b=hit(p.x,p.z,0);
-    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);const bag=b?.kind==='sand'?b:p.y<heightAt(p.x,p.z)+.79&&bagsAt(p);if(bag&&!s.rocket)wearBags(bag,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
+    if((p.y<heightAt(p.x,p.z)+.79&&bagsAt(p))||(b&&(!b.wire||s.rocket&&s.forced?.b===b)&&b.h+heightAt(p.x,p.z)>p.y)||!creek&&heightAt(p.x,p.z)>p.y){if(b?.fuel&&p.y<heightAt(b.x,b.z)+b.h)setBroken(b,true);if(b?.vat)strikeVat(b,p,s);const bag=b?.kind==='sand'?b:p.y<heightAt(p.x,p.z)+.79&&bagsAt(p);markRound(s,p,bag||b);if(bag||b)wearCover(bag||b,s);sparks(p,3,0xffc76b);report(b&&(b.fuel||b.vat||b.kind==='wreck')?'metal':'impact',p);s.ttl=0;break}
     if(s.forced===toyTrain&&D(toyTrain.p,p)<.3&&p.y<toyTrain.p.y+.5){wreckTrain();s.ttl=0;break}
     if(s.forced?.snake&&s.forced.hp&&snakeHit(p,s.forced.snake)){hitSnake(s.forced);s.ttl=0;break}
     // Wild animals also stop stray rounds. The rest are only hit on purpose.

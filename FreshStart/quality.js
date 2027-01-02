@@ -421,7 +421,7 @@ function drawView(){
  const rest=[...lying].filter(u=>u.root.parent===scene&&u.settled&&u.root.position.equals(u.restAt));
  for(const u of rest)u.root.updateMatrixWorld=()=>{};
  scene.updateMatrixWorld();for(const u of rest)delete u.root.updateMatrixWorld;
- fillBatches();fillPuffs();
+ fillBatches();fillPuffs();stickMarks();
  // A soldier who is out of view, and whose shadow is too, is left out whole.
  const away=units.filter(u=>u.root.visible&&!u.tank&&!reaches((casterAt.setFromMatrixPosition((u.bones?.pelvis||u.root).matrixWorld),2.6)));
  for(const u of units)u.away=false;

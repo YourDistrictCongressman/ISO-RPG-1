@@ -330,9 +330,15 @@ function setBroken(b,broken,silent=false){
  const p=groundV(b.x,b.z);p.y+=.3;
  sparks(p,10,b.kind==='tree'||b.kind==='brush'?0x719041:0xba8153)
 }
-function wearBags(b,s){
- b.integrity-=(s.pelletOrigin?pelletDamage(D(s.pelletOrigin,s.m.position)):bulletDamage(s.u,false))*weapons.bagWear;
- if(b.integrity<=0)setBroken(b,true);else tearBags(b)
+// How fast bullets eat into cover, beside sandbags. What is only in `tough` gives way to guns on vehicles alone.
+const soft={sand:1,crate:1.6,fixture:1.6,hay:1.6,brush:2},tough={wall:.5,tree:.5,wreck:.4,stone:.2};
+function wearCover(b,s){
+ b=b.owner||b.car||b;
+ const heavy=!!s.power,k=soft[b.kind]||heavy&&tough[b.kind];
+ // Supply cases and low scrub are not cover. Tanks of oil count their own hits.
+ if(!k||b.destroyed||s.rocket||b.h<.5)return;
+ b.integrity-=k*(heavy?weapons.wear.heavy:weapons.wear.small*(s.pelletOrigin?pelletDamage(D(s.pelletOrigin,s.m.position)):bulletDamage(s.u,false)));
+ if(b.integrity<=0)setBroken(b,true);else if(b.kind==='sand')tearBags(b)
 }
 // Three quarters gone: the bay still gives full cover, but its top sacks have burst and sagged
 // and sand lies at the foot of it on both sides. A copy takes the damage, so a reset brings the clean bay back.
@@ -450,14 +456,14 @@ function forcePick(x,y,list){
  for(const w of operation?.civilians||[])if(!w.seated&&near(w,x,y))return w;
  return sceneryPick(x,y,list.some(u=>u.tank),list.some(u=>u.role==='bazooka'),true)
 }
-// Anyone can be told to shoot up sandbags. A plain right-click on them still means take cover.
+// Anyone can be told to shoot up sandbags, drums, crates and bales. A plain right-click on them still means take cover.
 function sceneryPick(x,y,tank,atUnit=false,forcing=false){
  let best,dist=Infinity;
  const ground=point(x,y);
  if(!ground)return null;
  const q=V(0,0);
  for(const b of [...scenery,...wirePanels.map(p=>p.block)]){
-  if(b.destroyed||!tank&&!atUnit&&!b.fuel&&!b.vat&&!(forcing&&b.kind==='sand'))continue;
+  if(b.destroyed||!tank&&!atUnit&&!b.fuel&&!b.vat&&!(forcing&&smallArms(b)))continue;
   if(!b.pickBox){
    const h=heightAt(b.x,b.z);
    b.pickBox=new T.Box3(V(b.x-b.w/2,b.z-b.d/2,h),V(b.x+b.w/2,b.z+b.d/2,h+(b.wire?1.1:b.h)))
@@ -484,10 +490,10 @@ function drumSpot(u,t,taken){
  return spots.sort((a,b)=>D(a,u.p)-D(b,u.p)).find(p=>outOfPlay(p)<0&&!hit(p.x,p.z,.34)&&open(p)&&route(u.p,p).length)
 }
 // Scenery that bullets can finish.
-const smallArms=b=>!!b&&(b.fuel||b.vat||b.kind==='sand');
+const smallArms=b=>!!b&&(b.fuel||b.vat||!!soft[b.kind]&&b.kind!=='brush'&&b.h>=.5);
 function forceOrder(list,t){
  if(planForce(list,t))return;
- if(!t)return say('Ctrl + right-click cover with AT or a tank, or sandbags with anyone. Only tanks can target bare ground.');
+ if(!t)return say('Ctrl + right-click cover with AT or a tank, or sandbags, drums and crates with anyone. Only tanks can target bare ground.');
  let count=0;const taken=[];
  for(const u of list){
   if(tutorial&&u.tank&&u.station===drills[6])continue;
@@ -520,7 +526,7 @@ function forceAim(u){
  return t
 }
 function forceCursor(t,x,y){
- const label=t?.ground?(t.b?.fuel?'Right-click to ignite':t.b?.vat||t.b?.kind==='sand'?(t.b.label||'Sandbags')+' • '+Math.ceil(100*t.b.integrity/t.b.durability)+'%':t.b?'Demolish':'Fire salvo'):t?.snake?'Target snake':t?.awebo?'Target '+(t.label||'awebo'):t?.livestock?'Target cow':t?(t.enemy?'Force attack':'Friendly fire'):'No target';
+ const label=t?.ground?(t.b?.fuel?'Right-click to ignite':t.b?.vat||smallArms(t.b)?(t.b.label||{sand:'Sandbags',crate:'Crate',hay:'Hay'}[t.b.kind]||(t.b.w<.8?'Drum':'Cover'))+' • '+Math.ceil(100*t.b.integrity/t.b.durability)+'%':t.b?'Demolish':'Fire salvo'):t?.snake?'Target snake':t?.awebo?'Target '+(t.label||'awebo'):t?.livestock?'Target cow':t?(t.enemy?'Force attack':'Friendly fire'):'No target';
  const c=kids?'#89f5ff':'#ff9556';
  ctx.save();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.stroke();
  for(const i of [-1,1]){

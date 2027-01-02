@@ -837,21 +837,22 @@ function burnPicture(){
  }
  return c
 }
-function readyBlastMarks(){
- if(blastMarks||kids)return;
- const map=new T.CanvasTexture(burnPicture());map.encoding=T.sRGBEncoding;map.anisotropy=onPhone?1:4;
- const flat=new T.PlaneGeometry(1,1),count=onPhone?28:70;flat.rotateX(-Math.PI/2);
+// One flat square for every mark of a kind, each showing one of the pictures that lie side by side.
+function markSheet(name,picture,tiles,count){
+ const map=new T.CanvasTexture(picture);map.encoding=T.sRGBEncoding;map.anisotropy=onPhone?1:4;
+ const flat=new T.PlaneGeometry(1,1),{uv}=flat.attributes;flat.rotateX(-Math.PI/2);for(let i=0;i<4;i++)uv.setX(i,uv.getX(i)/tiles);
  flat.setAttribute('pick',new T.InstancedBufferAttribute(new Float32Array(count),1));
  const look=new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
- look.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nattribute float pick;').replace('#include <uv_vertex>',`#include <uv_vertex>\nvUv.x=(vUv.x+pick)/${burns}.;`)};
- const m=blastMarks=new T.InstancedMesh(flat,look,count);
- m.name='Blast marks';m.userData.used=0;m.count=1;m.setMatrixAt(0,new T.Matrix4().makeScale(0,0,0));m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=-1;scene.add(m)
+ look.onBeforeCompile=q=>{q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nattribute float pick;').replace('#include <uv_vertex>','#include <uv_vertex>\nvUv.x+=pick;')};
+ const m=new T.InstancedMesh(flat,look,count);
+ m.name=name;m.userData.used=0;m.count=1;m.setMatrixAt(0,new T.Matrix4().makeScale(0,0,0));m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=-1;scene.add(m);return m
 }
+function readyBlastMarks(){if(!blastMarks&&!kids)blastMarks=markSheet('Blast marks',burnPicture(),burns,onPhone?28:70)}
 // Lays one mark flat against a surface. The next one always takes the oldest one's place.
 function layMark(p,normal,size,wall){
  const m=blastMarks,i=m.userData.used++%m.instanceMatrix.count,{pick}=m.geometry.attributes;
  const turn=new T.Quaternion().setFromUnitVectors(Y,normal).multiply(new T.Quaternion().setFromAxisAngle(Y,Math.random()*6.283));
- pick.setX(i,wall?2:i%2);pick.needsUpdate=true;
+ pick.setX(i,(wall?2:i%2)/burns);pick.needsUpdate=true;
  m.setMatrixAt(i,new T.Matrix4().compose(p.clone().addScaledVector(normal,.024+.0006*(i%20)),turn,new T.Vector3(size*(.93+Math.random()*.14),1,size*(.93+Math.random()*.14))));
  m.count=Math.min(m.instanceMatrix.count,m.userData.used);m.instanceMatrix.needsUpdate=true
 }
@@ -891,6 +892,108 @@ function charWall(p){
   let size=2.2;while(size>.7&&![[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]].every(([u,w])=>flat(u*size*.4,w*size*.4)))size*=.84;
   if(size>.7){layMark(face.point,normal,size,true);done.push(face.point)}
  }
+}
+// ---- Bullet holes. Everything that doesn't bleed keeps them: armor, walls, crates, drums, cars, trees, the ground.
+// They are one batch like the burns above. Each holds on to the part it hit, so it moves, hides and goes with it.
+let bulletMarks=null,marksLeft=0;
+const holes={metal:0,stone:1,wood:2,cloth:3,gouge:4};
+function holePicture(){
+ const n=onPhone?64:128,c=document.createElement('canvas');c.width=5*n;c.height=n;
+ const g=c.getContext('2d');
+ for(let v=0;v<5;v++){
+  const roll=sceneryRandom(31+v*7);g.setTransform(n/128,0,0,n/128,n*(v+.5),n/2);
+  const blot=(r,...stops)=>{const f=g.createRadialGradient(0,0,0,0,0,r);for(const [k,color] of stops)f.addColorStop(k,color);g.fillStyle=f;g.fillRect(-r,-r,2*r,2*r)};
+  // A ragged patch where paint, plaster or bark has come away.
+  const chip=(r,rough,color,points=17)=>{g.fillStyle=color;g.beginPath();for(let i=0;i<points;i++){const a=i/points*6.283,k=r*(1-rough*roll());g.lineTo(k*Math.cos(a),k*Math.sin(a))}g.fill()};
+  if(v===0){blot(60,[0,'rgba(16,14,13,.75)'],[.6,'rgba(20,17,15,.45)'],[1,'rgba(20,17,15,0)']);chip(38,.25,'#b9b4a8');chip(31,.15,'#6b665f');chip(21,.15,'#0b0a0a')}
+  if(v===1){blot(60,[0,'rgba(40,32,26,.5)'],[1,'rgba(40,32,26,0)']);chip(52,.45,'#d8cdb9',13);chip(37,.35,'#8d8070',11);chip(20,.25,'#14110f')}
+  if(v===2){for(let i=0;i<15;i++){const a=i*.42+roll()*.3,r=30+28*roll();g.fillStyle=i%2?'#e3bd83':'#c4955a';g.beginPath();g.moveTo(r*Math.cos(a),r*Math.sin(a));g.lineTo(17*Math.cos(a+.3),17*Math.sin(a+.3));g.lineTo(17*Math.cos(a-.3),17*Math.sin(a-.3));g.fill()}chip(24,.2,'#5b3a20');chip(18,.2,'#120c08')}
+  if(v===3){blot(56,[0,'rgba(20,14,8,.95)'],[.3,'rgba(30,21,13,.9)'],[.55,'rgba(52,38,24,.5)'],[1,'rgba(60,44,28,0)'])}
+  if(v===4){
+   blot(63,[0,'rgba(8,7,7,.95)'],[.5,'rgba(14,12,11,.75)'],[1,'rgba(20,17,15,0)']);
+   for(let i=0;i<22;i++){const a=i*.2856+roll()*.2,r=36+24*roll();g.strokeStyle=i%3?'#8f8a80':'#d9d3c4';g.lineWidth=1.5+2*roll();g.beginPath();g.moveTo(17*Math.cos(a),17*Math.sin(a));g.lineTo(r*Math.cos(a),r*Math.sin(a));g.stroke()}
+   chip(29,.3,'#c9c2b3');chip(23,.2,'#5d4a3c');chip(17,.2,'#060505')
+  }
+ }
+ return c
+}
+function readyBulletMarks(){
+ if(bulletMarks||kids)return;
+ const count=onPhone?90:320;bulletMarks=markSheet('Bullet holes',holePicture(),5,count);bulletMarks.userData.list=[]
+}
+// Opaque things standing where a block is, for walls and buildings that don't keep a list of their own parts.
+// Many walls are single planks of a small batch, so those come piece by piece, as in `instances`.
+function partsAt(b){
+ const y=heightAt(b.x,b.z),space=new T.Box3(new T.Vector3(b.x-b.w/2-.3,y,b.z-b.d/2-.3),new T.Vector3(b.x+b.w/2+.3,y+b.h,b.z+b.d/2+.3)),ball=new T.Sphere(),out=[],pieces=[],at=new T.Matrix4();
+ const skip=new Set([...units.map(u=>u.root),...shots.map(s=>s.m),...effects.map(e=>e.m)]);
+ const walk=o=>{
+  if(skip.has(o)||o.userData.batch)return;
+  if(o.isMesh&&!o.isSkinnedMesh&&!o.material.transparent&&(o.castShadow||o.receiveShadow)){
+   const shape=o.isInstancedMesh?bareShape(o.geometry):o.geometry;if(!shape.boundingSphere)shape.computeBoundingSphere();
+   if(o.isInstancedMesh){if(o.count<400)for(let i=0;i<o.count;i++){o.getMatrixAt(i,at);if(space.intersectsSphere(ball.copy(shape.boundingSphere).applyMatrix4(at).applyMatrix4(o.matrixWorld)))pieces.push({m:o,matrix:at.clone()})}}
+   else if(space.intersectsSphere(ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld)))out.push(o)
+  }
+  for(const c of o.children)walk(c)
+ };
+ for(const o of scene.children)walk(o);return {out,pieces}
+}
+const markRay=new THREE.Raycaster(),markCopy=new THREE.Mesh(),markFit=new THREE.Matrix4(),markTurn=new THREE.Matrix3(),bareShapes=new WeakMap();
+// A scenery batch's shape carries the bounds of the whole batch. One plant or stone needs its own.
+function bareShape(g){
+ let own=bareShapes.get(g);if(!own){own=new T.BufferGeometry();Object.assign(own.attributes,g.attributes);own.index=g.index;bareShapes.set(g,own)}
+ return own
+}
+// The surface a round meets near p. `b` is the block or the tank it ran into.
+function surfaceAt(p,dir,b,tank){
+ const found=[],test=(m,on,own)=>{const n=found.length;hitArmor(markRay,m,found);for(const h of found.slice(n)){h.on=on;h.world=own||on.matrixWorld}};
+ markRay.set(p.clone().addScaledVector(dir,-.8),dir);markRay.near=0;markRay.far=tank?2.6:2;markRay.camera=cam;
+ const roots=tank?[tank.model]:b.worn?[b.worn]:b.meshes?.length?b.meshes:b.instances?.length?[]:(b.skins??=partsAt(b)).out;
+ for(const {m,matrix} of roots===b?.skins?.out?b.skins.pieces:roots.length?[]:b?.instances||[])if(onStage(m)){markCopy.geometry=bareShape(m.geometry);markCopy.material=m.material;markCopy.matrixWorld.multiplyMatrices(m.matrixWorld,matrix);test(markCopy,m,markCopy.matrixWorld.clone())}
+ // Wheels and tracks turn, so nothing stays on them.
+ const walk=o=>{if(!o.visible)return;if(o.isMesh&&!o.isSkinnedMesh&&!o.material.transparent&&!(tank&&o.isInstancedMesh))test(o,o);for(const c of o.children)walk(c)};
+ for(const o of roots)if(onStage(o))b?.skins?.out===roots?test(o,o):walk(o);
+ let best=null;for(const h of found)if(h.face&&(!best||h.distance<best.distance))best=h;
+ if(!best)return null;
+ if(best.instanceId!=null){best.on.getMatrixAt(best.instanceId,markFit);best.world=markFit.premultiply(best.on.matrixWorld)}
+ const normal=best.face.normal.clone().applyNormalMatrix(markTurn.getNormalMatrix(best.world)).normalize();if(normal.dot(dir)>0)normal.negate();
+ return {on:best.on,point:best.point,normal}
+}
+function layHole({on,point,normal},look,size,b){
+ const m=bulletMarks,{list}=m.userData,i=m.userData.used++%m.instanceMatrix.count,{pick}=m.geometry.attributes;
+ // Its own dice, so the marks never change how a fight goes.
+ const k=m.userData.used*.618%1,turn=new T.Quaternion().setFromUnitVectors(Y,normal).multiply(new T.Quaternion().setFromAxisAngle(Y,k*6.283));size*=.85+.3*k;
+ const local=new T.Matrix4().compose(point.clone().addScaledVector(normal,.014+.0004*(i%20)),turn,new T.Vector3(size,1,size)).premultiply(new T.Matrix4().copy(on.matrixWorld).invert());
+ list[i]={on,local,b,at:new T.Matrix4().makeScale(0,0,0),shown:false};
+ pick.setX(i,holes[look]/5);pick.needsUpdate=true;m.count=Math.min(m.instanceMatrix.count,m.userData.used)
+}
+const holeLook={crate:'wood',tree:'wood',sand:'cloth',hay:'cloth',brush:'cloth',fixture:'metal',wreck:'metal',vat:'metal'};
+// A round or a rocket that hit cover, a building, the ground or a tank. Finding the surface takes a moment,
+// so a step leaves three marks at most, however many guns are firing.
+function markRound(s,p,b,tank){
+ if(kids||marksLeft<1)return;readyBulletMarks();
+ const size=s.rocket?.55:s.pelletOrigin?.11:s.power?.24:.17,dir=s.v.clone().normalize();
+ if(b||tank){
+  b=b&&(b.owner||b.car||b);marksLeft--;const face=surfaceAt(p,dir,b,tank);
+  if(face)layHole(face,tank?s.rocket?'gouge':'metal':holeLook[b.kind]||'stone',tank||!s.rocket?size:.3,b)
+ }else if(!s.rocket){
+  const e=.15,y=heightAt(p.x,p.z);layHole({on:bulletMarks,point:p.clone().setY(y),normal:new T.Vector3(heightAt(p.x-e,p.z)-heightAt(p.x+e,p.z),2*e,heightAt(p.x,p.z-e)-heightAt(p.x,p.z+e)).normalize()},'cloth',size)
+ }
+}
+// A shell bursts at the end of its arc, on the tank it was fired at.
+function markShell(s,p){
+ const t=s.volley?.target;if(kids||!t?.tank||t.ground||D(p,t.p)>3)return;
+ const dir=t.p.clone().addScaledVector(Y,t.aimHeight??tk(.92)).sub(s.origin).normalize(),a=p.clone().addScaledVector(dir,-3),hit=armorHit(a,p.clone().addScaledVector(dir,3),s.u);
+ if(hit?.tank===t){readyBulletMarks();const face=surfaceAt(hit.point,dir,null,t);if(face)layHole(face,'gouge',.7)}
+}
+// Once a frame, after everything has moved.
+function stickMarks(){
+ const m=bulletMarks;if(!m)return;let moved=false;
+ m.userData.list.forEach((k,i)=>{
+  if(k.b?.destroyed)k.gone=true;
+  const shown=!k.gone&&(k.on===m||onStage(k.on));if(shown===k.shown&&(!shown||k.at.equals(k.on.matrixWorld)))return;
+  k.shown=shown;k.at.copy(k.on.matrixWorld);m.setMatrixAt(i,shown?markFit.multiplyMatrices(k.at,k.local):markFit.makeScale(0,0,0));moved=true
+ });
+ if(moved)m.instanceMatrix.needsUpdate=true
 }
 function explosion(p,shell,station){
  markBlast(p,shell);

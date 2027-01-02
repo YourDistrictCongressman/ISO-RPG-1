@@ -33,7 +33,7 @@ function check(){
  const foe=fieldUnit('rifle',h.p.x-6,h.p.z-5,true);foe.holdFire=true;const shotAt=run(25,()=>!alive(foe));need(shotAt,'The harvester does not defend itself');
  // An order takes it off the job, and sending it back to a pool starts it again.
  select([h]);order(V(h.p.x+8,h.p.z+2),null,false);run(6);need(h.job==='held','The harvester ignores an order');order(V(-36,4),null,false);need(run(60,()=>h.job==='pump'),'The harvester does not go back to work');
- t.grant(1000);for(const x of t.TROOPS)if(x[0]!=='medic')t.train('barracks',x);t.grant(1000);t.train('factory',t.ARMOR[0]);const n=team().length;need(run(60,()=>team().length>=n+6),'Only '+(team().length-n)+' of 6 were trained');
+ t.grant(1000);for(const x of t.TROOPS)if(x[0]!=='medic')t.train('barracks',x);t.grant(1000);t.train('factory',t.ARMOR[0]);const ours=()=>units.filter(u=>!u.hostile).length,n=ours();need(run(60,()=>ours()>=n+6),'Only '+(ours()-n)+' of 6 were trained');
  for(const u of team()){const b=hit(u.p.x,u.p.z,.1);need(!b,(u.kind?.id||u.role)+' is standing in '+JSON.stringify(b)+' '+u.p.x.toFixed(1)+','+u.p.z.toFixed(1)+' path '+u.path.length+' aid '+!!u.aid)};log.push('army '+team().length);
  // A Norther comes with its pilot in the seat, and he can get out.
  t.grant(1000);t.train('factory',t.ARMOR.find(x=>x[0]==='norther'));let m;need(run(40,()=>m=team().find(u=>u.kind?.mech==='norther'))&&m.driver,'No Norther with a pilot');{const f=t.ready('factory')[0];need(D(m.p,t.from(f,0,9))<7,'The Norther did not come out of the turned door')}

@@ -425,7 +425,7 @@ function radarMission(){
   for(let i=0;i<4;i++){const t=i*Math.PI/2,c=Math.cos(t),n=Math.sin(t);h.bar([0,.5,0],[n*.9,.5,c*.9],.06,dark);h.box(n*.95,.5,c*.95,.62,1.1,.09,i%2?0xd9cdb0:0xc75a38,0,t);for(let j=0;j<3;j++)h.box(n*1.01,.16+j*.34,c*1.01,.5,.05,.05,dark,0,t)}
   h.mesh(head);
   // Cable drums, ammunition and a fuel point nobody should stand beside.
-  for(const [p,q] of [[x+5,z-5.6],[x+6.2,z-5.9]]){for(const y of [.06,.74])s.rod(p,y,q,1,.1,0x86683f);s.rod(p,.4,q,.6,.6,0x24282a);blocks.push({x:p,z:q,w:.9,d:.9,h:.8})}
+  for(const [p,q] of [[x+5,z-5.6],[x+6.2,z-5.9]]){const r=sculpt(66),d=site(p,q);for(const y of [.06,.74])r.rod(0,y,0,1,.1,0x86683f);r.rod(0,.4,0,.6,.6,0x24282a);r.mesh(d);blocks.push(destructible({x:p,z:q,w:.9,d:.9,h:.8},'crate',[d]))}
   s.mesh(g);
   for(const [t,p,q,v] of [['crate',x-8.6,z-6],['crate',x-7.2,z-6.2],['crate',x+9,z+6.4],['fuel',x-8.8,z+5.6],['fuel',x-8,z+6],['sand',x+6.6,z+3.6,1],['sand',x+6.4,z-3.2,1],['sand',x-5.8,z+2.4]])fieldProp(t,p,q,v);
   jam=Object.assign(holdSite(a+2.3,b,2.1,'Shut down the jammer',false,'shut down the jammer'),{dock:V(a+1.62,b),yaw:-Math.PI/2,head});jam.circle.visible=false;jam.prompt='Send a soldier to shut down the jammer.';

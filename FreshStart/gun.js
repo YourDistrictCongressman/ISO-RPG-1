@@ -5,8 +5,8 @@ const weapons={
  tankSplash:{radius:3,share:.3},
  // A rocket bursts beside people as well: this much close in, fading to nothing at the edge.
  rocket:{splash:55,core:.65,radius:3.5},
- // Sandbags stop bullets and wear out slowly. This is the share of a round's damage they take.
- bagWear:.05,
+ // Cover stops bullets and wears out. Small arms take off this share of a round's damage, a gun on a vehicle this much a round.
+ wear:{small:.09,heavy:6},
  // A bomb suit lets through this much of a blast and of a bullet.
  suit:[.37,.9],
  // A Scout works the trigger slowly. This multiplies the rifle's delay between shots.
