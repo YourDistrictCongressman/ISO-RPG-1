@@ -24,6 +24,12 @@ None.
 
 Newest first.
 
+### 0.99.18: The SSF soldiers stand straight (Claude)
+- **Files:** `models/npcs.js`, `motion.js`, `menu.js`, `README.md`.
+- **What and why:** Matt: the hips look too wide and the legs bowed, on all SSF forces. Two causes. Their hips were modelled wide, so all seven models are about a fifth narrower at the hips and the legs sit closer together. And `standPose` put the clip's wide stance on top of the boots' places, which bowed the legs out: SSF soldiers now leave it out, as running soldiers already did. The boots stand 28 cm apart instead of 37.
+- **Tested:** in a cloud copy: all seven standing, walking, aiming and kneeling beside a Texan rifleman, `base`, `bigbattle`, Quality checks.
+- **Good to know:** the Texans' stance is unchanged. Only points moved in `models/npcs.js`; faces, paint and weights are the same.
+
 ### 0.99.17: The SSF has a troop carrier and an attack helicopter (Claude)
 - **Files:** `ssf-armor.js`, `vehicles.js`, `behemoth.js`, `game.js`, `editor.js`, `bigbattle.js`, `net.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** The last two vehicles from the drawing Matt was shown with the SSF lineup. Both come only with Big Battle raids, while the SSF still has its factory.

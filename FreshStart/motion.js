@@ -94,8 +94,8 @@ function standPose(u,remember,weight){
  const ahead=V(0,1).applyQuaternion(u.root.quaternion),side=X.clone().applyQuaternion(u.root.quaternion),base=u.p.clone().addScaledVector(Y,u.model.position.y+ankleHeight(u)),hips=remember(u.bones.pelvis);
  hips.position.y+=(u.hipY+.013-hips.position.y)*weight;hips.updateMatrixWorld(true);
  for(const [name,sign,z,turn] of [['L',1,.115,.06],['R',-1,-.1,-.36]]){
-  const ankle=base.clone().addScaledVector(side,.112*sign).addScaledVector(ahead,z);
-  placeLeg(u,remember,name,ankle,0,weight,ahead.clone().addScaledVector(side,(sign>0?.12:-.4)),turn)
+  const ankle=base.clone().addScaledVector(side,(u.federation?.14:.112)*sign).addScaledVector(ahead,z);
+  placeLeg(u,remember,name,ankle,0,weight,ahead.clone().addScaledVector(side,(sign>0?.12:-.4)),turn,u.federation)
  }
 }
 
