@@ -24,6 +24,14 @@ None.
 
 Newest first.
 
+### 0.99.24: No more skirts on the SSF soldiers (Claude)
+- **Files:** `models/npcs.js`, `menu.js`, `README.md`.
+- **What and why:** Matt: "I do not like the skirts, especially on the medic". All seven wear a jacket that ends at the hip again, with the trousers showing, and the sniper's cape ends at the hip. The medic has no apron. He is marked by white armbands, a white pack on his back and a white bag, each with a blue cross.
+- Kept from 0.99.21: the machine gunner's thicker jacket and ear flaps, the officer's gold belt plate, and the vehicles.
+- **Tested:** in a cloud copy: standing, running, kneeling and lying by eye, `bigbattle`, `base`, `ranch --kids`, Quality checks.
+- **Good to know:** looks only. Health, weapons and roles did not change.
+- **Known issue:** `bigbattle 43 --war` stops with "Base lost (at 750 s)". Clean 0.99.23 does the same, so these models did not cause it. Not traced yet.
+
 ### 0.99.23: The Radar Station and airstrikes (Claude)
 - **Files:** `bigbattle.js`, `battle-kit.js`, `radar.js`, `gun.js`, `game.js`, `ambush.js`, `vision.js`, `vehicles.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt asked for a radar building that trains radio operators who call airstrikes on a chosen target.
