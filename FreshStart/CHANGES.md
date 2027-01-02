@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 0.99.39: Ambush's opening no longer stalls (Claude)
+- **Files:** `ambush.js`, `tools/ambush.js`, `menu.js`, `README.md`.
+- **What and why:** Matt: "a long awkward moment with the Commander and final SSF unit before he finishes him. I think perhaps the destroyed tank is blocking the shot?" It was. Everyone in `opening` aimed at the nearest enemy, even one behind the wreck, and the Commander held fire on the last SSF soldier for up to 8 seconds.
+- Each soldier now picks the nearest target the wreck does not hide (`clearArmor`). The Commander holds fire on the last one for 1.2 seconds at most. Two attackers start about a meter from their old spots, one in the Commander's view and one closer, so the last man standing is not the one the wreck hides from the convoy.
+- **Tested:** `ambush 43`, `--intro 60` and `--intro 60 --god`, which now fail if the opening takes 8 seconds. 20 openings with other rolls in Node and 6 in Chrome on 0.99.30: 4.6 to 5.6 seconds, and the Commander always the only one left.
+- **Good to know:** timed by script, not watched in real time.
+
 ### 0.99.38: Last Bus intro, one shot at a wounded man (Claude)
 - **Files:** `scenes.js`, `motion.js`, `tools/scenes-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt: "In the opening of Last Bus two shots are fired, instead of just the sniper's one" and "the sniper does NOT one shot a basic Rifleman".

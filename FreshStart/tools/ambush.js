@@ -186,7 +186,7 @@ function check(){
   // With --god nobody in the squad dies, and the opening still has to end.
   if(process.argv.includes('--god')){
    godMode=true;for(let f=0;f<fps*40&&!phase;f++)update(1/fps);
-   assert(phase,'the opening never ends, alive: '+ridge.story.filter(alive).map(u=>(u.enemy?'SSF ':'')+u.role));
+   assert(phase&&ridge.intro<8,'the opening stalls, alive: '+ridge.story.filter(alive).map(u=>(u.enemy?'SSF ':'')+u.role));
    console.log('Opening ends in god mode',clock.toFixed(2));return
   }
   seed=ridge.seed;let spraySeen=false;
@@ -194,7 +194,7 @@ function check(){
    update(1/fps);if(wounded.size)spraySeen=true;
    if(process.argv.includes('--trace')&&f%Math.round(fps*.5)===0)console.log(clock.toFixed(2),h.ammo,ridge.story.map(u=>u.hp).join(','))
   }
-  assert(phase&&h.hp>=90&&h.hp<180&&h.ammo<40&&ridge.story.filter(alive).length===1,'live opening');
+  assert(phase&&ridge.intro<8&&h.hp>=90&&h.hp<180&&h.ammo<40&&ridge.story.filter(alive).length===1,'live opening');
   assert(spraySeen!==kids,'intro wounds');
   assert($('hint').textContent===(kids?'Press C to blow bubbles and heal':'Press C to smoke Cigar and heal'),'separate heal hint');
   assert(h.line.text==="We've been ambushed! I need to regroup with surrounding squads..."&&notice>clock,'regroup line and prompt');

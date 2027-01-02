@@ -603,7 +603,7 @@ function ridgeDeploy(template,clips){
  }
  const hero=ridge.hero=soldier(0,94,false,'commander');hero.selected=true;
  const convoy=[soldier(-2,92),soldier(2,94),soldier(3,92),behemoth(.5,89,false)];
- const attackers=[[-5,53],[-3,51],[3,51],[5,54],[6,57]].map(([x,z])=>soldier(x,z+35,true));
+ const attackers=[[-5,53],[-3,52],[4,51],[5,54],[6,57]].map(([x,z])=>soldier(x,z+35,true));
  ridge.story=[hero,...convoy,...attackers];
  for(const u of ridge.story)u.actor=true;
  // The convoy is already under fire when the camera arrives.
@@ -1131,14 +1131,17 @@ function opening(dt){
  ridge.intro+=dt;
  const {hero,attackers,convoy,story}=ridge;
  const escorts=convoy.filter(alive),foes=attackers.filter(alive);
+ if(foes.length===1)ridge.lastStand??=ridge.intro;
  // Direct the actors' attention only. The normal rig fires live rounds,
  // resolves spread and collisions, consumes magazines and animates hits.
  for(const u of story){
   if(!alive(u))continue;
-  // The last attacker has the initiative until the Commander takes a hit.
-  const targets=u.enemy?(escorts.length?escorts:[hero]):
-   foes.length===1&&ridge.intro<8&&(escorts.length||hero.hp===hero.max)?[]:foes;
-  const t=targets.slice().sort((a,b)=>D(u.p,a.p)-D(u.p,b.p))[0];
+  // The last attacker has the initiative until the Commander takes a hit, for a moment at most.
+  const near=(a,b)=>D(u.p,a.p)-D(u.p,b.p);
+  const targets=u.enemy?[...escorts.sort(near),hero]:
+   foes.length===1&&ridge.intro-ridge.lastStand<1.2&&(escorts.length||hero.hp===hero.max)?[]:foes.sort(near);
+  // The wreck stands between some of them. Shoot at the nearest one it does not hide.
+  const t=targets.find(v=>clearArmor(u,v))||targets[0];
   u.cd-=dt;
   if(t)face(u,Math.atan2(t.p.x-u.p.x,t.p.z-u.p.z)-.59,dt);
   const aim=acquire(u,t,false,dt);
