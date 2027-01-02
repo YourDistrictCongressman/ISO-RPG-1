@@ -1,4 +1,61 @@
 'use strict';
+// The P-80 of Air Control, nose toward -z. The Big Battle airstrike flies it too.
+function jetFighter(){
+ const alloy=0xd3d9d9,night=0x202c40;
+ const jet=new T.Group();jet.name='P-80';
+ const add=(x,z,y,w,d,h,c,g)=>prop(x,z,y,w,d,h,c,g,jet);
+ const fuselage=new T.LatheGeometry([[0,-3.64],[.12,-3.58],[.26,-3.32],[.39,-2.78],[.46,-1.6],[.49,-.45],[.45,.68],[.32,2.26],[.25,3.34],[0,3.34]].map(([r,z])=>new T.Vector2(r,z)),20);
+ add(0,0,0,1,1,1,alloy,fuselage).rotation.x=Math.PI/2;
+ add(0,-3.604,0,.17,.11,.17,night,ball);
+ add(0,-1.4,.37,.65,1.49,.63,0x213844,ball);
+ add(0,-1.71,.383,.627,.043,.60,alloy,ball).rotation.x=.32;
+ add(0,-1.97,.545,.027,.46,.028,alloy).rotation.x=-.47;
+ add(0,3.34,0,.47,.47,.11,iron,pole).rotation.x=Math.PI/2;
+ add(0,3.41,0,.35,.05,.35,0xff923b,ball);
+ function foil(points,depth){
+  const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,z)));
+  const geo=new T.ExtrudeGeometry(shape,{depth,bevelSegments:2,bevelSize:.032,bevelThickness:.036});
+  geo.translate(0,0,-depth/2);return geo
+ }
+ const fin=foil([[.09,1.54],[1.28,2.66],[1.36,2.94],[1.31,3.08],[.09,3.25]],.05);
+ add(0,0,0,1,1,1,alloy,fin).rotation.set(Math.PI/2,Math.PI/2,0);
+ for(const s of [-1,1]){
+  const wing=foil([[.28,-.91],[3.48,-.28],[3.57,.41],[.28,.87]].map(([x,z])=>[x*s,z]),.064);
+  add(0,0,-.14,1,1,1,alloy,wing).rotation.x=Math.PI/2;
+  const tail=foil([[.12,2.08],[1.47,2.82],[1.39,3.04],[.1,3.02]].map(([x,z])=>[x*s,z]),.036);
+  add(0,0,.16,1,1,1,alloy,tail).rotation.x=Math.PI/2;
+  add(.468*s,-.49,-.056,.49,1.96,.52,alloy,ball);
+  add(.517*s,-1.36,-.06,.328,.16,.368,night,ball).rotation.y=-s*.33;
+  add(3.51*s,-.06,-.22,.42,1.69,.45,alloy,ball);
+  add(2.74*s,.44,-.066,1.31,.02,.012,0x798584).rotation.y=s*.14;
+  add(.34*s,1.98,.02,.035,.93,.154,night);
+  add(.345*s,1.98,.02,.065,.463,.46,night,ball)
+ }
+ add(2.27,0,-.061,1.22,.194,.018,night);
+ add(2.27,0,-.049,.68,.68,.018,night,pole);
+ const star=new T.Shape(Array.from({length:10},(_,i)=>{
+  const r=i%2?.126:.307;return new T.Vector2(r*Math.sin(i*Math.PI/5),r*Math.cos(i*Math.PI/5))
+ }));
+ const badge=new T.ShapeGeometry(star);
+ add(2.27,0,-.036,1,1,1,ivory,badge).rotation.x=-Math.PI/2;
+ for(const s of [-1,1]){
+  add(s*.383,1.98,.02,.68,.68,.68,ivory,badge).rotation.y=s*Math.PI/2;
+  add(2.27+s*.452,0,-.043,.245,.126,.012,ivory)
+ }
+ batchParts(jet);
+ // Life size next to the troops: eleven metres long.
+ jet.scale.setScalar(1.75);return jet
+}
+// Filtered noise that swells as the jets close and drops in pitch as they leave.
+function jetRoar(){
+ if(!ac||!volume)return;
+ const n=ac.sampleRate*7,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let v=0;
+ for(let i=0;i<n;i++){v=v*.86+(Math.random()*2-1)*.14;d[i]=v*3}
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;
+ s.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(260,t);f.frequency.exponentialRampToValueAtTime(2600,t+1.9);f.frequency.exponentialRampToValueAtTime(520,t+3.2);f.frequency.exponentialRampToValueAtTime(140,t+6.8);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.42*volume,t+1.9);g.gain.exponentialRampToValueAtTime(.12*volume,t+3.6);g.gain.exponentialRampToValueAtTime(.0001,t+6.8);
+ s.connect(f);f.connect(g);g.connect(limiter);s.start(t);s.stop(t+7)
+}
 // A polished disc on jacks, half hidden under a tarp. The metal fakes a studio reflection in view space.
 function sportModel(parent){
  const g=new T.Group(),R=3.3,lathe=(rows,n=72)=>new T.LatheGeometry(rows.map(([y,r])=>new T.Vector2(r,y)),n);
@@ -184,52 +241,10 @@ function radarMission(){
  let uplink,alarm=false,quiet;
  function flyover(){
   const flight=site(0,0);
-  const alloy=0xd3d9d9,night=0x202c40;
-  const jet=new T.Group();jet.name='P-80';
-  const add=(x,z,y,w,d,h,c,g)=>prop(x,z,y,w,d,h,c,g,jet);
-  const fuselage=new T.LatheGeometry([[0,-3.64],[.12,-3.58],[.26,-3.32],[.39,-2.78],[.46,-1.6],[.49,-.45],[.45,.68],[.32,2.26],[.25,3.34],[0,3.34]].map(([r,z])=>new T.Vector2(r,z)),20);
-  add(0,0,0,1,1,1,alloy,fuselage).rotation.x=Math.PI/2;
-  add(0,-3.604,0,.17,.11,.17,night,ball);
-  add(0,-1.4,.37,.65,1.49,.63,0x213844,ball);
-  add(0,-1.71,.383,.627,.043,.60,alloy,ball).rotation.x=.32;
-  add(0,-1.97,.545,.027,.46,.028,alloy).rotation.x=-.47;
-  add(0,3.34,0,.47,.47,.11,iron,pole).rotation.x=Math.PI/2;
-  add(0,3.41,0,.35,.05,.35,0xff923b,ball);
-  function foil(points,depth){
-   const shape=new T.Shape(points.map(([x,z])=>new T.Vector2(x,z)));
-   const geo=new T.ExtrudeGeometry(shape,{depth,bevelSegments:2,bevelSize:.032,bevelThickness:.036});
-   geo.translate(0,0,-depth/2);return geo
-  }
-  const fin=foil([[.09,1.54],[1.28,2.66],[1.36,2.94],[1.31,3.08],[.09,3.25]],.05);
-  add(0,0,0,1,1,1,alloy,fin).rotation.set(Math.PI/2,Math.PI/2,0);
-  for(const s of [-1,1]){
-   const wing=foil([[.28,-.91],[3.48,-.28],[3.57,.41],[.28,.87]].map(([x,z])=>[x*s,z]),.064);
-   add(0,0,-.14,1,1,1,alloy,wing).rotation.x=Math.PI/2;
-   const tail=foil([[.12,2.08],[1.47,2.82],[1.39,3.04],[.1,3.02]].map(([x,z])=>[x*s,z]),.036);
-   add(0,0,.16,1,1,1,alloy,tail).rotation.x=Math.PI/2;
-   add(.468*s,-.49,-.056,.49,1.96,.52,alloy,ball);
-   add(.517*s,-1.36,-.06,.328,.16,.368,night,ball).rotation.y=-s*.33;
-   add(3.51*s,-.06,-.22,.42,1.69,.45,alloy,ball);
-   add(2.74*s,.44,-.066,1.31,.02,.012,0x798584).rotation.y=s*.14;
-   add(.34*s,1.98,.02,.035,.93,.154,night);
-   add(.345*s,1.98,.02,.065,.463,.46,night,ball)
-  }
-  add(2.27,0,-.061,1.22,.194,.018,night);
-  add(2.27,0,-.049,.68,.68,.018,night,pole);
-  const star=new T.Shape(Array.from({length:10},(_,i)=>{
-   const r=i%2?.126:.307;return new T.Vector2(r*Math.sin(i*Math.PI/5),r*Math.cos(i*Math.PI/5))
-  }));
-  const badge=new T.ShapeGeometry(star);
-  add(2.27,0,-.036,1,1,1,ivory,badge).rotation.x=-Math.PI/2;
-  for(const s of [-1,1]){
-   add(s*.383,1.98,.02,.68,.68,.68,ivory,badge).rotation.y=s*Math.PI/2;
-   add(2.27+s*.452,0,-.043,.245,.126,.012,ivory)
-  }
-  batchParts(jet);
-  // Life size next to the troops: eleven metres long.
-  jet.scale.setScalar(1.75);jet.position.set(-6.5,0,-5);flight.add(jet);
+  const jet=jetFighter();
+  jet.position.set(-6.5,0,-5);flight.add(jet);
   const wingman=jet.clone();wingman.position.set(6.5,.9,5);flight.add(wingman);
-  jets={flight,t:0};roar();
+  jets={flight,t:0};jetRoar();
   cutaway(4,()=>{},()=>fieldWin('Air corridor open'),true)
  }
  // Up the road from the south, low over Air Control and away to the north. The
@@ -247,16 +262,6 @@ function radarMission(){
   const k=smooth(t/1.1),turn=smooth((t-.5)/3.2);
   focus.lerpVectors(jets.from.p,V(-3,34-128*smooth(t/5.2),4+22*smooth((t-1.5)/3.2)),k);
   angle=goalAngle=T.MathUtils.lerp(jets.from.angle,2.5-1.95*turn,k);zoom=T.MathUtils.lerp(jets.from.zoom,30+13*turn,k);cameraRise=T.MathUtils.lerp(jets.from.rise,30,k);camera()
- }
- // Filtered noise that swells as the jets close and drops in pitch as they leave.
- function roar(){
-  if(!ac||!volume)return;
-  const n=ac.sampleRate*7,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let v=0;
-  for(let i=0;i<n;i++){v=v*.86+(Math.random()*2-1)*.14;d[i]=v*3}
-  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;
-  s.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(260,t);f.frequency.exponentialRampToValueAtTime(2600,t+1.9);f.frequency.exponentialRampToValueAtTime(520,t+3.2);f.frequency.exponentialRampToValueAtTime(140,t+6.8);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.42*volume,t+1.9);g.gain.exponentialRampToValueAtTime(.12*volume,t+3.6);g.gain.exponentialRampToValueAtTime(.0001,t+6.8);
-  s.connect(f);f.connect(g);g.connect(limiter);s.start(t);s.stop(t+7)
  }
  function controlRoom(name,target,status,turned){
   const {x,z}=target;

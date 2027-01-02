@@ -1,6 +1,6 @@
 // Plays the opening of Big Battle Test from deploying the base to a full one, then wins it. --mcv plays the other approach.
 function check(){
- const t=operation.test,run=(s,until)=>{for(let i=0;i<s*30&&!ended;i++){update(1/30);if(until?.())return true}return !until},need=(ok,why)=>{if(!ok)throw Error(why+' (at '+clock.toFixed(0)+' s)')};
+ let winning=false;const t=operation.test,run=(s,until)=>{for(let i=0;i<s*30&&!ended;i++){update(1/30);if(until?.())return true}if(ended&&!winning)throw Error('Mission ended early: '+operation.result+' (at '+clock.toFixed(0)+' s)');return !until},need=(ok,why)=>{if(!ok)throw Error(why+' (at '+clock.toFixed(0)+' s)')};
  const mcv=process.argv.includes('--mcv'),spot=(type,x,z)=>{for(let i=0;i<400;i++){const r=1.4*Math.sqrt(i),q=t.snap(type,V(x+r*Math.sin(i*2.4),z+r*Math.cos(i*2.4)));if(t.fits(type,q))return q}throw Error('No room for '+type)};
  const log=[];
  // Folding out, no ram of the MCV is pulled apart or pushed through its own end.
@@ -91,9 +91,31 @@ function check(){
   const n=team().filter(u=>u.role==='pilot').length;t.train('yard',t.PILOTS[0]);need(run(20,()=>team().filter(u=>u.role==='pilot').length>n),'No Mech Pilot');
   select([m]);conceptTanks.takeOver('twin');need(conceptTanks.grip?.u===m,'Cannot be driven by hand with a Mech Yard');run(1);damage(y.u,9999,V(0,0));run(1);conceptTanks.steer();need(!conceptTanks.grip,'Still driven by hand without its yard');log.push('yard '+clock.toFixed(0)+' s')
  }
+ // An engineer who has been fenced in still gets out to build, and the fence stays shut.
+ if(!mcv){
+  const u=operation.make('engineer',base.x-14,base.z+20,false),c=V(Math.round(u.p.x/3)*3,Math.round(u.p.z/3)*3);for(let i=0;i<300;i++){const q=V(c.x+3*Math.round(.5*Math.sqrt(i)*Math.sin(i*2.4)),c.z+3*Math.round(.5*Math.sqrt(i)*Math.cos(i*2.4)));const l=[];for(const k of [1.5,4.5])l.push({x:q.x+k,z:q.z,along:true},{x:q.x+k,z:q.z+6,along:true},{x:q.x,z:q.z+k,along:false},{x:q.x+6,z:q.z+k,along:false});if(l.every(t.pieceFits)&&!hit(q.x+3,q.z+3)){for(const p of l)t.putBarrier('fence',p);u.p.copy(V(q.x+3,q.z+3));break}}
+  const in0=u.p.clone(),n=t.barriers.filter(b=>b.destroyed).length;u.path=[];for(const v of team())if(v!==u&&v.role==='engineer'){v.holdBack=true;v.manualUntil=clock+99}
+  need(D(route(u.p,V(base.x,base.z+12)).at(-1),in0)<5,'The fence does not hold him');t.grant(300);const q=spot('sentry',base.x+6,base.z+18);t.place('sentry',q);
+  need(run(60,()=>D(u.p,in0)>6),'A fenced-in engineer never gets out');need(t.barriers.filter(b=>b.destroyed).length===n,'He broke the fence');for(const v of team())if(v!==u&&v.role==='engineer'){v.holdBack=false;v.manualUntil=0}log.push('fenced in '+clock.toFixed(0)+' s')
+ }
+ // A radio operator walks to where he can see the target and calls two jets. They hit it, cost money and need a pause.
+ {
+  for(const u of units)if(u.enemy&&!u.actor&&alive(u))damage(u,99999,V(0,0));
+  t.grant(1000);if(mcv){t.enqueue('radar');need(run(60,()=>t.queue[0]?.t===1),'The Radar Station never came out of the queue')}
+  const q=spot('radar',base.x+2,base.z-34);t.place('radar',q);need(run(mcv?5:120,()=>t.ready('radar').length),'The Radar Station never went up');{const r=t.ready('radar')[0].u;r.hp=r.max=99999}
+  t.grant(1000);t.train('radar',t.SIGNALS[0]);let u;need(run(20,()=>u=team().find(u=>u.role==='radio')),'No radio operator');u.hp=u.max=9999;
+  const far=V(-20,-5),tank=fieldUnit('tank',far.x,far.z,true,0);tank.dummy=true;u.p.copy(V(-52,26));u.path=[];select([u]);t.grant(1000);const was=t.cash();t.strike(far,tank);
+  const quiet=()=>{for(const v of units)if(v.enemy&&!v.actor&&v!==tank&&alive(v))damage(v,99999,V(0,0))};
+  need(run(60,()=>{quiet();return t.strikes.length})&&D(u.p,tank.p)<visionRange(u)+5,'No jets were called');const paid=was-t.cash();need(paid>150,'The airstrike is free: '+paid);need(D(u.p,tank.p)>12,'The operator walked right up to it');
+  const hp=tank.hp;need(run(8,()=>!alive(tank)),'Eight bombs leave a tank standing: '+hp+' to '+tank.hp);run(5);need(!u.stationJob&&u.carbine.visible&&t.strikes[0].gone,'The call or the jets never end');
+  t.strike(far,null);need(!u.air,'No pause between airstrikes');run(60);
+  // Walking off ends the call, and nobody pays for it.
+  quiet();run(3);t.grant(1000);t.strike(u.p.clone().add(V(3,0)),null);need(run(8,()=>u.stationJob),'He does not call: '+JSON.stringify([u.hp,u.fleeing,!!u.air,u.path.length,!!u.reload,t.ready('radar').map(b=>b.rest-clock),t.cash()]));order(u.p.clone().add(V(-5,0)),null,false);run(9);need(t.strikes.length===1&&!u.air,'A new order does not end the call');
+  const core=t.enemyCore.u,at=core.hp;u.p.copy(V(core.p.x-14,core.p.z+4));u.path=[];u.hp=u.max=9999;t.grant(1000);t.strike(core.p,core);need(run(20,()=>{quiet();return t.strikes.length>1}),'No strike on the command post');run(6);need(core.hp<at-500&&core.hp>0,'The command post: '+at+' to '+core.hp);log.push('airstrike '+clock.toFixed(0)+' s, command post '+at+' to '+Math.round(core.hp))
+ }
  if(ended)throw Error('Mission ended early: '+operation.result);
  for(const b of t.mine('depot'))damage(b.u,9999,V(0,0));run(2);need(!ended&&!t.ready('depot').length,'A lost depot');
  const core=t.enemyCore.u,tank=team().find(u=>u.tank&&!u.kind);for(const u of units)if(u.enemy&&!u.actor)u.hp=0,u.settled=true;tank.p.copy(V(66,-50));tank.path=[];select([tank]);order(core.p,core,false);const hp=core.hp;run(30);need(core.hp<hp-200,'A tank cannot hurt the command post');
- damage(core,9999,tank.p);run(2);need(ended&&operation.result==='SSF command destroyed','No win');
+ winning=true;damage(core,9999,tank.p);run(2);need(ended&&operation.result==='SSF command destroyed','No win');
  console.log((mcv?'mcv: ':'trucks: ')+log.join(', '))
 }

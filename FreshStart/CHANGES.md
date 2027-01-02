@@ -24,6 +24,16 @@ None.
 
 Newest first.
 
+### 0.99.23: The Radar Station and airstrikes (Claude)
+- **Files:** `bigbattle.js`, `battle-kit.js`, `radar.js`, `gun.js`, `game.js`, `ambush.js`, `vision.js`, `vehicles.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt asked for a radar building that trains radio operators who call airstrikes on a chosen target.
+  - Radar Station ($450, needs the Armor Works): a white dome, a height finder that nods and an open plotting room. It trains Radio operators ($90).
+  - Airstrike ($200): select an operator, press Airstrike and click a target. He walks to where he can see it, calls it in on his handset, and two of Air Control's P-80s drop eight bombs. It destroys a tank and takes a bit under half of the SSF command post. The bombs spare nobody. Each Radar Station needs 60 seconds between strikes. A new order during the call ends it, free of charge.
+  - Engineers in the truck version could close a fence or wall around themselves and then never build anything again (the Mech Yard that never went up, noted under 0.99.21). With work on the other side they now open a piece, step through and close it (`sendThrough`).
+- **Tested:** in a cloud copy: `bigbattle 43` with trucks and `--mcv`, `radar 44`, `ambush 43`, and the building, the call, the jets and the buttons in Chrome.
+- **Tested, continued:** `bigbattle 46 --war` now gets past the Mech Yard, where it used to stop, and `tanks 43 --mechs` passes. Seed 44 with `--war` ends because the Commander falls, and the check now says so.
+- **Good to know:** `jetFighter` and `jetRoar` in `radar.js` are shared with Dead Air. `strikes` goes to the second player's screen and was checked there only by script, not with two real players. Prices, wait and bombs are in `STRIKE`.
+
 ### 0.99.22: The Tin Star, a robot mech that drives itself (Claude)
 - **Files:** `mechs.js`, `tanktest.js`, `bigbattle.js`, `net.js`, `game.js`, `tools/tanks.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
 - **What and why:** Matt asked for another mech, self controlled, inspired by an old monster game's army robot. The design, name and markings are our own. A riveted parade robot from 1953, about 5 m tall: a rotary gun in the belly, claws, and one rocket on its back.

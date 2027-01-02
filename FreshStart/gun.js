@@ -560,6 +560,14 @@ function equipment(type){
    for(const z of [-.286,-.176])block(0x90864e,x,y-.008,z,.009,.113,.012);
    block(0x504a2c,s*.069,y,-.313,.009,.119,.007)
   }
+ }else if(type==='Field radio'){
+  // A manpack set: the steel case on a frame, its dials on top, a whip aerial and the coiled cord over the shoulder.
+  const green=0x56603a,dark=0x3d4529;
+  block(green,0,.05,-.235,.31,.4,.15);block(dark,0,-.085,-.24,.325,.13,.165);block(0x69744a,0,.262,-.235,.325,.03,.165);
+  for(const y of [.03,.1,.17])block(dark,0,y,-.313,.25,.016,.01);for(const s of [-1,1]){block(edge,s*.12,-.015,-.325,.04,.06,.012);block(0x7c6f43,s*.11,.05,-.15,.045,.42,.03);block(steel,s*.168,.12,-.235,.014,.24,.03)}
+  for(const [x,c] of [[-.1,black],[-.04,0xf09141],[.02,black]])part(tube,c,x,.29,-.25,.04,.035,.04);block(0xffd98a,-.04,.281,-.2,.09,.008,.03);
+  part(tube,black,.115,.31,-.27,.035,.08,.035);part(tube,black,.115,.7,-.27,.011,.78,.011);part(tube,0xff8b34,.115,1.08,-.27,.022,.07,.022);
+  for(let i=0;i<9;i++)part(tube,black,.15-.004*i,.25-.012*Math.abs(i-4),-.17+.022*i,.026,.012,.026,1.2)
  }else if(type==='Rocket carrier'){
   soft(olive,.019,.04,-.199,.274,.416,.122,.038);
   for(const x of [-.044,.083]){
@@ -634,7 +642,7 @@ function equipment(type){
  geom.computeVertexNormals();
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.69});
  if(rifle||type==='Field harness'||type==='Dispatch case')mat.side=T.DoubleSide;
- if(rifle||['Trail pack','Dispatch case','Ammunition frame','Aid satchel','Rocket carrier','Field pack','Tool pack','Canvas roll','Field harness'].includes(type)){
+ if(rifle||['Trail pack','Dispatch case','Ammunition frame','Aid satchel','Rocket carrier','Field radio','Field pack','Tool pack','Canvas roll','Field harness'].includes(type)){
   const n=128,bytes=new Uint8Array(n*n*4);
   for(let i=0;i<n*n;i++){
    const grain=Math.sin(i*375.3)*4191.47;
@@ -1791,8 +1799,8 @@ function pistolHolster(doc){
 }
 function fieldHandset(doc){
  // A medic holsters the pistol and uses both hands. An engineer lowers the
- // shotgun in the right hand and works the radio with the left alone.
- const oneHand=doc.role==='engineer';
+ // shotgun in the right hand and works the radio with the left alone. So does a radio operator with a rifle.
+ const oneHand=doc.role==='engineer'||doc.role==='radio';
  const radio=new T.Group(),caseColor=0x424632,black=0x242523;
  scene.add(radio);
  const detail=(x,y,z,w,h,d,c,shape)=>prop(x,z,y,w,d,h,c,shape,radio);

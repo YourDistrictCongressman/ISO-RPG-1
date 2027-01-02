@@ -83,6 +83,8 @@ function baseModel(type,enemy){
    const t=sculpt(55),m=new T.Group();t.box(0,4.1,0,10.6,.4,.5,C.YELLOW);t.box(0,3.7,0,.9,.5,.8,C.DARK);t.bar([0,3.5,0],[0,2.2,0],.06,C.BLACK);t.box(0,2.1,0,.3,.3,.3,C.RED);t.mesh(m);root.add(m);moving.push(t=>m.position.z=2.6*Math.sin(t*.35)-.8)})
  }else if(type==='yard'){
   w=15;h=6.4;walls=mechYard(stage,moving,C,sign);
+ }else if(type==='radar'){
+  d=9;h=5;radarStation(stage,moving,C,sign,flag);
  }else if(type==='depot'){
   d=9;h=4.4;
   stage(1,s=>baseSlab(s,12,9,C));
@@ -95,6 +97,54 @@ function baseModel(type,enemy){
  // Anything above this stage of the work is not there yet.
  const show=k=>stages.forEach((m,i)=>{const t=clamp(k*stages.length-i,0,1);m.visible=t>0;m.scale.y=Math.max(.02,smooth(t))});
  return {g,w,d,h,walls,show,tick:(t,b)=>{for(const f of moving)f(t,b)}}
+}
+// The Radar Station: a white dome on a concrete drum, a tall height finder that nods on the roof, and the plotting room,
+// whose front is open so the big scope and the consoles show.
+function radarStation(stage,moving,C,sign,flag){
+ const GREEN=0x6ef0a0,AMBER=0xffc45a,glow=rigCarrier.light??=new T.MeshBasicMaterial({vertexColors:true}),X=-3,R=2.55;
+ const lit=(root,seed,f)=>{const s=sculpt(seed);f(s);const m=s.mesh(root);m.material=glow;m.castShadow=false;return m},group=(root,x,y,z)=>{const m=new T.Group();m.position.set(x,y,z);root.add(m);return m};
+ stage(1,s=>{baseSlab(s,12,9,C);hazard(s,2.9,.1,4.42,4.6,.12);s.box(2.9,.16,1.9,5.2,.05,4.6,0x58606a)});
+ stage(2,s=>{
+  s.turned(X,-.9,[[.14,2.9],[.5,2.9],[.56,2.6],[2.5,2.45],[2.56,2.75],[2.8,2.75],[2.84,2.1]],C.TAN,16);for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;s.box(X+2.56*Math.sin(a),1.5,-.9+2.56*Math.cos(a),.3,2,.3,C.SHADE,0,a)}
+  s.box(X,1.2,1.62,1.1,2,.2,C.DARK);s.box(X,1.2,1.74,.9,1.8,.06,C.RED);s.box(X,1.7,1.79,.4,.3,.03,0xffd98a);
+  casting(s,2.9,.14,-2.3,5.6,3.3,3.6,C.TAN);plating(s,2.9,.14,-2.3,5.6,3.3,3.6,2,C.TAN,3,C);plating(s,2.9,.14,-2.3,5.6,3.3,3.6,1,C.TAN,2,C)
+ });
+ // The dome, in flat panels with a frame between them.
+ stage(3,s=>{
+  const ico=new T.IcosahedronGeometry(R,2),p=ico.attributes.position,y=2.75+R*.72,low=y-R*.74,v=i=>new T.Vector3(p.getX(i)+X,Math.max(low,p.getY(i)+y),p.getZ(i)-.9),seen=new Set();
+  for(let i=0;i<p.count;i+=3){const t=[v(i),v(i+1),v(i+2)];if(t.every(q=>q.y<=low+.01))continue;s.tri(...t,i/3%4===3?0xf3ecd9:i/3%2?0xe2dac4:0xeae2cd);
+   for(const [a,b] of [[0,1],[1,2],[2,0]]){const k=[t[a],t[b]].map(q=>[q.x,q.y,q.z].map(n=>n.toFixed(2)).join()).sort().join(' ');if(!seen.has(k)){seen.add(k);s.bar(t[a].toArray(),t[b].toArray(),.05,0xa9a18c)}}}
+  s.turned(X,-.9,[[2.8,1.95],[3.05,1.95],[3.1,1.75]],C.RED,20)
+ });
+ // The plotting room: the scope and the chart on the back wall, two consoles and a chair at each.
+ stage(4,(s,root)=>{
+  for(const q of [-1,1])s.box(2.9+q*2.68,.8,1.3,.24,1.3,3.6,C.TAN);for(const q of [-1,1])s.box(2.9+q*2.68,1.48,1.3,.34,.1,3.7,C.LITE);
+  s.box(2.9,1.9,-.46,5,2.3,.1,C.DARK);s.bar([.3,3.3,.1],[5.5,3.3,.1],.1,C.SHADE);for(const x of [.5,5.3])s.bar([x,3.3,.1],[x,3.3,-.5],.1,C.SHADE);s.box(2.9,3.34,.0,5.4,.1,1.1,C.SHADE,.12);
+  for(const x of [1.5,4.2]){s.box(x,.66,.75,1.7,.95,.7,C.SHADE);s.box(x,1.2,.62,1.7,.16,.9,C.BONE,-.35);s.box(x,.75,2.15,.55,.1,.5,C.RED);s.box(x,1.1,2.42,.55,.6,.09,C.RED);s.rod(x,.45,2.15,.1,.5,C.METAL);s.rod(x,.24,2.15,.5,.06,C.DARK)}
+  lit(root,32,k=>{
+   const cx=1.75,cy=2.02,z=-.39;for(let i=0;i<28;i++){const a=i*Math.PI/14;k.box(cx+.5*Math.sin(a),cy+.5*Math.cos(a),z,.24,1.0,.01,0x0c3326,0,0,-a)}
+   for(const r of [.33,.66,.98])for(let i=0;i<36;i++){const a=i*Math.PI/18;k.box(cx+r*Math.sin(a),cy+r*Math.cos(a),z+.012,.03,r*.18,.01,GREEN,0,0,-a+Math.PI/2)}for(const a of [0,Math.PI/2])k.box(cx,cy,z+.011,1.96,.016,.01,0x2f9e6c,0,0,a);
+   for(const [a,r] of [[.7,.5],[2.2,.8],[4,.62],[5.2,.3]])k.box(cx+r*Math.sin(a),cy+r*Math.cos(a),z+.02,.09,.09,.01,AMBER);
+   // The chart: the road, the base in red and the targets in amber.
+   k.box(4.1,2.02,z,1.95,1.9,.01,0x143044);for(let i=-2;i<3;i++){k.box(4.1+i*.38,2.02,z+.01,.012,1.8,.01,0x2c5a74);k.box(4.1,2.02+i*.36,z+.01,1.85,.012,.01,0x2c5a74)}for(const [a,b] of [[[-.85,-.6],[-.3,-.35]],[[-.3,-.35],[.1,.2]],[[.1,.2],[.8,.55]]])k.bar([4.1+a[0],2.02+a[1],z+.02],[4.1+b[0],2.02+b[1],z+.02],.05,0xd9c28a);k.box(3.5,1.5,z+.03,.16,.16,.01,0xff5a46);for(const [a,b] of [[.6,.7],[.2,.5],[.7,.1]])k.box(4.1+a,2.02+b,z+.03,.1,.1,.01,AMBER,0,0,.78);
+   for(const [n,x] of [1.5,4.2].entries()){for(let i=0;i<9;i++)k.box(x-.66+i*.165,1.29,.7,.08,.03,.06,(i*3+n)%4?GREEN:0xff5a46,-.35);k.box(x-.3,1.37,.46,.5,.03,.3,0x0f4a36,-.35);k.box(x+.35,1.37,.46,.5,.03,.3,0x3a3320,-.35);k.box(x-.3,1.39,.46,.4,.02,.02,GREEN,-.35);k.box(x+.35,1.39,.46,.02,.02,.24,AMBER,-.35)}
+  });
+  // The sweep goes round on the big scope.
+  const hand=group(root,1.75,2.02,-.36);lit(hand,33,k=>{k.box(0,.49,0,.03,.98,.01,0xd2ffe2);for(let i=1;i<6;i++)k.box(-.49*Math.sin(-i*.07),.49*Math.cos(i*.07),-.004*i,.07,.97,.004,[0,0x49c98a,0x38a672,0x2a835a,0x1e6346,0x154a36][i],0,0,i*.07)});moving.push(t=>hand.rotation.z=-t*1.5);
+  signBoard(root,'RADAR STATION',2.9,.66,3.95,4,sign)
+ });
+ stage(5,(s,root)=>{
+  // The height finder: a tall narrow dish on a turntable that looks up and down.
+  s.turned(4.1,-2.6,[[3.4,.8],[3.6,.8],[3.66,.5],[4.1,.45]],C.METAL,16);const turn=group(root,4.1,4.1,-2.6),a=sculpt(37);a.rod(0,.1,0,.9,.2,C.DARK);for(const q of [-1,1])a.bar([q*.42,.15,-.1],[q*.3,1.5,0],.14,C.YELLOW);a.box(0,.5,-.35,.6,.6,.5,C.SHADE);a.mesh(turn);
+  const nod=group(turn,0,1.5,0),b=sculpt(38),f=y=>.42*(y/1.9)**2,w=y=>.62*Math.sqrt(Math.max(.12,1-(y/2.05)**2));
+  for(let j=0;j<12;j++){const y=-1.9+j*.345,n=y+.345,c=j%4===1?C.RED:C.LITE;b.box(0,(y+n)/2,(f(y)+f(n))/2,w((y+n)/2)*2,.35,.05,c,Math.atan2(f(n)-f(y),.345));for(const q of [-1,1])b.bar([q*w(y),y,f(y)],[q*w(n),n,f(n)],.07,C.METAL)}
+  b.bar([0,-.2,0],[0,0,1.2],.07,C.METAL);b.bar([0,.5,.05],[0,0,1.2],.05,C.METAL);b.box(0,0,1.25,.24,.3,.24,C.RED);b.box(0,0,-.1,.7,.24,.24,C.DARK);b.mesh(nod);moving.push(t=>{turn.rotation.y=.5+.9*Math.sin(t*.22);nod.rotation.x=-.25+.3*Math.sin(t*1.3)});
+  // Whips, an air conditioner, the generator and the cable from the dome.
+  for(const [x,z,h] of [[.6,-3.7,4.6],[1.4,-3.8,3.6],[2.2,-3.7,4.1]]){s.rod(x,3.6,z,.16,.3,C.DARK);s.bar([x,3.7,z],[x+.08,3.7+h*.8,z],.045,C.METAL);s.box(x+.08,3.7+h*.8,z,.09,.12,.09,C.RED)}s.box(1.3,3.7,-2,1,.5,.9,C.SHADE);s.box(1.3,3.97,-2,.8,.05,.7,C.DARK);
+  s.box(-4.6,.62,3.1,1.7,.95,.95,C.SHADE);s.box(-4.6,1.14,3.1,1.5,.1,.8,C.DARK);for(let i=0;i<5;i++)s.box(-5.1+i*.25,.65,3.6,.1,.6,.04,C.BLACK);s.turned(-4.1,3,[[1.1,.08],[1.7,.08]],C.RUST,8);
+  {let a=[-3.7,.4,3];for(const q of [[-2,.22,2.9],[-.3,.22,1.6],[.2,.4,-.2]]){s.bar(a,q,.08,C.BLACK);a=q}}
+  for(let i=0;i<4;i++)s.box(-1.9,.3+i*.26,3.7,1.5-.12*i,.24,.5,i%2?0xa98f5c:0x8f7849);flag(s,-5.5,-3.9,5.4)
+ })
 }
 // The Mech Yard: an open bay on the left that a mech or a tank goes into, and on the right, without a roof, the room where
 // pilots train. Behind them stand the Norther's own search radar, built large, and the satellite uplink.

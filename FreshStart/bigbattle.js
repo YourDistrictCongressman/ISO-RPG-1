@@ -13,20 +13,22 @@ const PLANS={
  barracks:{name:'Barracks',cost:300,time:14,hp:1100,needs:'core',note:'Trains infantry'},
  factory:{name:'Armor Works',cost:500,time:22,hp:1500,needs:'core',note:'Builds Behemoths, Northers, Tin Stars and Roughneck harvesters'},
  yard:{name:'Mech Yard',cost:400,time:18,hp:1300,needs:'factory',note:'Trains Mech Pilots and repairs mechs and armor in its bay. Its radar and satellite uplink let a pilot use Assuming Control and Twin Stick'},
+ radar:{name:'Radar Station',cost:450,time:16,hp:1000,needs:'factory',note:'Trains radio operators and guides the jets they call. After an airstrike it needs a minute. Two stations can guide twice as many'},
  depot:{name:'Oil Depot',cost:250,time:12,hp:900,needs:'core',store:1000,note:'Lets you hold $1,000 more, and harvesters sell their oil here. The first one comes with a Roughneck.'},
  sentry:{name:'Sentry Gun',cost:100,time:6,hp:260,needs:'core',note:'A prototype from the eighties: a machine gun, a camera and a steel box. It fires by itself. Lighter than the Gun Nest'},
  nest:{name:'Gun Nest',cost:150,time:8,hp:420,needs:'barracks',note:'A heavy machine gun behind sandbags. A soldier has to man it. Good against infantry'},
  turret:{name:'Cannon Turret',cost:350,time:14,hp:900,needs:'factory',note:'The Behemoth\'s twin guns on an armored base. It fires by itself. Good against armor'}
 };
-const SIZE={core:[12,12],barracks:[12,9],factory:[15,12],yard:[15,12],depot:[12,9],nest:[6,6],turret:[6,6],sentry:[3,3]};
+const SIZE={core:[12,12],barracks:[12,9],factory:[15,12],yard:[15,12],radar:[12,9],depot:[12,9],nest:[6,6],turret:[6,6],sentry:[3,3]};
 // Laid in 3 m pieces along the grid. SSF men who are shut out pull them down.
 const LINES={sand:{name:'Sandbags',cost:10,time:1.2,h:.94,note:'Low cover. Soldiers shoot over it and climb it'},fence:{name:'Fence',cost:10,time:1.2,h:2.15,note:'Stops men on foot. Everyone can see and shoot through it. Enemy tanks flatten it'},wall:{name:'Wall',cost:25,time:2.4,h:1.86,note:'Stops men, tanks and bullets. Explosives break it'}};
 // What the guns of a defense do. They aim and fire by themselves.
 const GUNS={nest:{armed:true,gun:'mg',wait:.11,range:15,swing:3,dip:.5,fixed:true,seats:[{at:[0,-.8,-.14],on:'turret',gun:true}],doors:[[0,-3.4],[3.4,0],[-3.4,0],[0,3.4]],grip:[.12,.04,-.34]},sentry:{armed:true,gun:'mg',wait:.16,range:13,swing:2.2,dip:.5},turret:{armed:true,wait:3.2,hit:.9,reach:2.6,range:19,swing:1.3,dip:.3}};
-const TABS=[['base','Base'],['infantry','Infantry'],['armor','Armor'],['defense','Defense']],HOME={core:'base',barracks:'infantry',factory:'armor',yard:'armor',nest:'defense',sentry:'defense',turret:'defense'};
+const TABS=[['base','Base'],['infantry','Infantry'],['armor','Armor'],['defense','Defense']],HOME={core:'base',barracks:'infantry',factory:'armor',yard:'armor',radar:'infantry',nest:'defense',sentry:'defense',turret:'defense'};
 const TROOPS=[['rifle','Rifleman',40,4],['gunner','Machine gunner',80,6],['medic','Medic',70,6],['engineer','Engineer',60,5],['bazooka','Demolitions',110,7],['scout','Scout',60,5]];
 const ARMOR=[['tank','Behemoth',450,16,'Main battle tank'],['norther','Norther',400,15,'Two rotary cannons. Comes with a pilot inside, who can climb out'],['tinstar','Tin Star',600,22,'A robot from 1953. It needs no pilot. A rotary gun, and a homing rocket every 30 seconds'],['harvester','Roughneck',250,12,'Pumps raw oil from the black pools and carries it to a depot. One light machine gun']];
-const PILOTS=[['pilot','Mech Pilot',90,7,'Climbs into any empty mech. Only he and the Commander can drive one by hand']],GOODS={barracks:TROOPS,factory:ARMOR,yard:PILOTS};
+const PILOTS=[['pilot','Mech Pilot',90,7,'Climbs into any empty mech. Only he and the Commander can drive one by hand']],SIGNALS=[['radio','Radio operator',90,7,'Calls an airstrike on anything he can see']],GOODS={barracks:TROOPS,factory:ARMOR,yard:PILOTS,radar:SIGNALS};
+const STRIKE={cost:200,wait:60,bombs:8};
 const WELLS=[[-36,72],[-76,16],[0,2],[74,-16],[28,-76]],SEEPS=[[-72,0],[-36,4],[14,36],[38,-10],[-42,-38]];
 const armyCap=45,derrickRate=2,tankful=100;
 const routes=[routeLine([[-125,40],[-78,40],[-46,26],[-16,14],[10,-12],[40,-22],[60,-44],[62,-60]],6,'gravel'),routeLine([[-62,66],[-56,46],[-46,26]],5,'gravel'),routeLine([[-16,14],[-26,44],[-14,76],[-10,125]],4.4,'gravel'),routeLine([[40,-22],[80,8],[125,18]],4.4,'gravel')];
@@ -106,7 +108,7 @@ function beginPlacing(type,done){
  placing={type,g,marks,done,at:null};say('Click the ground to place the '+PLANS[type].name+'. R turns it. Right-click cancels.');refresh()
 }
 // A quarter turn to the left. The next building keeps it.
-function turnPlacing(){if(!placing||placing.line)return false;const {type,done}=placing;facing=(facing+1)%4;beginPlacing(type,done);sound(520,.03,.08);return true}
+function turnPlacing(){if(!placing||placing.line||placing.strike)return false;const {type,done}=placing;facing=(facing+1)%4;beginPlacing(type,done);sound(520,.03,.08);return true}
 // ---- Sandbags, fences and walls. Press and drag to lay a line, as often as wanted, until a right-click.
 const barriers=[],corner=p=>V(Math.round(p.x/TILE)*TILE,Math.round(p.z/TILE)*TILE),blueprint=new T.MeshBasicMaterial({color:0x5fa8ff,transparent:true,opacity:.34,depthWrite:false});
 function beginLine(type){
@@ -141,7 +143,7 @@ function plan(p,type){
 }
 const walls=[];
 function putBarrier(type,p){
- walls.push({type,x:p.x,z:p.z,along:p.along});
+ walls.push({type,x:p.x,z:p.z,along:p.along,side:view});
  const n=blocks.length,m=scene.children.length,[w,d]=pieceSize(p);clearOut(p.x,p.z,w,d);
  if(type==='sand')buildLayoutProp({type,x:p.x,z:p.z,turn:p.along?0:1,length:TILE});else if(type==='wall')wall(p.x,p.z,p.along?TILE:.52,p.along?.52:TILE,LINES.wall.h);
  else{const o=TILE/2;chainlink(p.along?[[p.x-o,p.z],[p.x+o,p.z]]:[[p.x,p.z-o],[p.x,p.z+o]])}
@@ -162,14 +164,16 @@ function lift(){
 function stopPlacing(){if(!placing)return;scene.remove(placing.g);placing=null;refresh()}
 function showPlacing(){
  if(!placing)return;if(placing.line)return showLine();const p=pointer&&point(pointer.x,pointer.y);placing.g.visible=!!p;if(!p)return;
+ if(placing.strike){const t=aimed(pointer.x,pointer.y);placing.g.position.copy(t?t.p:p).setY(.06);return}
  const q=snap(placing.type,p);if(placing.at&&D(q,placing.at)<.1&&clock<placing.look)return;
  placing.at=q;placing.look=clock+.3;placing.g.position.copy(q);const near=inReach(placing.type,q);
  placing.marks.forEach(m=>m.material=near&&tileFree(q.x+m.position.x,q.z+m.position.z)?green:bad)
 }
 function press(button,x,y){
  if(!placing||button===1)return false;
- if(button===2){const {line}=placing;stopPlacing();if(!line)say('Placement cancelled.');return true}
+ if(button===2){const {line}=placing;stopPlacing();if(!line)say('Cancelled.');return true}
  const p=point(x,y);if(!p)return true;
+ if(placing.strike){const t=aimed(x,y);stopPlacing();strike(p,t);return true}
  if(placing.line){placing.from=corner(p);placing.along=true;return true}
  const q=snap(placing.type,p);
  if(!fits(placing.type,q)){say(inReach(placing.type,q)?'Something is in the way there.':'Too far from the base'+(GUNS[placing.type]?' or a well you hold.':'.'));return true}
@@ -236,7 +240,7 @@ function docks(b){
  for(const x of [-.25,.2])add(x*b.w,c,Math.PI);for(const q of [-1,1])for(const z of [.22,-.25])add(q*a,z*b.d,-q*Math.PI/2);for(const x of [.25,-.25])add(x*b.w,-c,0);
  return list.filter(j=>!hit(j.p.x,j.p.z,.28))
 }
-function release(u){if(u.stationJob?.hand){u.carbine.visible=!u.architect;u.stationJob.tool.visible=false;u.stationJob=null}u.errand=null}
+function release(u){if(u.stationJob?.hand||u.stationJob?.gap){u.carbine.visible=!u.architect;u.stationJob.tool.visible=false;u.stationJob=null}u.errand=null}
 const handy=u=>u.role==='engineer'&&!u.enemy&&alive(u)&&!u.stationJob&&!u.errand&&!busyElsewhere(u)&&!u.aid&&!u.fleeing&&!u.toss&&!u.reload&&!(clock<u.manualUntil);
 function sendTo(b,list){
  const taken=new Set(units.flatMap(u=>u.stationJob?.hand===b?[u.stationJob.spot]:u.errand?.b===b?[u.errand.spot]:[])),free=docks(b).filter(j=>!taken.has(j.p.x+','+j.p.z));
@@ -249,7 +253,16 @@ function sendTo(b,list){
    const path=route(u.p,j.p.clone());if(D(path.at(-1)||u.p,j.p)>.8)continue;
    free.splice(free.indexOf(j),1);u.slot=null;u.watch=false;u.path=path;u.errand={b,path,j,spot:j.p.x+','+j.p.z};sent=true;break
   }
-  if(!sent)(u.shutOut??=new Map()).set(b,clock+8)
+  if(!sent&&!sendThrough(u,b,free))(u.shutOut??=new Map()).set(b,clock+8)
+ }
+}
+// A fence or wall of ours may have closed around him, or around the work. He opens a piece, steps through and shuts it again.
+function sendThrough(u,b,free){
+ const far=w=>Math.hypot(w.x-u.p.x,w.z-u.p.z)+Math.hypot(w.x-b.x,w.z-b.z),reach=(a,c)=>D(route(a,c.clone()).at(-1)||a,c)<.5;
+ for(const w of walls.filter(w=>w.type!=='sand'&&w.side===view).sort((a,c)=>far(a)-far(c)).slice(0,8)){
+  const [a,c]=[-1,1].map(q=>w.along?V(w.x,w.z+q*.95):V(w.x+q*.95,w.z)).sort((a,c)=>D(a,u.p)-D(c,u.p));
+  if(hit(a.x,a.z,.28)||hit(c.x,c.z,.28)||!reach(u.p,a)||!free.slice(0,4).some(j=>reach(c,j.p)))continue;
+  const path=route(u.p,a.clone());u.slot=null;u.watch=false;u.path=path;u.errand={b,path,j:{p:a,yaw:Math.atan2(c.x-a.x,c.z-a.z),through:c},spot:''};return true
  }
 }
 function torch(){const s=sculpt(5),g=new T.Group();s.bar([0,0,0],[0,.02,.26],.045,KIT.RED);s.bar([0,.02,.24],[0,-.04,.38],.025,KIT.BOLT);s.mesh(g);fogObject(g);g.visible=false;scene.add(g);return g}
@@ -270,9 +283,16 @@ function labour(dt){
    if(u.path.length)continue;
    u.errand=null;if(D(u.p,j.p)>1)continue;
    const grip=j.p.clone().add(V(.55*Math.sin(j.yaw),.55*Math.cos(j.yaw),1.15));
-   u.stationJob={hand:b,dock:j.p,yaw:j.yaw-.3,x:0,plan:j.plan,spot,grip,tool:u.torch??=torch(),pose:handPose,seed:Math.random()*9}
+   u.stationJob={[j.through?'gap':'hand']:b,through:j.through,dock:j.p,yaw:j.yaw-.3,x:0,plan:j.plan,spot,grip,tool:u.torch??=torch(),pose:handPose,seed:Math.random()*9,t:0}
   }
-  const j=u.stationJob;if(!j?.hand)continue;
+  const j=u.stationJob;
+  if(j?.gap){
+   if(!alive(u)||busyElsewhere(u)){release(u);continue}
+   if(j.through){if(D(u.p,j.dock)<.1&&(j.t+=dt)>1.4){j.dock=j.through;j.through=null;j.tool.visible=false;report('metal',u.p,'',.6)}}
+   else if(D(u.p,j.dock)<.1){release(u);u.shutOut?.clear()}
+   continue
+  }
+  if(!j?.hand)continue;
   if(!alive(u)||!unfinished(j.hand)||busyElsewhere(u)){release(u);continue}
   j.ready=D(u.p,j.dock)<.1&&!u.moving;
   if(j.ready&&!j.plan&&!(clock<u.spark)&&!kids){u.spark=clock+.09+Math.random()*.16;if(Math.sin(clock*1.3+j.seed)>-.3&&u.root.visible){sparks(j.tip||j.grip,2,0xffd27a);if(Math.random()<.16)report('metal',u.p,'',.5)}}
@@ -352,6 +372,79 @@ function mend(dt){
    b.mending=clock;if(!(clock<b.spark)&&!kids&&u.root.visible){b.spark=clock+.07+Math.random()*.15;const a=Math.random()*6.3;sparks(V(u.p.x+1.1*Math.sin(a),u.p.z+1.1*Math.cos(a),1+Math.random()*2),3,0xffd27a);if(Math.random()<.2)report('metal',u.p,'',.5)}
   }
  }
+}
+
+// ---- Airstrikes. A radio operator goes to where he can see the target, calls the Radar Station, and two jets bomb it.
+const redRing=new T.MeshBasicMaterial({color:0xff5233,transparent:true,opacity:.6,depthWrite:false}),strikes=[];
+const aimed=(x,y)=>units.find(u=>u.enemy&&alive(u)&&!u.plot&&u.root.visible&&near(u,x,y))||under(x,y,buildings.filter(b=>b.enemy&&b.u.hp>0&&b.u.root.visible))?.u||null;
+function noStrike(){
+ const list=ready('radar');if(!list.length)return 'The jets need a Radar Station to guide them.';
+ const s=Math.ceil(Math.min(...list.map(b=>b.rest||0))-clock);if(s>0)return 'The jets are back in '+s+' seconds.';
+ return cash<STRIKE.cost?'Not enough money. You need '+money(STRIKE.cost)+'.':''
+}
+function aimStrike(){
+ const no=noStrike();if(no)return say(no);
+ stopPlacing();const g=new T.Mesh(new T.RingGeometry(4.6,5,40).rotateX(-Math.PI/2),redRing);scene.add(g);placing={strike:true,g};say('Click what the jets should bomb. Right-click cancels.');refresh()
+}
+function strike(p,t){
+ if(net.ask('strike',p,t))return;
+ const no=noStrike(),u=chosen().filter(u=>u.role==='radio').sort((a,b)=>D(a.p,p)-D(b.p,p))[0];if(no)return say(no);if(!u)return;
+ if(u.stationJob?.call)hangUp(u);takeControl(u);u.focus=u.slot=null;u.watch=false;u.path=[];u.air={p,t:t?.enemy?t:null,order:u.manualUntil,tries:0};refresh()
+}
+function startCall(u,yaw){u.stationJob={call:true,dock:u.p.clone(),yaw,x:0,t:0,pose:callPose}}
+function hangUp(u){clearHandset(u);u.carbine.visible=true;u.stationJob=null}
+function callIn(dt){
+ for(const u of units){
+  const a=u.air;if(!a||u.enemy||!net.boss)continue;
+  const q=a.t&&alive(a.t)?a.t.p:a.p,stop=()=>{if(u.stationJob?.call)hangUp(u);u.air=null};
+  // Any other order calls it off.
+  if(!alive(u)||u.manualUntil!==a.order||u.fleeing){stop();continue}
+  const j=u.stationJob;
+  if(!j){
+   // A point inside a house or behind a wreck counts as seen when he sees the ground just in front of it.
+   if(canSee(u,q)||canSee(u,q.clone().lerp(u.p,Math.min(1,4/(D(u.p,q)||1))))){u.path=[];if(!u.reload)startCall(u,Math.atan2(q.x-u.p.x,q.z-u.p.z))}
+   else if(!u.path.length){if(a.tries++>2){stop();say('The radio operator cannot see the target from anywhere near.');continue}u.path=route(u.p,q.clone())}
+   continue
+  }
+  j.yaw=Math.atan2(q.x-u.p.x,q.z-u.p.z);
+  if(j.t>6&&!j.sent){
+   const no=noStrike();if(no){stop();say(no);continue}
+   j.sent=true;cash-=STRIKE.cost;ready('radar').sort((a,b)=>(a.rest||0)-(b.rest||0))[0].rest=clock+STRIKE.wait;
+   const h=mine('core')[0]||u.p;strikes.push(launch(q.x,q.z,Math.atan2(q.x-h.x,q.z-h.z),clock+3.4));say('Jets on the way. Stay clear of the red ring.');refresh()
+  }
+  if(j.t>12.3)stop()
+ }
+}
+// He lowers the rifle and talks on the handset. The middle part, where he talks, runs slower.
+function callPose(u,remember){
+ const j=u.stationJob;if(kids)return panelPose(u,remember);
+ if(!u.handset){u.handset=fieldHandset(u);u.handset.call(0,b=>b)}
+ j.t=Math.min(12.4,j.t+lastStep*(j.t>5.6&&j.t<8.3?1.1:2.4));u.model.position.y=0;u.returnCall=false;u.callTime=clamp(j.t,.001,12.3);u.handset.call(u.callTime,remember)
+}
+// The same on both screens of two players: everything follows from the place, the heading and the time of the first bomb.
+function launch(x,z,yaw,at){
+ const g=new T.Group(),jet=launch.jet??=jetFighter(),list=[-1,1].map(q=>{const m=jet.clone();m.rotation.y=Math.PI;m.position.set(q*4.2,q*.5,-q*3);g.add(m);return m});
+ g.rotation.order='YXZ';g.visible=false;scene.add(g);const ring=new T.Mesh(new T.RingGeometry(6.6,7.1,48).rotateX(-Math.PI/2),redRing);ring.position.set(x,.08,z);scene.add(ring);jetRoar();
+ const bombs=Array.from({length:STRIKE.bombs},(_,i)=>{const s=sculpt(71);s.turned(0,0,[[-.62,.03],[-.45,.2],[0,.26],[.4,.18],[.62,.07]],KIT.SHADE,12);s.turned(0,0,[[-.3,.262],[-.2,.266]],KIT.YELLOW,12);s.box(0,.6,0,.5,.3,.04,KIT.DARK);s.box(0,.6,0,.04,.3,.5,KIT.DARK);const m=new T.Group();s.mesh(m);m.visible=false;scene.add(m);const q=i%2?1.7:-1.7,o=(i-(STRIKE.bombs-1)/2)*1.7,S=Math.sin(yaw),C=Math.cos(yaw);return {m,at:at+i*.09,p:V(x+o*S+q*C,z+o*C-q*S)}});
+ return {x,z,yaw,at,g,ring,bombs}
+}
+function fly(){
+ for(const a of strikes)if(a&&!a.gone){
+  const t=clock-a.at,S=Math.sin(a.yaw),C=Math.cos(a.yaw),s=46*(t+.75),up=Math.max(0,t-.2);
+  a.g.visible=t>-3.2;a.g.position.set(a.x+S*s,19+2.2*up*up,a.z+C*s);a.g.rotation.set(-Math.atan2(4.4*up,46),a.yaw,.12*Math.sin(clock*1.6));
+  a.ring.visible=t<0&&clock%.4<.28;
+  for(const b of a.bombs)if(!b.done){
+   const k=1-(b.at-clock)/.95;if(k<0)continue;
+   if(k>=1){b.done=true;scene.remove(b.m);hitWith(b.p);continue}
+   b.m.visible=true;const back=(1-k)*26;b.m.position.set(b.p.x-S*back,18*(1-k*k)+.3,b.p.z-C*back);b.m.rotation.set(1.4*k,a.yaw+Math.PI,0,'YXZ')
+  }
+  if(t>4){a.gone=true;scene.remove(a.g,a.ring)}
+ }
+}
+// A bomb spares nobody. A building is hit anywhere on its ground, not only near the middle.
+function hitWith(p){
+ detonate(p,{},false,undefined,undefined,{reach:4.6,power:2.6,armor:90,hits:new Map()});
+ for(const b of buildings)if(b.u.hp>0&&area(p.x,p.z,0,0,.6)(b))damage(b.u,60,p,true)
 }
 
 function tinStar(p){const u=shop.buildMech({...shop.mechs.find(k=>k.mech==='tinstar'),tag:'TIN'},p.x,p.z);u.root.rotation.y=u.was.yaw=u.lastYaw=0;return u}
@@ -571,7 +664,7 @@ function tick(dt){
  }
  for(const s of net.duel?[1,2]:[view]){setView(s);sideTick(dt);if(ended){setView(net.me);return}}
  setView(net.me);
- defend(dt);conceptTanks.live(dt);if(!faces&&typeof Image!=='undefined')portraits();
+ defend(dt);conceptTanks.live(dt);fly();if(!faces&&typeof Image!=='undefined')portraits();
  if(!net.duel&&net.boss){if(clock>nextWave){nextWave=clock+(net.coop?80:95);raid()}breach(dt);drive()}
  for(const s of seepList)if(!(clock<s.bubble)){s.bubble=clock+.5+Math.random();const a=Math.random()*6.3,r=Math.random()*1.5;if(!kids)billow(V(s.x+r*Math.sin(a),s.z+r*Math.cos(a),.05),V(0,0,.12),'dust',.18,.5,.35)}
  if(clock>smokeAt){smokeAt=clock+.35;for(const u of [carrier,shelf[3-view]?.[4]])if(u?.path.length&&alive(u))for(const q of [-1,1])billow(u.body.localToWorld(new T.Vector3(q*1.93,5.7,3.02)),V(0,0,1.1),'smoke',.35,1.3,.35);for(const b of buildings)if(b.built&&b.type==='factory'&&b.u.hp>0)billow(from(b,5.6,-3.6).setY(9.9),V(.5,0,1.3),'smoke',.7,2.2,.4)}
@@ -586,25 +679,27 @@ function sideTick(dt){
  else if(!net.duel&&enemyCore.u.hp<=0)return fieldWin('SSF command destroyed');
  else if(buildings.some(b=>!b.enemy&&b.type==='core'&&b.gone))return fieldLoss('Base lost');
  else if(!begun&&!(byHand?trucks.some(alive):alive(carrier)))return fieldLoss(byHand?'Supply trucks lost':'MCV lost');
- if(view===net.me)showPlacing();arrive(dt);labour(dt);construct(dt);produce(dt);mend(dt);harvest(dt);pumpWells(dt);gather(dt)
+ if(view===net.me)showPlacing();arrive(dt);labour(dt);construct(dt);produce(dt);mend(dt);callIn(dt);harvest(dt);pumpWells(dt);gather(dt)
 }
 // Live words on the buttons, without building the panel again.
 function bar(k){
  if(k==='oil')return money(cash)+' / '+money(store());
  if(k==='build'){const q=queue[0];return q?q.t<1?PLANS[q.type].name+' '+Math.floor(q.t*100)+'%'+(queue.length>1?' · '+(queue.length-1)+' waiting':''):'':''}
  if(k.startsWith('card:')){const t=k.slice(5),q=queue.find(q=>q.type===t);return !q?money(PLANS[t].cost):q.t===1?'Place it':q===queue[0]?Math.floor(q.t*100)+'%':'Waiting'}
+ if(k==='air'){const b=ready('radar').sort((a,b)=>(a.rest||0)-(b.rest||0))[0],s=b?Math.ceil((b.rest||0)-clock):0;return s>0?'Airstrike in '+s+' s':'Airstrike '+money(STRIKE.cost)}
  const list=makers(k),n=list.reduce((n,b)=>n+b.queue.length,0),b=list.find(b=>b.queue.length);return b?b.queue[0][1]+' '+Math.floor(b.made*100)+'%'+(n>1?' · '+(n-1)+' waiting':''):''
 }
 function pumpOil(){if(net.ask('pumpOil'))return;for(const u of chosen())if(u.kind?.harvester){u.heard=u.manualUntil;u.path=[];u.seep=null;u.job=u.load>=tankful?'haul':'go'}}
 function actions(button){
  const span=(k,title)=>{const b=button('<span data-bar="'+k+'">'+bar(k)+'</span>',()=>{});b.disabled=true;b.style.gridColumn='1/-1';b.style.color='#ffcf6b';if(title)b.title=title;return b};
- if(placing){button(placing.line?'Done':'Cancel placement',()=>{stopPlacing()},true).style.gridColumn='1/-1';if(!placing.line)button('R  Turn',turnPlacing).style.gridColumn='1/-1';return}
+ if(placing){button(placing.line?'Done':placing.strike?'Cancel airstrike':'Cancel placement',()=>{stopPlacing()},true).style.gridColumn='1/-1';if(!placing.line&&!placing.strike)button('R  Turn',turnPlacing).style.gridColumn='1/-1';return}
  const picked=chosen();if(picked.length&&pickedBase)choose(null);
  const hands=picked.some(u=>u.role==='engineer'),head=!mine('core').length;
  if(head){const list=byHand?trucks:[carrier];if(list.some(u=>u?.goal))return;button(byHand?'Choose the base site':'Deploy the MCV',()=>beginPlacing('core',setOut),true).style.gridColumn='1/-1';return}
  span('oil','The oil is sold for you. Each well pays '+money(derrickRate)+' a second. An Oil Depot lets you hold $1,000 more.');
  if(picked.some(u=>u.kind?.harvester))button('Pump oil',pumpOil);
  if(ready('yard').length&&picked.some(u=>u.tank&&!u.dummy&&u.hp<u.max))button('Repair',()=>net.ask('mend')||service(null,chosen())).title='Sends the damaged ones to the Mech Yard. You can also right-click its bay.';
+ if(picked.some(u=>u.role==='radio'))button('<span data-bar="air">'+bar('air')+'</span>',aimStrike).title='Two jets drop eight bombs in a row. The operator has to see the target. Your own men are not safe there either.';
  // A finished building waits for its picture to be clicked. Its tab, or the closed menu, says so.
  const waiting=!byHand&&queue[0]?.t===1&&queue[0].type,its=GUNS[waiting]?'defense':'base';
  if(picked.length&&!(byHand&&hands)){button(waiting?'Place '+PLANS[waiting].name:'Base menu',()=>{choose(null);select([]);if(waiting){tab=its;beginPlacing(waiting,p=>place(waiting,p))}},!!waiting).title='Build and train. It also shows whenever nobody is selected.';return}
@@ -622,13 +717,13 @@ function actions(button){
  };
  if(tab==='base'||tab==='defense'){
   if(!byHand&&queue.length&&queue[0].t<1)span('build');
-  for(const type of tab==='base'?['barracks','factory','depot','yard']:['sentry','nest','turret']){const p=PLANS[type];card(type,p.name,p.cost,p.note,()=>byHand?cash>=p.cost?beginPlacing(type,q=>place(type,q)):say('Not enough money.'):enqueue(type),p.needs)}
+  for(const type of tab==='base'?['barracks','factory','depot','yard','radar']:['sentry','nest','turret']){const p=PLANS[type];card(type,p.name,p.cost,p.note,()=>byHand?cash>=p.cost?beginPlacing(type,q=>place(type,q)):say('Not enough money.'):enqueue(type),p.needs)}
  if(tab==='defense')for(const [type,p] of Object.entries(LINES))card(type,p.name,p.cost,p.note+'. '+money(p.cost)+' for every 3 meters',()=>beginLine(type),'core')
  }else{
-  const type=tab==='infantry'?'barracks':'factory';
+  const type=tab==='infantry'?'barracks':'factory',also=tab==='infantry'?'radar':'yard';
   if(!ready(type).length)note('Needs the '+PLANS[type].name+' first.');else if(bar(type))span(type);
   for(const t of GOODS[type])card(t[0],t[1],t[2],t[4]||'Trained at the Barracks',()=>train(type,t),type);
-  if(type==='factory'){if(ready('yard').length&&bar('yard'))span('yard');for(const t of PILOTS)card(t[0],t[1],t[2],t[4],()=>train('yard',t),'yard')}
+  if(ready(also).length&&bar(also))span(also);for(const t of GOODS[also])card(t[0],t[1],t[2],t[4],()=>train(also,t),also)
  }
  $('abilities').append(grid)
 }
@@ -637,9 +732,13 @@ function choose(b){
  if(pickedBase)pickedBase.u.circle.visible=false;pickedBase=b;if(!b)return;
  const c=b.u.circle;c.position.set(b.x,.16,b.z);c.scale.setScalar(Math.hypot(b.w,b.d)/2/tk(1.84));c.visible=true;if(HOME[b.type])tab=HOME[b.type]
 }
-function pick(x,y){
+function under(x,y,list){
  point(x,y);let best=null,near=Infinity;const box=new T.Box3(),spot=new T.Vector3();
- for(const b of mine()){box.set(V(b.x-b.w/2,b.z-b.d/2,0),V(b.x+b.w/2,b.z+b.d/2,b.h));if(ray.ray.intersectBox(box,spot)){const d=spot.distanceTo(ray.ray.origin);if(d<near){near=d;best=b}}}
+ for(const b of list){box.set(V(b.x-b.w/2,b.z-b.d/2,0),V(b.x+b.w/2,b.z+b.d/2,b.h));if(ray.ray.intersectBox(box,spot)){const d=spot.distanceTo(ray.ray.origin);if(d<near){near=d;best=b}}}
+ return best
+}
+function pick(x,y){
+ const best=under(x,y,mine());
  if(!best){choose(null);return false}
  select([]);choose(best);sound(520,.03,.08);refresh();return true
 }
@@ -647,14 +746,14 @@ function pick(x,y){
 function portraits(){
  faces=new Map();const shots=TROOPS.map(([role])=>headshot(role)),spare=u=>{units.splice(units.indexOf(u),1);scene.remove(u.root,u.circle);u.root.position.set(0,0,0);return u.root};
  const model=(key,root,size,y,yaw=.55)=>{root.rotation.y=yaw;shots.push({key,root,from:new T.Vector3(0,y+size*1.25,size*3.2),at:new T.Vector3(0,y,0)})};
- for(const type of ['barracks','factory','depot','yard']){const m=baseModel(type),big=SIZE[type][0]>12;m.show(1);model(type,m.g,big?17:13.5,big?3.4:2.2)}
+ for(const type of ['barracks','factory','depot','yard','radar']){const m=baseModel(type),big=SIZE[type][0]>12;m.show(1);model(type,m.g,big?17:13.5,big?3.4:2.2)}
  for(const type of ['sentry','nest','turret']){const m=defenseModel(type),parts=hullParts(.1,.1,.1);scene.remove(parts.root);parts.model.add(m.g);m.mount(parts);m.show(1);model(type,parts.root,type==='sentry'?3.5:type==='nest'?5.6:7,type==='sentry'?1.3:1)}
  for(const type of Object.keys(LINES)){
   const lists=[blocks,scenery,rails,wirePanels,barriers,lowWalls,slots].map(a=>[a,a.length]),n=scene.children.length,root=new T.Group();
   if(type==='sand')buildLayoutProp({type,x:0,z:0,turn:0,length:TILE});else if(type==='wall')wall(0,0,TILE,.52,LINES.wall.h);else chainlink([[-1.5,0],[1.5,0]]);
   for(const [a,k] of lists)a.length=k;root.add(...scene.children.slice(n));model(type,root,type==='sand'?3.3:3.6,type==='sand'?.45:1)
  }
- shots.push(headshot('pilot',spare(fieldUnit('pilot',0,0))));model('tank',spare(behemoth(0,0,false)),6.2,1);
+ for(const role of ['pilot','radio'])shots.push(headshot(role,spare(fieldUnit(role,0,0))));model('tank',spare(behemoth(0,0,false)),6.2,1);
  model('norther',spare(shop.buildMech(shop.mechs.find(k=>k.mech==='norther'),0,0)),5.4,2.2);
  model('tinstar',spare(tinStar(V(0,0))),6.4,2.4);
  {const was=harvesters.length,u=roughneckHarvester(0,0);harvesters.length=was;model('harvester',spare(u),5,2)}
@@ -668,7 +767,7 @@ function plate(u){
  ctx.fillStyle='#1c2324e0';ctx.fillRect(i-w/2,j-12,w,24);ctx.fillStyle='#fff4d6';ctx.fillText(text,i,j+2);ctx.fillStyle=b.built?u.enemy?inBlue(true)?'#52b6ff':'#ff7546':'#8dff9e':'#ffcf55';ctx.fillRect(i-w/2+2,j+8,(w-4)*(b.built?u.hp/u.max:b.progress),2.5);ctx.restore()
 }
 return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,region:'desert',routes,tree:['mesquite'],stone:0xa9693f,
- brief:'Oil country. '+(byHand?'Two supply trucks carry your base. Choose a site, the trucks park on their outriggers, and the engineers build it by hand. Select engineers, or nobody, to order more buildings. More hands build faster.':'The MCV carries your whole base. Deploy it on open ground and it folds out. It makes buildings one after another, and each stands the moment you place it.')+' Send an engineer to an oil well to capture it. Roughneck harvesters pump the black pools. Everything you pump is sold for dollars. Soldiers can also find supplies and intel worth money in buildings and by trucks and wrecks. Build the Barracks, Armor Works and Oil Depot in any order. The Armor Works opens up the Mech Yard, which trains pilots and repairs armor. Destroy the SSF command post in the northeast.',
+ brief:'Oil country. '+(byHand?'Two supply trucks carry your base. Choose a site, the trucks park on their outriggers, and the engineers build it by hand. Select engineers, or nobody, to order more buildings. More hands build faster.':'The MCV carries your whole base. Deploy it on open ground and it folds out. It makes buildings one after another, and each stands the moment you place it.')+' Send an engineer to an oil well to capture it. Roughneck harvesters pump the black pools. Everything you pump is sold for dollars. Soldiers can also find supplies and intel worth money in buildings and by trucks and wrecks. Build the Barracks, Armor Works and Oil Depot in any order. The Armor Works opens up the Mech Yard, which trains pilots and repairs armor, and the Radar Station, whose radio operators call airstrikes. Destroy the SSF command post in the northeast.',
  // Driving a mech by hand goes over the yard's radar. An answer here says why it can't be done.
  noDriving:()=>ready('yard').length?'':'That needs a Mech Yard. Its radar and satellite uplink carry the signal.',
  build,deploy,tick,actions,press,service,plate,afterMove:()=>harvestPose(lastStep),
@@ -687,6 +786,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
   const k=mapScale(),open=wells.filter(w=>w.owner!==1);for(const w of wells){mini.fillStyle='#1d1812';mini.fillRect(145+w.x*k,145+w.z*k,10,10);mini.fillStyle=w.owner?inBlue(w.owner===2)?'#52b6ff':'#ff7546':'#ffdf62';mini.fillRect(147+w.x*k,147+w.z*k,6,6)}
   const c=mine()[0]||{x:start.x,z:start.z},busy=[...open,...finds.filter(f=>!f.site.done)].filter(w=>w.site.elapsed),next=open.sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
   if(placing?.line&&placing.pieces.length){const n=placing.pieces.length,e=placing.pieces[n-1];return [[e.x,e.z,money(n*LINES[placing.type].cost),'#ffcf6b']]}
+  if(placing?.strike)return [[placing.g.position.x,placing.g.position.z,'Airstrike','#ff6a4a']];
   if(placing&&!placing.line&&placing.at){const a=facing*Math.PI/2,r=SIZE[placing.type][1]/2+2.4;return [[placing.at.x+r*Math.sin(a),placing.at.z+r*Math.cos(a),onPhone?'Front':'Front · R turns it','#ffcf6b']]}
   return busy.length?busy.map(w=>w.site.marker()):next?[[next.x,next.z+4.1,next.owner?net.duel?'Enemy well':'SSF well':'Oil well',next.owner?'#7fc4ff':'#ffdf62']]:[]
  },
@@ -696,12 +796,13 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
   setOut(p,f){if(mine('core').length||(byHand?trucks:[carrier]).some(u=>u?.goal)||!fits('core',p))return;facing=f;setOut(p)},
   lay(type,list){lay(type,list)},enqueue(type){if(!PLANS[type].needs||ready(PLANS[type].needs).length)enqueue(type)},
   place(type,p,f){if(PLANS[type].needs&&!ready(PLANS[type].needs).length)return;facing=f;place(type,p)},
-  train(type,name,b){const item=GOODS[type].find(t=>t[0]===name);pickedBase=b&&!b.enemy?b:null;train(type,item)},pumpOil,mend(){service(null,chosen())}
+  train(type,name,b){const item=GOODS[type].find(t=>t[0]===name);pickedBase=b&&!b.enemy?b:null;train(type,item)},pumpOil,mend(){service(null,chosen())},strike
  },
  quietly(run){const keep=[facing,pickedBase];try{run()}finally{[facing,pickedBase]=keep}},
  state(put){
   const n2=v=>Math.round(v*100)/100,sides=net.duel?[1,2]:[view],me=view;
-  for(const [i,b] of buildings.entries())put('b'+i,[b.type,b.x,b.z,b.turn,sideFor(b.u),n2(b.progress),+b.built,Math.round(b.u.hp),b.queue.map(q=>q[0]),n2(b.made),+!!b.auto,net.crew(b.u)]);
+  for(const [i,b] of buildings.entries())put('b'+i,[b.type,b.x,b.z,b.turn,sideFor(b.u),n2(b.progress),+b.built,Math.round(b.u.hp),b.queue.map(q=>q[0]),n2(b.made),+!!b.auto,net.crew(b.u),Math.ceil(b.rest||0)]);
+  for(const [i,a] of strikes.entries())put('a'+i,[a.x,a.z,a.yaw,n2(a.at)]);
   for(const s of sides){setView(s);put('s'+s,[Math.round(cash),queue.map(q=>[q.type,n2(q.t)]),jobs.map(j=>[j.type,j.x,j.z,+j.along])])}
   setView(me);
   for(const [i,w] of wells.entries())put('w'+i,w.side??w.owner);
@@ -711,7 +812,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
  apply(k,i,v){
   const me=view;
   if(k==='b'){
-   const [type,x,z,turn,side,progress,built,hp,list,made,auto,crew]=v;let b=buildings[i];
+   const [type,x,z,turn,side,progress,built,hp,list,made,auto,crew,rest]=v;let b=buildings[i];
    if(!b){
     if(net.duel)setView(side);
     if(type==='core'&&!byHand){carrier.goal=Object.assign(V(x,z),{turn});carrier.dummy=carrier.actor=true;carrier.selected=carrier.circle.visible=false;unfold(carrier);b=buildings[i]}
@@ -721,7 +822,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
    if(b.progress!==progress){b.progress=progress;b.model.show?.(progress);if(b.site)b.site.stock.scale.y=Math.max(.06,1-progress)}
    if(net.duel)setView(side);
    if(built&&!b.built)finishBuilding(b);
-   if(b.queue.length!==list.length){b.queue=list.map(r=>[...TROOPS,...ARMOR,...PILOTS].find(t=>t[0]===r));if(view===me)refresh()}b.made=made;
+   if(b.queue.length!==list.length){b.queue=list.map(r=>Object.values(GOODS).flat().find(t=>t[0]===r));if(view===me)refresh()}b.made=made;b.rest=rest;
    if(b.u.crew)net.seats(b.u,crew);setView(me);if(hp<=0&&b.u.hp>0)net.kill(b.u);b.u.hp=hp
   }else if(k==='s'){
    if(net.duel)setView(+i);const before=queue.length+'/'+(queue[0]?.t===1);cash=v[0];queue=v[1].map(([type,t])=>({type,t}));
@@ -730,6 +831,8 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
    for(const j of v[2])if(!had.has(j.slice(0,3).join()))jobs.push(plan({x:j[1],z:j[2],along:!!j[3]},j[0]));
    const changed=before!==queue.length+'/'+(queue[0]?.t===1);setView(me);if(changed)refresh()
   }else if(k==='w'){if((wells[i].side??wells[i].owner)!==v)take(wells[i],net.duel?v?v===view?1:2:0:v)}
+  // Somebody who joins again does not see the old ones once more.
+  else if(k==='a'){if(!strikes[i])strikes[i]=clock<v[3]+3?launch(...v):{gone:true}}
   else if(k==='f'){const s=finds[i].site;s.done=true;s.circle.visible=false}
   else if(k==='l'&&!walls[i])putBarrier(v[0],{x:v[1],z:v[2],along:!!v[3]})
  },
@@ -740,6 +843,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
  },
  parked(u){if(u.openAt!=null)return;u.path=[];u.dummy=u.actor=true;u.selected=u.circle.visible=false;u.openAt=clock;if(byHand)parkTruck(u)},
  hands(u,job){
+  if(job==='call'){if(!u.stationJob)startCall(u,u.root.rotation.y);return}if(u.stationJob?.call)hangUp(u);
   const was=u.stationJob?.hand?u.stationJob:null;
   if(!job){if(was)release(u);return}
   if(was?.spot===job[1])return;const b=job[0]<0?jobs.find(j=>docks(j).some(d=>d.p.x+','+d.p.z===job[1])):buildings[job[0]];if(!b)return;
@@ -747,7 +851,7 @@ return {title:'Big Battle Test',series:'CAMPAIGN 2 / TEST MAP',ground:0xb98a58,r
   const grip=j.p.clone().add(V(.55*Math.sin(j.yaw),.55*Math.cos(j.yaw),1.15));
   u.stationJob={hand:b,dock:j.p,yaw:j.yaw-.3,x:0,plan:j.plan,spot:job[1],grip,tool:u.torch??=torch(),pose:handPose,seed:Math.random()*9}
  },
- handsOf:u=>u.stationJob?.hand?[buildings.indexOf(u.stationJob.hand),u.stationJob.spot]:0,
+ handsOf:u=>u.stationJob?.call?'call':u.stationJob?.hand?[buildings.indexOf(u.stationJob.hand),u.stationJob.spot]:0,
  // For the scripted check.
- test:{buildings,wells,harvesters,get queue(){return queue},mine,ready,place,setOut,enqueue,train,fits,snap,beginPlacing,turnPlacing,from,dropSpot,TROOPS,ARMOR,PILOTS,bay,grant:n=>{cash=Math.min(store(),cash+n)},cash:()=>cash,raid,gunship,get trucks(){return trucks},get carrier(){return carrier},get enemyCore(){return enemyCore},roughneckHarvester,pick,defend,lay,get jobs(){return jobs},barriers,pieceFits,get picked(){return pickedBase},choose,raiders,goals,finds,SEEPS}}
+ test:{buildings,wells,harvesters,get queue(){return queue},mine,ready,place,setOut,enqueue,train,fits,snap,beginPlacing,turnPlacing,from,dropSpot,TROOPS,ARMOR,PILOTS,SIGNALS,strike,strikes,bay,grant:n=>{cash=Math.min(store(),cash+n)},cash:()=>cash,raid,gunship,get trucks(){return trucks},get carrier(){return carrier},get enemyCore(){return enemyCore},roughneckHarvester,pick,defend,lay,putBarrier,get jobs(){return jobs},barriers,pieceFits,get picked(){return pickedBase},choose,raiders,goals,finds,SEEPS}}
 }

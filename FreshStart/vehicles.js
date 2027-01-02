@@ -261,7 +261,7 @@ function crewPose(dt){
   }
  }
 }
-const manName={rifle:'Rifleman',gunner:'Machine gunner',medic:'Medic',scout:'Scout',engineer:'Engineer',bazooka:'Demolitions',commander:'Commander',pilot:'Mech pilot'};
+const manName={rifle:'Rifleman',gunner:'Machine gunner',medic:'Medic',scout:'Scout',engineer:'Engineer',bazooka:'Demolitions',commander:'Commander',pilot:'Mech pilot',radio:'Radio operator'};
 function vehicleButtons(button){
  const list=chosen().filter(u=>u.crew?.length),foot=chosen().filter(canRide),car=foot.length&&carFor(foot);
  if(car)for(const [want,name] of car.kind.fixed?[['gunner','Man the gun']]:[['driver','Load driver'],['gunner','Load gunner'],['passenger','Load passengers']]){

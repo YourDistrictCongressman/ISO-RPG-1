@@ -560,6 +560,7 @@ function kit(u,role){
  if(role!=='rifle'&&faceCuts[role])(u.body?fitRole:fitSleeves)(u,role);
  if(role==='scout')replacePack(u,'Trail pack');
  if(role==='commander')replacePack(u,'Dispatch case');
+ if(role==='radio')replacePack(u,'Field radio');
  if(role==='gunner'&&!kids)replacePack(u,'Ammunition frame');
  if(role==='bazooka'&&!kids)u.bones.chest.add(equipment('Rocket carrier'));
  if(role==='butler')butlerKit(u);

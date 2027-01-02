@@ -1814,7 +1814,7 @@ function fitUniformMesh(g){
 }
 let rifleModel;
 // Soldiers on the Rifleman's body. The rest keep the older shared one.
-const bodyRoles=new Set(['rifle','gunner','medic','scout','engineer','commander','bazooka','pilot','officer']);
+const bodyRoles=new Set(['rifle','gunner','medic','scout','engineer','commander','bazooka','pilot','officer','radio']);
 // These keep their original head on it.
 const oldHeads=new Set(['scout','commander','engineer','bazooka']);
 function spawn(template,clips,x,z,enemy=false,lost=false,wardrobe=false,role){
@@ -4090,7 +4090,7 @@ function refresh(){
    }
    el=rows.get(id)
   }
-  const label=u.role==='butler'?'Mr. Bell':({scout:'SC',bazooka:'AT',engineer:'ENG',tank:u.kind?.tag||'TANK',gunner:'MG',commander:'CO',medic:'MED',pilot:'PLT'}[u.role]||'R')+(ambush||u.crew?'':String(i+1).padStart(2,'0'))+(u.squadUp?' ['+u.squadUp.n+']':'');
+  const label=u.role==='butler'?'Mr. Bell':({scout:'SC',bazooka:'AT',engineer:'ENG',tank:u.kind?.tag||'TANK',gunner:'MG',commander:'CO',medic:'MED',pilot:'PLT',radio:'RAD'}[u.role]||'R')+(ambush||u.crew?'':String(i+1).padStart(2,'0'))+(u.squadUp?' ['+u.squadUp.n+']':'');
   button(label+(creek&&relay.carrier===u&&hold<6?' · Fuse':'')+'<i style="width:'+100*u.hp/(u.max||100)+'%"></i>',()=>{if(doubled(u)&&!u.squadUp)return select(sameType(u));select([u]);focus.copy(u.p);viewMove=viewBack=null},u.selected)
  });
  if(practice){el=range;practiceButtons(button)}
@@ -4920,7 +4920,7 @@ function drawChart(steps){
 function chip(x,y,w,h,fill,r=4){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
 // Role letters sit on the health bar. Crowded tags step up out of the way.
 function unitTag(u,x,y,col,tags){
- const role=u.healed>clock?'+':({commander:'CO',scout:'SC',bazooka:'AT',engineer:'EN',tank:u.crew?'H':u.mech?'M':'B',medic:'+',gunner:'MG',pilot:'PL',officer:'OF'})[u.role],badge=u.role&&(operation||ambush||u.station||['bazooka','medic','engineer','scout','pilot'].includes(u.role))?role:'';
+ const role=u.healed>clock?'+':({commander:'CO',scout:'SC',bazooka:'AT',engineer:'EN',tank:u.crew?'H':u.mech?'M':'B',medic:'+',gunner:'MG',pilot:'PL',officer:'OF',radio:'RO'})[u.role],badge=u.role&&(operation||ambush||u.station||['bazooka','medic','engineer','scout','pilot'].includes(u.role))?role:'';
  const w=badge?46:30,h=badge?13:6;
  for(let i=0;i<4&&tags.some(t=>Math.abs(t[0]-x)<(t[2]+w)/2-5&&Math.abs(t[1]-y)<(t[3]+h)/2);i++)y-=7;
  tags.push([x,y,w,h]);
