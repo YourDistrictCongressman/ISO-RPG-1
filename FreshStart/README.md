@@ -1,8 +1,8 @@
-# Orange Alarm / Texans campaign v0.99.11
+# Orange Alarm / Texans campaign v0.99.12
 
 ## Campaign route checks
 
-Run `node tools/build.cjs` after changing a campaign map. The build checks all ten maps before replacing the mission page and skips the checks when simulation sources are unchanged. Run `node tools/path-scan.cjs 91` to try another scenery seed. Failures print the map, unit, origin, destination and stopping position.
+Run `node tools/build.cjs` after changing a campaign map. The build checks all ten maps before replacing the mission page and skips the checks when simulation sources are unchanged. Run `node tools/path-scan.cjs 91` to try another scenery seed. Failures print the map, unit, origin, destination and stopping position. Keep the `models` folder beside mission.html: the page loads its packed models from there.
 
 The checks simulate individual movement on sampled routes, including a dense grid around the Dry Creekbed opening. They assume successful vaults and a lowered Twin Falls bridge. Use the mission walkthroughs for squad movement and scripted events.
 

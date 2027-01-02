@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 0.99.12: The packed models load from their own files, so mission.html is smaller (Claude)
+- **Files:** `tools/build.cjs`, `tools/export-rattler.cjs`, `menu.js`, `README.md`.
+- **What and why:** `mission.html` was 24.4 MB, close to the 25 MiB per-file limit of the web host being considered. `models/embedded.js`, `models/npcs.js` and `models/behemoth-kit.js` are no longer copied into it and load from the `models` folder, which brings it to 14.8 MB. Nothing in the game changed.
+- **Good to know:** the page no longer runs without the `models` folder beside it. `tools/export-rattler.cjs` serves those files too.
+- **Tested in a cloud copy of 0.99.10:** putting the files back gives the old page byte for byte, the game opens from a folder, and a campaign checkpoint and settings saved by the old page still load.
+- **Tested on Thor:** the menu check and the build. In a separate headless Chrome, the menu and the ranch mission opened from the folder with no page errors, and the three model files loaded. The export tool was only checked for syntax.
+
 ### 0.99.11: Seated soldiers show again, the Norther's pilot sits naturally, no fog while climbing in, a Twin Stick view that leans ahead (Claude)
 - **Files:** `quality.js`, `vision.js`, `mechs.js`, `tanktest.js`, `game.js`, `tools/tanks.js`, `menu.js`, `README.md`.
 - **Seated soldiers:** since 0.99.8 anyone in a seat was drawn with the bones of another soldier, so he vanished from the cockpit and only his gear was left. `fillBatches` gives him his own bones now. This covers the mechs, the tanks and the Humvee. The batches are also sorted again the moment someone gets in or out.

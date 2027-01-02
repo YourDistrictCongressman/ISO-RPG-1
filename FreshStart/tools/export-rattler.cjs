@@ -8,6 +8,9 @@ const server=http.createServer((req,res)=>{
  if(req.url==='/?mission=range&portrait=1&strip=1'){
   res.setHeader('Content-Type','text/html');res.end(html);return
  }
+ if(/^\/models\/[\w-]+\.js$/.test(req.url)){
+  res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(req.url.slice(1)));return
+ }
  if(req.url!=='/strip'||req.method!=='POST'||req.headers.origin!==origin){res.writeHead(404).end();return}
  const data=[];
  req.on('data',b=>data.push(b));req.on('end',()=>{
