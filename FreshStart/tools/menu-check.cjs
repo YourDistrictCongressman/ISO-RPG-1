@@ -38,7 +38,7 @@ for(const view of ['campaign','select'])for(const team of ['Texans','Blue','Gree
   assert.equal(html.includes('coming soon'),team!=='Texans');
   assert(!html.includes('battle=true')&&!html.includes('mission=range'));continue
  }
- assert(html.includes('UNIVERSAL MAPS'));
+ assert(!html.includes('UNIVERSAL MAPS')&&!/mission=(range|tanks|ssf|bigbattle)/.test(html)&&html.includes('&mission=bigfoot">Night Training'));
  const ids=[...html.matchAll(/&mission=([a-z]+)"><b>/g)].map(m=>m[1]);
  assert.deepEqual(ids,team==='Texans'?['dry','ambush','ranch','rail','base','locks','porch','airfield','radar','harbor']:[]);
  if(team==='Texans')assert(html.includes('fps=true&kids=true')&&html.includes('enemyVision=true')&&html.includes('clearFog=true')&&html.includes('autoContact=true'));
@@ -48,15 +48,17 @@ for(const view of ['campaign','select'])for(const team of ['Texans','Blue','Gree
  assert.equal(html.includes('>Dry Creekbed</a>')||html.includes('</b>Dry Creekbed</a>'),team==='Texans')
 }
 localStorage.getItem=()=>'rail';location.hash='#campaign';render();assert(elements.page.innerHTML.includes('Continue · Dead Freight'));
-location.hash='';render();assert(/<a href="#campaign"><b>02<\/b>Campaign 1<\/a><a href="#select"><b>03<\/b>Mission Select/.test(elements.page.innerHTML));
+location.hash='';render();assert(/<a href="#campaign"><b>02<\/b>Campaign<\/a><a href="#select"><b>03<\/b>Mission Select/.test(elements.page.innerHTML));
 location.hash='#tutorial';render();assert(elements.page.innerHTML.includes('mission=range&tutorial=1'));
-location.hash='';render();assert(elements.page.innerHTML.includes('&mission=range"><b>05</b>Test Range</a>'));
+location.hash='';render();assert(elements.page.innerHTML.includes('href="#debug"')&&!/Test Range|Two Players/.test(elements.page.innerHTML));
+// Every experimental map has one home.
+location.hash='#debug';render();for(const to of ['&mission=range"','&mission=tanks"','&mission=ssf"','&mission=bigbattle&base=trucks"','&mission=bigbattle&base=mcv"','#players"'])assert(elements.page.innerHTML.includes(to),to);
 // Night Training is always on the main menu. Once it is locked, it opens when the campaign has been won.
 const plain=(won,locked)=>{localStorage.getItem=k=>k==='oa.bonus'&&won?'1':null;const text=fs.readFileSync('menu.js','utf8').replace(/bonusLocked=\w+/,'bonusLocked='+locked);new Function('document','location','localStorage','let onhashchange,onkeydown;'+fs.readFileSync('quality.js','utf8')+text+';return menu')(document,location,localStorage)();return elements.page.innerHTML};
 location.hash='';
 for(const [won,locked,open] of [[false,false,true],[false,true,false],[true,true,true]]){
  const page=plain(won,locked);
- assert(page.includes('Night Training')&&page.includes('<b>05</b>Test Range'));assert.equal(page.includes('&mission=bigfoot"'),open)
+ assert(page.includes('Night Training')&&page.includes('<b>05</b>Level Editor'));assert.equal(page.includes('&mission=bigfoot"'),open)
 }
 // Browsers keep an old copy of the game unless every build number moves with the version.
 {const text=fs.readFileSync('menu.js','utf8'),version=text.match(/OA  \/  ([\d.]+)/)[1],builds=[...text.matchAll(/build=(\d+)/g)].map(m=>m[1]);

@@ -24,6 +24,13 @@ None.
 
 Newest first.
 
+### 0.99.32: One Test/Debug page for the experimental maps (Claude)
+- **Files:** `menu.js`, `index.html`, `tools/menu-check.cjs`, `README.md`.
+- **What and why:** Matt: "move all experimental maps including the test map to a new category Test/Debug". The main menu is now Tutorial, Campaign (no "1"), Mission Select, Night Training, Level Editor, Test/Debug, Settings, Quit.
+- Test/Debug has the Test Range, Tank Test, SSF Range, both Big Battle Tests and Two Players. Mission Select has the ten missions, with Night Training at the bottom as the bonus mission.
+- **Tested:** the menu check, and the pages in Chrome at 1280x720. Not seen on a phone.
+- **Good to know:** a new experimental map goes in the `testing` part of `menu.js`, and in the list in `tools/menu-check.cjs`.
+
 ### 0.99.31: the SSF Range (Claude)
 - **Files:** `ssfrange.js` and `tools/ssf.js` (new), `tanktest.js`, `editor.js`, `game.js`, `ambush.js`, `menu.js`, `README.md`, `tools/mission-shell.html`, `tools/sim.cjs`.
 - **What and why:** Matt: "I need to test the SSF units, make a new test range with each of the new units, put it in the mission select again for now". Mission Select has a new SSF Range with all seven soldiers and all four vehicles. Previous and Next show each one up close, Fight sends it at your squad, Fight all sends everybody. Fallen units on both sides come back.
