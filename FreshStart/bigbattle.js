@@ -489,7 +489,7 @@ function harvest(dt){
   if(u.job==='held'){if(!u.path.length){const s=seepList.find(s=>at(s,6.5));if(s){u.seep=s;u.job='go'}else if(u.load&&home&&at(dropSpot(home),4))u.job='haul'}}
   else if(u.job==='go'){
    u.seep??=seepList.slice().sort((a,b)=>D(a,u.p)+30*harvesters.filter(h=>h!==u&&alive(h)&&h.seep===a).length-D(b,u.p)-30*harvesters.filter(h=>h!==u&&alive(h)&&h.seep===b).length)[0];
-   const n=harvesters.filter(h=>h.seep===u.seep).indexOf(u),p=V(u.seep.x+3.4*Math.sin(n*2.1),u.seep.z+3.4*Math.cos(n*2.1));
+   const n=harvesters.filter(h=>h.seep===u.seep).indexOf(u),p=V(u.seep.x+5.2*Math.sin(n*2.1),u.seep.z+5.2*Math.cos(n*2.1));
    if(at(p,1.4)){u.path=[];const a=wrap(Math.atan2(u.seep.x-u.p.x,u.seep.z-u.p.z)-u.root.rotation.y);if(Math.abs(a)>.05)u.root.rotation.y+=clamp(a,-dt*1.6,dt*1.6);else u.job='pump'}else go(p)
   }else if(u.job==='pump'){u.load=Math.min(tankful,u.load+dt*7);if(u.load===tankful)u.job='haul'}
   else if(u.job==='haul'){if(!home)continue;const p=dropSpot(home);if(at(p,2.2)){u.path=[];u.job='drop'}else go(p)}
@@ -542,7 +542,7 @@ function enemyForces(){
  for(const [a,b] of [[46,-54],[54,-50]])dugIn(a,b,-.7);
  sentries([[52,-60],[58,-56,'officer'],[44,-62,'bazooka'],[74,-58,'engineer'],[62,-76],[50,-76],[80,-62,'medic'],[36,-66,'rifle',[[36,-66],[40,-48],[56,-40]]],[38,-65,'rifle',[[38,-65],[42,-47],[58,-39]]]]);
  fieldUnit('siege',56,-52,true,-.8);fieldUnit('tank',72,-34,true,-.8);
- sentries([[-3,5.5],[4,6],[2,-4,'gunner'],[-76,10],[-72,12],[70,-12],[76,-10,'gunner'],[24,-71],[31,-72,'scout'],[28,-69,'bazooka'],[34,-30,'scout'],[-40,-34],[-45,-36]]);
+ sentries([[-3,5.5],[4,6],[2,-4,'gunner'],[-76,10],[-72,12],[70,-12],[76,-10,'gunner'],[24,-71],[31,-72,'scout'],[28,-69,'bazooka'],[34,-30,'scout'],[-40,-34],[-47,-35]]);
  for(const [i,w] of wells.entries())if(i>1)take(w,2)
 }
 function raid(){
@@ -591,7 +591,7 @@ function drive(){
 
 // ---- Things worth money, lying about the map: cases by the trucks and wrecks, and paper intel in the Field Office.
 // A soldier has to go there and take them. [x, z, dollars, what it is]
-const FINDS=[[-64,-10,625,'Intel'],[40,62,375,'Payroll'],[6,14,375,'Supplies'],[-60,-44,375,'Supplies'],[-30,8,190,'Supplies'],[66,10,190,'Supplies'],[-38,16,125,'Supplies'],[12,24,125,'Supplies'],[50,-14,125,'Supplies'],[-68,-8,125,'Supplies'],[-10,46,125,'Supplies'],[-14,-2,250,'Supplies'],[52,-28,250,'Supplies']],finds=[];
+const FINDS=[[-64,-10,625,'Intel'],[40,62,375,'Payroll'],[6,14,375,'Supplies'],[-60,-44,375,'Supplies'],[-30,8,190,'Supplies'],[66,10,190,'Supplies'],[-38,16,125,'Supplies'],[12,24,125,'Supplies'],[50,-14,125,'Supplies'],[-57,-12,125,'Supplies'],[-10,46,125,'Supplies'],[-14,-2,250,'Supplies'],[52,-28,250,'Supplies']],finds=[];
 function makeFinds(){
  const open=(x,z,r)=>blocks.every(b=>b.kind==='brush'||Math.abs(x-b.x)>b.w/2+r||Math.abs(z-b.z)>b.d/2+r);
  for(const [x,z,cash,label] of FINDS){
@@ -618,16 +618,15 @@ function gather(dt){
 
 // ---- The map: open desert around an old oil road, with rock walls that split it into three ways across.
 function build(){
- onGround(()=>{for(const [x,z] of SEEPS)for(let i=0;i<26;i++){const a=i*2.4,r=.9*Math.sqrt(i);dc.fillStyle=i<14?'#17130fd0':'#2a211a66';dc.beginPath();dc.ellipse(x+r*Math.sin(a),z+r*Math.cos(a),1.5-i*.03,1.1-i*.02,a,0,7);dc.fill()}
+ onGround(()=>{dc.fillStyle='#1d1610';for(const [x,z] of SEEPS){dc.beginPath();dc.ellipse(x,z,2.4,2.4,0,0,7);dc.fill()}
   for(const [x,z] of WELLS){dc.fillStyle='#3a2d2244';for(let i=0;i<14;i++){const a=i*2.4,r=1.5*Math.sqrt(i);dc.beginPath();dc.ellipse(x+r*Math.sin(a),z+r*Math.cos(a),1.9,1.3,a,0,7);dc.fill()}}});
- const shine=new T.MeshStandardMaterial({color:0x0b0907,roughness:.12,metalness:.3});
- seepList=SEEPS.map(([x,z])=>{for(const [a,b,r] of [[0,0,2.3],[1.7,.9,1.1],[-1.5,1.2,.9]]){const m=new T.Mesh(new T.CircleGeometry(r,22),shine);m.rotation.x=-Math.PI/2;m.position.set(x+a,.03,z+b);m.receiveShadow=true;scene.add(m)}return Object.assign(V(x,z),{bubble:0})});
+ seepList=SEEPS.map(([x,z])=>{oilPool(x,z);return V(x,z)});
  for(const [x,z,w,d,h] of [[-20,58,7,16,4],[-26,82,9,6,3.4],[-58,8,16,7,4.4],[-88,-4,12,8,4],[-20,-16,9,17,5],[-4,-36,15,7,4.4],[24,16,8,15,4.6],[44,6,14,7,4],[52,30,8,12,4],[18,62,12,8,3.6],[-62,-24,11,8,3.8],[-74,-62,15,10,4.6],[-28,-66,10,13,4.4],[6,-62,8,11,4],[84,40,13,9,4.4],[60,70,15,9,4],[92,-44,6,10,3.6],[-92,84,8,10,3.6],[-6,92,14,6,3.4]])outcrop(x,z,w,d,h,0xa9693f);
  // The dead pipeline that the road follows.
  {const s=sculpt(77),g=site(0,0);for(const [x0,z0,x1,z1] of [[-52,34,-36,27],[-30,24,-20,20],[14,-18,26,-22],[30,-24,42,-28]]){const n=Math.round(Math.hypot(x1-x0,z1-z0)/3);pipeRun(s,[[x0,.75,z0],[x1,.75,z1]],.38,0x8f5a38);for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,z=z0+(z1-z0)*i/n;s.box(x,.25,z,.9,.5,.5,0x9c9482);blocks.push({x,z,w:3.1,d:1.6,h:1.15})}}s.mesh(g)}
  makeWells();
- const props={sand:[[-38,-22,0],[-68,-38,1],[-8,10,0],[8,12,1],[-10,-4,1],[10,-6,0],[62,-24,0],[78,-26,0],[20,-64,0],[34,-64,0],[-80,22,1],[-70,24,0],[40,-44,1],[48,-38,0],[58,-34,0],[-24,2,1],[32,-6,1]],
-  lowWall:[[-12,22,0],[-4,24,1],[20,2,1],[4,-22,0]],container:[[-14,-2,0],[-12,4,1],[14,-4,1],[52,-28,0]],stack:[[-10,-10,0],[88,-64,1]],wreck:[[-38,16,0],[12,24,1],[50,-14,0],[-68,-8,0],[-10,46,1]],truck:[[6,14,1],[-60,-44,0]],pickup:[[-30,8,0],[66,10,1]],
+ const props={sand:[[-38,-22,0],[-68,-38,1],[-8,10,0],[10.6,12,1],[-10,-4,1],[10,-6,0],[62,-24,0],[78,-26,0],[20,-64,0],[34,-64,0],[-80,22,1],[-70,24,0],[40,-44,1],[48,-38,0],[58,-34,0],[-24,2,1],[32,-6,1]],
+  lowWall:[[-12,22,0],[-4,24,1],[20,2,1],[4,-22,0]],container:[[-14,-2,0],[-12,4,1],[14,-4,1],[52,-28,0]],stack:[[-10,-10,0],[88,-64,1]],wreck:[[-38,16,0],[12,24,1],[50,-14,0],[-57,-12,0],[-10,46,1]],truck:[[6,14,1],[-60,-44,0]],pickup:[[-30,8,0],[66,10,1]],
   drum:[[-32,70,0],[-31,71,0],[-72,18,0],[4,-1,0],[5,0,0],[70,-20,0],[32,-78,0]],fuel:[[-3,-2,0],[24,-79,0],[72,-22,0]],crate:[[-46,2,0],[-49,3,0],[-12,-14,0],[56,-60,0],[58,-61,0],[76,-68,0]],
   tree:[[-90,70,0],[-86,-54,0],[-52,-42,0],[-30,-44,0],[-90,30,0],[-74,-32,0],[-52,18,0],[-28,-2,0],[-40,-10,0],[-82,-20,0],[-90,-40,0],[-54,-54,0],[-44,-80,0],[-12,-84,0],[-14,-52,0],[12,-46,0],[24,-50,0],[10,48,0],[34,48,0],[30,76,0],[44,88,0],[74,58,0],[88,72,0],[68,26,0],[92,18,0],[54,16,0],[2,70,0],[-22,24,0],[24,30,0],[88,-4,0],[58,-6,0]],
   rock:[[-80,-34,0],[-62,-38,0],[-22,36,0],[-60,22,0],[-44,-2,0],[-32,-30,0],[-54,-34,0],[-84,-76,0],[-12,-70,0],[18,-10,0],[30,-16,0],[40,20,0],[62,44,0],[26,48,0],[84,-30,0],[46,-88,0],[10,-82,0],[-88,2,0],[4,80,0],[76,86,0]],cactus:[[-34,-16,0],[-74,30,0],[36,36,0],[-20,-44,0],[64,2,0]],grass:[[-58,54,0],[-40,64,0],[-66,46,0],[-8,30,0],[16,10,0],[30,-46,0],[-50,-16,0],[48,48,0]]};
@@ -670,7 +669,7 @@ function tick(dt){
  setView(net.me);
  defend(dt);conceptTanks.live(dt);fly();if(!faces&&typeof Image!=='undefined')portraits();
  if(!net.duel&&net.boss){if(clock>nextWave){nextWave=clock+(net.coop?80:95);raid()}breach(dt);drive()}
- for(const s of seepList)if(!(clock<s.bubble)){s.bubble=clock+.5+Math.random();const a=Math.random()*6.3,r=Math.random()*1.5;if(!kids)billow(V(s.x+r*Math.sin(a),s.z+r*Math.cos(a),.05),V(0,0,.12),'dust',.18,.5,.35)}
+ poolTime.value=clock;
  if(clock>smokeAt){smokeAt=clock+.35;for(const u of [carrier,shelf[3-view]?.[4]])if(u?.path.length&&alive(u))for(const q of [-1,1])billow(u.body.localToWorld(new T.Vector3(q*1.93,5.7,3.02)),V(0,0,1.1),'smoke',.35,1.3,.35);for(const b of buildings)if(b.built&&b.type==='factory'&&b.u.hp>0)billow(from(b,5.6,-3.6).setY(9.9),V(.5,0,1.3),'smoke',.7,2.2,.4)}
  if(clock>uiAt){uiAt=clock+.25;const tags=document.querySelectorAll?.('[data-bar]');if(tags?.forEach)tags.forEach(m=>{m.textContent=bar(m.dataset.bar)});
   const key=[cash>=40,...[40,60,70,80,90,110,150,250,300,350,400,450,500].map(n=>cash>=n)].join();if(key!==lastUI){lastUI=key;refresh()}}

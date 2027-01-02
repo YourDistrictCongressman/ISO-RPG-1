@@ -528,3 +528,52 @@ function rigCarrier(){
   flare.scale.y=1+.3*Math.sin(c*17)+.15*Math.sin(c*29)}};
  return rig
 }
+
+// ---- A pool of raw oil. One flat sheet: its picture holds how far each spot is from the shore, and the shader makes the rest of that:
+// the black mirror with the sky in it, the rainbow film along the edge, slow bubbles, and the soaked sand around it.
+const poolTime={value:0},poolSpan=13;
+const poolEdge=(x,z,a)=>{const s=x*.37+z*.61;return 3.35+.42*Math.sin(2*a+s)+.3*Math.sin(3*a+s*2.3)+.17*Math.sin(5*a+s*3.1)+.08*Math.sin(9*a+s*1.7)};
+function oilPool(x,z){
+ const n=160,data=new Uint8Array(n*n*4);
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const u=((i+.5)/n-.5)*poolSpan,v=-((j+.5)/n-.5)*poolSpan,deep=poolEdge(x,z,Math.atan2(u,v))-Math.hypot(u,v);
+  data[(j*n+i)*4]=Math.round(255*Math.min(1,Math.max(0,deep/6+.5)));data[(j*n+i)*4+3]=255
+ }
+ const shore=new T.DataTexture(data,n,n,T.RGBAFormat);shore.magFilter=shore.minFilter=T.LinearFilter;shore.needsUpdate=true;
+ const m=new T.MeshStandardMaterial({map:shore,transparent:true,depthWrite:false,roughness:.9});
+ m.onBeforeCompile=s=>{s.uniforms.poolTime=poolTime;s.uniforms.poolAt={value:new T.Vector2(x,z)};s.fragmentShader=poolShader+s.fragmentShader
+  .replace('#include <map_fragment>',`
+  vec2 spot=(vUv-.5)*${poolSpan}.*vec2(1.,-1.),there=spot+poolAt;float grain=cloudy(there*3.1),deep=(texture2D(map,vUv).r-.5)*6.+(grain-.5)*.22;
+  float oil=smoothstep(-.03,.05,deep),damp=smoothstep(-1.15,-.1,deep+1.3*(cloudy(there*1.5)-.5)+.5*(cloudy(there*6.)-.5))*smoothstep(-2.3,-1.2,deep);
+  vec2 drop=floor(there*1.5),at=fract(there*1.5)-.5-.5*(vec2(chance(drop),chance(drop+7.))-.5);float fleck=step(.8,chance(drop+3.))*smoothstep(.03,0.,length(at)+.22*cloudy(there*7.)-.05-.17*chance(drop+9.))*smoothstep(-1.9,-1.,deep);
+  diffuseColor.rgb=mix(mix(vec3(.16,.085,.04),vec3(.012,.008,.005),smoothstep(.25,1.,damp)),vec3(.0035,.0028,.0022),max(oil,fleck));
+  diffuseColor.a=max(max(oil,fleck*.9),damp*.93);`)
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(mix(.95,.42,damp*damp),.09,max(oil,fleck));')
+  .replace('#include <normal_fragment_maps>',`
+  vec2 tilt=.5*vec2(cloudy(there*.8+poolTime*.07)-cloudy(there*.8+vec2(.35,0.)+poolTime*.07),cloudy(there*.8-poolTime*.05)-cloudy(there*.8+vec2(0.,.35)-poolTime*.05))*.16*oil,down=vec2(texture2D(map,vUv+vec2(.008,0.)).r-texture2D(map,vUv-vec2(.008,0.)).r,texture2D(map,vUv-vec2(0.,.008)).r-texture2D(map,vUv+vec2(0.,.008)).r)*24.;
+  tilt+=down*(1.-oil)*smoothstep(-.55,0.,deep)*.55-down*oil*smoothstep(.16,0.,deep)*.5+(1.-oil)*damp*.7*vec2(cloudy(there*5.)-cloudy(there*5.+vec2(.3,0.)),cloudy(there*5.)-cloudy(there*5.+vec2(0.,.3)));
+  float dome=0.;
+  for(int i=0;i<4;i++){float k=float(i),t=poolTime/(3.1+.7*k)+k*.37+chance(poolAt+k),n=floor(t),a=fract(t);
+   vec2 c=vec2(chance(vec2(n,k)+poolAt)-.5,chance(vec2(k,n)-poolAt)-.5)*3.6,o=spot-c;float l=length(o),r=(.13+.17*chance(vec2(n,k+5.)))*smoothstep(0.,.5,a);
+   if(a<.55){if(l<r){tilt=o/r*.95;dome=1.;}else tilt+=o/max(l,.01)*.3*smoothstep(r+.1,r,l)*oil;}
+   else{float w=(a-.55)/.45,e=l-r-w*1.3;tilt+=o/max(l,.01)*sin(e*26.)*exp(-7.*abs(e))*(1.-w)*.28*oil;}}
+  vec3 upward=normalize(vec3(tilt.x,1.,tilt.y));normal=normalize((viewMatrix*vec4(upward,0.)).xyz);`)
+  .replace('#include <emissivemap_fragment>',`
+  vec3 eye=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition),back=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+  float glance=pow(1.-clamp(dot(eye,normal),0.,1.),4.),up=max(back.y,.05);vec2 over=back.xz/(up+.25)*1.5+there*.24+poolTime*.012;
+  float cloud=smoothstep(.45,.78,.6*cloudy(over*1.5)+.4*cloudy(over*3.7));
+  vec3 sky=mix(vec3(.9,.6,.36),vec3(.055,.06,.066),smoothstep(0.,.7,up));sky=mix(sky,vec3(.62,.55,.46),cloud*.8);
+  float film=cloudy(there*.75+poolTime*.02)*2.2+cloudy(there*2.3)*.5+glance,thin=oil*smoothstep(1.5,.1,deep)*smoothstep(.42,.72,cloudy(there*.9+4.));
+  vec3 rainbow=pow(.5+.5*cos(6.283*(film*1.6+vec3(0.,.33,.67))),vec3(1.6));
+  totalEmissiveRadiance+=max(oil,fleck*.6)*(sky*(.1+.75*glance)+rainbow*thin*(.035+.08*cloud+.3*glance)+dome*.02);`)};
+ const sheet=new T.Mesh(new T.PlaneGeometry(poolSpan,poolSpan).rotateX(-Math.PI/2),m);sheet.name='Oil pool';sheet.position.set(x,.03,z);sheet.receiveShadow=true;scene.add(sheet);
+ // Stones along the shore. The ones in the oil are black with it.
+ const s=sculpt(x*5+z*3);for(let i=0;i<26;i++){const a=s.roll()*6.283,out=s.roll()*1.5-.3,r=poolEdge(x,z,a)+out,k=.1+.2*s.roll()*s.roll();stone(s,r*Math.sin(a),k*.2,r*Math.cos(a),k*1.5,k,k*1.2,out<.15?0x17120e:out<.5?0x4a3525:0xa9693f)}s.mesh(site(x,z));
+ // Nobody crosses the middle, on foot or on tracks. It is flat, so it hides and stops nothing else.
+ for(let v=-3.5;v<3.6;v+=1){let l=0,r=0;for(const w of [-.5,.5])for(const q of [-1,1]){let k=0;while(k<4&&Math.hypot(k,v+w)<poolEdge(x,z,Math.atan2(q*k,v+w))-.7)k+=.1;if(q<0)l=Math.max(l,k);else r=Math.max(r,k)}if(l+r>.4)blocks.push({x:x+(r-l)/2,z:z+v,w:l+r,d:1,h:.1,kind:'oil',natural:true})}
+}
+const poolShader=`uniform float poolTime;uniform vec2 poolAt;
+ float chance(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+ float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(chance(i),chance(i+vec2(1,0)),f.x),mix(chance(i+vec2(0,1)),chance(i+vec2(1,1)),f.x),f.y);}
+ float cloudy(vec2 p){return .55*soft(p)+.3*soft(p*2.1+17.)+.15*soft(p*4.3+41.);}
+`;

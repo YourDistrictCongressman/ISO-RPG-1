@@ -24,6 +24,16 @@ None.
 
 Newest first.
 
+### 0.99.30: Real oil pools, and a car out of the intel building (Claude)
+- **Files:** `bigbattle.js`, `battle-kit.js`, `tools/bigbattle-test.js`, `menu.js`, `README.md`.
+- **What and why:** Matt: "The oil spotches are super low quality, there's also a car clipping in a building with Intel in it" and "Since the oil splotches are a key ingredient, let's have them be very realistic and mechanical' units can't walk through the middle".
+- The five pools on the Big Battle map are new (`oilPool` in `battle-kit.js`): each has its own shape, black oil with the sky in it, a rainbow film at the edge, slow bubbles with rings, soaked sand and oily stones.
+- The middle of a pool blocks every unit, on foot or in a vehicle. Shots and sight pass over it. Roughnecks pump from a little farther out.
+- The burned wreck stood in the wall of the Field Office. It is now beside it, with its supplies. One row of sandbags stood in a truck and was moved, and an SSF guard stands clear of the oil.
+- **Tested:** `bigbattle 43` with trucks and `--mcv`, with new checks that paths go round every pool and that there is room to pump. Three of the five pools, a Roughneck pumping and the wreck in Chrome, and one pool with surface shine off.
+- `bigbattle 43 --war` and `44 --war` pass again. In that check nobody commands the army, and the SSF raids sometimes took the base or the Commander and ended it early. Both are now made to last during those four minutes. The raids in the game did not change.
+- **Good to know:** the look is one shader for each pool. Not measured on a slow PC.
+
 ### 0.99.29: Engineer's grip and welder (Claude)
 - **Files:** `game.js`, `ambush.js`, `tools/tanks.js`, `menu.js`, `README.md`.
 - **What and why:** Matt: "The Texans' engineer's forward hand does not touch the front of his shotgun when moving." The running pose held the gun up to 16 cm past his left arm's reach. The gun now comes back until the hand closes on the fore-end (`aimPose`). The SSF sapper had the same gap and is fixed too.
